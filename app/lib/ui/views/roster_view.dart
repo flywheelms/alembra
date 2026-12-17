@@ -1,0 +1,313 @@
+import 'package:flutter/material.dart';
+
+import '../../domain/models.dart';
+import '../../state/app_state.dart';
+import '../widgets/common.dart';
+
+// ── Panel 2: list of LLMs ──────────────────────────────────────────────────
+
+class RosterList extends StatelessWidget {
+  const RosterList({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final isPro = state.config.product == ProductConfig.alembraPro;
+    return Column(
+      children: [
+        PanelHeader(
+          title: 'Model Roster',
+          actions: [
+            if (isPro)
+              IconButton(
+                tooltip: 'Pull a local model (Ollama)',
+                icon: const Icon(Icons.download_outlined, size: 18),
+                onPressed: () => _pullDialog(context),
+              ),
+            IconButton(
+              tooltip: 'Add a model',
+              icon: const Icon(Icons.add, size: 18),
+              onPressed: () => _addDialog(context),
+            ),
+          ],
+        ),
+        Expanded(
+          child: ListView(
+            children: [
+              for (final source in ModelSource.values)
+                if (state.availableRoster.any((m) => m.source == source)) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+                    child: Text(source.label, style: Theme.of(context).textTheme.labelMedium),
+                  ),
+                  for (final m in state.availableRoster.where((m) => m.source == source)) _RosterTile(model: m),
+                ],
+              for (final e in state.pullProgress.entries)
+                ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.downloading, size: 18),
+                  title: Text('Pulling ${e.key}'),
+                  subtitle: LinearProgressIndicator(value: e.value),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _addDialog(BuildContext context) async {
+    final state = AppScope.of(context);
+    final name = TextEditingController();
+    final provider = TextEditingController(text: 'Anthropic via LiteLLM');
+    var source = ModelSource.frontier;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: const Text('Add a model'),
+          content: SizedBox(
+            width: 420,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SegmentedButton<ModelSource>(
+                  segments: [
+                    for (final s in ModelSource.values)
+                      if (state.config.product == ProductConfig.alembraPro || s != ModelSource.local)
+                        ButtonSegment(value: s, label: Text(s.label.split(' ').first)),
+                  ],
+                  selected: {source},
+                  onSelectionChanged: (s) => setState(() => source = s.first),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: name,
+                  decoration: const InputDecoration(labelText: 'Model name'),
+                ),
+                TextField(
+                  controller: provider,
+                  decoration: const InputDecoration(labelText: 'Provider / route'),
+                ),
+                const SizedBox(height: 8),
+                const Text('Frontier models default to RAG-only (see Q5).', style: TextStyle(fontSize: 12)),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            FilledButton(
+              onPressed: () {
+                if (name.text.trim().isNotEmpty) state.addModel(name.text.trim(), source, provider.text.trim());
+                Navigator.pop(ctx);
+              },
+              child: const Text('Add'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pullDialog(BuildContext context) async {
+    final state = AppScope.of(context);
+    final name = TextEditingController(text: 'llama4:8b');
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Pull a local model'),
+        content: SizedBox(
+          width: 380,
+          child: TextField(
+            controller: name,
+            decoration: const InputDecoration(labelText: 'Ollama model tag', helperText: 'Pulled through the Gateway'),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () {
+              state.pullModel(name.text.trim());
+              Navigator.pop(ctx);
+            },
+            child: const Text('Pull'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RosterTile extends StatelessWidget {
+  const _RosterTile({required this.model});
+
+  final RosterModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    return ListTile(
+      dense: true,
+      selected: model.id == state.selectedModelId,
+      leading: _HealthDot(model.health),
+      title: Text(model.name),
+      subtitle: Text(model.provider, overflow: TextOverflow.ellipsis),
+      trailing: Tooltip(
+        message: 'In the Active Roster',
+        child: Checkbox(value: model.active, onChanged: (_) => state.toggleActive(model.id)),
+      ),
+      onTap: () => state.selectModel(model.id),
+    );
+  }
+}
+
+class _HealthDot extends StatelessWidget {
+  const _HealthDot(this.health);
+
+  final HealthStatus health;
+
+  @override
+  Widget build(BuildContext context) => switch (health) {
+    HealthStatus.healthy => Icon(Icons.circle, size: 10, color: Colors.green.shade400),
+    HealthStatus.unreachable => const Icon(Icons.circle, size: 10, color: Colors.redAccent),
+    HealthStatus.checking => const SizedBox(width: 10, height: 10, child: CircularProgressIndicator(strokeWidth: 2)),
+    HealthStatus.unknown => const Icon(Icons.circle_outlined, size: 10),
+  };
+}
+
+// ── Panel 3: details and per-model settings ────────────────────────────────
+
+class RosterDetail extends StatelessWidget {
+  const RosterDetail({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final m = state.selectedModel;
+    if (m == null) return const EmptyState(icon: Icons.groups_2_outlined, message: 'Select a model.');
+    return Column(
+      children: [
+        PanelHeader(
+          title: m.name,
+          subtitle: m.source.label,
+          actions: [
+            TextButton.icon(
+              onPressed: m.health == HealthStatus.checking ? null : () => state.checkHealth(m),
+              icon: const Icon(Icons.monitor_heart_outlined, size: 16),
+              label: const Text('Test connection'),
+            ),
+          ],
+        ),
+        Expanded(
+          child: _ModelSettings(key: ValueKey(m.id), model: m),
+        ),
+      ],
+    );
+  }
+}
+
+class _ModelSettings extends StatefulWidget {
+  const _ModelSettings({super.key, required this.model});
+
+  final RosterModel model;
+
+  @override
+  State<_ModelSettings> createState() => _ModelSettingsState();
+}
+
+class _ModelSettingsState extends State<_ModelSettings> {
+  late final _systemPrompt = TextEditingController(text: widget.model.systemPrompt);
+
+  @override
+  void dispose() {
+    _systemPrompt.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final m = widget.model;
+    final healthText = switch (m.health) {
+      HealthStatus.healthy => 'Healthy',
+      HealthStatus.unreachable => 'Unreachable — check the provider key on the Gateway',
+      HealthStatus.checking => 'Checking…',
+      HealthStatus.unknown => 'Not tested',
+    };
+    const contextOptions = [4096, 8192, 32768, 128000, 200000, 1000000];
+    return DetailBody(
+      children: [
+        Section(
+          title: 'Overview',
+          child: Column(
+            children: [
+              InfoRow('Provider / route', m.provider),
+              InfoRow('Connection', healthText),
+              if (m.quantization != null) InfoRow('Quantization', m.quantization!),
+              if (m.vramGb != null) InfoRow('VRAM footprint', '${m.vramGb!.toStringAsFixed(1)} GB of 24 GB'),
+              if (m.costPer1kTokens > 0)
+                InfoRow('Estimated cost', '\$${m.costPer1kTokens.toStringAsFixed(3)} / 1k tokens'),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('In the Active Roster'),
+                subtitle: const Text('Receives the next prompt'),
+                value: m.active,
+                onChanged: (_) => state.toggleActive(m.id),
+              ),
+            ],
+          ),
+        ),
+        Section(
+          title: 'BYOM Governance',
+          trailing: m.source == ModelSource.frontier ? const OpenQuestionBadge('Q5') : null,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SegmentedButton<Governance>(
+                segments: [for (final g in Governance.values) ButtonSegment(value: g, label: Text(g.label))],
+                selected: {m.governance},
+                onSelectionChanged: (s) => state.updateModel(m, (x) => x.governance = s.first),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                m.governance == Governance.trainingEligible
+                    ? 'Winning responses from this model may be used to train your models.'
+                    : 'Responses are archived for Long-Term Memory only and never used for weight training.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+        Section(
+          title: 'Parameters',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Temperature: ${m.temperature.toStringAsFixed(2)}'),
+              Slider(
+                value: m.temperature,
+                max: 2,
+                divisions: 40,
+                onChanged: (v) => state.updateModel(m, (x) => x.temperature = v),
+              ),
+              DropdownButtonFormField<int>(
+                initialValue: contextOptions.contains(m.contextWindow) ? m.contextWindow : contextOptions.first,
+                decoration: const InputDecoration(labelText: 'Context window (tokens)', border: OutlineInputBorder()),
+                items: [for (final c in contextOptions) DropdownMenuItem(value: c, child: Text('$c'))],
+                onChanged: (v) => state.updateModel(m, (x) => x.contextWindow = v ?? x.contextWindow),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _systemPrompt,
+                minLines: 2,
+                maxLines: 5,
+                decoration: const InputDecoration(labelText: 'System prompt', border: OutlineInputBorder()),
+                onChanged: (v) => state.updateModel(m, (x) => x.systemPrompt = v),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

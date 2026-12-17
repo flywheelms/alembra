@@ -1,0 +1,319 @@
+/// Sample data for the UX review build. All names and content are fictional.
+library;
+
+import '../../domain/models.dart';
+
+final _now = DateTime(2026, 12, 17, 9, 30);
+
+List<RosterModel> mockRoster() => [
+  RosterModel(
+    id: 'qwen-coder',
+    name: 'Qwen3 Coder 30B',
+    provider: 'Ollama',
+    source: ModelSource.local,
+    quantization: 'Q4_K_M',
+    vramGb: 18.6,
+    contextWindow: 32768,
+    active: true,
+  ),
+  RosterModel(
+    id: 'alembra-personal',
+    name: 'Alembra Personal v7',
+    provider: 'Ollama',
+    source: ModelSource.local,
+    quantization: 'Q4_K_M',
+    vramGb: 5.2,
+    active: true,
+    systemPrompt: 'You are my personal assistant, trained on my Roster Consultations.',
+  ),
+  RosterModel(
+    id: 'gemma-12b',
+    name: 'Gemma 3 12B',
+    provider: 'Ollama',
+    source: ModelSource.local,
+    quantization: 'Q5_K_M',
+    vramGb: 9.8,
+  ),
+  RosterModel(
+    id: 'claude',
+    name: 'Claude',
+    provider: 'Anthropic via LiteLLM',
+    source: ModelSource.frontier,
+    governance: Governance.ragOnly,
+    contextWindow: 200000,
+    active: true,
+    costPer1kTokens: 0.015,
+  ),
+  RosterModel(
+    id: 'gemini',
+    name: 'Gemini',
+    provider: 'Google via LiteLLM',
+    source: ModelSource.frontier,
+    governance: Governance.ragOnly,
+    contextWindow: 1000000,
+    active: true,
+    costPer1kTokens: 0.010,
+  ),
+  RosterModel(
+    id: 'openai-gpt',
+    name: 'GPT',
+    provider: 'OpenAI via LiteLLM',
+    source: ModelSource.frontier,
+    governance: Governance.ragOnly,
+    contextWindow: 128000,
+    costPer1kTokens: 0.012,
+    health: HealthStatus.unknown,
+  ),
+  RosterModel(
+    id: 'team-llm',
+    name: 'Acme Team LLM 2026.12',
+    provider: 'AlembraEnterprise (vLLM)',
+    source: ModelSource.team,
+    contextWindow: 32768,
+  ),
+];
+
+const _responses = <String, String>{
+  'qwen-coder':
+      'Here is a focused approach. First, isolate the repository interface so the UI never talks to storage directly. '
+      'Second, add a mock implementation for review builds. Third, wire the real Gateway client behind the same '
+      'interface once the backend exists. This keeps the web and desktop builds identical and makes testing trivial.',
+  'alembra-personal':
+      'Based on how you usually decide these things: keep it simple, ship the interface first, and defer the backend. '
+      'You have preferred small, reviewable steps in past consultations, so I would split this into three pull '
+      'requests: interfaces, mocks, then the Gateway client.',
+  'gemma-12b':
+      'A good pattern is the repository pattern. Define abstract classes, implement them twice (mock and real), and '
+      'inject the right one at startup. Flutter does not need a heavy dependency injection framework for this.',
+  'claude':
+      'I would separate this into three layers. The domain layer holds plain models with no Flutter imports. The data '
+      'layer defines interfaces and their implementations. The UI layer depends only on interfaces. The main '
+      'trade-off is a little more boilerplate up front in exchange for a client that runs unchanged against a '
+      'local backend, a remote GPU server, or AlembraEnterprise.',
+  'gemini':
+      'Consider these options: (1) a repository per aggregate, (2) a single facade service, or (3) a command bus. For '
+      'an app of this size, option 1 is the clearest. It also maps well onto your Gateway API, where each '
+      'repository corresponds to one group of endpoints.',
+  'openai-gpt':
+      'Use the repository pattern with constructor injection. Keep mocks in a separate folder so they can be excluded '
+      'from production builds, and add widget tests that run against the mocks.',
+  'team-llm':
+      'Following our team standard: interfaces in lib/data, mocks under lib/data/mock, and one ChangeNotifier per '
+      'feature. Document each interface with the Gateway endpoint it will call.',
+};
+
+String mockResponseFor(RosterModel model, String prompt) =>
+    _responses[model.id] ?? 'This is a mock response from ${model.name}.';
+
+List<Conversation> mockConversations() {
+  ModelResponse done(String modelId, String label, {bool winner = false}) =>
+      ModelResponse(modelId: modelId, blindLabel: label)
+        ..text = _responses[modelId]!
+        ..status = ResponseStatus.done
+        ..tokens = _responses[modelId]!.split(' ').length
+        ..latency = Duration(milliseconds: 600 + label.codeUnitAt(0) * 9)
+        ..winner = winner;
+
+  return [
+    Conversation(
+      id: 'c1',
+      title: 'Structuring the Flutter data layer',
+      turns: [
+        Turn(
+          id: 't1',
+          prompt: 'How should I structure the data layer of a Flutter app that must run on desktop and web?',
+          createdAt: _now.subtract(const Duration(hours: 2)),
+          responses: [
+            done('qwen-coder', 'A'),
+            done('alembra-personal', 'B', winner: true),
+            done('claude', 'C', winner: true),
+            done('gemini', 'D'),
+          ],
+        ),
+        Turn(
+          id: 't2',
+          prompt: 'Which of those approaches is easiest to test?',
+          createdAt: _now.subtract(const Duration(hours: 1, minutes: 50)),
+          responses: [done('qwen-coder', 'A', winner: true), done('claude', 'B'), done('gemini', 'C')],
+        ),
+      ],
+    ),
+    Conversation(
+      id: 'c2',
+      title: 'Quarterly strategy memo outline',
+      turns: [
+        Turn(
+          id: 't3',
+          prompt: 'Draft an outline for a quarterly strategy memo for a 30-person consultancy.',
+          createdAt: _now.subtract(const Duration(days: 1)),
+          responses: [done('alembra-personal', 'A'), done('claude', 'B'), done('gemini', 'C', winner: true)],
+        ),
+      ],
+    ),
+    Conversation(
+      id: 'c3',
+      title: 'Explain DPO to an executive',
+      turns: [
+        Turn(
+          id: 't4',
+          prompt: 'Explain Direct Preference Optimization to a non-technical executive in three sentences.',
+          createdAt: _now.subtract(const Duration(days: 3)),
+          responses: [done('gemma-12b', 'A'), done('claude', 'B', winner: true)],
+        ),
+      ],
+    ),
+  ];
+}
+
+List<PreferencePair> mockPairs() {
+  final pairs = <PreferencePair>[];
+  var n = 0;
+  for (final c in mockConversations()) {
+    for (final t in c.turns) {
+      final winners = t.responses.where((r) => r.winner);
+      final losers = t.responses.where((r) => !r.winner);
+      for (final w in winners) {
+        for (final l in losers) {
+          n++;
+          pairs.add(
+            PreferencePair(
+              id: 'p$n',
+              prompt: t.prompt,
+              winnerModelId: w.modelId,
+              winner: w.text,
+              loserModelId: l.modelId,
+              loser: l.text,
+              createdAt: t.createdAt,
+              turnId: t.id,
+              status: n % 4 == 0 ? PairStatus.excluded : (n % 3 == 0 ? PairStatus.pending : PairStatus.approved),
+              tags: n.isEven ? ['architecture'] : ['writing'],
+            ),
+          );
+        }
+      }
+    }
+  }
+  return pairs;
+}
+
+List<Checkpoint> mockCheckpoints() => [
+  Checkpoint(
+    version: 'v7',
+    baseModel: 'Qwen3 8B',
+    createdAt: _now.subtract(const Duration(days: 1)),
+    pairCount: 1240,
+    evalScore: 0.71,
+    passedGate: true,
+    active: true,
+  ),
+  Checkpoint(
+    version: 'v6',
+    baseModel: 'Qwen3 8B',
+    createdAt: _now.subtract(const Duration(days: 4)),
+    pairCount: 990,
+    evalScore: 0.66,
+    passedGate: true,
+  ),
+  Checkpoint(
+    version: 'v5-rejected',
+    baseModel: 'Qwen3 8B',
+    createdAt: _now.subtract(const Duration(days: 6)),
+    pairCount: 870,
+    evalScore: 0.52,
+    passedGate: false,
+  ),
+  Checkpoint(
+    version: 'v4',
+    baseModel: 'Llama 3.1 8B',
+    createdAt: _now.subtract(const Duration(days: 12)),
+    pairCount: 740,
+    evalScore: 0.61,
+    passedGate: true,
+  ),
+];
+
+List<MemorySource> mockMemorySources() => [
+  MemorySource(
+    id: 'm1',
+    name: 'Roster Consultations',
+    kind: MemorySourceKind.consultations,
+    items: 3412,
+    lastIndexed: _now.subtract(const Duration(minutes: 5)),
+  ),
+  MemorySource(
+    id: 'm2',
+    name: 'Gemini Takeout (2025)',
+    kind: MemorySourceKind.geminiTakeout,
+    items: 1870,
+    lastIndexed: _now.subtract(const Duration(days: 20)),
+  ),
+  MemorySource(
+    id: 'm3',
+    name: 'Claude export',
+    kind: MemorySourceKind.claudeExport,
+    items: 960,
+    lastIndexed: _now.subtract(const Duration(days: 20)),
+  ),
+  MemorySource(
+    id: 'm4',
+    name: 'Project documents',
+    kind: MemorySourceKind.documents,
+    items: 214,
+    lastIndexed: _now.subtract(const Duration(days: 2)),
+    enabled: false,
+  ),
+];
+
+List<BaseModelRelease> mockBaseModelFeed() => [
+  BaseModelRelease(
+    name: 'Qwen4 14B',
+    parameters: '14B',
+    vramGb: 21.5,
+    released: _now.subtract(const Duration(days: 2)),
+  ),
+  BaseModelRelease(
+    name: 'Gemma 4 12B',
+    parameters: '12B',
+    vramGb: 19.0,
+    released: _now.subtract(const Duration(days: 9)),
+  ),
+  BaseModelRelease(
+    name: 'Llama 4 8B',
+    parameters: '8B',
+    vramGb: 14.2,
+    released: _now.subtract(const Duration(days: 30)),
+  ),
+];
+
+List<StewardItem> mockStewardQueue() => [
+  StewardItem(
+    id: 's1',
+    submitter: 'J. Rivera',
+    role: 'Principal',
+    prompt: 'Summarize the risks in the Northwind Logistics migration plan.',
+    winner:
+        'The main risks for Northwind Logistics are the cut-over weekend, data quality in the legacy ERP, '
+        'and the dependency on Dana Lee approving the vendor contract by March.',
+    redactions: ['Northwind Logistics', 'Dana Lee'],
+  ),
+  StewardItem(
+    id: 's2',
+    submitter: 'P. Chen',
+    role: 'Associate',
+    prompt: 'Write a status update template for weekly client reports.',
+    winner:
+        'Status: green, amber, or red. Highlights: three bullets. Risks: owner and date for each. '
+        'Next steps: what happens before the next report.',
+    redactions: [],
+  ),
+  StewardItem(
+    id: 's3',
+    submitter: 'A. Okafor',
+    role: 'Senior Consultant',
+    prompt: 'Draft an email to Contoso about the delayed deliverable.',
+    winner:
+        'Hi team at Contoso, the analysis deliverable will move to Friday, 14 March, because the source '
+        'data arrived late. Call me at 555-0142 if this affects your board meeting.',
+    redactions: ['Contoso', '555-0142'],
+  ),
+];

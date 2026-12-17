@@ -1,0 +1,632 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+
+import '../data/repositories.dart';
+import '../domain/models.dart';
+
+/// The views selectable from Panel 1 (docs/UX_Layout.md).
+enum AppView { roster, consultation, dataset, training, memory, stewardship, account }
+
+extension AppViewInfo on AppView {
+  String get label => switch (this) {
+    AppView.roster => 'Model Roster',
+    AppView.consultation => 'Roster Consultation',
+    AppView.dataset => 'Dataset',
+    AppView.training => 'Training',
+    AppView.memory => 'Long-Term Memory',
+    AppView.stewardship => 'Data Steward Review',
+    AppView.account => 'Account',
+  };
+
+  /// Planned release (docs/UX_Layout.md, Panel 1 table).
+  String get release => switch (this) {
+    AppView.roster || AppView.consultation || AppView.dataset => '27.1',
+    AppView.training => '27.2',
+    AppView.memory => '27.3',
+    AppView.stewardship || AppView.account => '27.4',
+  };
+}
+
+enum ResponseLayout { tabbed, grid }
+
+enum PairFilter { all, pending, approved, excluded }
+
+/// All repositories the client depends on.
+class Services {
+  const Services({
+    required this.gateway,
+    required this.roster,
+    required this.consultations,
+    required this.preferences,
+    required this.training,
+    required this.memory,
+    required this.stewardship,
+    required this.config,
+  });
+
+  final GatewayClient gateway;
+  final RosterRepository roster;
+  final ConsultationRepository consultations;
+  final PreferenceRepository preferences;
+  final TrainingService training;
+  final MemoryService memory;
+  final StewardshipRepository stewardship;
+  final ConfigRepository config;
+}
+
+/// Client state for the whole workbench.
+class AppState extends ChangeNotifier {
+  AppState(this.services);
+
+  final Services services;
+
+  bool loaded = false;
+  AppConfig config = AppConfig();
+
+  // ── Workbench ────────────────────────────────────────────────────────────
+  AppView view = AppView.consultation;
+  bool sidePanelVisible = true;
+  bool gatewayConnected = true;
+  bool offlineLock = false;
+  bool blindMode = false;
+
+  // ── Roster ───────────────────────────────────────────────────────────────
+  List<RosterModel> roster = [];
+  String? selectedModelId;
+  final Map<String, double> pullProgress = {};
+
+  // ── Consultation ─────────────────────────────────────────────────────────
+  List<Conversation> conversations = [];
+  String? selectedConversationId;
+  String? selectedTurnId;
+  int activeResponseIndex = 0;
+  ResponseLayout layout = ResponseLayout.tabbed;
+  double consultationCost = 0;
+  final List<StreamSubscription<String>> _streams = [];
+  int _ids = 1000;
+
+  // ── Dataset ──────────────────────────────────────────────────────────────
+  List<PreferencePair> pairs = [];
+  PairFilter pairFilter = PairFilter.all;
+  String pairSearch = '';
+  String? selectedPairId;
+
+  // ── Training ─────────────────────────────────────────────────────────────
+  List<Checkpoint> checkpoints = [];
+  bool training = false;
+  List<double> losses = [];
+  bool scheduleOvernight = true;
+  int trainEveryNPairs = 250;
+  String? selectedCheckpointVersion;
+  StreamSubscription<double>? _trainSub;
+  static const trainingSteps = 60;
+
+  // ── Memory ───────────────────────────────────────────────────────────────
+  List<MemorySource> memorySources = [];
+  List<BaseModelRelease> baseModelFeed = [];
+  bool ragEnabled = true;
+  String? selectedMemorySourceId;
+  String? rehydratingModel;
+
+  // ── Stewardship ──────────────────────────────────────────────────────────
+  List<StewardItem> stewardQueue = [];
+  String? selectedStewardItemId;
+
+  Future<void> load() async {
+    config = await services.config.load();
+    blindMode = config.blindModeDefault;
+    roster = await services.roster.loadRoster();
+    conversations = await services.consultations.loadConversations();
+    pairs = await services.preferences.loadPairs();
+    checkpoints = await services.training.loadCheckpoints();
+    memorySources = await services.memory.loadSources();
+    baseModelFeed = await services.memory.loadBaseModelFeed();
+    stewardQueue = await services.stewardship.loadQueue();
+    selectedModelId = roster.firstOrNull?.id;
+    selectedConversationId = conversations.firstOrNull?.id;
+    selectedTurnId = conversations.firstOrNull?.turns.lastOrNull?.id;
+    selectedPairId = pairs.firstOrNull?.id;
+    selectedCheckpointVersion = checkpoints.firstOrNull?.version;
+    selectedMemorySourceId = memorySources.firstOrNull?.id;
+    selectedStewardItemId = stewardQueue.firstOrNull?.id;
+    loaded = true;
+    notifyListeners();
+  }
+
+  // ── Workbench actions ────────────────────────────────────────────────────
+
+  /// Views shown in Panel 1 for the current product configuration.
+  List<AppView> get visibleViews => [
+    AppView.roster,
+    AppView.consultation,
+    AppView.dataset,
+    if (config.product == ProductConfig.alembraPro) AppView.training,
+    AppView.memory,
+    if (config.product == ProductConfig.alembraTeam && config.isDataSteward) AppView.stewardship,
+  ];
+
+  bool get showAccount => config.product == ProductConfig.alembraTeam;
+
+  void setView(AppView v) {
+    if (view == v) {
+      // Clicking the active glyph toggles Panel 2, as in VS Code.
+      sidePanelVisible = !sidePanelVisible;
+    } else {
+      view = v;
+      sidePanelVisible = true;
+    }
+    notifyListeners();
+  }
+
+  void toggleSidePanel() {
+    sidePanelVisible = !sidePanelVisible;
+    notifyListeners();
+  }
+
+  void toggleGateway() {
+    gatewayConnected = !gatewayConnected;
+    notifyListeners();
+  }
+
+  void toggleOfflineLock() {
+    offlineLock = !offlineLock;
+    notifyListeners();
+  }
+
+  void toggleBlindMode() {
+    blindMode = !blindMode;
+    notifyListeners();
+  }
+
+  Future<void> saveConfig(AppConfig next) async {
+    config = next;
+    await services.config.save(next);
+    if (!visibleViews.contains(view) && !(view == AppView.account && showAccount)) {
+      view = AppView.consultation;
+    }
+    notifyListeners();
+  }
+
+  // ── Roster actions ───────────────────────────────────────────────────────
+
+  RosterModel? modelById(String id) => roster.where((m) => m.id == id).firstOrNull;
+
+  RosterModel? get selectedModel => selectedModelId == null ? null : modelById(selectedModelId!);
+
+  List<RosterModel> get activeRoster => roster.where((m) => m.active).toList();
+
+  /// Models the current configuration can use (AlembraTeam has no local models).
+  List<RosterModel> get availableRoster => config.product == ProductConfig.alembraTeam
+      ? roster.where((m) => m.source != ModelSource.local).toList()
+      : roster;
+
+  void selectModel(String id) {
+    selectedModelId = id;
+    notifyListeners();
+  }
+
+  void toggleActive(String id) {
+    final m = modelById(id);
+    if (m == null) return;
+    m.active = !m.active;
+    notifyListeners();
+  }
+
+  void updateModel(RosterModel m, void Function(RosterModel) change) {
+    change(m);
+    services.roster.saveModel(m);
+    notifyListeners();
+  }
+
+  Future<void> checkHealth(RosterModel m) async {
+    m.health = HealthStatus.checking;
+    notifyListeners();
+    m.health = await services.gateway.checkHealth(m);
+    notifyListeners();
+  }
+
+  void addModel(String name, ModelSource source, String provider) {
+    final m = RosterModel(
+      id: 'm${_ids++}',
+      name: name,
+      provider: provider,
+      source: source,
+      governance: source == ModelSource.frontier ? Governance.ragOnly : Governance.trainingEligible,
+      quantization: source == ModelSource.local ? 'Q4_K_M' : null,
+      vramGb: source == ModelSource.local ? 8.0 : null,
+      health: HealthStatus.unknown,
+    );
+    roster.add(m);
+    selectedModelId = m.id;
+    notifyListeners();
+  }
+
+  void pullModel(String name) {
+    pullProgress[name] = 0;
+    notifyListeners();
+    services.gateway
+        .pullLocalModel(name)
+        .listen(
+          (p) {
+            pullProgress[name] = p;
+            notifyListeners();
+          },
+          onDone: () {
+            pullProgress.remove(name);
+            addModel(name, ModelSource.local, 'Ollama');
+          },
+        );
+  }
+
+  // ── Consultation actions ─────────────────────────────────────────────────
+
+  Conversation? get selectedConversation => conversations.where((c) => c.id == selectedConversationId).firstOrNull;
+
+  Turn? get selectedTurn => selectedConversation?.turns.where((t) => t.id == selectedTurnId).firstOrNull;
+
+  bool get isStreaming =>
+      selectedTurn?.responses.any((r) => r.status == ResponseStatus.waiting || r.status == ResponseStatus.streaming) ??
+      false;
+
+  void selectTurn(String conversationId, String turnId) {
+    selectedConversationId = conversationId;
+    selectedTurnId = turnId;
+    activeResponseIndex = 0;
+    notifyListeners();
+  }
+
+  void selectConversation(String conversationId) {
+    final c = conversations.firstWhere((c) => c.id == conversationId);
+    selectTurn(c.id, c.turns.isEmpty ? '' : c.turns.last.id);
+  }
+
+  void newConversation() {
+    final c = Conversation(id: 'c${_ids++}', title: 'New consultation', turns: []);
+    conversations.insert(0, c);
+    selectedConversationId = c.id;
+    selectedTurnId = null;
+    activeResponseIndex = 0;
+    view = AppView.consultation;
+    notifyListeners();
+  }
+
+  void selectResponse(int index) {
+    final t = selectedTurn;
+    if (t == null || index < 0 || index >= t.responses.length) return;
+    activeResponseIndex = index;
+    notifyListeners();
+  }
+
+  void setLayout(ResponseLayout l) {
+    layout = l;
+    notifyListeners();
+  }
+
+  void toggleLayout() => setLayout(layout == ResponseLayout.tabbed ? ResponseLayout.grid : ResponseLayout.tabbed);
+
+  /// Sends [prompt] to the Active Roster. Returns an error message, or null.
+  String? sendPrompt(String prompt) {
+    final text = prompt.trim();
+    if (text.isEmpty) return 'Type a prompt first.';
+    if (!gatewayConnected) return 'The Gateway is not connected.';
+    final models = activeRoster
+        .where((m) => availableRoster.contains(m))
+        .where((m) => !(offlineLock && m.source == ModelSource.frontier))
+        .toList();
+    if (models.isEmpty) {
+      return offlineLock
+          ? 'Offline Lock is on and no local or Team models are active.'
+          : 'Turn on at least one model in the Active Roster.';
+    }
+
+    var c = selectedConversation;
+    if (c == null) {
+      newConversation();
+      c = selectedConversation!;
+    }
+    if (c.turns.isEmpty) {
+      c.title = text.length > 48 ? '${text.substring(0, 48)}…' : text;
+    }
+
+    const labels = 'ABCDEFGHIJ';
+    final turn = Turn(
+      id: 't${_ids++}',
+      prompt: text,
+      createdAt: DateTime.now(),
+      responses: [
+        for (var i = 0; i < models.length; i++)
+          ModelResponse(modelId: models[i].id, blindLabel: labels[i % labels.length]),
+      ],
+    );
+    c.turns.add(turn);
+    selectedTurnId = turn.id;
+    activeResponseIndex = 0;
+    notifyListeners();
+
+    for (var i = 0; i < models.length; i++) {
+      final model = models[i];
+      final response = turn.responses[i];
+      final started = DateTime.now();
+      final sub = services.gateway
+          .streamCompletion(model, text)
+          .listen(
+            (token) {
+              response.status = ResponseStatus.streaming;
+              response.latency ??= DateTime.now().difference(started);
+              response.text += token;
+              response.tokens++;
+              consultationCost += model.costPer1kTokens / 1000 * 1.3;
+              notifyListeners();
+            },
+            onDone: () {
+              response.status = ResponseStatus.done;
+              notifyListeners();
+            },
+          );
+      _streams.add(sub);
+    }
+    services.consultations.saveConversation(c);
+    return null;
+  }
+
+  void stopStreaming() {
+    for (final s in _streams) {
+      s.cancel();
+    }
+    _streams.clear();
+    final t = selectedTurn;
+    if (t != null) {
+      for (final r in t.responses) {
+        if (r.status != ResponseStatus.done) r.status = ResponseStatus.done;
+      }
+    }
+    notifyListeners();
+  }
+
+  /// Toggles the Winner mark on response [index] of the selected turn.
+  void toggleWinner([int? index]) {
+    final t = selectedTurn;
+    if (t == null) return;
+    final i = index ?? activeResponseIndex;
+    if (i < 0 || i >= t.responses.length) return;
+    t.responses[i].winner = !t.responses[i].winner;
+    if (t.responses[i].winner) t.noneAcceptable = false;
+    _rebuildPairsFor(t);
+    notifyListeners();
+  }
+
+  /// Marks every response in the selected turn as unacceptable (see Q3).
+  void markNoneAcceptable() {
+    final t = selectedTurn;
+    if (t == null) return;
+    t.noneAcceptable = !t.noneAcceptable;
+    if (t.noneAcceptable) {
+      for (final r in t.responses) {
+        r.winner = false;
+      }
+    }
+    _rebuildPairsFor(t);
+    notifyListeners();
+  }
+
+  /// Placeholder pairing rule pending Q3: every Winner × every Loser.
+  void _rebuildPairsFor(Turn t) {
+    pairs.removeWhere((p) => p.turnId == t.id);
+    for (final w in t.responses.where((r) => r.winner)) {
+      for (final l in t.responses.where((r) => !r.winner)) {
+        pairs.insert(
+          0,
+          PreferencePair(
+            id: 'p${_ids++}',
+            turnId: t.id,
+            prompt: t.prompt,
+            winnerModelId: w.modelId,
+            winner: w.text,
+            loserModelId: l.modelId,
+            loser: l.text,
+            createdAt: DateTime.now(),
+          ),
+        );
+      }
+    }
+    services.preferences.savePairs(pairs);
+  }
+
+  /// Display name for a model, respecting Blind Mode.
+  String responseLabel(ModelResponse r) =>
+      blindMode ? 'Response ${r.blindLabel}' : (modelById(r.modelId)?.name ?? r.modelId);
+
+  // ── Dataset actions ──────────────────────────────────────────────────────
+
+  List<PreferencePair> get filteredPairs => pairs.where((p) {
+    final statusOk = switch (pairFilter) {
+      PairFilter.all => true,
+      PairFilter.pending => p.status == PairStatus.pending,
+      PairFilter.approved => p.status == PairStatus.approved,
+      PairFilter.excluded => p.status == PairStatus.excluded,
+    };
+    final q = pairSearch.toLowerCase();
+    final searchOk = q.isEmpty || p.prompt.toLowerCase().contains(q) || p.tags.any((t) => t.toLowerCase().contains(q));
+    return statusOk && searchOk;
+  }).toList();
+
+  PreferencePair? get selectedPair => pairs.where((p) => p.id == selectedPairId).firstOrNull;
+
+  int get approvedPairCount => pairs.where((p) => p.status == PairStatus.approved).length;
+
+  void setPairFilter(PairFilter f) {
+    pairFilter = f;
+    notifyListeners();
+  }
+
+  void setPairSearch(String q) {
+    pairSearch = q;
+    notifyListeners();
+  }
+
+  void selectPair(String id) {
+    selectedPairId = id;
+    notifyListeners();
+  }
+
+  void setPairStatus(PreferencePair p, PairStatus s) {
+    p.status = s;
+    services.preferences.savePairs(pairs);
+    notifyListeners();
+  }
+
+  void deletePair(PreferencePair p) {
+    pairs.remove(p);
+    selectedPairId = filteredPairs.firstOrNull?.id;
+    services.preferences.savePairs(pairs);
+    notifyListeners();
+  }
+
+  void toggleTag(PreferencePair p, String tag) {
+    p.tags.contains(tag) ? p.tags.remove(tag) : p.tags.add(tag);
+    notifyListeners();
+  }
+
+  Future<int> exportApproved() async {
+    final approved = pairs.where((p) => p.status == PairStatus.approved).toList();
+    await services.preferences.exportJsonl(approved);
+    return approved.length;
+  }
+
+  // ── Training actions ─────────────────────────────────────────────────────
+
+  Checkpoint? get selectedCheckpoint => checkpoints.where((c) => c.version == selectedCheckpointVersion).firstOrNull;
+
+  Checkpoint? get activeCheckpoint => checkpoints.where((c) => c.active).firstOrNull;
+
+  double get trainingProgress => losses.length / trainingSteps;
+
+  void selectCheckpoint(String version) {
+    selectedCheckpointVersion = version;
+    notifyListeners();
+  }
+
+  void trainNow() {
+    if (training) return;
+    training = true;
+    losses = [];
+    notifyListeners();
+    _trainSub = services.training.train().listen(
+      (loss) {
+        losses = [...losses, loss];
+        notifyListeners();
+      },
+      onDone: () {
+        training = false;
+        final next = Checkpoint(
+          version: 'v${checkpoints.length + 4}',
+          baseModel: activeCheckpoint?.baseModel ?? 'Qwen3 8B',
+          createdAt: DateTime.now(),
+          pairCount: approvedPairCount + 1240,
+          evalScore: 0.74,
+          passedGate: true,
+        );
+        for (final c in checkpoints) {
+          c.active = false;
+        }
+        next.active = true;
+        checkpoints.insert(0, next);
+        selectedCheckpointVersion = next.version;
+        notifyListeners();
+      },
+    );
+  }
+
+  void cancelTraining() {
+    _trainSub?.cancel();
+    training = false;
+    notifyListeners();
+  }
+
+  void rollbackTo(Checkpoint c) {
+    if (!c.passedGate) return;
+    for (final x in checkpoints) {
+      x.active = false;
+    }
+    c.active = true;
+    notifyListeners();
+  }
+
+  void setScheduleOvernight(bool v) {
+    scheduleOvernight = v;
+    notifyListeners();
+  }
+
+  void setTrainEveryNPairs(int n) {
+    trainEveryNPairs = n;
+    notifyListeners();
+  }
+
+  // ── Memory actions ───────────────────────────────────────────────────────
+
+  MemorySource? get selectedMemorySource => memorySources.where((m) => m.id == selectedMemorySourceId).firstOrNull;
+
+  void selectMemorySource(String id) {
+    selectedMemorySourceId = id;
+    notifyListeners();
+  }
+
+  void toggleMemorySource(MemorySource m) {
+    m.enabled = !m.enabled;
+    notifyListeners();
+  }
+
+  void toggleRag() {
+    ragEnabled = !ragEnabled;
+    notifyListeners();
+  }
+
+  void importHistory(MemorySourceKind kind, String name) {
+    final m = MemorySource(
+      id: 'm${_ids++}',
+      name: name,
+      kind: kind,
+      items: 500 + _ids % 700,
+      lastIndexed: DateTime.now(),
+    );
+    memorySources.add(m);
+    selectedMemorySourceId = m.id;
+    notifyListeners();
+  }
+
+  void rehydrate(BaseModelRelease release) {
+    rehydratingModel = release.name;
+    notifyListeners();
+  }
+
+  // ── Stewardship actions ──────────────────────────────────────────────────
+
+  StewardItem? get selectedStewardItem => stewardQueue.where((s) => s.id == selectedStewardItemId).firstOrNull;
+
+  void selectStewardItem(String id) {
+    selectedStewardItemId = id;
+    notifyListeners();
+  }
+
+  void decide(StewardItem item, StewardDecision d) {
+    item.decision = d;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    for (final s in _streams) {
+      s.cancel();
+    }
+    _trainSub?.cancel();
+    super.dispose();
+  }
+}
+
+/// Makes [AppState] available to the widget tree.
+class AppScope extends InheritedNotifier<AppState> {
+  const AppScope({super.key, required AppState state, required super.child}) : super(notifier: state);
+
+  static AppState of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
+}

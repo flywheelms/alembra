@@ -1,0 +1,155 @@
+# CI/CD for the Alembra Flutter client (app/).
+#
+#  CI  (every PR and push to main): format check, static analysis, tests,
+#      Linux desktop build, and web (WASM) build. Builds are uploaded as
+#      workflow artifacts so reviewers can download them.
+#  CD  (push to main): deploys the web build to GitHub Pages as a UX review
+#      preview. Off by default: set the repository variable
+#      DEPLOY_WEB_PREVIEW=true and set Settings → Pages → Source to
+#      "GitHub Actions" to turn it on. The repository is public, so the
+#      preview is public too.
+#  Release (tag v*): attaches the Linux bundle and web build to a GitHub
+#      Release.
+
+name: App
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths: ['app/**', '.github/workflows/app.yml']
+  pull_request:
+    paths: ['app/**', '.github/workflows/app.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.44.8'
+
+defaults:
+  run:
+    working-directory: app
+
+jobs:
+  check:
+    name: Format, analyze, test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+      - name: Analyze
+        run: flutter analyze
+      - name: Test
+        run: flutter test --coverage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: app/coverage/lcov.info
+          retention-days: 14
+
+  build-linux:
+    name: Build Linux desktop
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - run: flutter build linux --release
+      - name: Package bundle
+        run: tar -czf alembra-linux-x64.tar.gz -C build/linux/x64/release/bundle .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alembra-linux-x64
+          path: app/alembra-linux-x64.tar.gz
+          retention-days: 30
+
+  build-web:
+    name: Build web (WASM)
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - name: Build for self-hosting at /
+        run: flutter build web --release --wasm
+      - name: Package web build
+        run: cd build/web && zip -qr ../../alembra-web.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alembra-web
+          path: app/alembra-web.zip
+          retention-days: 30
+      - name: Build for GitHub Pages
+        if: github.ref == 'refs/heads/main' && vars.DEPLOY_WEB_PREVIEW == 'true'
+        run: flutter build web --release --wasm --base-href "/${{ github.event.repository.name }}/"
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main' && vars.DEPLOY_WEB_PREVIEW == 'true'
+        with:
+          path: app/build/web
+
+  deploy-web-preview:
+    name: Deploy web preview (GitHub Pages)
+    needs: [build-web, build-linux]
+    if: github.ref == 'refs/heads/main' && vars.DEPLOY_WEB_PREVIEW == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+  release:
+    name: Publish release
+    needs: [build-linux, build-web]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/alembra-linux-x64.tar.gz
+            dist/alembra-web.zip
+          generate_release_notes: true
