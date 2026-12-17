@@ -68,6 +68,30 @@ Should every prompt go to the whole Active Roster, or should the default be a si
 
 ---
 
+## UX Layout
+
+Open items from the VS Code–style layout review. See [UX_Layout.md](UX_Layout.md) for context.
+
+### Q16. Panel 1 glyph order
+The set of Panel 1 views is decided (see [UX_Layout.md](UX_Layout.md)). What order should the glyphs appear in, and which views should be visible by default versus revealed as features ship?
+
+### Q18. Settings: modal or view?
+Settings opens in a modal today. A modal blocks watching a response stream while it is open, and VS Code itself moved settings into a tab. Keep the modal, or make Settings a view that uses Panels 2 and 3?
+
+### Q19. Winner and Blind Mode markers
+Proposed: a ★ on Winner tabs; A/B/C tab labels in place of model names in Blind Mode.
+
+### Q20. Command palette
+Add a command palette (`Ctrl+Shift+P` or `F1`) in Release 27.1?
+
+### Q21. Narrow-window behavior
+Proposed: Panel 2 collapses on narrow browser windows while Panel 1 stays visible. What is the minimum supported window width?
+
+### Q22. Keyboard shortcut conflicts in Chrome
+Check `Alt+1..N` and `Alt+W` against Chrome on Linux, and pick shortcuts that work both in a browser tab and in an installed PWA window. Should the shortcut set differ between desktop and web if conflicts cannot be avoided?
+
+---
+
 ## Proposals Awaiting a Decision
 
 These ideas came out of the consistency review. Each needs a yes, no, or later decision before it goes on the roadmap.
@@ -104,3 +128,10 @@ These ideas came out of the consistency review. Each needs a yes, no, or later d
 | B2 | Product names follow [Alembra_ProductVision.md](Alembra_ProductVision.md): AlembraPro, AlembraTeam, AlembraEnterprise. | 2026-12-16 |
 | B3 | [CoreLexicon.md](CoreLexicon.md) is the canonical vocabulary and has been expanded. | 2026-12-16 |
 | C1 | Firestore stores all configuration data (scope and offline behavior still open; see Q1). | 2026-12-16 |
+| D1 | The client UX is loosely based on VS Code: Panel 1 activity bar (Roster, Consultation, Settings), Panel 2 list, Panel 3 details; Settings opens in its own modal. See [UX_Layout.md](UX_Layout.md). | 2026-12-17 |
+| D2 | The prompt composer is pinned to the bottom of Panel 3 in the Consultation view, chat-style (was Q13). | 2026-12-17 |
+| D3 | An Active Roster button row sits above the composer; the Roster view remains where models are added and configured (was Q14). | 2026-12-17 |
+| D4 | Prompt History in Panel 2 is a tree of conversations that expand to their turns (was Q15; turn behavior still depends on Q4). | 2026-12-17 |
+| D5 | Panel 1 reserves glyphs for Dataset, Training, Memory, and Stewardship views; Account and Settings sit at the bottom of the bar (glyph order still open in Q16). | 2026-12-17 |
+| D6 | A Panel 4 status bar shows Gateway connection, GPU memory, training progress, Offline Lock, Blind Mode, and running Consultation cost (was Q17). | 2026-12-17 |
+| D7 | Per-model settings live in Panel 3 of the Roster view; the Settings modal holds app-wide settings; API keys are entered in Settings but stored only in the Gateway (was Q18; modal vs. view still open). | 2026-12-17 |
