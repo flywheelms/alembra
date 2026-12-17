@@ -103,9 +103,10 @@ The full stack, Day-1 web-compatibility constraints, and support matrix are in [
 
 ```text
 alembra/
-├── app/                  # Flutter client (Windows, macOS, Linux, and Web WASM / PWA)
-├── daemon/               # Python FastAPI + Unsloth training & eval daemon
-├── config/               # Sample LiteLLM & training YAML configurations
+├── .github/workflows/    # CI/CD (app.yml: test, Linux + web builds, web preview, releases)
+├── app/                  # Flutter client (Linux desktop + Web WASM / PWA); currently a UX review build with mock data
+├── daemon/               # Python FastAPI + Unsloth training & eval daemon (planned)
+├── config/               # Sample LiteLLM & training YAML configurations (planned)
 ├── docs/                 # Product Vision, Core Lexicon, Architecture, and schemas
 ├── SDLC/                 # Product management (roadmap) and lifecycle artifacts
 ├── LICENSE.md            # Apache License 2.0

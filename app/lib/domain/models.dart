@@ -1,0 +1,245 @@
+/// Domain model for the Alembra client.
+///
+/// Vocabulary follows docs/CoreLexicon.md.
+library;
+
+enum ModelSource { local, frontier, team }
+
+extension ModelSourceLabel on ModelSource {
+  String get label => switch (this) {
+    ModelSource.local => 'Local (Ollama)',
+    ModelSource.frontier => 'Frontier (LiteLLM)',
+    ModelSource.team => 'Team LLM',
+  };
+}
+
+/// BYOM Governance: whether a model's outputs may be used for weight training.
+enum Governance { trainingEligible, ragOnly }
+
+extension GovernanceLabel on Governance {
+  String get label => switch (this) {
+    Governance.trainingEligible => 'Training-eligible',
+    Governance.ragOnly => 'RAG-only',
+  };
+}
+
+enum HealthStatus { unknown, checking, healthy, unreachable }
+
+/// An entry in the Model Roster.
+class RosterModel {
+  RosterModel({
+    required this.id,
+    required this.name,
+    required this.provider,
+    required this.source,
+    this.governance = Governance.trainingEligible,
+    this.temperature = 0.7,
+    this.contextWindow = 8192,
+    this.systemPrompt = '',
+    this.quantization,
+    this.vramGb,
+    this.active = false,
+    this.costPer1kTokens = 0,
+    this.health = HealthStatus.healthy,
+  });
+
+  final String id;
+  final String name;
+  final String provider;
+  final ModelSource source;
+  Governance governance;
+  double temperature;
+  int contextWindow;
+  String systemPrompt;
+  final String? quantization;
+  final double? vramGb;
+
+  /// Member of the Active Roster (receives the next prompt).
+  bool active;
+  final double costPer1kTokens;
+  HealthStatus health;
+}
+
+enum ResponseStatus { waiting, streaming, done, error }
+
+/// One model's response within a turn.
+class ModelResponse {
+  ModelResponse({required this.modelId, required this.blindLabel});
+
+  final String modelId;
+
+  /// Label shown in Blind Mode (A, B, C...).
+  final String blindLabel;
+  String text = '';
+  ResponseStatus status = ResponseStatus.waiting;
+  int tokens = 0;
+  Duration? latency;
+  bool winner = false;
+}
+
+/// One prompt and the responses of the Active Roster.
+class Turn {
+  Turn({required this.id, required this.prompt, required this.createdAt, required this.responses});
+
+  final String id;
+  final String prompt;
+  final DateTime createdAt;
+  final List<ModelResponse> responses;
+
+  /// The user marked every response as unacceptable (see Q3).
+  bool noneAcceptable = false;
+}
+
+/// A conversation: a sequence of Roster Consultation turns.
+class Conversation {
+  Conversation({required this.id, required this.title, required this.turns});
+
+  final String id;
+  String title;
+  final List<Turn> turns;
+}
+
+enum PairStatus { pending, approved, excluded }
+
+/// A `(prompt, winner, loser)` Preference Pair.
+class PreferencePair {
+  PreferencePair({
+    required this.id,
+    required this.prompt,
+    required this.winnerModelId,
+    required this.winner,
+    required this.loserModelId,
+    required this.loser,
+    required this.createdAt,
+    this.turnId,
+    this.status = PairStatus.pending,
+    List<String>? tags,
+  }) : tags = tags ?? [];
+
+  final String id;
+
+  /// The consultation turn this pair came from, if any.
+  final String? turnId;
+  final String prompt;
+  final String winnerModelId;
+  final String winner;
+  final String loserModelId;
+  final String loser;
+  final DateTime createdAt;
+  PairStatus status;
+  final List<String> tags;
+}
+
+/// A trained model checkpoint.
+class Checkpoint {
+  Checkpoint({
+    required this.version,
+    required this.baseModel,
+    required this.createdAt,
+    required this.pairCount,
+    required this.evalScore,
+    required this.passedGate,
+    this.active = false,
+  });
+
+  final String version;
+  final String baseModel;
+  final DateTime createdAt;
+  final int pairCount;
+  final double evalScore;
+  final bool passedGate;
+  bool active;
+}
+
+enum MemorySourceKind { consultations, geminiTakeout, claudeExport, documents }
+
+/// A source indexed into Long-Term Memory.
+class MemorySource {
+  MemorySource({
+    required this.id,
+    required this.name,
+    required this.kind,
+    required this.items,
+    required this.lastIndexed,
+    this.enabled = true,
+  });
+
+  final String id;
+  final String name;
+  final MemorySourceKind kind;
+  final int items;
+  final DateTime lastIndexed;
+  bool enabled;
+}
+
+/// A newly released open-weight base model available for Re-Hydration.
+class BaseModelRelease {
+  BaseModelRelease({required this.name, required this.parameters, required this.vramGb, required this.released});
+
+  final String name;
+  final String parameters;
+  final double vramGb;
+  final DateTime released;
+}
+
+enum StewardDecision { pending, approved, rejected }
+
+/// A Preference Pair submitted by an AlembraTeam user for Data Steward review.
+class StewardItem {
+  StewardItem({
+    required this.id,
+    required this.submitter,
+    required this.role,
+    required this.prompt,
+    required this.winner,
+    required this.redactions,
+    this.decision = StewardDecision.pending,
+  });
+
+  final String id;
+  final String submitter;
+  final String role;
+  final String prompt;
+  final String winner;
+
+  /// Substrings that automated PII/entity redaction would remove.
+  final List<String> redactions;
+  StewardDecision decision;
+}
+
+/// Which product configuration the client runs as.
+enum ProductConfig { alembraPro, alembraTeam }
+
+extension ProductConfigLabel on ProductConfig {
+  String get label => switch (this) {
+    ProductConfig.alembraPro => 'AlembraPro',
+    ProductConfig.alembraTeam => 'AlembraTeam',
+  };
+}
+
+enum ThemeChoice { system, light, dark }
+
+/// App-wide configuration (stored in Firestore in the real app).
+class AppConfig {
+  AppConfig({
+    this.product = ProductConfig.alembraPro,
+    this.isDataSteward = false,
+    this.gatewayUrl = 'http://localhost:4000',
+    this.theme = ThemeChoice.dark,
+    this.blindModeDefault = false,
+  });
+
+  ProductConfig product;
+  bool isDataSteward;
+  String gatewayUrl;
+  ThemeChoice theme;
+  bool blindModeDefault;
+
+  AppConfig copy() => AppConfig(
+    product: product,
+    isDataSteward: isDataSteward,
+    gatewayUrl: gatewayUrl,
+    theme: theme,
+    blindModeDefault: blindModeDefault,
+  );
+}
