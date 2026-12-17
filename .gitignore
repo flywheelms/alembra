@@ -1,0 +1,81 @@
+# ==============================================================================
+# Alembra Monorepo .gitignore
+# Stack: Flutter Desktop & Web (Dart) + Python (FastAPI / Unsloth) + Local AI Data
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. Local AI Weights, Checkpoints & Training Artifacts (CRITICAL: Large Files)
+# ------------------------------------------------------------------------------
+*.gguf
+*.ggml
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.ckpt
+*.onnx
+
+# Unsloth, Hugging Face & LoRA training outputs
+outputs/
+checkpoints/
+lora_adapters/
+merged_models/
+unsloth_compiled_cache/
+.hf_cache/
+huggingface_cache/
+wandb/
+runs/
+tensorboard/
+
+# ------------------------------------------------------------------------------
+# 2. Local Databases, Vector Stores & Personal Preference Datasets (PII / Data)
+# ------------------------------------------------------------------------------
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.sqlite
+*.sqlite3
+*.sqlite3-shm
+*.sqlite3-wal
+
+# Vector DB storage (Qdrant / Chroma / local embeddings)
+qdrant_storage/
+chroma_db/
+vector_store/
+
+# Exported personal chat histories & SFT/DPO datasets
+# (Sample schemas may be kept in docs/ or tests/; they are re-included below)
+datasets/
+*.jsonl
+!tests/**/*.jsonl
+!docs/**/*.jsonl
+
+# ------------------------------------------------------------------------------
+# 3. Flutter & Dart (Desktop App)
+# ------------------------------------------------------------------------------
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+coverage/
+doc/api/
+
+# Platform-specific Flutter Desktop build outputs
+**/linux/flutter/ephemeral/
+**/macos/Flutter/ephemeral/
+**/windows/flutter/ephemeral/
+**/android/.gradle/
+**/ios/Pods/
+
+# Generated Dart files (uncomment if you prefer not to commit Drift/Freezed gen)
+# *.g.dart
+# *.freezed.dart
+
+# ------------------------------------------------------------------------------
+# 4. Python (FastAPI & Unsloth Training Daemon)
+# ------------------------------------------------------------------------------
+__pycache__/

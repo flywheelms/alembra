@@ -1,0 +1,106 @@
+# Outstanding Questions
+
+Open design decisions for Alembra. When a question is resolved, record the decision in the **Resolved** section and update the affected documents.
+
+---
+
+## Priority — Blocks Release 27.1 Design
+
+### Q1. Firestore vs. sovereignty and air-gapped operation
+Firestore is the store for all configuration data. It is a Google Cloud service, which conflicts with several existing commitments:
+- **Offline Lock / air-gapped mode** (EP-015) promises zero external network calls.
+- **Zero telemetry** and "all data on hardware the user owns or controls" (Alembra and AlembraPro visions).
+- **AlembraEnterprise** is described as self-hosted on-prem or in a private VPC; some organizations will not allow a Google Cloud dependency.
+
+Options:
+- **(a)** Firestore everywhere, relying on the SDK's offline cache. Simplest, but air-gapped mode only works after a first online sync, and the sovereignty claims must be softened.
+- **(b)** A configuration repository interface with a Firestore adapter as the default, plus a local adapter (for example, a JSON/SQLite store behind the Gateway) for air-gapped and self-hosted deployments.
+- **(c)** Firestore for AlembraPro only; AlembraEnterprise uses its own PostgreSQL.
+
+Also decide: which Firebase project owns the data (one per user/organization, or a shared Alembra project), and whether a Firebase account becomes a prerequisite for open-source contributors running Alembra locally.
+
+### Q2. Confirm the backend-owned Preference Store *(applied; please confirm)*
+To let AlembraPro run in a browser (decision A3) with a fully decoupled UX (decision A2), the docs now say the Preference Store is owned by the backend (SQLite behind the Gateway for AlembraPro), not by the client (the earlier `drift` / `sqlite3.wasm` plan). Browser storage can be cleared, so it must never be the only copy of the dataset.
+- Confirm this direction.
+- Should the client also keep an offline cache (for example, `drift` on desktop) that syncs to the backend?
+
+### Q3. Multiple Winners and how Preference Pairs are formed
+When a user selects two Winners out of four responses:
+- Is every Winner × Loser combination a DPO pair (2 × 2 = 4 pairs), or only the top Winner against each Loser?
+- How are ties recorded, and how is "all responses are bad" recorded? (That is useful negative signal and could prompt the user to write or edit a better answer.)
+
+### Q4. Multi-turn Roster Consultations
+After a Winner is selected in turn 1, what history does each model see in turn 2?
+- **Winner carries forward:** every model continues from the winning response (one shared thread).
+- **Parallel threads:** each model continues its own conversation.
+- **User choice per consultation.**
+
+### Q5. Frontier terms of service and training eligibility
+OpenAI, Anthropic, and Google terms restrict using model outputs to develop competing models. The core loop trains on Winners, which are often frontier outputs, and AlembraEnterprise distills them into a shared Team LLM.
+- Should BYOM Governance default each frontier provider to *RAG-only* according to its terms, with users opting in to *training-eligible*?
+- Should every Preference Pair record its provider, model, and timestamp so ineligible data can be filtered out later?
+- Seek legal review before marketing AlembraEnterprise as distilling frontier models.
+
+### Q6. Open-weight base model licenses
+Llama, Gemma, and other base models have their own terms for fine-tuned derivatives and redistribution. Should each checkpoint record its base model's license, and should AlembraEnterprise block publishing when the license is incompatible?
+
+---
+
+## Product & Roadmap
+
+### Q7. Blind Mode timing
+The North Star metric (local/Team LLM win rate in blind consultations) cannot be measured until EP-015 in Release 27.4. Should Blind Mode (hidden model names, shuffled order) move into Release 27.1 and perhaps become the default? It would also remove brand bias from the training data.
+
+### Q8. Eval Gate contents
+What does the "regression benchmark suite" contain? A proposal: a held-out slice (about 10%) of the user's own consultations as the primary promotion test (the local model's win rate against prior Winners), plus a small general benchmark to catch catastrophic forgetting.
+
+### Q9. Apple Silicon
+Decision A4 requires a 24 GB NVIDIA GPU, and Apple Silicon has been removed from the AlembraPro audience. Should Mac support return later through a separate training path (for example, MLX-LM)? Mac users can still run the client against a remote NVIDIA backend.
+
+### Q10. Remote AlembraPro backend
+Decision A4 allows the AlembraPro backend to run on a remote or cloud GPU server. What protects that Gateway (authentication, TLS, single-user tokens), and is that work in scope for Release 27.1?
+
+### Q11. AlembraEnterprise product vision
+There is no dedicated AlembraEnterprise vision document; it is currently covered in [AlembraTeam_ProductVision.md](AlembraTeam_ProductVision.md). Split it into its own document, or rename the file to cover both products?
+
+### Q12. Single-model default vs. fan-out
+Should every prompt go to the whole Active Roster, or should the default be a single model with a "Consult Roster" key to fan out? Fan-out multiplies frontier API cost, and deliberate consultations may produce cleaner training signal. Should a per-consultation cost and latency meter be added to EP-003?
+
+---
+
+## Proposals Awaiting a Decision
+
+These ideas came out of the consistency review. Each needs a yes, no, or later decision before it goes on the roadmap.
+
+| # | Proposal | Benefit |
+| :--- | :--- | :--- |
+| P1 | **Edit the Winner during the consultation** (not only in EP-005 curation) | Produces a better training example than any model generated |
+| P2 | **One-tap reason tags** (correct, concise, tone, format, code works) | Richer training signal; faster Data Steward review |
+| P3 | **Merge mode:** a model combines the best parts of several responses; the approved result becomes a Winner | Better training examples |
+| P4 | **Roster recommendations** from win rates by task type, eventually answering locally first and consulting frontier models only on request | Lower cost; directly advances the North Star |
+| P5 | **LoRA adapters per domain or client** instead of one merged model | Cheaper retraining; stronger client isolation in AlembraEnterprise |
+| P6 | **Published open preference-dataset format** (versioned JSONL schema with provenance) | Makes "zero lock-in" concrete; supports Q5 and Re-Hydration |
+| P7 | **Expose the trained model and memory** as an OpenAI-compatible API and MCP server for other tools | Value beyond the Alembra window |
+| P8 | **Rater-agreement weighting** in AlembraEnterprise | Turns "weighted voting by role" into a working mechanism |
+
+---
+
+## Housekeeping
+
+- **H1.** Rename `LICENSE.md` and `NOTICE.md` to `LICENSE` and `NOTICE`? Apache 2.0 conventions (and section 4(d)'s "NOTICE text file") expect the plain names; links currently point to the `.md` files.
+- **H2.** Verify that the chosen Flutter HTTP client (`dio` or `package:http` with a Fetch-based client) streams SSE token-by-token in Chrome; some web adapters buffer the whole response.
+
+---
+
+## Resolved
+
+| # | Decision | Date |
+| :--- | :--- | :--- |
+| A1 | Alembra is **100% open source** (Apache 2.0) across all three products; no open-core tier. Adoption and developer community are the priority. | 2026-12-16 |
+| A2 | The UX stays fully decoupled and configurable so it can run in a modern web browser; all backend access goes through the Gateway. | 2026-12-16 |
+| A3 | AlembraPro runs in a web browser or on the desktop; **Chrome** and **Linux desktop** are the initial thoroughly tested targets. | 2026-12-16 |
+| A4 | AlembraPro requires a **24 GB NVIDIA GPU**, either local or on a remote/cloud server. | 2026-12-16 |
+| B1 | Preference Pair terminology is **`(prompt, winner, loser)`**. | 2026-12-16 |
+| B2 | Product names follow [Alembra_ProductVision.md](Alembra_ProductVision.md): AlembraPro, AlembraTeam, AlembraEnterprise. | 2026-12-16 |
+| B3 | [CoreLexicon.md](CoreLexicon.md) is the canonical vocabulary and has been expanded. | 2026-12-16 |
+| C1 | Firestore stores all configuration data (scope and offline behavior still open; see Q1). | 2026-12-16 |

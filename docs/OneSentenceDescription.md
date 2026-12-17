@@ -1,0 +1,1 @@
+A local-first Flutter workspace that runs Roster Consultations across your Active Roster of local and frontier LLMs, captures your winning selections, and continuously trains sovereign, offline open-weight models.
