@@ -16,6 +16,20 @@ flutter run -d linux     # Ubuntu desktop
 flutter run -d chrome    # Web browser
 ```
 
+Or use the launcher script. It works from any directory; the paths below are relative to the repository root:
+
+```bash
+bin/alembra.sh           # Ubuntu desktop
+bin/alembra.sh -web      # Web browser (Chrome)
+bin/alembra.sh --help    # Usage
+```
+
+To type just `alembra` anywhere, link it onto your PATH once:
+
+```bash
+ln -s "$PWD/bin/alembra.sh" ~/.local/bin/alembra   # run from the repository root
+```
+
 ## Check it
 
 ```bash
