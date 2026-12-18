@@ -1,22 +1,25 @@
 import 'package:flutter/material.dart';
 
 import 'app.dart';
+import 'data/mock/mock_firestore.dart';
 import 'data/mock/mock_repositories.dart';
 import 'state/app_state.dart';
 
 /// Entry point for the UX review build: every repository is a mock.
 void main() {
+  // Configuration (Model Roster, settings) lives in one mock Firestore.
+  final firestore = seededMockFirestore();
   runApp(
     AlembraApp(
       services: Services(
         gateway: MockGatewayClient(),
-        roster: MockRosterRepository(),
+        roster: MockRosterRepository(firestore: firestore),
         consultations: MockConsultationRepository(),
         preferences: MockPreferenceRepository(),
         training: MockTrainingService(),
         memory: MockMemoryService(),
         stewardship: MockStewardshipRepository(),
-        config: MockConfigRepository(),
+        config: MockConfigRepository(firestore: firestore),
       ),
     ),
   );

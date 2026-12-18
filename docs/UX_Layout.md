@@ -59,7 +59,7 @@ A view's glyph appears only once that view ships, and only in configurations whe
 **Consultation view**, from top to bottom:
 
 1. **Response area:** one tab per Active Roster model in the **Tabbed View** (the default for 3+ models), or split side by side in the **Split-Grid View**.
-2. **Active Roster button row:** one on/off button per Model Roster entry, for choosing which models receive the next prompt without leaving the Consultation view.
+2. **Active Roster button row:** one on/off button per Model Roster entry, for choosing which models receive the next prompt without leaving the Consultation view. Each button shows the color and icon of the model's `LLM_type` (Frontier, Personal Cloud, On Device, Shared Cloud): a solid fill when selected, a colored outline when not (see [BrandGuidelines.md](BrandGuidelines.md#8-in-the-app)).
 3. **Prompt composer:** pinned to the bottom of Panel 3, chat-style.
 
 ### Panel 4 — Status Bar
@@ -84,7 +84,7 @@ Once implemented, the drop-down switches versions directly. Each version has its
 
 ### Settings
 
-Settings opens in its own modal window and does not use Panels 2 or 3. It holds **app-wide settings only**: Gateway URL, theme, and account. Each Alembra version has **its own Settings**; the modal shows the Settings of the version chosen in the status bar drop-down. Per-model settings live in the Roster view (Panel 3).
+Settings opens in its own modal window and does not use Panels 2 or 3. It holds **app-wide settings only**: Gateway URL, behavior, and account. There is no theme setting: the app is dark only. Each Alembra version has **its own Settings**; the modal shows the Settings of the version chosen in the status bar drop-down. Per-model settings live in the Roster view (Panel 3).
 
 **API keys** may be entered in Settings, but they are sent to the Gateway and stored only there, never in Firestore or the client.
 

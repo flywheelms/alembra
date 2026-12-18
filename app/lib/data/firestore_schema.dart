@@ -1,0 +1,90 @@
+/// The Firestore documents that hold Alembra's configuration data
+/// (docs/FirestoreSchema.md). The mock store and the real Firestore adapter
+/// both read and write these shapes, so UI sign-off on the mock also signs off
+/// the data model.
+library;
+
+import '../domain/models.dart';
+
+/// Document and collection paths. `uid` is the signed-in user's id.
+abstract final class FirestorePaths {
+  /// App-wide settings: one document per user.
+  static String settings(String uid) => 'users/$uid/settings/app';
+
+  /// The Model Roster: one document per model, keyed by model id.
+  static String roster(String uid) => 'users/$uid/roster';
+
+  static String rosterModel(String uid, String modelId) => '${roster(uid)}/$modelId';
+}
+
+/// Field names. `LLM_type` keeps the spelling used across the product docs.
+abstract final class RosterFields {
+  static const name = 'name';
+  static const provider = 'provider';
+  static const llmType = 'LLM_type';
+  static const governance = 'governance';
+  static const temperature = 'temperature';
+  static const contextWindow = 'contextWindow';
+  static const systemPrompt = 'systemPrompt';
+  static const quantization = 'quantization';
+  static const vramGb = 'vramGb';
+  static const active = 'active';
+  static const costPer1kTokens = 'costPer1kTokens';
+
+  /// Sort key: the roster is read with `orderBy('order')`.
+  static const order = 'order';
+}
+
+/// A Model Roster entry as a Firestore document. The id is the document id,
+/// not a field. Connection health is runtime state and is not stored.
+Map<String, Object?> rosterModelToDoc(RosterModel m, {required int order}) => {
+  RosterFields.name: m.name,
+  RosterFields.provider: m.provider,
+  RosterFields.llmType: m.llmType.name,
+  RosterFields.governance: m.governance.name,
+  RosterFields.temperature: m.temperature,
+  RosterFields.contextWindow: m.contextWindow,
+  RosterFields.systemPrompt: m.systemPrompt,
+  RosterFields.quantization: m.quantization,
+  RosterFields.vramGb: m.vramGb,
+  RosterFields.active: m.active,
+  RosterFields.costPer1kTokens: m.costPer1kTokens,
+  RosterFields.order: order,
+};
+
+RosterModel rosterModelFromDoc(String id, Map<String, Object?> d) => RosterModel(
+  id: id,
+  name: d[RosterFields.name]! as String,
+  provider: d[RosterFields.provider]! as String,
+  llmType: LlmType.values.byName(d[RosterFields.llmType]! as String),
+  governance: Governance.values.byName(d[RosterFields.governance]! as String),
+  temperature: (d[RosterFields.temperature]! as num).toDouble(),
+  contextWindow: d[RosterFields.contextWindow]! as int,
+  systemPrompt: d[RosterFields.systemPrompt]! as String,
+  quantization: d[RosterFields.quantization] as String?,
+  vramGb: (d[RosterFields.vramGb] as num?)?.toDouble(),
+  active: d[RosterFields.active]! as bool,
+  costPer1kTokens: (d[RosterFields.costPer1kTokens]! as num).toDouble(),
+  health: HealthStatus.unknown,
+);
+
+/// App-wide settings as a Firestore document.
+Map<String, Object?> appConfigToDoc(AppConfig c) => {
+  'product': c.product.name,
+  'isDataSteward': c.isDataSteward,
+  'gatewayUrl': c.gatewayUrl,
+  'blindModeDefault': c.blindModeDefault,
+  'keybindings': c.keybindings,
+  'zoomLevel': c.zoomLevel,
+};
+
+AppConfig appConfigFromDoc(Map<String, Object?> d) => AppConfig(
+  product: ProductConfig.values.byName(d['product']! as String),
+  isDataSteward: d['isDataSteward']! as bool,
+  gatewayUrl: d['gatewayUrl']! as String,
+  blindModeDefault: d['blindModeDefault']! as bool,
+  keybindings: {
+    for (final e in (d['keybindings']! as Map).entries) e.key as String: List<String>.from(e.value as List),
+  },
+  zoomLevel: d['zoomLevel']! as int,
+);

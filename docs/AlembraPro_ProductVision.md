@@ -29,7 +29,7 @@ Your intelligence is your dataset, not your current weights. Alembra separates:
 
 AlembraPro replaces single-chatbot interfaces with a Flutter workspace (desktop or browser) built around **Roster Consultations**:
 
-- **Model Roster & Active Roster:** Maintain a configured **Model Roster** of local open-weight models (Ollama) and frontier models (Gemini, Claude via LiteLLM), and toggle on the exact **Active Roster** subset to receive a prompt in parallel.
+- **Model Roster & Active Roster:** Maintain a configured **Model Roster** of Frontier models (Gemini, Claude via LiteLLM) and the user's own Personal Cloud and On Device open-weight models (Ollama), and toggle on the exact **Active Roster** subset to receive a prompt in parallel.
 - **Hybrid Layout:** Review competing responses from your **Active Roster** in a clean, scalable **Tabbed View** (default for 3+ models, `Alt+1..N` to switch), with a one-click toggle to a **Split-Grid View** for side-by-side scanning on wide monitors.
 - **Zero-Friction Winner Selection:** Select one or multiple Winners via a single click or keyboard shortcut (`Alt+W`). AlembraPro silently logs `(prompt, winner, loser)` Preference Pairs in the background to compound your local training dataset.
 

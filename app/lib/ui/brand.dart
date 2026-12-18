@@ -2,19 +2,29 @@ import 'package:flutter/material.dart';
 
 import '../domain/models.dart';
 
-/// The Roster Palette (docs/BrandGuidelines.md). Keep in step with
+/// The Roster Palette (docs/BrandGuidelines.md). The mark's colors (team,
+/// local, frontier, memory, memoryDeep) must stay in step with
 /// assets/branding/source/build.py.
 abstract final class AlembraColors {
-  /// Team Cobalt: Team LLMs.
+  /// Team Cobalt: Shared Cloud models (Team LLMs).
   static const team = Color(0xFF2F62F0);
 
-  /// Local Emerald: local open-weight models.
+  /// Team Cobalt outline: Team Cobalt lightened for outlines and icons on dark surfaces.
+  static const teamOutline = Color(0xFF4B7BF5);
+
+  /// Personal Violet: Personal Cloud models. Not part of the mark.
+  static const personal = Color(0xFF7C3AED);
+
+  /// Personal Violet outline: Personal Violet lightened for outlines and icons on dark surfaces.
+  static const personalOutline = Color(0xFF9B6BFF);
+
+  /// Local Emerald: On Device models.
   static const local = Color(0xFF1FCB95);
 
-  /// Frontier Coral: frontier cloud models.
+  /// Frontier Coral: Frontier models.
   static const frontier = Color(0xFFDE3F4C);
 
-  /// Memory Amber: retained memory and Winners; the app's seed color.
+  /// Memory Amber: retained memory, Winners, and primary actions; the app's seed color.
   static const memory = Color(0xFFF7AA2A);
 
   /// Memory Amber Deep: the drop's Preference Pair facet.
@@ -22,14 +32,36 @@ abstract final class AlembraColors {
 
   static const ink = Color(0xFF0F172A);
   static const paper = Color(0xFFFFFFFF);
+
+  /// Off-white: unselected Active Roster chip labels on dark surfaces.
+  static const offWhite = Color(0xFFF8FAFC);
 }
 
-extension ModelSourceBrand on ModelSource {
-  /// The brand color of each model source, as in the mark.
-  Color get brandColor => switch (this) {
-    ModelSource.local => AlembraColors.local,
-    ModelSource.frontier => AlembraColors.frontier,
-    ModelSource.team => AlembraColors.team,
+extension LlmTypeBrand on LlmType {
+  /// The type's base color: the solid fill of a selected Active Roster chip.
+  Color get fillColor => switch (this) {
+    LlmType.frontier => AlembraColors.frontier,
+    LlmType.personalCloud => AlembraColors.personal,
+    LlmType.onDevice => AlembraColors.local,
+    LlmType.sharedCloud => AlembraColors.team,
+  };
+
+  /// Text and icon color on [fillColor]. Ink on Local Emerald, white elsewhere.
+  Color get selectedForegroundColor => this == LlmType.onDevice ? AlembraColors.ink : AlembraColors.paper;
+
+  /// Border and icon color of an unselected chip on a dark surface.
+  Color get outlineColor => switch (this) {
+    LlmType.personalCloud => AlembraColors.personalOutline,
+    LlmType.sharedCloud => AlembraColors.teamOutline,
+    LlmType.frontier || LlmType.onDevice => fillColor,
+  };
+
+  /// The type's icon, shown alongside its color so color is never the only signal.
+  IconData get icon => switch (this) {
+    LlmType.frontier => Icons.cloud_outlined,
+    LlmType.personalCloud => Icons.person_outline,
+    LlmType.onDevice => Icons.computer,
+    LlmType.sharedCloud => Icons.groups_outlined,
   };
 }
 
