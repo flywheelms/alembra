@@ -23,11 +23,7 @@ class CheckpointList extends StatelessWidget {
                 ListTile(
                   dense: true,
                   selected: c.version == state.selectedCheckpointVersion,
-                  leading: Icon(
-                    c.passedGate ? Icons.verified_outlined : Icons.gpp_bad_outlined,
-                    size: 18,
-                    color: c.passedGate ? Colors.green.shade400 : Colors.redAccent,
-                  ),
+                  leading: Icon(c.passedGate ? Icons.verified_outlined : Icons.gpp_bad_outlined, size: 18),
                   title: Row(
                     children: [
                       Text(c.version),

@@ -62,7 +62,7 @@ void main() {
     }
     // Health dots line up under the section header's label.
     final claude = find.ancestor(of: find.text('Claude'), matching: find.byType(ListTile)).first;
-    final dot = find.descendant(of: claude, matching: find.byIcon(Icons.circle));
+    final dot = find.descendant(of: claude, matching: find.byIcon(Icons.check_circle_outline));
     final frontier = find.descendant(
       of: find
           .ancestor(of: find.byKey(const ValueKey('roster-header-rule-frontier')), matching: find.byType(Column))

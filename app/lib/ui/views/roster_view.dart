@@ -199,13 +199,13 @@ class _RosterTile extends StatelessWidget {
       titleAlignment: ListTileTitleAlignment.titleHeight,
       leading: _HealthDot(model.health),
       title: Text(model.name),
-      // An unreachable model says so, and when it was checked, in the error color.
+      // An unreachable model says so, and when it was checked.
       subtitle: model.health == HealthStatus.unreachable
           ? Tooltip(
               message: unreachableTooltip(model.name),
               child: Text(
                 ['Unreachable', if (model.healthCheckedAt case final t?) formatAgo(t)].join(' · '),
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+                style: const TextStyle(fontWeight: FontWeight.w600),
                 overflow: TextOverflow.ellipsis,
               ),
             )
@@ -228,14 +228,15 @@ class _HealthDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (health) {
-    HealthStatus.healthy => Icon(Icons.circle, size: _size, color: Colors.green.shade400),
-    // An error icon, not a red dot: red would read as Frontier Coral.
-    HealthStatus.unreachable => Icon(Icons.error, size: _size, color: Theme.of(context).colorScheme.error),
+    // Status is monochrome: each state has its own icon shape, never a color
+    // (green and red would read as Local Emerald and Frontier Coral).
+    HealthStatus.healthy => const Icon(Icons.check_circle_outline, size: _size),
+    HealthStatus.unreachable => const Icon(Icons.error, size: _size),
     HealthStatus.checking => const SizedBox.square(
       dimension: _size,
       child: Padding(padding: EdgeInsets.all(2), child: CircularProgressIndicator(strokeWidth: 2)),
     ),
-    HealthStatus.unknown => const Icon(Icons.circle_outlined, size: _size),
+    HealthStatus.unknown => const Icon(Icons.help_outline, size: _size),
   };
 }
 

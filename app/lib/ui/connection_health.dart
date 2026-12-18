@@ -59,6 +59,7 @@ Future<bool> confirmConsult(BuildContext context) async {
     builder: (ctx) => AlertDialog(
       key: const Key('unreachable-dialog'),
       icon: const Icon(Icons.error_outline),
+      iconColor: Theme.of(ctx).colorScheme.onSurface,
       title: const Text('Unreachable models'),
       content: Text(unreachableConsultMessage([for (final m in unreachable) m.name])),
       actions: [
@@ -77,6 +78,7 @@ Future<void> _inform(BuildContext context, String title, String message) => show
   builder: (ctx) => AlertDialog(
     key: const Key('unreachable-dialog'),
     icon: const Icon(Icons.error_outline),
+    iconColor: Theme.of(ctx).colorScheme.onSurface,
     title: Text(title),
     content: Text(message),
     actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],

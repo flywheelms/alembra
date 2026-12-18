@@ -83,8 +83,8 @@ class _StatusIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) => switch (status) {
     PairStatus.pending => const Icon(Icons.pending_outlined, size: 18),
-    PairStatus.approved => Icon(Icons.check_circle, size: 18, color: Colors.green.shade400),
-    PairStatus.excluded => const Icon(Icons.remove_circle_outline, size: 18, color: Colors.redAccent),
+    PairStatus.approved => const Icon(Icons.check_circle, size: 18),
+    PairStatus.excluded => const Icon(Icons.remove_circle_outline, size: 18),
   };
 }
 
