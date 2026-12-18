@@ -33,6 +33,7 @@ List<RosterModel> mockRoster() => [
     llmType: LlmType.onDevice,
     quantization: 'Q5_K_M',
     vramGb: 9.8,
+    health: HealthStatus.unknown,
   ),
   RosterModel(
     id: 'claude',
