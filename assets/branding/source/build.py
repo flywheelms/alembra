@@ -65,11 +65,13 @@ def mark_full() -> str:
 
 
 def mark_small() -> str:
-    """32 px and below: no drop and no gaps, which blur at that size."""
+    """Below 48 px: no gaps, and a one-color drop; the gaps and the drop's two
+    facets blur at that size."""
     return (
         f'<polygon points="{LEFT_LEG}" fill="{TEAM}"/>'
         f'<polygon points="{RIGHT_LEG}" fill="{LOCAL}"/>'
         f'<polygon points="{APEX_FULL}" fill="{FRONTIER}"/>'
+        f'<path d="{DROP}" fill="{MEMORY}"/>'
     )
 
 
