@@ -28,6 +28,7 @@ abstract final class RosterFields {
   static const systemPrompt = 'systemPrompt';
   static const quantization = 'quantization';
   static const vramGb = 'vramGb';
+  static const inRosterBar = 'inRosterBar';
   static const active = 'active';
   static const costPer1kTokens = 'costPer1kTokens';
 
@@ -47,6 +48,7 @@ Map<String, Object?> rosterModelToDoc(RosterModel m, {required int order}) => {
   RosterFields.systemPrompt: m.systemPrompt,
   RosterFields.quantization: m.quantization,
   RosterFields.vramGb: m.vramGb,
+  RosterFields.inRosterBar: m.inRosterBar,
   RosterFields.active: m.active,
   RosterFields.costPer1kTokens: m.costPer1kTokens,
   RosterFields.order: order,
@@ -63,6 +65,7 @@ RosterModel rosterModelFromDoc(String id, Map<String, Object?> d) => RosterModel
   systemPrompt: d[RosterFields.systemPrompt]! as String,
   quantization: d[RosterFields.quantization] as String?,
   vramGb: (d[RosterFields.vramGb] as num?)?.toDouble(),
+  inRosterBar: d[RosterFields.inRosterBar]! as bool,
   active: d[RosterFields.active]! as bool,
   costPer1kTokens: (d[RosterFields.costPer1kTokens]! as num).toDouble(),
   health: HealthStatus.unknown,

@@ -59,18 +59,27 @@ A view's glyph appears only once that view ships, and only in configurations whe
 **Consultation view**, from top to bottom:
 
 1. **Response area:** one tab per Active Roster model in the **Tabbed View** (the default for 3+ models), or split side by side in the **Split-Grid View**.
-2. **Active Roster button row:** one on/off button per Model Roster entry, for choosing which models receive the next prompt without leaving the Consultation view. Each button shows the color and icon of the model's `LLM_type` (Frontier, Personal Cloud, On Device, Shared Cloud): a solid fill when selected, a colored outline when not (see [BrandGuidelines.md](BrandGuidelines.md#8-in-the-app)). The row is labeled **Model Roster** (the filled chips already show which models are active), with the Model Roster glyph to its left; glyph and label are one click target that does the same as the Model Roster glyph in Panel 1.
+2. **Model Roster Bar:** one chip per model **checked in the Model Roster panel** (unchecked models do not appear). Selecting a chip puts that model in the **Active Roster**, which receives the next prompt, without leaving the Consultation view. So there are two levels: the panel's checkbox decides which models are in the bar, and the bar decides which of them are consulted. Each chip shows the color and icon of the model's `LLM_type` (Frontier, Personal Cloud, On Device, Shared Cloud): a solid fill when selected, a colored outline when not (see [BrandGuidelines.md](BrandGuidelines.md#8-in-the-app)). The row is labeled **Model Roster** (the filled chips already show which models are active), with the Model Roster glyph to its left; glyph and label are one click target that does the same as the Model Roster glyph in Panel 1.
 3. **Prompt composer:** pinned to the bottom of Panel 3, chat-style.
 
 ### Connection health
 
 Every model's connection to its provider is checked through the Gateway:
 
-* **When:** on startup (every model), when a model is added to the Model Roster, when a model is added to the Active Roster, and each time a prompt is submitted (the models it goes to).
-* **Status is monochrome.** Each state has its own icon shape, in the normal text color, never green or red (which would read as Local Emerald and Frontier Coral).
-* **Model Roster panel:** an icon before each model shows its health: a check in a circle (healthy), a question mark (not tested), a filled "!" (unreachable), or a spinner (checking). An unreachable model's second line reads "Unreachable · 2m ago" instead of the provider. Panel 3 shows the details and **Test connection**.
-* **Active Roster chips:** an unreachable model keeps its selection (the user's choice) and gets a "!" badge after its name, in the label's color; the tooltip says what to check. The composer hint counts reachable models: "Ask your Active Roster (4 of 5 reachable)…".
-* **Adding an unreachable model to the Active Roster** (chip, roster checkbox, or Panel 3 switch) is refused with a dialog: "The ABC model is unreachable and cannot be added to the Active Roster at this time."
+* **When:** on startup (every model), when a model is added to the Model Roster, when a model is checked into the Model Roster Bar or selected in it (added to the Active Roster), and each time a prompt is submitted (the models it goes to).
+* **Status is monochrome.** Each state has its own shape, in the normal text color, never green or red (which would read as Local Emerald and Frontier Coral):
+
+| State | Glyph | Can be checked into the bar |
+| :--- | :--- | :--- |
+| Online | ● solid circle | Yes |
+| Unreachable (the provider or route fails) | ▲ solid triangle | No, but a model already in the bar stays there |
+| Offline (the model is not running) | ○ empty circle | No, and it leaves the bar |
+| Checking | spinner | — |
+
+* **Model Roster panel:** the glyph before each model shows its state. An unreachable or offline model's second line reads "Unreachable · 2m ago" or "Offline · 2m ago" instead of the provider. An offline model's checkbox is disabled. Panel 3 shows the details, the same checkbox as a switch ("In the Model Roster Bar"), and **Test connection**.
+* **Checking a model in the panel** runs a connection check first; a model must be reachable to be checked. An unreachable one is refused with a dialog: "The ABC model is unreachable and cannot be added to the Model Roster Bar at this time." Unchecking removes the model from the bar and the Active Roster.
+* **Model Roster Bar chips:** a model that becomes unreachable after it was checked stays in the bar, keeps its selection (the user's choice), and gets a ▲ badge after its name in the label's color; the tooltip says what to check. The composer hint counts reachable models: "Ask your Active Roster (3 of 4 reachable)…".
+* **Selecting an unreachable chip** (adding it to the Active Roster) is refused with a dialog: "The ABC model is unreachable and cannot be added to the Active Roster at this time."
 * **Consult** first checks the models the prompt goes to (the button reads "Checking…"). If some are unreachable, a dialog asks "The ABC model is unreachable. Remove from the Active Roster and continue?" (or "The ABC and XYZ models are unreachable. …"). **Continue** removes them from the Active Roster and sends to the rest; **Cancel** sends nothing. If none is reachable: "No models are reachable. Consultation is not available."
 * **Status bar:** "⚠ 1 model unreachable" while an Active Roster model is unreachable; clicking it opens the Model Roster.
 * A response that fails can never be a Winner and makes no Preference Pair: a failure is not a real Loser.

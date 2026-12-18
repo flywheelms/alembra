@@ -5,6 +5,23 @@ import '../../domain/models.dart';
 
 final _now = DateTime(2026, 12, 17, 9, 30);
 
+/// What the mock Gateway's connection check reports; every other model is online.
+const mockHealth = {
+  'openai-gpt': HealthStatus.unreachable,
+  'team-llm': HealthStatus.unreachable,
+  'llama-8b': HealthStatus.offline,
+};
+
+/// The sample Model Roster covers every combination of connection, Model
+/// Roster Bar (checked in the panel), and Active Roster (selected in the bar):
+///
+/// | Model                    | Connection  | In the bar | Selected |
+/// | Claude, Qwen, Personal   | online      | yes        | yes      |
+/// | Gemini                   | online      | yes        | no       |
+/// | GPT                      | unreachable | yes        | yes      |
+/// | Acme Team LLM            | unreachable | yes        | no       |
+/// | Gemma 3 12B              | online      | no         | no       |
+/// | Llama 4 8B               | offline     | no (cannot be checked) | no |
 List<RosterModel> mockRoster() => [
   RosterModel(
     id: 'qwen-coder',
@@ -14,6 +31,7 @@ List<RosterModel> mockRoster() => [
     quantization: 'Q4_K_M',
     vramGb: 18.6,
     contextWindow: 32768,
+    inRosterBar: true,
     active: true,
   ),
   RosterModel(
@@ -23,6 +41,7 @@ List<RosterModel> mockRoster() => [
     llmType: LlmType.personalCloud,
     quantization: 'Q4_K_M',
     vramGb: 5.2,
+    inRosterBar: true,
     active: true,
     systemPrompt: 'You are my personal assistant, trained on my Roster Consultations.',
   ),
@@ -33,7 +52,14 @@ List<RosterModel> mockRoster() => [
     llmType: LlmType.onDevice,
     quantization: 'Q5_K_M',
     vramGb: 9.8,
-    health: HealthStatus.unknown,
+  ),
+  RosterModel(
+    id: 'llama-8b',
+    name: 'Llama 4 8B',
+    provider: 'Ollama',
+    llmType: LlmType.onDevice,
+    quantization: 'Q4_K_M',
+    vramGb: 5.6,
   ),
   RosterModel(
     id: 'claude',
@@ -42,6 +68,7 @@ List<RosterModel> mockRoster() => [
     llmType: LlmType.frontier,
     governance: Governance.ragOnly,
     contextWindow: 200000,
+    inRosterBar: true,
     active: true,
     costPer1kTokens: 0.015,
   ),
@@ -52,7 +79,7 @@ List<RosterModel> mockRoster() => [
     llmType: LlmType.frontier,
     governance: Governance.ragOnly,
     contextWindow: 1000000,
-    active: true,
+    inRosterBar: true,
     costPer1kTokens: 0.010,
   ),
   RosterModel(
@@ -62,11 +89,9 @@ List<RosterModel> mockRoster() => [
     llmType: LlmType.frontier,
     governance: Governance.ragOnly,
     contextWindow: 128000,
-    // Active but unreachable (see MockGatewayClient.checkHealth), to show the
-    // connection-health UX.
+    inRosterBar: true,
     active: true,
     costPer1kTokens: 0.012,
-    health: HealthStatus.unknown,
   ),
   RosterModel(
     id: 'team-llm',
@@ -74,6 +99,7 @@ List<RosterModel> mockRoster() => [
     provider: 'AlembraEnterprise (vLLM)',
     llmType: LlmType.sharedCloud,
     contextWindow: 32768,
+    inRosterBar: true,
   ),
 ];
 

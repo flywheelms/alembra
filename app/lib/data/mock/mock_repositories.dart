@@ -33,7 +33,7 @@ class MockGatewayClient implements GatewayClient {
   @override
   Future<HealthStatus> checkHealth(RosterModel model) async {
     await Future<void>.delayed(tokenInterval * 20);
-    return model.id == 'openai-gpt' ? HealthStatus.unreachable : HealthStatus.healthy;
+    return mockHealth[model.id] ?? HealthStatus.healthy;
   }
 
   @override
@@ -56,9 +56,8 @@ class MockRosterRepository implements RosterRepository {
   Future<List<RosterModel>> loadRoster() async {
     final docs = firestore.list(FirestorePaths.roster(uid))
       ..sort((a, b) => (a.$2[RosterFields.order]! as int).compareTo(b.$2[RosterFields.order]! as int));
-    // Health is not stored; simulate the Gateway's checks for the sample models.
-    final health = {for (final m in mockRoster()) m.id: m.health};
-    return [for (final (id, doc) in docs) rosterModelFromDoc(id, doc)..health = health[id] ?? HealthStatus.unknown];
+    // Health is not stored: it starts unknown, and the app checks it on startup.
+    return [for (final (id, doc) in docs) rosterModelFromDoc(id, doc)];
   }
 
   @override

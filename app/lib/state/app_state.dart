@@ -202,6 +202,10 @@ class AppState extends ChangeNotifier {
 
   List<RosterModel> get activeRoster => roster.where((m) => m.active).toList();
 
+  /// The Model Roster Bar above the composer: the models checked in the Model
+  /// Roster panel that this configuration can use.
+  List<RosterModel> get rosterBar => availableRoster.where((m) => m.inRosterBar).toList();
+
   /// Models the current configuration can use. AlembraTeam has no GPU backend
   /// of its own, so it has no On Device or Personal Cloud models.
   List<RosterModel> get availableRoster => config.product == ProductConfig.alembraTeam
@@ -213,10 +217,41 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Selects or deselects a model in the Model Roster Bar, without a
+  /// connection check (see [activateIfReachable]). Selecting a model also puts
+  /// it in the bar: only a model in the bar can be active.
   void toggleActive(String id) {
     final m = modelById(id);
     if (m == null) return;
     m.active = !m.active;
+    if (m.active) m.inRosterBar = true;
+    services.roster.saveModel(m);
+    notifyListeners();
+  }
+
+  /// Checks a model in the Model Roster panel, putting it in the Model Roster
+  /// Bar, after checking its connection. Returns false, leaving it out, if it
+  /// is unreachable or offline: only a reachable model can be checked.
+  Future<bool> addToBarIfReachable(String id) async {
+    final m = modelById(id);
+    if (m == null) return false;
+    await checkHealth(m);
+    if (m.health != HealthStatus.healthy) return false;
+    if (!m.inRosterBar) {
+      m.inRosterBar = true;
+      services.roster.saveModel(m);
+      notifyListeners();
+    }
+    return true;
+  }
+
+  /// Unchecks a model in the Model Roster panel: it leaves the Model Roster
+  /// Bar and the Active Roster.
+  void removeFromBar(String id) {
+    final m = modelById(id);
+    if (m == null) return;
+    m.inRosterBar = false;
+    m.active = false;
     services.roster.saveModel(m);
     notifyListeners();
   }
@@ -232,6 +267,13 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     m.health = await services.gateway.checkHealth(m);
     m.healthCheckedAt = DateTime.now();
+    // An offline model cannot be in the Model Roster Bar. An unreachable one
+    // stays: it was reachable when it was checked.
+    if (m.health == HealthStatus.offline && (m.inRosterBar || m.active)) {
+      m.inRosterBar = false;
+      m.active = false;
+      services.roster.saveModel(m);
+    }
     notifyListeners();
   }
 
@@ -244,6 +286,7 @@ class AppState extends ChangeNotifier {
   /// The models the next prompt goes to: the Active Roster models this
   /// configuration can use, without frontier models under Offline Lock.
   List<RosterModel> get consultRoster => activeRoster
+      .where((m) => m.inRosterBar)
       .where(availableRoster.contains)
       .where((m) => !(offlineLock && m.llmType == LlmType.frontier))
       .toList();
@@ -258,13 +301,14 @@ class AppState extends ChangeNotifier {
     return unreachableInConsultRoster;
   }
 
-  /// Adds a model to the Active Roster after checking its connection. Returns
-  /// false, leaving the model out of the Active Roster, if it is unreachable.
+  /// Selects a model in the Model Roster Bar, adding it to the Active Roster,
+  /// after checking its connection. Returns false, leaving it unselected, if it
+  /// is not in the bar or not reachable.
   Future<bool> activateIfReachable(String id) async {
     final m = modelById(id);
-    if (m == null) return false;
+    if (m == null || !m.inRosterBar) return false;
     await checkHealth(m);
-    if (m.health == HealthStatus.unreachable) return false;
+    if (m.health != HealthStatus.healthy) return false;
     if (!m.active) {
       m.active = true;
       services.roster.saveModel(m);

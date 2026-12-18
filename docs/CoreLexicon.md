@@ -18,7 +18,8 @@ All three products are 100% open source under the Apache License 2.0.
 | :--- | :--- |
 | **Model Roster** | The full configured pool of models available to a user, grouped by `LLM_type`: Frontier models (Gemini, Claude, OpenAI, and others via LiteLLM, bring-your-own-key), Personal Cloud models (such as the user's own trained model on their AlembraPro backend), On Device models (open-weight models served by Ollama), and Shared Cloud models (published Team LLMs). |
 | **`LLM_type`** | Where a Model Roster entry runs; every entry has exactly one. **Frontier**: a third-party provider's cloud. **Personal Cloud**: the user's own backend on a remote or cloud server. **On Device**: the user's own machine. **Shared Cloud**: the organization's AlembraEnterprise server. Each type has its own color and icon in the app (see [BrandGuidelines.md](BrandGuidelines.md#4-color-the-roster-palette)). In code: `LlmType.frontier`, `personalCloud`, `onDevice`, `sharedCloud`. |
-| **Active Roster** | The subset of the Model Roster toggled on to receive the next prompt in parallel. |
+| **Model Roster Bar** | The chip row above the prompt composer. It shows the models checked in the Model Roster panel; a model must be reachable to be checked. |
+| **Active Roster** | The models selected in the Model Roster Bar: the subset of the Model Roster that receives the next prompt in parallel. |
 | **Roster Consultation** | The core workflow: broadcasting one prompt across the Active Roster, reviewing the competing responses in a Tabbed or Split-Grid View, and selecting the Winner(s) to grow the training dataset. |
 | **Winner** | A response the user selects as best in a Roster Consultation turn. A turn may have more than one Winner. |
 | **Loser** | A response in the same turn that the user did not select. |

@@ -459,10 +459,16 @@ class _ActiveRosterRow extends StatelessWidget {
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  for (final m in state.availableRoster)
+                  // Only models checked in the Model Roster panel appear here.
+                  for (final m in state.rosterBar)
                     Padding(
                       padding: const EdgeInsets.only(right: 6),
                       child: _RosterChip(model: m),
+                    ),
+                  if (state.rosterBar.isEmpty)
+                    Text(
+                      'Check models in the Model Roster to add them here',
+                      style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                     ),
                 ],
               ),
@@ -507,7 +513,7 @@ class _RosterChip extends StatelessWidget {
             Text(model.name),
             if (unreachable) ...[
               const SizedBox(width: 6),
-              Icon(Icons.error, key: ValueKey('unreachable-badge-${model.id}'), size: 15, color: foreground),
+              SolidTriangle(key: ValueKey('unreachable-badge-${model.id}'), size: 15, color: foreground),
             ],
           ],
         ),

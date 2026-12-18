@@ -24,7 +24,8 @@ Firestore holds **configuration only**. Secrets (provider API keys) stay in the 
 | `systemPrompt` | string | May be empty |
 | `quantization` | string or null | On Device and Personal Cloud models, such as `Q4_K_M` |
 | `vramGb` | number or null | VRAM footprint |
-| `active` | boolean | In the Active Roster |
+| `inRosterBar` | boolean | Checked in the Model Roster panel: shown in the Model Roster Bar. Only a reachable model can be checked; an offline one is unchecked |
+| `active` | boolean | Selected in the Model Roster Bar: in the Active Roster. Only true when `inRosterBar` is true |
 | `costPer1kTokens` | number | Estimated cost; 0 for self-hosted models |
 | `order` | integer | Position in the roster |
 
@@ -43,6 +44,7 @@ Example:
   "systemPrompt": "",
   "quantization": null,
   "vramGb": null,
+  "inRosterBar": true,
   "active": true,
   "costPer1kTokens": 0.015,
   "order": 3
