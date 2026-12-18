@@ -190,6 +190,12 @@ class _RosterTile extends StatelessWidget {
     return ListTile(
       dense: true,
       selected: model.id == state.selectedModelId,
+      // The health dot lines up under the section header's label (12 + 16 icon
+      // + 8), level with the model name.
+      contentPadding: const EdgeInsetsDirectional.only(start: 36, end: 16),
+      minLeadingWidth: 0,
+      horizontalTitleGap: 10,
+      titleAlignment: ListTileTitleAlignment.titleHeight,
       leading: _HealthDot(model.health),
       title: Text(model.name),
       subtitle: Text(model.provider, overflow: TextOverflow.ellipsis),
@@ -205,14 +211,19 @@ class _RosterTile extends StatelessWidget {
 class _HealthDot extends StatelessWidget {
   const _HealthDot(this.health);
 
+  static const _size = 18.0;
+
   final HealthStatus health;
 
   @override
   Widget build(BuildContext context) => switch (health) {
-    HealthStatus.healthy => Icon(Icons.circle, size: 10, color: Colors.green.shade400),
-    HealthStatus.unreachable => const Icon(Icons.circle, size: 10, color: Colors.redAccent),
-    HealthStatus.checking => const SizedBox(width: 10, height: 10, child: CircularProgressIndicator(strokeWidth: 2)),
-    HealthStatus.unknown => const Icon(Icons.circle_outlined, size: 10),
+    HealthStatus.healthy => Icon(Icons.circle, size: _size, color: Colors.green.shade400),
+    HealthStatus.unreachable => const Icon(Icons.circle, size: _size, color: Colors.redAccent),
+    HealthStatus.checking => const SizedBox.square(
+      dimension: _size,
+      child: Padding(padding: EdgeInsets.all(2), child: CircularProgressIndicator(strokeWidth: 2)),
+    ),
+    HealthStatus.unknown => const Icon(Icons.circle_outlined, size: _size),
   };
 }
 

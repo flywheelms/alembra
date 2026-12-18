@@ -60,6 +60,16 @@ void main() {
       expect(label.style!.color, AlembraColors.offWhite);
       expect(label.style!.fontWeight, FontWeight.w700);
     }
+    // Health dots line up under the section header's label.
+    final claude = find.ancestor(of: find.text('Claude'), matching: find.byType(ListTile)).first;
+    final dot = find.descendant(of: claude, matching: find.byIcon(Icons.circle));
+    final frontier = find.descendant(
+      of: find
+          .ancestor(of: find.byKey(const ValueKey('roster-header-rule-frontier')), matching: find.byType(Column))
+          .first,
+      matching: find.text('Frontier'),
+    );
+    expect(tester.getTopLeft(dot).dx, moreOrLessEquals(tester.getTopLeft(frontier).dx, epsilon: 1));
   });
 }
 
