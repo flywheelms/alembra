@@ -87,11 +87,12 @@ Change any key in **Settings > Keyboard Shortcuts**, or paste your VS Code `keyb
 ```text
 lib/
 ├── main.dart                 # Wires mock services into the app
-├── app.dart                  # MaterialApp, theme
+├── app.dart                  # MaterialApp, dark theme (the app is dark only)
 ├── domain/models.dart        # Plain domain model (CoreLexicon vocabulary)
 ├── data/
 │   ├── repositories.dart     # Interfaces: Gateway, stores, training, memory, config
-│   └── mock/                 # Mock implementations and sample data
+│   ├── firestore_schema.dart # Firestore documents for configuration (docs/FirestoreSchema.md)
+│   └── mock/                 # Mock implementations, sample data, in-memory mock Firestore
 ├── state/app_state.dart      # ChangeNotifier holding all client state
 ├── keymap/                   # Shortcut registry, keys in VS Code format, keybindings.json import/export
 ├── platform/window_mode*.dart # Full screen (Linux runner channel / browser Fullscreen API)
@@ -109,3 +110,5 @@ lib/
 ```
 
 The UI depends only on the interfaces in `lib/data/repositories.dart`. Replacing the mocks with real Gateway and Firestore implementations needs no UI changes.
+
+All configuration data (the Model Roster and settings) goes through `MockFirestore`, an in-memory store holding the same documents the real Firestore will ([docs/FirestoreSchema.md](../docs/FirestoreSchema.md)). Changes last until the page is reloaded or the app restarts.

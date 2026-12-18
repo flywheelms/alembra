@@ -8,7 +8,7 @@
 | **Preference Store** | Client repository interface → Gateway API → SQLite (AlembraPro) / PostgreSQL (AlembraEnterprise) | Backend-owned storage for consultations and `(prompt, winner, loser)` Preference Pairs; identical client code on desktop and web |
 | **Training Engine** | Python + FastAPI + Unsloth (Training Daemon) | QLoRA SFT/DPO training on a 24 GB NVIDIA GPU, Eval Gate, and GGUF export |
 | **Long-Term Memory** | Qdrant or Chroma (behind the Gateway) | Local-first or RBAC-scoped vector index for past consultations and imported histories |
-| **Configuration Store** | Firestore | All configuration data (Model Roster definitions, Active Roster presets, user and UI settings, governance toggles). Secrets such as provider API keys stay in the Gateway, never in Firestore. Offline and air-gapped behavior is an open question; see [OutstandingQuestions.md](OutstandingQuestions.md). |
+| **Configuration Store** | Firestore | All configuration data (Model Roster definitions, Active Roster presets, user and UI settings, governance toggles). Secrets such as provider API keys stay in the Gateway, never in Firestore. Document layout: [FirestoreSchema.md](FirestoreSchema.md). The UX review build uses an in-memory mock of Firestore with the same documents. Offline and air-gapped behavior is an open question; see [OutstandingQuestions.md](OutstandingQuestions.md). |
 
 ## Day-1 Web-Compatibility Constraints
 

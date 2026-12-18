@@ -3,13 +3,29 @@
 /// Vocabulary follows docs/CoreLexicon.md.
 library;
 
-enum ModelSource { local, frontier, team }
+/// `LLM_type`: where a model runs. Each type has its own Roster Palette color
+/// (docs/BrandGuidelines.md, section 4).
+enum LlmType {
+  /// Third-party frontier models (Claude, Gemini, GPT) via LiteLLM, bring-your-own-key.
+  frontier,
 
-extension ModelSourceLabel on ModelSource {
+  /// The user's own models served from their own backend, such as the
+  /// AlembraPro Gateway on a remote or cloud GPU server.
+  personalCloud,
+
+  /// Open-weight models running on the user's own machine (Ollama).
+  onDevice,
+
+  /// Team LLMs served to the whole organization by AlembraEnterprise.
+  sharedCloud,
+}
+
+extension LlmTypeLabel on LlmType {
   String get label => switch (this) {
-    ModelSource.local => 'Local (Ollama)',
-    ModelSource.frontier => 'Frontier (LiteLLM)',
-    ModelSource.team => 'Team LLM',
+    LlmType.frontier => 'Frontier',
+    LlmType.personalCloud => 'Personal Cloud',
+    LlmType.onDevice => 'On Device',
+    LlmType.sharedCloud => 'Shared Cloud',
   };
 }
 
@@ -31,7 +47,7 @@ class RosterModel {
     required this.id,
     required this.name,
     required this.provider,
-    required this.source,
+    required this.llmType,
     this.governance = Governance.trainingEligible,
     this.temperature = 0.7,
     this.contextWindow = 8192,
@@ -46,7 +62,9 @@ class RosterModel {
   final String id;
   final String name;
   final String provider;
-  final ModelSource source;
+
+  /// `LLM_type`: where the model runs.
+  final LlmType llmType;
   Governance governance;
   double temperature;
   int contextWindow;
@@ -230,15 +248,12 @@ extension ProductConfigLabel on ProductConfig {
   };
 }
 
-enum ThemeChoice { system, light, dark }
-
 /// App-wide configuration (stored in Firestore in the real app).
 class AppConfig {
   AppConfig({
     this.product = ProductConfig.alembraPro,
     this.isDataSteward = false,
     this.gatewayUrl = 'http://localhost:4000',
-    this.theme = ThemeChoice.dark,
     this.blindModeDefault = false,
     this.keybindings = const {},
     this.zoomLevel = 0,
@@ -247,7 +262,6 @@ class AppConfig {
   ProductConfig product;
   bool isDataSteward;
   String gatewayUrl;
-  ThemeChoice theme;
   bool blindModeDefault;
 
   /// The user's keyboard shortcut changes: shortcut name to keys in VS Code
@@ -261,7 +275,6 @@ class AppConfig {
     product: product,
     isDataSteward: isDataSteward,
     gatewayUrl: gatewayUrl,
-    theme: theme,
     blindModeDefault: blindModeDefault,
     keybindings: {for (final e in keybindings.entries) e.key: List.of(e.value)},
     zoomLevel: zoomLevel,

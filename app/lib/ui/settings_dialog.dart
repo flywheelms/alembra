@@ -127,23 +127,10 @@ class _SettingsDialogState extends State<SettingsDialog> {
                     ),
                   ),
                   Section(
-                    title: 'Appearance & behavior',
+                    title: 'Behavior',
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        SegmentedButton<ThemeChoice>(
-                          segments: const [
-                            ButtonSegment(
-                              value: ThemeChoice.system,
-                              label: Text('System'),
-                              icon: Icon(Icons.brightness_auto),
-                            ),
-                            ButtonSegment(value: ThemeChoice.light, label: Text('Light'), icon: Icon(Icons.light_mode)),
-                            ButtonSegment(value: ThemeChoice.dark, label: Text('Dark'), icon: Icon(Icons.dark_mode)),
-                          ],
-                          selected: {_draft.theme},
-                          onSelectionChanged: (s) => setState(() => _draft.theme = s.first),
-                        ),
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
                           title: const Text('Start new sessions in Blind Mode'),

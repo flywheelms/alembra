@@ -51,8 +51,8 @@ void main() {
     state.newConversation();
     state.toggleOfflineLock();
     expect(state.sendPrompt('Offline question'), isNull);
-    final sources = state.selectedTurn!.responses.map((r) => state.modelById(r.modelId)!.source);
-    expect(sources, isNot(contains(ModelSource.frontier)));
+    final sources = state.selectedTurn!.responses.map((r) => state.modelById(r.modelId)!.llmType);
+    expect(sources, isNot(contains(LlmType.frontier)));
     state.stopStreaming();
   });
 
@@ -81,7 +81,9 @@ void main() {
     expect(state.visibleViews, isNot(contains(AppView.training)));
     expect(state.visibleViews, isNot(contains(AppView.stewardship)));
     expect(state.showAccount, isTrue);
-    expect(state.availableRoster.any((m) => m.source == ModelSource.local), isFalse);
+    expect(state.availableRoster.any((m) => m.llmType == LlmType.onDevice), isFalse);
+    expect(state.availableRoster.any((m) => m.llmType == LlmType.personalCloud), isFalse);
+    expect(state.availableRoster.any((m) => m.llmType == LlmType.sharedCloud), isTrue);
 
     await state.saveConfig(state.config.copy()..isDataSteward = true);
     expect(state.visibleViews, contains(AppView.stewardship));

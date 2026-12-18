@@ -5,8 +5,10 @@ import 'dart:convert';
 import 'dart:math';
 
 import '../../domain/models.dart';
+import '../firestore_schema.dart';
 import '../repositories.dart';
 import 'mock_data.dart';
+import 'mock_firestore.dart';
 
 /// Simulates token streaming from the Gateway.
 class MockGatewayClient implements GatewayClient {
@@ -43,12 +45,34 @@ class MockGatewayClient implements GatewayClient {
   }
 }
 
+/// The Model Roster, stored as Firestore documents (one per model).
 class MockRosterRepository implements RosterRepository {
-  @override
-  Future<List<RosterModel>> loadRoster() async => mockRoster();
+  MockRosterRepository({MockFirestore? firestore, this.uid = mockUid}) : firestore = firestore ?? seededMockFirestore();
+
+  final MockFirestore firestore;
+  final String uid;
 
   @override
-  Future<void> saveModel(RosterModel model) async {}
+  Future<List<RosterModel>> loadRoster() async {
+    final docs = firestore.list(FirestorePaths.roster(uid))
+      ..sort((a, b) => (a.$2[RosterFields.order]! as int).compareTo(b.$2[RosterFields.order]! as int));
+    // Health is not stored; simulate the Gateway's checks for the sample models.
+    final health = {for (final m in mockRoster()) m.id: m.health};
+    return [for (final (id, doc) in docs) rosterModelFromDoc(id, doc)..health = health[id] ?? HealthStatus.unknown];
+  }
+
+  @override
+  Future<void> saveModel(RosterModel model) async {
+    final path = FirestorePaths.rosterModel(uid, model.id);
+    final order =
+        firestore.get(path)?[RosterFields.order] as int? ??
+        firestore.list(FirestorePaths.roster(uid)).fold<int>(-1, (n, d) {
+              final o = d.$2[RosterFields.order]! as int;
+              return o > n ? o : n;
+            }) +
+            1;
+    firestore.set(path, rosterModelToDoc(model, order: order));
+  }
 }
 
 class MockConsultationRepository implements ConsultationRepository {
@@ -104,12 +128,19 @@ class MockStewardshipRepository implements StewardshipRepository {
   Future<List<StewardItem>> loadQueue() async => mockStewardQueue();
 }
 
+/// App-wide settings, stored as one Firestore document per user.
 class MockConfigRepository implements ConfigRepository {
-  AppConfig _config = AppConfig();
+  MockConfigRepository({MockFirestore? firestore, this.uid = mockUid}) : firestore = firestore ?? seededMockFirestore();
+
+  final MockFirestore firestore;
+  final String uid;
 
   @override
-  Future<AppConfig> load() async => _config.copy();
+  Future<AppConfig> load() async {
+    final doc = firestore.get(FirestorePaths.settings(uid));
+    return doc == null ? AppConfig() : appConfigFromDoc(doc);
+  }
 
   @override
-  Future<void> save(AppConfig config) async => _config = config.copy();
+  Future<void> save(AppConfig config) async => firestore.set(FirestorePaths.settings(uid), appConfigToDoc(config));
 }

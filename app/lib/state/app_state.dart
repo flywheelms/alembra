@@ -200,9 +200,10 @@ class AppState extends ChangeNotifier {
 
   List<RosterModel> get activeRoster => roster.where((m) => m.active).toList();
 
-  /// Models the current configuration can use (AlembraTeam has no local models).
+  /// Models the current configuration can use. AlembraTeam has no GPU backend
+  /// of its own, so it has no On Device or Personal Cloud models.
   List<RosterModel> get availableRoster => config.product == ProductConfig.alembraTeam
-      ? roster.where((m) => m.source != ModelSource.local).toList()
+      ? roster.where((m) => m.llmType != LlmType.onDevice && m.llmType != LlmType.personalCloud).toList()
       : roster;
 
   void selectModel(String id) {
@@ -214,6 +215,7 @@ class AppState extends ChangeNotifier {
     final m = modelById(id);
     if (m == null) return;
     m.active = !m.active;
+    services.roster.saveModel(m);
     notifyListeners();
   }
 
@@ -230,18 +232,19 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void addModel(String name, ModelSource source, String provider) {
+  void addModel(String name, LlmType llmType, String provider) {
     final m = RosterModel(
       id: 'm${_ids++}',
       name: name,
       provider: provider,
-      source: source,
-      governance: source == ModelSource.frontier ? Governance.ragOnly : Governance.trainingEligible,
-      quantization: source == ModelSource.local ? 'Q4_K_M' : null,
-      vramGb: source == ModelSource.local ? 8.0 : null,
+      llmType: llmType,
+      governance: llmType == LlmType.frontier ? Governance.ragOnly : Governance.trainingEligible,
+      quantization: llmType == LlmType.onDevice ? 'Q4_K_M' : null,
+      vramGb: llmType == LlmType.onDevice ? 8.0 : null,
       health: HealthStatus.unknown,
     );
     roster.add(m);
+    services.roster.saveModel(m);
     selectedModelId = m.id;
     notifyListeners();
   }
@@ -258,7 +261,7 @@ class AppState extends ChangeNotifier {
           },
           onDone: () {
             pullProgress.remove(name);
-            addModel(name, ModelSource.local, 'Ollama');
+            addModel(name, LlmType.onDevice, 'Ollama');
           },
         );
   }
@@ -377,11 +380,11 @@ class AppState extends ChangeNotifier {
     if (!gatewayConnected) return 'The Gateway is not connected.';
     final models = activeRoster
         .where((m) => availableRoster.contains(m))
-        .where((m) => !(offlineLock && m.source == ModelSource.frontier))
+        .where((m) => !(offlineLock && m.llmType == LlmType.frontier))
         .toList();
     if (models.isEmpty) {
       return offlineLock
-          ? 'Offline Lock is on and no local or Team models are active.'
+          ? 'Offline Lock is on and no On Device, Personal Cloud, or Shared Cloud models are active.'
           : 'Turn on at least one model in the Active Roster.';
     }
 

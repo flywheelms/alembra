@@ -2,7 +2,7 @@
 
 > **Models change. You retain and build on what you learn.**
 
-*Version 1.0, 2026-12-18. Maintained by the Alembra project maintainers; questions go to [GitHub issues](https://github.com/flywheelms/alembra/issues).*
+*Version 1.1, 2026-12-18 (adds the four `LLM_type` colors and Active Roster chip rules). Maintained by the Alembra project maintainers; questions go to [GitHub issues](https://github.com/flywheelms/alembra/issues).*
 
 These guidelines are short on purpose: the brand should be easy to use correctly. If you only read one section, read [Quick start](#1-quick-start).
 
@@ -28,20 +28,20 @@ Using the name or logo in your own project, talk, or package? See [Trademark use
 
 ## 2. The mark
 
-The mark is an **A** formed by the three model sources of a Roster Consultation, distilling a drop of retained memory.
+The mark is an **A** formed by three of the model types (`LLM_type`) in a Roster Consultation, distilling a drop of retained memory.
 
 | Part | Color | Meaning |
 | :--- | :--- | :--- |
-| Left leg | Team Cobalt | **Team LLMs**, trained on your organization's judgment (AlembraTeam, AlembraEnterprise) |
-| Right leg | Local Emerald | **Local open-weight models** on your own GPU |
-| Apex | Frontier Coral | **Frontier cloud models** |
+| Left leg | Team Cobalt | **Shared Cloud**: Team LLMs, trained on your organization's judgment (AlembraTeam, AlembraEnterprise) |
+| Right leg | Local Emerald | **On Device**: open-weight models on your own machine |
+| Apex | Frontier Coral | **Frontier**: third-party frontier cloud models |
 | Drop | Memory Amber | **Retained memory**: what is distilled from every Winner you pick |
 | Drop, left facet | Memory Amber | Winners, the supervised fine-tuning (SFT) signal |
 | Drop, right facet | Memory Amber Deep | Preference Pairs (Winner, Loser), the DPO signal |
 
 The drop also nods to the name: *Alembra* recalls the *alembic*, a distillation still, and *lembrar*, Portuguese for "to remember" (see [Naming.md](Naming.md)).
 
-The apex is separated from both legs by a small gap, so the three sources read as separate shapes and not only as separate colors.
+The apex is separated from both legs by a small gap, so the three types read as separate shapes and not only as separate colors. The fourth type, **Personal Cloud** (Personal Violet), is not part of the mark: the mark keeps its original geometry and colors.
 
 ## 3. Assets
 
@@ -65,19 +65,36 @@ The Flutter app's icons (`app/web/favicon.png`, `app/web/icons/`, `app/linux/run
 
 ## 4. Color: the Roster Palette
 
+Every model in the Model Roster has an `LLM_type` that says where it runs. Each type has one color:
+
+| `LLM_type` | Runs on | Color |
+| :--- | :--- | :--- |
+| **Frontier** | A third-party provider's cloud (Claude, Gemini, GPT via LiteLLM, bring-your-own-key) | Frontier Coral |
+| **Personal Cloud** | Your own backend on a remote or cloud server, such as the AlembraPro Gateway serving your trained personal model | Personal Violet |
+| **On Device** | Your own machine (open-weight models through Ollama) | Local Emerald |
+| **Shared Cloud** | Your organization's AlembraEnterprise server (Team LLMs) | Team Cobalt |
+
 | Token | Name | Hex | Use |
 | :--- | :--- | :--- | :--- |
-| `alembra-team` | Team Cobalt | `#2F62F0` | Team LLMs |
-| `alembra-local` | Local Emerald | `#1FCB95` | Local models, offline-ready indicators |
-| `alembra-frontier` | Frontier Coral | `#DE3F4C` | Frontier models |
-| `alembra-memory` | Memory Amber | `#F7AA2A` | Retained memory, Winners; the app's seed color |
+| `alembra-frontier` | Frontier Coral | `#DE3F4C` | **Frontier** models |
+| `alembra-personal` | Personal Violet | `#7C3AED` | **Personal Cloud** models (fills). New; not part of the mark |
+| `alembra-local` | Local Emerald | `#1FCB95` | **On Device** models, offline-ready indicators |
+| `alembra-team` | Team Cobalt | `#2F62F0` | **Shared Cloud** models (fills) |
+| `alembra-memory` | Memory Amber | `#F7AA2A` | Reserved for retained memory, Winners, and primary actions such as **Consult**; the app's seed color. Never use it for an `LLM_type` |
 | `alembra-memory-deep` | Memory Amber Deep | `#CF7A0A` | The drop's second facet; amber on light backgrounds |
 | `alembra-ink` | Ink | `#0F172A` | Dark surfaces; wordmark on light backgrounds |
 | `alembra-paper` | Paper | `#FFFFFF` | Light surfaces; wordmark on dark backgrounds |
 | `alembra-mist` | Mist | `#94A3B8` | Secondary text on Ink |
 | `alembra-slate` | Slate | `#475569` | Secondary text on Paper |
 
-Each color keeps one meaning everywhere: in the mark, in the app (model source chips use the source's color), and in documentation.
+**Dark-surface outline tints.** Personal Violet and Team Cobalt are too dark for thin lines and small icons on Ink, so outlines and icons on dark surfaces use a lighter tint. Frontier Coral and Local Emerald are used as they are.
+
+| Token | Tint | Hex | Use |
+| :--- | :--- | :--- | :--- |
+| `alembra-personal` | Personal Violet outline | `#9B6BFF` | Personal Cloud outlines and icons on dark surfaces |
+| `alembra-team` | Team Cobalt outline | `#4B7BF5` | Shared Cloud outlines and icons on dark surfaces |
+
+Each color keeps one meaning everywhere: in the mark, in the app (Active Roster chips use the color of the model's `LLM_type`), and in documentation.
 
 ### Contrast
 
@@ -86,13 +103,18 @@ Logos are exempt from contrast requirements; these rules apply when a brand colo
 | Color | On Ink | On Paper |
 | :--- | :--- | :--- |
 | Team Cobalt | 3.5:1: icons and large text only | 5.1:1: any use |
+| Team Cobalt outline (`#4B7BF5`) | 4.6:1: any use | 3.9:1: icons and large text only |
+| Personal Violet | 3.1:1: icons and large text only | 5.7:1: any use |
+| Personal Violet outline (`#9B6BFF`) | 5.1:1: any use | 3.5:1: icons and large text only |
 | Local Emerald | 8.5:1: any use | 2.1:1: decoration only |
 | Frontier Coral | 4.2:1: icons and large text only | 4.3:1: icons and large text only |
 | Memory Amber | 9.1:1: any use | 2.0:1: decoration only; use Memory Amber Deep |
 | Memory Amber Deep | 5.5:1: any use | 3.3:1: icons and large text only |
 | Mist / Slate | Mist 7.0:1 | Slate 7.6:1 |
 
-Never let color be the only signal: pair it with an icon, a label, or a shape (as the app does with model source icons).
+The "On Paper" column also gives the contrast of white text on a fill of that color, and the "On Ink" column gives Ink text on it. So white is right on Personal Violet (5.7:1) and Team Cobalt (5.1:1), and Ink is required on Local Emerald (8.5:1; white would be 2.1:1). White on Frontier Coral is 4.3:1, just under 4.5:1 for normal text; see [In the app](#8-in-the-app).
+
+Never let color be the only signal: pair it with an icon, a label, or a shape (as the app does with each `LLM_type`'s icon).
 
 ## 5. Typography
 
@@ -120,9 +142,23 @@ Never let color be the only signal: pair it with an icon, a label, or a shape (a
 
 ## 8. In the app
 
-* The Flutter theme is generated from **Memory Amber** (`ColorScheme.fromSeed`), so Winners, primary actions, and the status bar share the memory color. Model sources use their brand colors in the Active Roster chips.
+* **The app is dark only**, so these chip colors, which are specified for dark surfaces, always apply. There is no light theme or theme setting.
+* The Flutter theme is generated from **Memory Amber** (`ColorScheme.fromSeed`), so Winners, primary actions (such as **Consult**), and the status bar share the memory color. No `LLM_type` uses Memory Amber.
+* **Active Roster chips** use the color of the model's `LLM_type`, and always show its icon too (Frontier: cloud, Personal Cloud: person, On Device: computer, Shared Cloud: group), so color is never the only signal:
+
+| `LLM_type` | Selected: solid fill | Unselected: outline (dark surfaces) |
+| :--- | :--- | :--- |
+| Frontier | Fill `#DE3F4C` · text and icon `#FFFFFF` | Border `#DE3F4C` · icon `#DE3F4C` · text `#F8FAFC` |
+| Personal Cloud | Fill `#7C3AED` · text and icon `#FFFFFF` | Border `#9B6BFF` · icon `#9B6BFF` · text `#F8FAFC` |
+| On Device | Fill `#1FCB95` · text and icon `#0F172A` (Ink) | Border `#1FCB95` · icon `#1FCB95` · text `#F8FAFC` |
+| Shared Cloud | Fill `#2F62F0` · text and icon `#FFFFFF` | Border `#4B7BF5` · icon `#4B7BF5` · text `#F8FAFC` |
+
+  * **Selected** (in the Active Roster): a solid fill in the type's base color, with high-contrast text and icon. Selected **On Device** chips use Ink (`#0F172A`), because white on Local Emerald fails WCAG contrast.
+  * **Unselected**: a transparent background, a `1.5px` border and icon in the type's outline color, and an off-white `#F8FAFC` label so model names stay legible on dark surfaces.
+  * **Blocked by Offline Lock:** a lock icon replaces the type icon and the chip is disabled.
+  * The selected Frontier label is white on Frontier Coral (4.3:1), slightly below the 4.5:1 that WCAG asks for normal-size text. It passes for icons and large text.
 * The mark is drawn natively by `AlembraMark` in `app/lib/ui/brand.dart` (same geometry as the SVG, no SVG package needed) and appears on the loading screen.
-* Palette constants live in `AlembraColors` in the same file; keep them in step with `build.py`.
+* Palette constants live in `AlembraColors` in the same file; keep the mark's colors in step with `build.py`. The `LlmTypeBrand` extension on `LlmType` gives each type's `fillColor`, `selectedForegroundColor`, `outlineColor`, and `icon`.
 
 ## 9. Trademark use
 

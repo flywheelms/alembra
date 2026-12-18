@@ -34,7 +34,7 @@ class AccountDetail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final team = state.roster.where((m) => m.source == ModelSource.team);
+    final team = state.roster.where((m) => m.llmType == LlmType.sharedCloud);
     final pending = state.pairs.where((p) => p.status == PairStatus.pending).length;
     return Column(
       children: [
