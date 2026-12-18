@@ -62,6 +62,18 @@ A view's glyph appears only once that view ships, and only in configurations whe
 2. **Active Roster button row:** one on/off button per Model Roster entry, for choosing which models receive the next prompt without leaving the Consultation view. Each button shows the color and icon of the model's `LLM_type` (Frontier, Personal Cloud, On Device, Shared Cloud): a solid fill when selected, a colored outline when not (see [BrandGuidelines.md](BrandGuidelines.md#8-in-the-app)). The row is labeled **Model Roster** (the filled chips already show which models are active), with the Model Roster glyph to its left; glyph and label are one click target that does the same as the Model Roster glyph in Panel 1.
 3. **Prompt composer:** pinned to the bottom of Panel 3, chat-style.
 
+### Connection health
+
+Every model's connection to its provider is checked through the Gateway:
+
+* **When:** on startup (every model), when a model is added to the Model Roster, when a model is added to the Active Roster, and each time a prompt is submitted (the models it goes to).
+* **Model Roster panel:** a dot before each model shows its health: green (healthy), hollow (not tested), or a spinner (checking). An unreachable model shows an **error icon** instead, in the theme's error color, and its second line reads "Unreachable · 2m ago" instead of the provider. It is an icon, not a red dot, because red would read as Frontier Coral. Panel 3 shows the details and **Test connection**.
+* **Active Roster chips:** an unreachable model keeps its selection (the user's choice) and gets an error badge after its name; the tooltip says what to check. The composer hint counts reachable models: "Ask your Active Roster (4 of 5 reachable)…".
+* **Adding an unreachable model to the Active Roster** (chip, roster checkbox, or Panel 3 switch) is refused with a dialog: "The ABC model is unreachable and cannot be added to the Active Roster at this time."
+* **Consult** first checks the models the prompt goes to (the button reads "Checking…"). If some are unreachable, a dialog asks "The ABC model is unreachable. Remove from the Active Roster and continue?" (or "The ABC and XYZ models are unreachable. …"). **Continue** removes them from the Active Roster and sends to the rest; **Cancel** sends nothing. If none is reachable: "No models are reachable. Consultation is not available."
+* **Status bar:** "⚠ 1 model unreachable" while an Active Roster model is unreachable; clicking it opens the Model Roster.
+* A response that fails can never be a Winner and makes no Preference Pair: a failure is not a real Loser.
+
 ### Panel 4 — Status Bar
 
 A thin bar across the bottom of the window, as in VS Code, showing at a glance:

@@ -55,6 +55,16 @@ class StatusBar extends StatelessWidget {
                   tooltip: 'Open the Training view',
                   onTap: () => state.setView(AppView.training),
                 ),
+              if (state.unreachableInConsultRoster case final down when down.isNotEmpty)
+                _Item(
+                  key: const Key('unreachable-status'),
+                  icon: Icons.warning_amber,
+                  text: '${down.length} ${down.length == 1 ? 'model' : 'models'} unreachable',
+                  tooltip: 'Show the Model Roster',
+                  onTap: () {
+                    if (state.view != AppView.roster) state.setView(AppView.roster);
+                  },
+                ),
               _Item(
                 icon: state.offlineLock ? Icons.lock : Icons.lock_open,
                 text: state.offlineLock ? 'Offline Lock ON' : 'Offline Lock off',

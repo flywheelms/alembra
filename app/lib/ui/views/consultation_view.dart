@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../domain/models.dart';
 import '../../state/app_state.dart';
 import '../brand.dart';
+import '../connection_health.dart';
 import '../keyboard_shortcuts.dart';
 import '../workbench.dart';
 import '../widgets/common.dart';
@@ -489,11 +490,32 @@ class _RosterChip extends StatelessWidget {
     final muted = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38);
     final foreground = blocked ? muted : (selected ? type.selectedForegroundColor : AlembraColors.offWhite);
     final iconColor = blocked ? muted : (selected ? type.selectedForegroundColor : type.outlineColor);
+    // An unreachable model keeps its selection (the user's choice) and gets an
+    // error badge: its shape, not only its color, carries the signal.
+    final unreachable = !blocked && model.health == HealthStatus.unreachable;
     return Tooltip(
-      message: blocked ? 'Blocked by Offline Lock' : '${type.label} · ${model.provider} · ${model.governance.label}',
+      message: blocked
+          ? 'Blocked by Offline Lock'
+          : unreachable
+          ? unreachableTooltip(model.name)
+          : '${type.label} · ${model.provider} · ${model.governance.label}',
       child: FilterChip(
         avatar: Icon(blocked ? Icons.lock : type.icon, size: 15, color: iconColor),
-        label: Text(model.name),
+        label: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(model.name),
+            if (unreachable) ...[
+              const SizedBox(width: 6),
+              Icon(
+                Icons.error,
+                key: ValueKey('unreachable-badge-${model.id}'),
+                size: 15,
+                color: selected ? foreground : Theme.of(context).colorScheme.error,
+              ),
+            ],
+          ],
+        ),
         labelStyle: TextStyle(color: foreground),
         selected: selected,
         showCheckmark: false,
@@ -501,7 +523,7 @@ class _RosterChip extends StatelessWidget {
         backgroundColor: Colors.transparent,
         disabledColor: Colors.transparent,
         side: BorderSide(color: selected ? type.fillColor : iconColor, width: 1.5),
-        onSelected: blocked ? null : (_) => state.toggleActive(model.id),
+        onSelected: blocked ? null : (_) => toggleActiveChecked(context, model),
         visualDensity: VisualDensity.compact,
       ),
     );
@@ -524,7 +546,23 @@ class _ComposerState extends State<_Composer> {
     super.dispose();
   }
 
-  void _send(AppState state) {
+  /// True while Consult checks the Active Roster's connections.
+  bool _checking = false;
+
+  /// Checks the connection of every model the prompt goes to, asks about any
+  /// that are unreachable, then sends.
+  Future<void> _send(AppState state) async {
+    if (_checking) return;
+    final invalid = state.validatePrompt(_controller.text);
+    if (invalid != null) {
+      showMockSnack(context, invalid);
+      return;
+    }
+    setState(() => _checking = true);
+    final go = await confirmConsult(context);
+    if (!mounted) return;
+    setState(() => _checking = false);
+    if (!go) return;
     final error = state.sendPrompt(_controller.text);
     if (error != null) {
       showMockSnack(context, error);
@@ -536,7 +574,8 @@ class _ComposerState extends State<_Composer> {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final count = state.activeRoster.where((m) => state.availableRoster.contains(m)).length;
+    final count = state.consultRoster.length;
+    final reachable = count - state.unreachableInConsultRoster.length;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
       child: Row(
@@ -556,7 +595,9 @@ class _ComposerState extends State<_Composer> {
                 maxLines: 6,
                 decoration: InputDecoration(
                   hintText: [
-                    'Ask your Active Roster ($count models)…',
+                    count == reachable
+                        ? 'Ask your Active Roster ($count models)…'
+                        : 'Ask your Active Roster ($reachable of $count reachable)…',
                     if (state.keymap.first(AppShortcut.sendPrompt) case final k?) '   $k to send',
                   ].join(),
                   border: const OutlineInputBorder(),
@@ -579,9 +620,9 @@ class _ComposerState extends State<_Composer> {
             message: keyHint(context, 'Send to the Active Roster', AppShortcut.sendPrompt),
             child: FilledButton.icon(
               key: const Key('send'),
-              onPressed: () => _send(state),
-              icon: const Icon(Icons.send, size: 16),
-              label: const Text('Consult'),
+              onPressed: _checking ? null : () => _send(state),
+              icon: Icon(_checking ? Icons.hourglass_top : Icons.send, size: 16),
+              label: Text(_checking ? 'Checking…' : 'Consult'),
             ),
           ),
         ],

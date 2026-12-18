@@ -76,6 +76,9 @@ class RosterModel {
   bool active;
   final double costPer1kTokens;
   HealthStatus health;
+
+  /// When [health] was last checked (runtime state, not stored).
+  DateTime? healthCheckedAt;
 }
 
 enum ResponseStatus { waiting, streaming, done, error }

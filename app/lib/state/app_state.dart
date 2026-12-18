@@ -135,6 +135,8 @@ class AppState extends ChangeNotifier {
     selectedStewardItemId = stewardQueue.firstOrNull?.id;
     loaded = true;
     notifyListeners();
+    // Connection health is checked on startup (docs/UX_Layout.md, Connection health).
+    unawaited(checkAllHealth());
   }
 
   // ── Workbench actions ────────────────────────────────────────────────────
@@ -229,6 +231,54 @@ class AppState extends ChangeNotifier {
     m.health = HealthStatus.checking;
     notifyListeners();
     m.health = await services.gateway.checkHealth(m);
+    m.healthCheckedAt = DateTime.now();
+    notifyListeners();
+  }
+
+  /// Checks the connection of [models] in parallel.
+  Future<void> checkHealthOf(Iterable<RosterModel> models) => Future.wait(models.map(checkHealth));
+
+  /// Checks every model in the Model Roster (on startup).
+  Future<void> checkAllHealth() => checkHealthOf(List.of(roster));
+
+  /// The models the next prompt goes to: the Active Roster models this
+  /// configuration can use, without frontier models under Offline Lock.
+  List<RosterModel> get consultRoster => activeRoster
+      .where(availableRoster.contains)
+      .where((m) => !(offlineLock && m.llmType == LlmType.frontier))
+      .toList();
+
+  /// Models in [consultRoster] whose last connection check failed.
+  List<RosterModel> get unreachableInConsultRoster =>
+      consultRoster.where((m) => m.health == HealthStatus.unreachable).toList();
+
+  /// Checks [consultRoster] before a prompt is sent; returns the unreachable models.
+  Future<List<RosterModel>> checkConsultRoster() async {
+    await checkHealthOf(consultRoster);
+    return unreachableInConsultRoster;
+  }
+
+  /// Adds a model to the Active Roster after checking its connection. Returns
+  /// false, leaving the model out of the Active Roster, if it is unreachable.
+  Future<bool> activateIfReachable(String id) async {
+    final m = modelById(id);
+    if (m == null) return false;
+    await checkHealth(m);
+    if (m.health == HealthStatus.unreachable) return false;
+    if (!m.active) {
+      m.active = true;
+      services.roster.saveModel(m);
+      notifyListeners();
+    }
+    return true;
+  }
+
+  /// Removes [models] from the Active Roster.
+  void deactivate(Iterable<RosterModel> models) {
+    for (final m in models) {
+      m.active = false;
+      services.roster.saveModel(m);
+    }
     notifyListeners();
   }
 
@@ -247,6 +297,7 @@ class AppState extends ChangeNotifier {
     services.roster.saveModel(m);
     selectedModelId = m.id;
     notifyListeners();
+    unawaited(checkHealth(m));
   }
 
   void pullModel(String name) {
@@ -375,18 +426,10 @@ class AppState extends ChangeNotifier {
 
   /// Sends [prompt] to the Active Roster. Returns an error message, or null.
   String? sendPrompt(String prompt) {
+    final error = validatePrompt(prompt);
+    if (error != null) return error;
     final text = prompt.trim();
-    if (text.isEmpty) return 'Type a prompt first.';
-    if (!gatewayConnected) return 'The Gateway is not connected.';
-    final models = activeRoster
-        .where((m) => availableRoster.contains(m))
-        .where((m) => !(offlineLock && m.llmType == LlmType.frontier))
-        .toList();
-    if (models.isEmpty) {
-      return offlineLock
-          ? 'Offline Lock is on and no On Device, Personal Cloud, or Shared Cloud models are active.'
-          : 'Turn on at least one model in the Active Roster.';
-    }
+    final models = consultRoster;
 
     var c = selectedConversation;
     if (c == null) {
@@ -452,12 +495,27 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Toggles the Winner mark on response [index] of the selected turn.
+  /// Why [prompt] cannot be sent now, or null if it can. Connection health is
+  /// checked separately, before sending (see [checkConsultRoster]).
+  String? validatePrompt(String prompt) {
+    if (prompt.trim().isEmpty) return 'Type a prompt first.';
+    if (!gatewayConnected) return 'The Gateway is not connected.';
+    if (consultRoster.isEmpty) {
+      return offlineLock
+          ? 'Offline Lock is on and no On Device, Personal Cloud, or Shared Cloud models are active.'
+          : 'Turn on at least one model in the Active Roster.';
+    }
+    return null;
+  }
+
+  /// Toggles the Winner mark on response [index] of the selected turn. Only a
+  /// finished response can become a Winner; an error never can.
   void toggleWinner([int? index]) {
     final t = selectedTurn;
     if (t == null) return;
     final i = index ?? activeResponseIndex;
     if (i < 0 || i >= t.responses.length) return;
+    if (!t.responses[i].winner && t.responses[i].status != ResponseStatus.done) return;
     t.responses[i].winner = !t.responses[i].winner;
     if (t.responses[i].winner) t.noneAcceptable = false;
     _rebuildPairsFor(t);
@@ -482,7 +540,8 @@ class AppState extends ChangeNotifier {
   void _rebuildPairsFor(Turn t) {
     pairs.removeWhere((p) => p.turnId == t.id);
     for (final w in t.responses.where((r) => r.winner)) {
-      for (final l in t.responses.where((r) => !r.winner)) {
+      // A failed response is not a real Loser, so it makes no Preference Pair.
+      for (final l in t.responses.where((r) => !r.winner && r.status != ResponseStatus.error)) {
         pairs.insert(
           0,
           PreferencePair(
