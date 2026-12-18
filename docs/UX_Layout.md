@@ -59,7 +59,7 @@ A view's glyph appears only once that view ships, and only in configurations whe
 **Consultation view**, from top to bottom:
 
 1. **Response area:** one tab per Active Roster model in the **Tabbed View** (the default for 3+ models), or split side by side in the **Split-Grid View**.
-2. **Active Roster button row:** one on/off button per Model Roster entry, for choosing which models receive the next prompt without leaving the Consultation view. Each button shows the color and icon of the model's `LLM_type` (Frontier, Personal Cloud, On Device, Shared Cloud): a solid fill when selected, a colored outline when not (see [BrandGuidelines.md](BrandGuidelines.md#8-in-the-app)).
+2. **Active Roster button row:** one on/off button per Model Roster entry, for choosing which models receive the next prompt without leaving the Consultation view. Each button shows the color and icon of the model's `LLM_type` (Frontier, Personal Cloud, On Device, Shared Cloud): a solid fill when selected, a colored outline when not (see [BrandGuidelines.md](BrandGuidelines.md#8-in-the-app)). The row is labeled **Model Roster** (the filled chips already show which models are active), with the Model Roster glyph to its left; glyph and label are one click target that does the same as the Model Roster glyph in Panel 1.
 3. **Prompt composer:** pinned to the bottom of Panel 3, chat-style.
 
 ### Panel 4 — Status Bar

@@ -1,5 +1,6 @@
 import 'package:alembra/app.dart';
 import 'package:alembra/state/app_state.dart';
+import 'package:alembra/ui/activity_bar.dart';
 import 'package:alembra/ui/keyboard_shortcuts.dart';
 import 'package:alembra/ui/views/consultation_view.dart';
 import 'package:alembra/ui/workbench.dart';
@@ -18,7 +19,12 @@ Future<void> pumpApp(WidgetTester tester, {Size size = const Size(1600, 1000)}) 
 }
 
 Future<void> openView(WidgetTester tester, String tooltipPrefix) async {
-  await tester.tap(find.byWidgetPredicate((w) => w is Tooltip && (w.message ?? '').startsWith(tooltipPrefix)));
+  await tester.tap(
+    find.descendant(
+      of: find.byType(ActivityBar),
+      matching: find.byWidgetPredicate((w) => w is Tooltip && (w.message ?? '').startsWith(tooltipPrefix)),
+    ),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -26,16 +32,28 @@ void main() {
   testWidgets('workbench shows all four panels', (tester) async {
     await pumpApp(tester);
     expect(find.text('PROMPT HISTORY'), findsOneWidget);
-    expect(find.text('Active Roster'), findsOneWidget);
-    // The Model Roster glyph sits to the left of the label.
-    final row = find.ancestor(of: find.text('Active Roster'), matching: find.byType(Row)).first;
+    expect(find.text('Model Roster'), findsOneWidget);
+    // The Model Roster glyph sits to the left of the Model Roster label.
+    final row = find.ancestor(of: find.text('Model Roster'), matching: find.byType(Row)).first;
     expect(find.descendant(of: row, matching: find.byIcon(Icons.hub_outlined)), findsOneWidget);
     expect(
       tester.getTopLeft(find.descendant(of: row, matching: find.byIcon(Icons.hub_outlined))).dx,
-      lessThan(tester.getTopLeft(find.text('Active Roster')).dx),
+      lessThan(tester.getTopLeft(find.text('Model Roster')).dx),
     );
     expect(find.byKey(const Key('composer')), findsOneWidget);
     expect(find.textContaining('Gateway:'), findsOneWidget);
+  });
+
+  testWidgets('the glyph and Model Roster label above the composer open the Model Roster, as in Panel 1', (
+    tester,
+  ) async {
+    for (final target in [find.byIcon(Icons.hub_outlined), find.text('Model Roster')]) {
+      await tester.pumpWidget(const SizedBox()); // Start each click from a fresh app.
+      await pumpApp(tester);
+      await tester.tap(find.descendant(of: find.byKey(const Key('active-roster-link')), matching: target));
+      await tester.pumpAndSettle();
+      expect(find.text('MODEL ROSTER'), findsOneWidget);
+    }
   });
 
   testWidgets('every Panel 1 view renders', (tester) async {
@@ -410,10 +428,12 @@ void main() {
     testWidgets('tooltips show the current key', (tester) async {
       await pumpApp(tester);
       expect(find.byTooltip('Settings (Ctrl+,)'), findsOneWidget);
+      // Panel 1's glyph, and the same glyph beside the Active Roster label.
       expect(
-        find.byWidgetPredicate((w) => w is Tooltip && (w.message ?? '').startsWith('Model Roster (Ctrl+Shift+X)')),
+        find.byWidgetPredicate((w) => w is Tooltip && (w.message ?? '').startsWith('Model Roster (Ctrl+Shift+X)  · ')),
         findsOneWidget,
       );
+      expect(find.byTooltip('Model Roster (Ctrl+Shift+X)'), findsOneWidget);
       expect(find.byTooltip('Response 1 (Alt+1)'), findsOneWidget);
       expect(find.byTooltip('Send to the Active Roster (Ctrl+Enter)'), findsOneWidget);
     });
