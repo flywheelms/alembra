@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../state/app_state.dart';
+import 'about_dialog.dart';
 import 'keyboard_shortcuts.dart';
 
 class _Command {
@@ -92,6 +93,7 @@ List<_Command> _allCommands(AppState state, String q, ShortcutRunner? run) {
     _Command('Toggle Blind Mode', (_, s) => s.toggleBlindMode()),
     _Command('Toggle Offline Lock', (_, s) => s.toggleOfflineLock()),
     _Command('Training: Train now', (_, s) => s.trainNow()),
+    _Command('Help: About Alembra', (ctx, _) => showAboutAlembra(ctx)),
   ].where((c) => _has(c.label, q)).toList();
 }
 

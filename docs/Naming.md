@@ -12,7 +12,7 @@
 
 ### Branding Recommendation: `Alembra` vs. `AlembraAI`
 
-- **Use `Alembra` as the product name** and **`alembra.ai` as the domain.** Dropping the `AI` suffix from the core wordmark makes it feel like permanent, executive-grade infrastructure (like *Obsidian*, *Ollama*, or *Synology*) rather than a transient AI wrapper.
+- **Use `Alembra` as the product name** and **`alembra.org` as the domain** (decided; the `.org` suits a fully open-source project). Dropping the `AI` suffix from the core wordmark makes it feel like permanent, executive-grade infrastructure (like *Obsidian*, *Ollama*, or *Synology*) rather than a transient AI wrapper.
 - **Use `AlembraAI` for handles and namespaces** (GitHub org, X/LinkedIn, or PyPI if `alembra` is ever unavailable).
 
 ### Taglines

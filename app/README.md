@@ -53,7 +53,7 @@ The layout follows [docs/UX_Layout.md](../docs/UX_Layout.md):
 
 | Panel | What is mocked |
 | :--- | :--- |
-| **Panel 1 — Activity Bar** | Roster, Consultation, Dataset, Training, Memory; Settings at the bottom. Clicking the active glyph hides Panel 2. |
+| **Panel 1 — Activity Bar** | Alembra logo at the top (opens **About Alembra**, with share buttons); Roster, Consultation, Dataset, Training, Memory; Settings at the bottom. Clicking the active glyph hides Panel 2. |
 | **Panel 2 — List** | Model Roster grouped by source; Prompt History as a conversation tree; Preference Pairs with search and filters; checkpoints; memory sources; steward queue. Drag the divider to resize. |
 | **Panel 3 — Details** | Per-model settings and governance; response tabs or Split-Grid View with simulated streaming, Winner marking, and "none acceptable"; Active Roster button row; prompt composer; dataset curation; training with a simulated loss curve and Eval Gate; Long-Term Memory and Re-Hydration; redaction preview for Data Stewards. |
 | **Panel 4 — Status Bar** | Alembra version drop-down (first item), Gateway (click to simulate a disconnect), GPU memory, training, Offline Lock, Blind Mode, session cost, approved pairs. |
@@ -95,12 +95,15 @@ lib/
 ├── state/app_state.dart      # ChangeNotifier holding all client state
 ├── keymap/                   # Shortcut registry, keys in VS Code format, keybindings.json import/export
 ├── platform/window_mode*.dart # Full screen (Linux runner channel / browser Fullscreen API)
+├── platform/open_url*.dart   # Opens share links (xdg-open / browser)
+├── version.dart              # Version shown in About (set from the git tag in CI)
 └── ui/
     ├── keyboard_shortcuts.dart # Keyboard Shortcuts list, key recorder, import
     ├── workbench.dart        # Panels 1–4, shortcut handling, responsive layout
     ├── activity_bar.dart     # Panel 1
     ├── status_bar.dart       # Panel 4
     ├── settings_dialog.dart  # Settings modal
+    ├── about_dialog.dart     # About Alembra modal and share links
     ├── command_palette.dart
     └── views/                # Panel 2 + Panel 3 per view
 ```

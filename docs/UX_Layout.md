@@ -31,10 +31,11 @@ Glyphs shown are placeholders; final glyphs are not yet chosen.
 
 ### Panel 1 — Activity Bar
 
-A narrow vertical bar of glyphs that selects the active view. VS Code puts global items at the bottom of the bar; Alembra does the same.
+A narrow vertical bar of glyphs that selects the active view. VS Code puts global items at the bottom of the bar; Alembra does the same. The Alembra logo sits at the top and opens About Alembra.
 
 | Glyph | View | Release | Panels 2 and 3 show |
 | :--- | :--- | :--- | :--- |
+| *(top)* Alembra logo | **About Alembra** | 27.1 | Opens a **modal window**: tagline, version, four key benefits, and share buttons (email, text message, LinkedIn, copy link). Also the command **Help: About Alembra**. |
 | Roster | **Model Roster** | 27.1 | Panel 2: list of LLMs. Panel 3: details and per-model settings of the selected LLM. |
 | Consultation | **Roster Consultation** | 27.1 | Panel 2: Prompt History as a conversation tree. Panel 3: the selected turn's responses, the Active Roster button row, and the prompt composer. |
 | Dataset | **Dataset review & curation** (EP-005) | 27.1 | Detailed UX later. |
