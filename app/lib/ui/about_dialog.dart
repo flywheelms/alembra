@@ -1,0 +1,258 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../domain/models.dart';
+import '../platform/open_url.dart' as platform;
+import '../state/app_state.dart';
+import '../version.dart';
+import 'brand.dart';
+import 'widgets/common.dart';
+
+const _tagline = 'Models change. You retain and build on what you learn.';
+
+/// Where share links send people: the web site (docs/OutstandingQuestions.md, D13).
+const websiteUrl = 'https://alembra.org';
+
+/// The source code, for Star on GitHub.
+const repoUrl = 'https://github.com/flywheelms/alembra';
+
+/// The message people share. Short enough for SMS, and it carries the link.
+const shareMessage =
+    "I'm trying Alembra: ask local and frontier AI models the same question, pick the best answer, "
+    'and your picks train your own local model. Free and open source: $websiteUrl';
+
+/// Opens links; tests replace it.
+@visibleForTesting
+Future<bool> Function(String url) urlOpener = platform.openUrl;
+
+/// Share links for each channel.
+abstract final class ShareLinks {
+  static String email() => Uri(
+    scheme: 'mailto',
+    query: _query({'subject': 'Try Alembra: your own AI that learns from your choices', 'body': shareMessage}),
+  ).toString();
+
+  // `sms:?&body=` works on both iOS and Android.
+  static String sms() => 'sms:?&body=${Uri.encodeComponent(shareMessage)}';
+
+  static String linkedIn() => 'https://www.linkedin.com/sharing/share-offsite/?url=${Uri.encodeComponent(websiteUrl)}';
+
+  static String _query(Map<String, String> params) =>
+      params.entries.map((e) => '${e.key}=${Uri.encodeComponent(e.value)}').join('&');
+}
+
+/// Opens About Alembra (the logo at the top of Panel 1, or Help: About Alembra).
+Future<void> showAboutAlembra(BuildContext context) => showDialog<void>(
+  context: context,
+  builder: (_) => AppScope(state: AppScope.of(context), child: const AboutAlembraDialog()),
+);
+
+class AboutAlembraDialog extends StatefulWidget {
+  const AboutAlembraDialog({super.key});
+
+  @override
+  State<AboutAlembraDialog> createState() => _AboutAlembraDialogState();
+}
+
+class _AboutAlembraDialogState extends State<AboutAlembraDialog> {
+  String? _notice;
+
+  /// Opens [url]; if no app handles it, copies [fallback] and says so.
+  Future<void> _share(String channel, String url, {String fallback = shareMessage}) async {
+    final opened = await urlOpener(url);
+    if (opened) {
+      setState(() => _notice = null);
+      return;
+    }
+    await Clipboard.setData(ClipboardData(text: fallback));
+    setState(() => _notice = 'No $channel app found, so the message was copied. Paste it wherever you like.');
+  }
+
+  Future<void> _copyLink() async {
+    await Clipboard.setData(const ClipboardData(text: websiteUrl));
+    setState(() => _notice = 'Link copied.');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    return Dialog(
+      key: const Key('about-dialog'),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 600, maxHeight: 760),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            PanelHeader(
+              title: 'About Alembra',
+              actions: [
+                IconButton(
+                  tooltip: 'Close',
+                  icon: const Icon(Icons.close, size: 18),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ],
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const AlembraMark(size: 72),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                state.config.product.label,
+                                style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(_tagline, key: const Key('about-tagline'), style: theme.textTheme.bodyMedium),
+                              const SizedBox(height: 6),
+                              Text(
+                                'Version $alembraVersion · UX preview with sample data',
+                                key: const Key('about-version'),
+                                style: muted,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    const _Feature(
+                      icon: Icons.forum_outlined,
+                      title: 'Consult every model at once',
+                      body: 'Ask local, frontier, and Team LLMs the same question and compare answers side by side.',
+                    ),
+                    const _Feature(
+                      icon: Icons.star_outline,
+                      title: 'Your picks become training data',
+                      body: 'Every Winner you choose is saved as a Preference Pair: your judgment, captured.',
+                    ),
+                    const _Feature(
+                      icon: Icons.model_training,
+                      title: 'Your own model improves overnight',
+                      body:
+                          'Alembra fine-tunes a local model on your choices while you sleep, so it answers more like you.',
+                    ),
+                    const _Feature(
+                      icon: Icons.lock_outline,
+                      title: 'Local-first, zero lock-in',
+                      body:
+                          'Runs on your hardware and is 100% open source (Apache 2.0). '
+                          'Your data moves with you to each new base model.',
+                    ),
+                    const Divider(height: 28),
+                    Text(
+                      'Know someone who would like this?',
+                      style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        FilledButton.icon(
+                          key: const Key('share-email'),
+                          onPressed: () => _share('email', ShareLinks.email()),
+                          icon: const Icon(Icons.email_outlined, size: 18),
+                          label: const Text('Email'),
+                        ),
+                        FilledButton.icon(
+                          key: const Key('share-sms'),
+                          onPressed: () => _share('messaging', ShareLinks.sms()),
+                          icon: const Icon(Icons.sms_outlined, size: 18),
+                          label: const Text('Text message'),
+                        ),
+                        FilledButton.icon(
+                          key: const Key('share-linkedin'),
+                          onPressed: () => _share('browser', ShareLinks.linkedIn(), fallback: websiteUrl),
+                          icon: const Icon(Icons.work_outline, size: 18),
+                          label: const Text('LinkedIn'),
+                        ),
+                        OutlinedButton.icon(
+                          key: const Key('copy-link'),
+                          onPressed: _copyLink,
+                          icon: const Icon(Icons.link, size: 18),
+                          label: const Text('Copy link'),
+                        ),
+                      ],
+                    ),
+                    if (_notice != null) ...[
+                      const SizedBox(height: 8),
+                      Text(_notice!, key: const Key('about-notice'), style: muted),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Row(
+                children: [
+                  TextButton.icon(
+                    key: const Key('star-on-github'),
+                    onPressed: () => _share('browser', repoUrl, fallback: repoUrl),
+                    icon: const Icon(Icons.star_border, size: 18),
+                    label: const Text('Star on GitHub'),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Apache 2.0 · Open source',
+                      textAlign: TextAlign.end,
+                      overflow: TextOverflow.ellipsis,
+                      style: muted,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Feature extends StatelessWidget {
+  const _Feature({required this.icon, required this.title, required this.body});
+
+  final IconData icon;
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: theme.colorScheme.primary),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text(body, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

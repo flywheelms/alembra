@@ -68,6 +68,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # tags, for the version shown in About
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update
@@ -77,8 +79,13 @@ jobs:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
+      - name: Set the version shown in About
+        # e.g. 0.1.0 on a tag, 0.1.0-5-g1a2b3c4 after it.
+        run: |
+          v=$(git describe --tags --always)
+          echo "ALEMBRA_VERSION=${v#v}" >> "$GITHUB_ENV"
       - run: flutter pub get
-      - run: flutter build linux --release
+      - run: flutter build linux --release --dart-define=ALEMBRA_VERSION=$ALEMBRA_VERSION
       - name: Package bundle
         run: tar -czf alembra-linux-x64.tar.gz -C build/linux/x64/release/bundle .
       - uses: actions/upload-artifact@v7
@@ -94,14 +101,21 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # tags, for the version shown in About
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
+      - name: Set the version shown in About
+        # e.g. 0.1.0 on a tag, 0.1.0-5-g1a2b3c4 after it.
+        run: |
+          v=$(git describe --tags --always)
+          echo "ALEMBRA_VERSION=${v#v}" >> "$GITHUB_ENV"
       - run: flutter pub get
       - name: Build for self-hosting at /
-        run: flutter build web --release --wasm
+        run: flutter build web --release --wasm --dart-define=ALEMBRA_VERSION=$ALEMBRA_VERSION
       - name: Package web build
         run: cd build/web && zip -qr ../../alembra-web.zip .
       - uses: actions/upload-artifact@v7
@@ -111,7 +125,7 @@ jobs:
           retention-days: 30
       - name: Build for GitHub Pages
         if: github.ref == 'refs/heads/main' && vars.DEPLOY_WEB_PREVIEW == 'true'
-        run: flutter build web --release --wasm --base-href "/${{ github.event.repository.name }}/"
+        run: flutter build web --release --wasm --dart-define=ALEMBRA_VERSION=$ALEMBRA_VERSION --base-href "/${{ github.event.repository.name }}/"
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main' && vars.DEPLOY_WEB_PREVIEW == 'true'
         with:

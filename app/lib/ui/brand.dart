@@ -43,11 +43,20 @@ class AlembraMark extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     label: 'Alembra',
     image: true,
-    child: CustomPaint(size: Size.square(size), painter: _MarkPainter()),
+    child: CustomPaint(
+      size: Size.square(size),
+      painter: _MarkPainter(small: size < 48),
+    ),
   );
 }
 
+/// Draws the full mark, or below 48 px the small mark: no drop and no apex
+/// gaps, which would blur at that size (docs/BrandGuidelines.md).
 class _MarkPainter extends CustomPainter {
+  _MarkPainter({required this.small});
+
+  final bool small;
+
   static Path _poly(List<double> p) {
     final path = Path()..moveTo(p[0], p[1]);
     for (var i = 2; i < p.length; i += 2) {
@@ -62,6 +71,10 @@ class _MarkPainter extends CustomPainter {
     void fill(Path path, Color color) => canvas.drawPath(path, Paint()..color = color);
     fill(_poly([48, 12, 60, 44, 36, 108, 12, 108]), AlembraColors.team);
     fill(_poly([72, 12, 108, 108, 84, 108, 60, 44]), AlembraColors.local);
+    if (small) {
+      fill(_poly([48, 12, 72, 12, 60, 44]), AlembraColors.frontier);
+      return;
+    }
     fill(_poly([51.2, 12, 68.8, 12, 60, 35.5]), AlembraColors.frontier);
     final bottom = Rect.fromCircle(center: const Offset(60, 89), radius: 11);
     fill(
@@ -83,5 +96,5 @@ class _MarkPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MarkPainter oldDelegate) => false;
+  bool shouldRepaint(_MarkPainter oldDelegate) => oldDelegate.small != small;
 }

@@ -87,6 +87,8 @@ Proposed: Panel 2 collapses on narrow browser windows while Panel 1 stays visibl
 ### Q22. Keyboard shortcut conflicts in Chrome
 Test each shortcut in a Chrome tab and in an installed PWA window on Linux, especially `Ctrl+N`, `Ctrl+P`, `Ctrl+Tab`, `Ctrl+1`, `F1`, `F11`, `Ctrl+=`/`Ctrl+-`, `Ctrl+PageUp/PageDown`, `Ctrl+K`, `Alt+1..9`, and `Alt+W`. Users can now change any key a browser takes. The current rule (see [UX_Layout.md](UX_Layout.md#keyboard-shortcuts)) keeps the same keys everywhere and marks the keys a browser may take. Should web get different keys for those actions instead?
 
+### Q23. Share-link source tags
+Should the About dialog's share links carry a source tag (such as `https://alembra.org/?ref=share-email`) so we can see which channel brings people in? That needs analytics on alembra.org, which a privacy-first project may prefer to keep minimal.
 ---
 
 ## Proposals Awaiting a Decision
@@ -136,3 +138,5 @@ These ideas came out of the consistency review. Each needs a yes, no, or later d
 | D9 | Alembra desktop uses standard VS Code keyboard shortcuts for power users, for the current and all future UX. One shortcut registry drives key handling, the command palette (`Ctrl+Shift+P` / `F1`, was Q20), and Settings > Keyboard Shortcuts. See [UX_Layout.md](UX_Layout.md#keyboard-shortcuts). | 2026-12-18 |
 | D10 | Implemented P9–P11: users can change, add, remove, and reset keys (saved in Settings in VS Code `keybindings.json` format), import a VS Code `keybindings.json`, and copy their changes out; more VS Code keys (`Ctrl+Shift+F`, `Ctrl+Tab`, `Ctrl+0`/`Ctrl+1`, zoom, `F11`); and every tooltip and menu item shows its current key. See [UX_Layout.md](UX_Layout.md#keyboard-shortcuts). | 2026-12-18 |
 | D11 | Brand: the mark's colors map to the three model sources (Team Cobalt, Local Emerald, Frontier Coral) distilling a Memory Amber drop; one generator builds every logo, icon, and PNG; the app theme is seeded from Memory Amber; the name and logo follow a permissive trademark policy. See [BrandGuidelines.md](BrandGuidelines.md). | 2026-12-18 |
+| D12 | The Alembra logo sits at the top of Panel 1 and opens **About Alembra**: the tagline, the version (from the git tag in CI builds), four key benefits, and share buttons for email, text message, LinkedIn, and copy link. The palette command **Help: About Alembra** opens it too. See [UX_Layout.md](UX_Layout.md#panel-1--activity-bar). | 2026-12-17 |
+| D13 | The domain is **alembra.org**. Share buttons and Copy link send potential users to the web site; Star on GitHub goes to the repository. | 2026-12-17 |

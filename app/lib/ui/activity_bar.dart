@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../state/app_state.dart';
+import 'about_dialog.dart';
+import 'brand.dart';
 import 'keyboard_shortcuts.dart';
 import 'settings_dialog.dart';
 
@@ -27,7 +29,7 @@ class ActivityBar extends StatelessWidget {
       color: scheme.surfaceContainerLowest,
       child: Column(
         children: [
-          const SizedBox(height: 6),
+          const _Logo(),
           for (final v in state.visibleViews) _Glyph(view: v),
           const Spacer(),
           if (state.showAccount) const _Glyph(view: AppView.account),
@@ -42,6 +44,22 @@ class ActivityBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The mark at the top of Panel 1; opens About Alembra.
+class _Logo extends StatelessWidget {
+  const _Logo();
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: 'About Alembra',
+    waitDuration: const Duration(milliseconds: 400),
+    child: InkWell(
+      key: const Key('about-logo'),
+      onTap: () => showAboutAlembra(context),
+      child: const SizedBox(height: 56, width: 52, child: Center(child: AlembraMark(size: 32))),
+    ),
+  );
 }
 
 class _Glyph extends StatelessWidget {
