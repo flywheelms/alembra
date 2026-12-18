@@ -54,7 +54,7 @@ The layout follows [docs/UX_Layout.md](../docs/UX_Layout.md):
 | Panel | What is mocked |
 | :--- | :--- |
 | **Panel 1 — Activity Bar** | Alembra logo at the top (opens **About Alembra**, with share buttons); Roster, Consultation, Dataset, Training, Memory; Settings at the bottom. Clicking the active glyph hides Panel 2. |
-| **Panel 2 — List** | Model Roster grouped by source; Prompt History as a conversation tree; Preference Pairs with search and filters; checkpoints; memory sources; steward queue. Drag the divider to resize. |
+| **Panel 2 — List** | Model Inventory grouped by `LLM_type`, with a Roster column; Prompt History as a conversation tree; Preference Pairs with search and filters; checkpoints; memory sources; steward queue. Drag the divider to resize. |
 | **Panel 3 — Details** | Per-model settings and governance; response tabs or Split-Grid View with simulated streaming, Winner marking, and "none acceptable"; Active Roster button row; prompt composer; dataset curation; training with a simulated loss curve and Eval Gate; Long-Term Memory and Re-Hydration; redaction preview for Data Stewards. |
 | **Panel 4 — Status Bar** | Alembra version drop-down (first item), Gateway (click to simulate a disconnect), GPU memory, training, Offline Lock, Blind Mode, session cost, approved pairs. |
 | **Version drop-down** | Defaults to **AlembraPro**. **AlembraTeam** and **AlembraEnterprise** open a Product Roadmap dialog explaining the version; after OK the app stays on AlembraPro. |
@@ -111,4 +111,4 @@ lib/
 
 The UI depends only on the interfaces in `lib/data/repositories.dart`. Replacing the mocks with real Gateway and Firestore implementations needs no UI changes.
 
-All configuration data (the Model Roster and settings) goes through `MockFirestore`, an in-memory store holding the same documents the real Firestore will ([docs/FirestoreSchema.md](../docs/FirestoreSchema.md)). Changes last until the page is reloaded or the app restarts.
+All configuration data (the Model Inventory and settings) goes through `MockFirestore`, an in-memory store holding the same documents the real Firestore will ([docs/FirestoreSchema.md](../docs/FirestoreSchema.md)). Changes last until the page is reloaded or the app restarts.

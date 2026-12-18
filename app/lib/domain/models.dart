@@ -53,11 +53,11 @@ enum HealthStatus {
   unreachable,
 
   /// The model is not running, for example not loaded or switched off. An
-  /// offline model cannot be in the Model Roster Bar.
+  /// offline model cannot be in the Model Roster.
   offline,
 }
 
-/// An entry in the Model Roster.
+/// An entry in the Model Inventory.
 class RosterModel {
   RosterModel({
     required this.id,
@@ -89,11 +89,11 @@ class RosterModel {
   final String? quantization;
   final double? vramGb;
 
-  /// Checked in the Model Roster panel: shown in the Model Roster Bar above
+  /// Checked in the Model Inventory: shown in the Model Roster above
   /// the composer. Only a reachable model can be checked.
   bool inRosterBar;
 
-  /// Member of the Active Roster: selected in the Model Roster Bar, so it
+  /// Member of the Active Roster: selected in the Model Roster, so it
   /// receives the next prompt. Only a model in the bar can be active.
   bool active;
   final double costPer1kTokens;

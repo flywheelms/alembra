@@ -431,7 +431,7 @@ class _ActiveRosterRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // The Model Roster glyph from the activity bar and its label form one
+          // The Model Inventory glyph from the activity bar and its label form one
           // click target that does the same as that glyph in Panel 1. The label
           // says Model Roster: the filled chips already show which are active.
           Tooltip(
@@ -459,7 +459,7 @@ class _ActiveRosterRow extends StatelessWidget {
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  // Only models checked in the Model Roster panel appear here.
+                  // Only models checked in the Model Inventory appear here.
                   for (final m in state.rosterBar)
                     Padding(
                       padding: const EdgeInsets.only(right: 6),
@@ -467,7 +467,7 @@ class _ActiveRosterRow extends StatelessWidget {
                     ),
                   if (state.rosterBar.isEmpty)
                     Text(
-                      'Check models in the Model Roster to add them here',
+                      'Check models in the Roster column of the Model Inventory to add them here',
                       style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                     ),
                 ],

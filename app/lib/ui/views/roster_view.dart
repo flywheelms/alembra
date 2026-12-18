@@ -18,7 +18,7 @@ class RosterList extends StatelessWidget {
     return Column(
       children: [
         PanelHeader(
-          title: 'Model Roster',
+          title: 'Model Inventory',
           actions: [
             if (isPro)
               IconButton(
@@ -36,11 +36,11 @@ class RosterList extends StatelessWidget {
         Expanded(
           child: ListView(
             children: [
-              for (final type in LlmType.values)
-                if (state.availableRoster.any((m) => m.llmType == type)) ...[
-                  _TypeHeader(type),
-                  for (final m in state.availableRoster.where((m) => m.llmType == type)) _RosterTile(model: m),
-                ],
+              for (final (i, type) in _visibleTypes(state).indexed) ...[
+                // The first header also heads the Roster column of checkboxes.
+                _TypeHeader(type, rosterColumnLabel: i == 0),
+                for (final m in state.availableRoster.where((m) => m.llmType == type)) _RosterTile(model: m),
+              ],
               for (final e in state.pullProgress.entries)
                 ListTile(
                   dense: true,
@@ -138,12 +138,23 @@ class RosterList extends StatelessWidget {
   }
 }
 
-/// A Model Roster section header: the `LLM_type`'s icon and a bold label over
-/// a rule, both in the type's outline color, so each section stands out.
+/// The `LLM_type` sections that have models in this configuration.
+List<LlmType> _visibleTypes(AppState state) => [
+  for (final t in LlmType.values)
+    if (state.availableRoster.any((m) => m.llmType == t)) t,
+];
+
+/// Width of the Roster column: the checkboxes, and its label above them.
+const _rosterColumnWidth = 64.0;
+
+/// A Model Inventory section header: the `LLM_type`'s icon and a bold label
+/// over a rule, both in the type's outline color, so each section stands out.
+/// The rule stops short of the Roster column; the first header labels it.
 class _TypeHeader extends StatelessWidget {
-  const _TypeHeader(this.type);
+  const _TypeHeader(this.type, {this.rosterColumnLabel = false});
 
   final LlmType type;
+  final bool rosterColumnLabel;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -174,6 +185,29 @@ class _TypeHeader extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: _rosterColumnWidth,
+            child: rosterColumnLabel
+                ? Tooltip(
+                    message: 'Checked models appear in the Model Roster above the message box',
+                    // One line always: shrinks rather than wraps if a font runs wide.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'Roster',
+                        key: const Key('roster-column-label'),
+                        maxLines: 1,
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          fontStyle: FontStyle.italic,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  )
+                : null,
+          ),
         ],
       ),
     ),
@@ -193,7 +227,7 @@ class _RosterTile extends StatelessWidget {
       selected: model.id == state.selectedModelId,
       // The health dot lines up under the section header's label (12 + 16 icon
       // + 8), level with the model name.
-      contentPadding: const EdgeInsetsDirectional.only(start: 36, end: 16),
+      contentPadding: const EdgeInsetsDirectional.only(start: 36, end: 12),
       minLeadingWidth: 0,
       horizontalTitleGap: 10,
       titleAlignment: ListTileTitleAlignment.titleHeight,
@@ -214,13 +248,20 @@ class _RosterTile extends StatelessWidget {
         ),
         _ => Text(model.provider, overflow: TextOverflow.ellipsis),
       },
-      // Checked: shown in the Model Roster Bar. An offline model cannot be checked.
-      trailing: Tooltip(
-        message: model.health == HealthStatus.offline ? offlineTooltip(model.name) : 'In the Model Roster Bar',
-        child: Checkbox(
-          key: ValueKey('roster-check-${model.id}'),
-          value: model.inRosterBar,
-          onChanged: model.health == HealthStatus.offline ? null : (_) => toggleBarChecked(context, model),
+      // The Roster column. Checked: shown in the Model Roster. An offline
+      // model cannot be checked. Same width and right edge as the header's
+      // Roster label, so the two line up.
+      trailing: SizedBox(
+        width: _rosterColumnWidth,
+        child: Center(
+          child: Tooltip(
+            message: model.health == HealthStatus.offline ? offlineTooltip(model.name) : 'In the Model Roster',
+            child: Checkbox(
+              key: ValueKey('roster-check-${model.id}'),
+              value: model.inRosterBar,
+              onChanged: model.health == HealthStatus.offline ? null : (_) => toggleBarChecked(context, model),
+            ),
+          ),
         ),
       ),
       onTap: () => state.selectModel(model.id),
@@ -326,7 +367,7 @@ class _ModelSettingsState extends State<_ModelSettings> {
                 InfoRow('Estimated cost', '\$${m.costPer1kTokens.toStringAsFixed(3)} / 1k tokens'),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('In the Model Roster Bar'),
+                title: const Text('In the Model Roster'),
                 subtitle: Text(
                   m.health == HealthStatus.offline
                       ? 'Offline models cannot be added'

@@ -65,7 +65,7 @@ The Flutter app's icons (`app/web/favicon.png`, `app/web/icons/`, `app/linux/run
 
 ## 4. Color: the Roster Palette
 
-Every model in the Model Roster has an `LLM_type` that says where it runs. Each type has one color:
+Every model in the Model Inventory has an `LLM_type` that says where it runs. Each type has one color:
 
 | `LLM_type` | Runs on | Color |
 | :--- | :--- | :--- |
@@ -153,7 +153,7 @@ Never let color be the only signal: pair it with an icon, a label, or a shape (a
 | On Device | Fill `#1FCB95` · text and icon `#0F172A` (Ink) | Border `#1FCB95` · icon `#1FCB95` · text `#F8FAFC` |
 | Shared Cloud | Fill `#2F62F0` · text and icon `#FFFFFF` | Border `#4B7BF5` · icon `#4B7BF5` · text `#F8FAFC` |
 
-  * Only models checked in the Model Roster panel appear in the Model Roster Bar.
+  * Only models checked in the Roster column of the Model Inventory appear in the Model Roster.
   * **Selected** (in the Active Roster): a solid fill in the type's base color, with high-contrast text and icon. Selected **On Device** chips use Ink (`#0F172A`), because white on Local Emerald fails WCAG contrast.
   * **Unselected**: a transparent background, a `1.5px` border and icon in the type's outline color, and an off-white `#F8FAFC` label so model names stay legible on dark surfaces.
   * **Blocked by Offline Lock:** a lock icon replaces the type icon and the chip is disabled.

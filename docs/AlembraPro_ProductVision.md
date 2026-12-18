@@ -29,7 +29,7 @@ Your intelligence is your dataset, not your current weights. Alembra separates:
 
 AlembraPro replaces single-chatbot interfaces with a Flutter workspace (desktop or browser) built around **Roster Consultations**:
 
-- **Model Roster & Active Roster:** Maintain a configured **Model Roster** of Frontier models (Gemini, Claude via LiteLLM) and the user's own Personal Cloud and On Device open-weight models (Ollama), and toggle on the exact **Active Roster** subset to receive a prompt in parallel.
+- **Model Inventory, Model Roster & Active Roster:** Maintain a configured **Model Inventory** of Frontier models (Gemini, Claude via LiteLLM) and the user's own Personal Cloud and On Device open-weight models (Ollama), check the ones in daily use into the **Model Roster**, and toggle on the exact **Active Roster** subset to receive a prompt in parallel.
 - **Hybrid Layout:** Review competing responses from your **Active Roster** in a clean, scalable **Tabbed View** (default for 3+ models, `Alt+1..N` to switch), with a one-click toggle to a **Split-Grid View** for side-by-side scanning on wide monitors.
 - **Zero-Friction Winner Selection:** Select one or multiple Winners via a single click or keyboard shortcut (`Alt+W`). AlembraPro silently logs `(prompt, winner, loser)` Preference Pairs in the background to compound your local training dataset.
 
@@ -47,7 +47,7 @@ When a superior open-weight model is released, users do not start from scratch. 
 ### 5. Outage-Ready Sovereignty
 
 - **Zero Telemetry, Local-First:** All prompts, Preference Pairs, vector indexes, and model weights reside strictly on hardware the user owns or controls.
-- **Bring-Your-Own-Model (BYOM) Governance:** Users maintain full control over which models in their **Model Roster** feed local RAG archiving versus automated weight training.
+- **Bring-Your-Own-Model (BYOM) Governance:** Users maintain full control over which models in their **Model Inventory** feed local RAG archiving versus automated weight training.
 
 ## 4. Target Audience
 

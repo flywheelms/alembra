@@ -14,9 +14,10 @@ Today’s AI landscape forces individuals and organizations into an unsustainabl
 Alembra decouples accumulated knowledge and judgment from any single set of model weights. Every daily **Roster Consultation** becomes a zero-friction training signal, ensuring that when the network goes down, when team members rotate, or when a superior open-weight model is released, your sovereign AI remains sharp, personalized, and completely under your control.
 
 ## 3. Core Lexicon
-The canonical vocabulary is maintained in [CoreLexicon.md](CoreLexicon.md). The three essential terms:
-* **Model Roster:** The full configured pool of models, each with an `LLM_type`: Frontier (LiteLLM, bring-your-own-key), Personal Cloud and On Device open-weight models (Ollama), and Shared Cloud (published Team LLMs).
-* **Active Roster:** The subset of the Model Roster toggled on to receive the next prompt in parallel.
+The canonical vocabulary is maintained in [CoreLexicon.md](CoreLexicon.md). The essential terms:
+* **Model Inventory:** The full configured pool of models, each with an `LLM_type`: Frontier (LiteLLM, bring-your-own-key), Personal Cloud and On Device open-weight models (Ollama), and Shared Cloud (published Team LLMs).
+* **Model Roster:** The models checked in the Model Inventory, shown as a row of chips above the prompt composer.
+* **Active Roster:** The models selected in the Model Roster to receive the next prompt in parallel.
 * **Roster Consultation:** The core workflow—broadcasting one prompt across the Active Roster, reviewing competing responses in a Tabbed or Split-Grid View, and selecting the Winner(s) to grow the training dataset.
 
 ## 4. The Open-Source Product Suite
@@ -26,7 +27,7 @@ Built from a single decoupled Flutter client codebase targeting **Windows, macOS
 | :--- | :--- | :--- |
 | **AlembraPro** | Solo power users, architects, & executives with a 24 GB NVIDIA GPU (local workstation or remote/cloud server) | **Standalone end-to-end flywheel.** Runs Roster Consultations from the desktop app or a web browser, captures preferences in a backend-owned SQLite store, and executes overnight QLoRA/DPO training and Ollama deployment on the user's own GPU machine. |
 | **AlembraTeam** | Employees & consultants on standard laptops or modern web browsers (zero desktop installers; no local GPU required) | **Lightweight Roster Consultation UX.** Lets team members access approved frontier and Team LLMs via native desktop or instant browser (WASM / PWA) delivery while syncing winning preference selections upstream. |
-| **AlembraEnterprise** | IT, AI Platform teams, & consultancies (on-prem GPU server or private VPC) | **Centralized aggregation, curation, training, and publishing.** Hosts browser-accessible `AlembraTeam` delivery, collects preference pairs, applies PII scrubbing and Data Steward approval gates, trains shared Team LLM(s), and republishes them to everyone's Model Roster. |
+| **AlembraEnterprise** | IT, AI Platform teams, & consultancies (on-prem GPU server or private VPC) | **Centralized aggregation, curation, training, and publishing.** Hosts browser-accessible `AlembraTeam` delivery, collects preference pairs, applies PII scrubbing and Data Steward approval gates, trains shared Team LLM(s), and republishes them to everyone's Model Inventory. |
 
 ## 5. Core Architectural Pillars
 

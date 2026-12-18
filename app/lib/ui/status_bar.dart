@@ -59,7 +59,7 @@ class StatusBar extends StatelessWidget {
                   key: const Key('unreachable-status'),
                   icon: Icons.warning_amber,
                   text: '${down.length} ${down.length == 1 ? 'model' : 'models'} unreachable',
-                  tooltip: 'Show the Model Roster',
+                  tooltip: 'Show the Model Inventory',
                   onTap: () {
                     if (state.view != AppView.roster) state.setView(AppView.roster);
                   },

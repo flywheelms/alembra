@@ -36,7 +36,7 @@ A narrow vertical bar of glyphs that selects the active view. VS Code puts globa
 | Glyph | View | Release | Panels 2 and 3 show |
 | :--- | :--- | :--- | :--- |
 | *(top)* Alembra logo | **About Alembra** | 27.1 | Opens a **modal window**: tagline, version, four key benefits, and share buttons (email, text message, LinkedIn, copy link). Also the command **Help: About Alembra**. |
-| Roster | **Model Roster** | 27.1 | Panel 2: list of LLMs. Panel 3: details and per-model settings of the selected LLM. |
+| Roster | **Model Inventory** | 27.1 | Panel 2: list of LLMs, with a Roster column of checkboxes. Panel 3: details and per-model settings of the selected LLM. |
 | Consultation | **Roster Consultation** | 27.1 | Panel 2: Prompt History as a conversation tree. Panel 3: the selected turn's responses, the Active Roster button row, and the prompt composer. |
 | Dataset | **Dataset review & curation** (EP-005) | 27.1 | Detailed UX later. |
 | Training | **Training** (EP-006 – EP-008) | 27.2 | Detailed UX later. |
@@ -49,7 +49,7 @@ A view's glyph appears only once that view ships, and only in configurations whe
 
 ### Panel 2 — List
 
-- **Roster view:** the list of LLMs in the Model Roster.
+- **Model Inventory view:** every LLM in the Model Inventory, grouped by `LLM_type`, with its connection status and a **Roster** column of checkboxes. The column is labeled once, in italics, on the first section header; the section rules stop short of it.
 - **Consultation view:** **Prompt History as a tree of conversations.** Each conversation expands to its turns; selecting a turn shows it in Panel 3. How a turn's history carries into the next turn depends on Q4.
 
 ### Panel 3 — Details
@@ -59,14 +59,14 @@ A view's glyph appears only once that view ships, and only in configurations whe
 **Consultation view**, from top to bottom:
 
 1. **Response area:** one tab per Active Roster model in the **Tabbed View** (the default for 3+ models), or split side by side in the **Split-Grid View**.
-2. **Model Roster Bar:** one chip per model **checked in the Model Roster panel** (unchecked models do not appear). Selecting a chip puts that model in the **Active Roster**, which receives the next prompt, without leaving the Consultation view. So there are two levels: the panel's checkbox decides which models are in the bar, and the bar decides which of them are consulted. Each chip shows the color and icon of the model's `LLM_type` (Frontier, Personal Cloud, On Device, Shared Cloud): a solid fill when selected, a colored outline when not (see [BrandGuidelines.md](BrandGuidelines.md#8-in-the-app)). The row is labeled **Model Roster** (the filled chips already show which models are active), with the Model Roster glyph to its left; glyph and label are one click target that does the same as the Model Roster glyph in Panel 1.
+2. **Model Roster** (the Model Roster bar): one chip per model **checked in the Roster column of the Model Inventory** (unchecked models do not appear). Selecting a chip puts that model in the **Active Roster**, which receives the next prompt, without leaving the Consultation view. So there are two levels: the Roster column decides which models are in the bar, and the bar decides which of them are consulted. Each chip shows the color and icon of the model's `LLM_type` (Frontier, Personal Cloud, On Device, Shared Cloud): a solid fill when selected, a colored outline when not (see [BrandGuidelines.md](BrandGuidelines.md#8-in-the-app)). The row is labeled **Model Roster** (the filled chips already show which models are active), with the Model Inventory glyph to its left; glyph and label are one click target that does the same as the Model Inventory glyph in Panel 1 (it opens the Model Inventory).
 3. **Prompt composer:** pinned to the bottom of Panel 3, chat-style.
 
 ### Connection health
 
 Every model's connection to its provider is checked through the Gateway:
 
-* **When:** on startup (every model), when a model is added to the Model Roster, when a model is checked into the Model Roster Bar or selected in it (added to the Active Roster), and each time a prompt is submitted (the models it goes to).
+* **When:** on startup (every model), when a model is added to the Model Inventory, when a model is checked into the Model Roster or selected in it (added to the Active Roster), and each time a prompt is submitted (the models it goes to).
 * **Status is monochrome.** Each state has its own shape, in the normal text color, never green or red (which would read as Local Emerald and Frontier Coral):
 
 | State | Glyph | Can be checked into the bar |
@@ -76,12 +76,12 @@ Every model's connection to its provider is checked through the Gateway:
 | Offline (the model is not running) | ○ empty circle | No, and it leaves the bar |
 | Checking | spinner | — |
 
-* **Model Roster panel:** the glyph before each model shows its state. An unreachable or offline model's second line reads "Unreachable · 2m ago" or "Offline · 2m ago" instead of the provider. An offline model's checkbox is disabled. Panel 3 shows the details, the same checkbox as a switch ("In the Model Roster Bar"), and **Test connection**.
-* **Checking a model in the panel** runs a connection check first; a model must be reachable to be checked. An unreachable one is refused with a dialog: "The ABC model is unreachable and cannot be added to the Model Roster Bar at this time." Unchecking removes the model from the bar and the Active Roster.
-* **Model Roster Bar chips:** a model that becomes unreachable after it was checked stays in the bar, keeps its selection (the user's choice), and gets a ▲ badge after its name in the label's color; the tooltip says what to check. The composer hint counts reachable models: "Ask your Active Roster (3 of 4 reachable)…".
+* **Model Inventory panel:** the glyph before each model shows its state. An unreachable or offline model's second line reads "Unreachable · 2m ago" or "Offline · 2m ago" instead of the provider. An offline model's checkbox is disabled. Panel 3 shows the details, the same checkbox as a switch ("In the Model Roster"), and **Test connection**.
+* **Checking a model in the panel** runs a connection check first; a model must be reachable to be checked. An unreachable one is refused with a dialog: "The ABC model is unreachable and cannot be added to the Model Roster at this time." Unchecking removes the model from the bar and the Active Roster.
+* **Model Roster chips:** a model that becomes unreachable after it was checked stays in the bar, keeps its selection (the user's choice), and gets a ▲ badge after its name in the label's color; the tooltip says what to check. The composer hint counts reachable models: "Ask your Active Roster (3 of 4 reachable)…".
 * **Selecting an unreachable chip** (adding it to the Active Roster) is refused with a dialog: "The ABC model is unreachable and cannot be added to the Active Roster at this time."
 * **Consult** first checks the models the prompt goes to (the button reads "Checking…"). If some are unreachable, a dialog asks "The ABC model is unreachable. Remove from the Active Roster and continue?" (or "The ABC and XYZ models are unreachable. …"). **Continue** removes them from the Active Roster and sends to the rest; **Cancel** sends nothing. If none is reachable: "No models are reachable. Consultation is not available."
-* **Status bar:** "⚠ 1 model unreachable" while an Active Roster model is unreachable; clicking it opens the Model Roster.
+* **Status bar:** "⚠ 1 model unreachable" while an Active Roster model is unreachable; clicking it opens the Model Inventory.
 * A response that fails can never be a Winner and makes no Preference Pair: a failure is not a real Loser.
 
 ### Panel 4 — Status Bar
@@ -173,7 +173,7 @@ Settings > Keyboard Shortcuts (or `Ctrl+K Ctrl+S`) shows the current list in the
 | `Ctrl+0` | Focus Panel 2 | Focus into Primary Side Bar |
 | `Ctrl+1` | Focus Panel 3 (the prompt composer in Consultation) | Focus First Editor Group |
 | `Ctrl+Shift+E` | Show Consultation | Show Explorer |
-| `Ctrl+Shift+X` | Show Model Roster | Show Extensions |
+| `Ctrl+Shift+X` | Show Model Inventory | Show Extensions |
 | `Ctrl+N` | New conversation | New Untitled Text File |
 | `Ctrl+Enter` | Send prompt | *(Alembra)* |
 | `Escape` | Stop responses | *(Alembra)* |

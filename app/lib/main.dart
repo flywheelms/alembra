@@ -7,7 +7,7 @@ import 'state/app_state.dart';
 
 /// Entry point for the UX review build: every repository is a mock.
 void main() {
-  // Configuration (Model Roster, settings) lives in one mock Firestore.
+  // Configuration (Model Inventory, settings) lives in one mock Firestore.
   final firestore = seededMockFirestore();
   runApp(
     AlembraApp(

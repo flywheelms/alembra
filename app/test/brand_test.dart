@@ -42,12 +42,12 @@ void main() {
 
   chipStyleTests();
 
-  testWidgets('Model Roster section headers are drawn in their LLM_type color', (tester) async {
+  testWidgets('Model Inventory section headers are drawn in their LLM_type color', (tester) async {
     await pumpApp(tester);
     await tester.tap(
       find.descendant(
         of: find.byType(ActivityBar),
-        matching: find.byWidgetPredicate((w) => w is Tooltip && (w.message ?? '').startsWith('Model Roster')),
+        matching: find.byWidgetPredicate((w) => w is Tooltip && (w.message ?? '').startsWith('Model Inventory')),
       ),
     );
     await tester.pumpAndSettle();
@@ -70,6 +70,26 @@ void main() {
       matching: find.text('Frontier'),
     );
     expect(tester.getTopLeft(dot).dx, moreOrLessEquals(tester.getTopLeft(frontier).dx, epsilon: 1));
+
+    // The Roster column: one label, centered over the checkboxes, and the
+    // section rules stop before it.
+    final rosterLabel = find.byKey(const Key('roster-column-label'));
+    expect(rosterLabel, findsOneWidget);
+    expect(tester.widget<Text>(rosterLabel).data, 'Roster');
+    for (final id in ['claude', 'gemma-12b', 'llama-8b', 'team-llm']) {
+      expect(
+        tester.getCenter(find.byKey(ValueKey('roster-check-$id'))).dx,
+        moreOrLessEquals(tester.getCenter(rosterLabel).dx, epsilon: 1),
+        reason: id,
+      );
+    }
+    for (final type in LlmType.values) {
+      expect(
+        tester.getTopRight(find.byKey(ValueKey('roster-header-rule-${type.name}'))).dx,
+        lessThan(tester.getTopLeft(rosterLabel).dx),
+        reason: type.name,
+      );
+    }
   });
 }
 
