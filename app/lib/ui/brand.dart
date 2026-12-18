@@ -50,8 +50,9 @@ class AlembraMark extends StatelessWidget {
   );
 }
 
-/// Draws the full mark, or below 48 px the small mark: no drop and no apex
-/// gaps, which would blur at that size (docs/BrandGuidelines.md).
+/// Draws the full mark, or below 48 px the small mark: no apex gaps and a
+/// one-color drop, since the gaps and facets blur at that size
+/// (docs/BrandGuidelines.md).
 class _MarkPainter extends CustomPainter {
   _MarkPainter({required this.small});
 
@@ -71,12 +72,21 @@ class _MarkPainter extends CustomPainter {
     void fill(Path path, Color color) => canvas.drawPath(path, Paint()..color = color);
     fill(_poly([48, 12, 60, 44, 36, 108, 12, 108]), AlembraColors.team);
     fill(_poly([72, 12, 108, 108, 84, 108, 60, 44]), AlembraColors.local);
+    final bottom = Rect.fromCircle(center: const Offset(60, 89), radius: 11);
     if (small) {
       fill(_poly([48, 12, 72, 12, 60, 44]), AlembraColors.frontier);
+      fill(
+        Path()
+          ..moveTo(60, 58)
+          ..cubicTo(65, 66, 71, 78, 71, 89)
+          ..arcTo(bottom, 0, 3.14159265, false)
+          ..cubicTo(49, 78, 55, 66, 60, 58)
+          ..close(),
+        AlembraColors.memory,
+      );
       return;
     }
     fill(_poly([51.2, 12, 68.8, 12, 60, 35.5]), AlembraColors.frontier);
-    final bottom = Rect.fromCircle(center: const Offset(60, 89), radius: 11);
     fill(
       Path()
         ..moveTo(60, 58)

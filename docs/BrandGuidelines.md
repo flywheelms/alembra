@@ -52,7 +52,7 @@ All files live in [`assets/branding/`](../assets/branding/). Text in every SVG i
 | `alembra-lockup-light.svg` / `-dark.svg` | **Primary logo**: mark + wordmark |
 | `alembra-banner-light.svg` / `-dark.svg` | Mark + wordmark + tagline, for large banners and title slides only |
 | `alembra-mark.svg` | Full-color mark, 48 px and up |
-| `alembra-mark-small.svg` | Favicons and icons below 48 px: no drop and no gaps, which blur at small sizes |
+| `alembra-mark-small.svg` | Favicons and icons below 48 px: no gaps, and a one-color Memory Amber drop, because the gaps and the drop's two facets blur at small sizes |
 | `alembra-mark-black.svg` / `-white.svg` | One-color mark for print, engraving, watermarks, and single-color UI |
 | `png/alembra-mark-{16…512}.png` | Raster marks (16–48 px use the small mark) |
 | `png/alembra-app-icon-{192,512}.png` | App icon: the mark on an Ink rounded square |
@@ -116,7 +116,7 @@ Never let color be the only signal: pair it with an icon, a label, or a shape (a
 ## 7. Backgrounds and incorrect use
 
 * Use the light lockup on white or light backgrounds and the dark lockup on Ink, black, or dark photos. On busy photos or brand colors, use the one-color mark in white or Ink, or place the logo on an Ink or Paper panel.
-* **Do not:** recolor the mark or reassign its colors; rotate, skew, stretch, or outline it; add shadows, gradients, or effects; remove or move the drop in the full-color mark; rearrange the mark and wordmark; place the full-color mark on Team Cobalt, Local Emerald, Frontier Coral, or Memory Amber backgrounds; or create a new logo for a product name (use the lockup and write `AlembraPro` next to it).
+* **Do not:** recolor the mark or reassign its colors; rotate, skew, stretch, or outline it; add shadows, gradients, or effects; remove or move the drop; rearrange the mark and wordmark; place the full-color mark on Team Cobalt, Local Emerald, Frontier Coral, or Memory Amber backgrounds; or create a new logo for a product name (use the lockup and write `AlembraPro` next to it).
 
 ## 8. In the app
 
