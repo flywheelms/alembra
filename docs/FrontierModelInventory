@@ -1,0 +1,79 @@
+# Alembra — Pre-Configured Frontier Model Inventory
+
+*Last updated: 2026-12-18*
+
+This document defines the pre-configured **Frontier** (`LLM_type: frontier`) models shipped in Alembra's default Model Inventory. All models listed below expose a programmatic HTTP API (native or OpenAI-compatible) that Alembra's Gateway can invoke directly or via LiteLLM.
+
+---
+
+## Design Objective
+
+Rapid, frictionless adoption is a primary design goal for Alembra. A new user should be able to start their first LLM consultation within 2 minutes.
+
+---
+
+## Onboarding Reality: Subscription Login vs. 1-Click Free Trial
+
+Most frontier AI vendors separate **consumer chat subscriptions** from **developer API billing**. To keep Alembra's onboarding frictionless while respecting vendor boundaries, each provider below is tagged with its supported activation path:
+
+* **1-Click OAuth (True Login):** User signs in via browser OAuth PKCE; Alembra receives a scoped API key automatically (e.g., OpenRouter).
+* **Permanent Free API Tier:** User signs in with an existing account and generates a free-tier API key with zero credit card required (e.g., Google AI Studio, Z.AI, OpenRouter `:free`).
+* **Guided Key Deep-Link (BYOK):** Alembra opens the vendor's exact "Create API Key" console URL in the user's browser and validates the pasted key in one step.
+
+---
+
+## Tier 1: Core Frontier Providers (Default Visible List)
+
+These three providers represent the primary frontier benchmarks and should appear at the top of the Frontier onboarding picker.
+
+| Provider | Model Name | Tier / Role | API Protocol | Indicative Pricing (In / Out per 1M) | Frictionless Onboarding Path |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **OpenAI** | **GPT-6.3 Astra** | Flagship (Reasoning / Agentic) | OpenAI Native | ~$8.00 / $40.00 | Guided Key Deep-Link (Paid API) |
+| **OpenAI** | **GPT-6.2 Sol** | Workhorse (Coding / Research) | OpenAI Native | $2.00 / $10.00 | Guided Key Deep-Link (Paid API) |
+| **OpenAI** | **GPT-6 Luna** | Fast / Budget | OpenAI Native | $0.10 / $0.50 | Guided Key Deep-Link (Paid API) |
+| **Anthropic** | **Claude Fable 5.2** | Flagship (Deep Reasoning / Agentic) | Anthropic Native | $8.00 / $40.00 | Guided Key Deep-Link (Paid API) |
+| **Anthropic** | **Claude Opus 5.5** | Flagship (Long-Horizon Coding) | Anthropic Native | $4.00 / $20.00 | Guided Key Deep-Link (Paid API) |
+| **Anthropic** | **Claude Sonnet 5.5** | Workhorse (Everyday / Coding) | Anthropic Native | $2.00 / $10.00 | Guided Key Deep-Link (Paid API) |
+| **Anthropic** | **Claude Haiku 5.5** | Fast / Routing / Budget | Anthropic Native | $0.10 / $0.50 | Guided Key Deep-Link (Paid API) |
+| **Google** | **Gemini 4 Neon** | Flagship (Overall / Coding) | Gemini API / OpenAI-compat | $3.00 / $15.00 | Guided Key Deep-Link (Google AI Studio) |
+| **Google** | **Gemini 4 Carbon** | Flagship (Multimodal / Long Context) | Gemini API / OpenAI-compat | $4.00 / $20.00 | Guided Key Deep-Link (Google AI Studio) |
+| **Google** | **Gemini Helium** | Value Flagship (1M Context) | Gemini API / OpenAI-compat | $1.50 / $7.50 | Guided Key Deep-Link (Google AI Studio) |
+| **Google** | **Gemini 4 Hydrogen** | Fast / Free-Tier Entry | Gemini API / OpenAI-compat | $1.50 / $7.50 (**Free Tier**) | **Permanent Free API Tier** (Google Sign-In) |
+
+---
+
+## Tier 2: Frontier Challengers (Pre-Configured, Expandable List)
+
+High-performing alternative frontier APIs that provide strong diversity for **Roster Consultation** and **Synthesis**, often at significantly lower token costs.
+
+| Provider | Model Name | Tier / Role | API Protocol | Indicative Pricing (In / Out per 1M) | Frictionless Onboarding Path |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **xAI** | **Grok 4.7** | Flagship (Reasoning / Search) | OpenAI-compat | $2.00 / $6.00 | Guided Key Deep-Link (xAI Console) |
+| **xAI** | **Grok 4.3** | Value (1M Context) | OpenAI-compat | $1.25 / $2.50 | Guided Key Deep-Link (xAI Console) |
+| **Mistral AI** | **Mistral 5 Flash** | Frontier Open-Weight MoE (1M Context) | OpenAI-compat | $0.21 / $0.60 | Guided Key Deep-Link (La Plateforme) |
+| **Mistral AI** | **Mistral 5 Nano** | Fast / High-Volume MoE (1M Context) | OpenAI-compat | $0.105 / $0.30 | Guided Key Deep-Link (La Plateforme) |
+| **Mistral AI** | **Mistral Large 4** | Coding / Cyber Defense | OpenAI-compat | Standard API | Guided Key Deep-Link (La Plateforme) |
+| **DeepSeek** | **DeepSeek V4 Pro** | Flagship Reasoning | OpenAI-compat | $1.32 / — (Peak) | Guided Key Deep-Link (DeepSeek Platform) |
+| **DeepSeek** | **DeepSeek V4.1 Flash** | Ultra-Low-Cost Coding / Chat | OpenAI-compat | $0.30 / $1.20 | Guided Key Deep-Link (DeepSeek Platform) |
+| **Moonshot AI** | **Kimi K3.1 Pro** | Frontier Value / Long Context | OpenAI-compat | $2.00 / $10.00 | Guided Key Deep-Link (Moonshot Console) |
+| **Z.AI** | **GLM-5.4** | Flagship | OpenAI-compat | $1.40 / — | Guided Key Deep-Link |
+| **Z.AI** | **GLM-4.7-Flash** | Free-Tier Entry | OpenAI-compat | **$0.00 (Free Tier)** | **Permanent Free API Tier** |
+
+---
+
+## Tier 3: 1-Click Aggregator (Recommended Fastest Onboarding)
+
+To give new Alembra users a **true 1-click login** that unlocks multiple Frontier models simultaneously without juggling five separate vendor consoles:
+
+| Provider | Capabilities | API Protocol | Frictionless Onboarding Path |
+| :--- | :--- | :--- | :--- |
+| **OpenRouter** | Single account routes to OpenAI, Anthropic, Google, xAI, Mistral, DeepSeek, and `:free` trial models | OpenAI-compat | **1-Click OAuth PKCE** + **Permanent `:free` Tier** |
+
+---
+
+## Recommended UX Implementation for Alembra
+
+1. **Zero-Friction "Try Now" Preset:** Pre-highlight **Google Gemini 4 Hydrogen** and **OpenRouter (`:free` models)** with a `Free Tier` badge so a brand-new user can run their first multi-model Roster Consultation in under 60 seconds without entering a credit card.
+2. **1-Click OpenRouter OAuth:** Offer *"Connect with OpenRouter (1-Click)"* as the fastest way to unlock the entire Tier 1 + Tier 2 Frontier roster under a single login.
+3. **Direct Vendor Deep-Links:** For users who prefer direct billing with OpenAI, Anthropic, Google, xAI, Mistral, or DeepSeek, provide a **"Get Key →"** button next to each vendor that opens their exact API key page, paired with an instant **"Test Connection"** check upon paste.
+4. **Clear Subscription Tooltip:** Display a brief note on direct-vendor cards: *"Note: API access is billed separately from ChatGPT Plus / Claude Pro web subscriptions."*
