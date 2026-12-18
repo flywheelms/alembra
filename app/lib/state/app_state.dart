@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import '../data/repositories.dart';
 import '../domain/models.dart';
+import '../keymap/keymap.dart';
 
 /// The views selectable from Panel 1 (docs/UX_Layout.md).
 enum AppView { roster, consultation, dataset, training, memory, stewardship, account }
@@ -115,6 +116,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> load() async {
     config = await services.config.load();
+    _keymap = null;
     blindMode = config.blindModeDefault;
     roster = await services.roster.loadRoster();
     conversations = await services.consultations.loadConversations();
@@ -125,6 +127,7 @@ class AppState extends ChangeNotifier {
     stewardQueue = await services.stewardship.loadQueue();
     selectedModelId = roster.firstOrNull?.id;
     selectedConversationId = conversations.firstOrNull?.id;
+    if (selectedConversationId != null) _touchConversation(selectedConversationId!);
     selectedTurnId = conversations.firstOrNull?.turns.lastOrNull?.id;
     selectedPairId = pairs.firstOrNull?.id;
     selectedCheckpointVersion = checkpoints.firstOrNull?.version;
@@ -181,6 +184,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> saveConfig(AppConfig next) async {
     config = next;
+    _keymap = null;
     await services.config.save(next);
     if (!visibleViews.contains(view) && !(view == AppView.account && showAccount)) {
       view = AppView.consultation;
@@ -270,6 +274,7 @@ class AppState extends ChangeNotifier {
       false;
 
   void selectTurn(String conversationId, String turnId) {
+    _touchConversation(conversationId);
     selectedConversationId = conversationId;
     selectedTurnId = turnId;
     activeResponseIndex = 0;
@@ -284,6 +289,7 @@ class AppState extends ChangeNotifier {
   void newConversation() {
     final c = Conversation(id: 'c${_ids++}', title: 'New consultation', turns: []);
     conversations.insert(0, c);
+    _touchConversation(c.id);
     selectedConversationId = c.id;
     selectedTurnId = null;
     activeResponseIndex = 0;
@@ -295,6 +301,65 @@ class AppState extends ChangeNotifier {
     final t = selectedTurn;
     if (t == null || index < 0 || index >= t.responses.length) return;
     activeResponseIndex = index;
+    notifyListeners();
+  }
+
+  /// Shows the next (+1) or previous (-1) response tab, wrapping around.
+  void cycleResponse(int delta) {
+    final n = selectedTurn?.responses.length ?? 0;
+    if (n == 0) return;
+    selectResponse((activeResponseIndex + delta) % n);
+  }
+
+  // ── Keyboard shortcuts & window ──────────────────────────────────────────
+  Keymap? _keymap;
+
+  /// The keys in effect: defaults plus the user's changes from Settings.
+  Keymap get keymap => _keymap ??= Keymap(config.keybindings);
+
+  /// Saves [next] as the user's keyboard shortcuts.
+  Future<void> setKeymap(Keymap next) => saveConfig(config.copy()..keybindings = next.overrides);
+
+  static const minZoomLevel = -5;
+  static const maxZoomLevel = 10;
+
+  /// Window scale for [AppConfig.zoomLevel].
+  double get zoomFactor => 1 + config.zoomLevel / 10;
+
+  Future<void> zoomBy(int steps) {
+    final level = (config.zoomLevel + steps).clamp(minZoomLevel, maxZoomLevel);
+    if (level == config.zoomLevel) return Future.value();
+    return saveConfig(config.copy()..zoomLevel = level);
+  }
+
+  Future<void> resetZoom() => config.zoomLevel == 0 ? Future.value() : saveConfig(config.copy()..zoomLevel = 0);
+
+  /// Conversation ids, most recently used first.
+  final List<String> recentConversationIds = [];
+
+  void _touchConversation(String id) {
+    recentConversationIds
+      ..remove(id)
+      ..insert(0, id);
+  }
+
+  /// Conversations, most recently used first, then the rest in Prompt History order.
+  List<Conversation> get recentConversations {
+    final byId = {for (final c in conversations) c.id: c};
+    return [
+      for (final id in recentConversationIds)
+        if (byId[id] != null) byId[id]!,
+      for (final c in conversations)
+        if (!recentConversationIds.contains(c.id)) c,
+    ];
+  }
+
+  /// The first key of a chord the user has pressed, shown in the status bar.
+  String? pendingChord;
+
+  void setPendingChord(String? keys) {
+    if (pendingChord == keys) return;
+    pendingChord = keys;
     notifyListeners();
   }
 

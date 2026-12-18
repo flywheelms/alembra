@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../domain/models.dart';
 import '../state/app_state.dart';
+import 'keyboard_shortcuts.dart';
 import 'widgets/common.dart';
 
 /// Opens the Settings modal for the current Alembra version (docs/UX_Layout.md).
@@ -111,6 +112,21 @@ class _SettingsDialogState extends State<SettingsDialog> {
                     ),
                   ),
                   Section(
+                    title: 'Keyboard shortcuts',
+                    child: ListTile(
+                      key: const Key('open-shortcuts'),
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.keyboard),
+                      title: Text('Show keyboard shortcuts (${AppShortcut.values.length})'),
+                      subtitle: Text(
+                        'Alembra uses standard VS Code keys for power users. '
+                        '${state.keymap.label(AppShortcut.keyboardShortcuts)} opens this list from anywhere.',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => showKeyboardShortcuts(context),
+                    ),
+                  ),
+                  Section(
                     title: 'Appearance & behavior',
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -158,6 +174,9 @@ class _SettingsDialogState extends State<SettingsDialog> {
                   FilledButton(
                     onPressed: () {
                       _draft.gatewayUrl = _gateway.text.trim();
+                      // Shortcuts and zoom save as they change; keep changes made while Settings was open.
+                      _draft.keybindings = state.config.keybindings;
+                      _draft.zoomLevel = state.config.zoomLevel;
                       state.saveConfig(_draft);
                       Navigator.pop(context);
                     },

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../state/app_state.dart';
+import 'keyboard_shortcuts.dart';
 import 'settings_dialog.dart';
 
 /// Panel 1: the activity bar (docs/UX_Layout.md).
@@ -32,7 +33,7 @@ class ActivityBar extends StatelessWidget {
           if (state.showAccount) const _Glyph(view: AppView.account),
           _GlyphButton(
             icon: Icons.settings_outlined,
-            tooltip: 'Settings  (Release 27.1)',
+            tooltip: keyHint(context, 'Settings', AppShortcut.openSettings),
             selected: false,
             onTap: () => showSettingsDialog(context),
           ),
@@ -53,7 +54,12 @@ class _Glyph extends StatelessWidget {
     final state = AppScope.of(context);
     return _GlyphButton(
       icon: ActivityBar.iconFor(view),
-      tooltip: '${view.label}  (Release ${view.release})',
+      tooltip:
+          '${switch (view) {
+            AppView.consultation => keyHint(context, view.label, AppShortcut.showConsultation),
+            AppView.roster => keyHint(context, view.label, AppShortcut.showRoster),
+            _ => view.label,
+          }}  · Release ${view.release}',
       selected: state.view == view,
       onTap: () => state.setView(view),
     );

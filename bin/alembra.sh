@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Run the Alembra client from source.
+# Start the Alembra client from source and return to the console.
 #
-#   alembra.sh          Run the Ubuntu desktop version (default)
-#   alembra.sh -web     Run the web version in Chrome
+#   alembra.sh          Start the Ubuntu desktop version (default)
+#   alembra.sh -web     Start the web version in Chrome
+#   alembra.sh -stop    Stop the app and the local web server
 #   alembra.sh <other>  Show help
 #
 # Works from any directory, including through a symlink on your PATH.
@@ -11,15 +12,21 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: alembra.sh [-web]
+Usage: alembra.sh [-web | -stop]
 
-Run the Alembra client (Flutter) from source.
+Build the Alembra client (Flutter) from source, start it, and return to the
+console. Build errors are shown; the running app logs to a file.
 
-  (no argument)   Run the Ubuntu desktop version
-  -web            Run the web version in Chrome
+  (no argument)   Start the Ubuntu desktop version
+  -web            Start the web version in Chrome (served from localhost)
+  -stop           Stop the app and the local web server
   -h, --help      Show this help
 
-While the app runs, press r to hot reload, R to restart, or q to quit.
+Environment:
+  ALEMBRA_WEB_PORT    Port for the web version (default 8484)
+  CHROME_EXECUTABLE   Browser to open (default: google-chrome or chromium)
+
+For hot reload while developing, run "flutter run" in the app/ directory instead.
 
 Requires Flutter on your PATH. The desktop version also needs:
   sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev
@@ -29,14 +36,20 @@ EOF
 # Resolve the repository root from this script's real location.
 script_dir="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 app_dir="$(cd "$script_dir/../app" && pwd)"
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/alembra"
+web_port="${ALEMBRA_WEB_PORT:-8484}"
+
+if [[ $# -gt 1 ]]; then
+  echo "alembra.sh: expected at most one argument" >&2
+  echo >&2
+  usage >&2
+  exit 2
+fi
 
 case "${1:-}" in
-  "")
-    device="linux"
-    ;;
-  -web)
-    device="chrome"
-    ;;
+  "") mode="desktop" ;;
+  -web) mode="web" ;;
+  -stop) mode="stop" ;;
   -h | --help)
     usage
     exit 0
@@ -49,11 +62,34 @@ case "${1:-}" in
     ;;
 esac
 
-if [[ $# -gt 1 ]]; then
-  echo "alembra.sh: expected at most one argument" >&2
-  echo >&2
-  usage >&2
-  exit 2
+mkdir -p "$state_dir"
+
+# Runs a command in its own session, detached from this terminal, logging to $1.
+# Prints the new process id.
+start_detached() {
+  local log="$1"
+  shift
+  setsid nohup "$@" >"$log" 2>&1 </dev/null &
+  echo $!
+}
+
+# True if the process id stored in pid file $1 is still running.
+running() {
+  [[ -f "$1" ]] && kill -0 "$(cat "$1")" 2>/dev/null
+}
+
+stop_pid_file() {
+  local pid_file="$1" name="$2"
+  if running "$pid_file"; then
+    kill "$(cat "$pid_file")" && echo "Stopped $name (PID $(cat "$pid_file"))."
+  fi
+  rm -f "$pid_file"
+}
+
+if [[ "$mode" == "stop" ]]; then
+  stop_pid_file "$state_dir/desktop.pid" "the desktop app"
+  stop_pid_file "$state_dir/web.pid" "the web server"
+  exit 0
 fi
 
 if ! command -v flutter >/dev/null 2>&1; then
@@ -62,4 +98,63 @@ if ! command -v flutter >/dev/null 2>&1; then
 fi
 
 cd "$app_dir"
-exec flutter run -d "$device"
+
+if [[ "$mode" == "desktop" ]]; then
+  echo "Building the Alembra desktop app…"
+  flutter build linux --debug
+  bundle="$(find "$app_dir/build/linux" -path '*/debug/bundle/alembra' -type f | head -n 1)"
+  if [[ -z "$bundle" ]]; then
+    echo "alembra.sh: build finished but the app binary was not found under build/linux" >&2
+    exit 1
+  fi
+  log="$state_dir/desktop.log"
+  pid="$(start_detached "$log" "$bundle")"
+  echo "$pid" >"$state_dir/desktop.pid"
+  sleep 1
+  if ! kill -0 "$pid" 2>/dev/null; then
+    echo "alembra.sh: the app exited right away. Log: $log" >&2
+    tail -n 20 "$log" >&2
+    exit 1
+  fi
+  echo "Alembra desktop started (PID $pid). Log: $log"
+  exit 0
+fi
+
+# Web: build, serve build/web on localhost, and open it in Chrome.
+echo "Building the Alembra web app…"
+flutter build web --wasm
+url="http://localhost:$web_port/"
+pid_file="$state_dir/web.pid"
+if running "$pid_file"; then
+  echo "Reusing the web server already running on $url (PID $(cat "$pid_file"))."
+else
+  log="$state_dir/web.log"
+  pid="$(start_detached "$log" python3 -m http.server "$web_port" --bind 127.0.0.1 --directory "$app_dir/build/web")"
+  echo "$pid" >"$pid_file"
+  sleep 1
+  if ! kill -0 "$pid" 2>/dev/null; then
+    rm -f "$pid_file"
+    echo "alembra.sh: the web server did not start (is port $web_port in use? Set ALEMBRA_WEB_PORT). Log: $log" >&2
+    tail -n 5 "$log" >&2
+    exit 1
+  fi
+  echo "Serving the web app on $url (PID $pid). Log: $log"
+fi
+
+browser="${CHROME_EXECUTABLE:-}"
+if [[ -z "$browser" ]]; then
+  for candidate in google-chrome google-chrome-stable chromium chromium-browser; do
+    if command -v "$candidate" >/dev/null 2>&1; then
+      browser="$candidate"
+      break
+    fi
+  done
+fi
+if [[ -n "$browser" ]]; then
+  start_detached /dev/null "$browser" --new-window "$url" >/dev/null
+elif command -v xdg-open >/dev/null 2>&1; then
+  start_detached /dev/null xdg-open "$url" >/dev/null
+else
+  echo "Open $url in Chrome."
+fi
+echo "Alembra web started. Stop the web server with: alembra.sh -stop"

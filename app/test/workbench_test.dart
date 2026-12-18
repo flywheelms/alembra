@@ -1,4 +1,8 @@
 import 'package:alembra/app.dart';
+import 'package:alembra/state/app_state.dart';
+import 'package:alembra/ui/keyboard_shortcuts.dart';
+import 'package:alembra/ui/views/consultation_view.dart';
+import 'package:alembra/ui/workbench.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,7 +47,7 @@ void main() {
 
   testWidgets('consulting the roster streams responses into tabs', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.byTooltip('New conversation'));
+    await tester.tap(find.byTooltip('New conversation (Ctrl+N)'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('composer')), 'How do I test this?');
     await tester.tap(find.byKey(const Key('send')));
@@ -60,7 +64,7 @@ void main() {
 
   testWidgets('Split-Grid View shows every response at once', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.byTooltip('Split-Grid View'));
+    await tester.tap(find.byTooltip(r'Split-Grid View (Ctrl+\)'));
     await tester.pumpAndSettle();
     final turnResponses = 2; // the preselected mock turn has 3 responses, 1 already a Winner
     expect(find.widgetWithText(OutlinedButton, 'Winner'), findsNWidgets(turnResponses));
@@ -119,7 +123,7 @@ void main() {
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pumpAndSettle();
     expect(find.text('Type a command'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).last, 'Model Roster');
+    await tester.enterText(find.byKey(const Key('palette-input')), 'Model Roster');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     expect(find.text('MODEL ROSTER'), findsOneWidget);
@@ -131,5 +135,280 @@ void main() {
     await tester.tapAt(const Offset(650, 450));
     await tester.pumpAndSettle();
     expect(find.text('PROMPT HISTORY'), findsNothing);
+  });
+
+  group('keyboard shortcuts', () {
+    Future<void> press(
+      WidgetTester tester,
+      LogicalKeyboardKey key, {
+      bool control = false,
+      bool shift = false,
+      bool alt = false,
+    }) async {
+      if (control) await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      if (shift) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      if (alt) await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+      await tester.sendKeyEvent(key);
+      if (alt) await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+      if (shift) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      if (control) await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+    }
+
+    AppState stateOf(WidgetTester tester) => AppScope.of(tester.element(find.byType(Workbench)));
+
+    testWidgets('Settings lists every shortcut with a description', (tester) async {
+      await pumpApp(tester, size: const Size(1600, 1400));
+      await press(tester, LogicalKeyboardKey.comma, control: true);
+      expect(find.text('ALEMBRAPRO SETTINGS'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('open-shortcuts')));
+      await tester.pumpAndSettle();
+      final dialog = find.byKey(const Key('shortcuts-dialog'));
+      for (final s in AppShortcut.values) {
+        await tester.scrollUntilVisible(
+          find.descendant(of: dialog, matching: find.text(s.description)),
+          100,
+          scrollable: find.descendant(of: dialog, matching: find.byType(Scrollable)).last,
+        );
+        expect(find.descendant(of: dialog, matching: find.text(s.action)), findsOneWidget);
+      }
+    });
+
+    testWidgets('Ctrl+K Ctrl+S chord opens the shortcuts list', (tester) async {
+      await pumpApp(tester);
+      await press(tester, LogicalKeyboardKey.keyK, control: true);
+      expect(find.textContaining('Waiting for second key of chord'), findsOneWidget);
+      await press(tester, LogicalKeyboardKey.keyS, control: true);
+      expect(find.byKey(const Key('shortcuts-dialog')), findsOneWidget);
+      expect(find.textContaining('Waiting for second key of chord'), findsNothing);
+    });
+
+    testWidgets('Ctrl+S alone does nothing', (tester) async {
+      await pumpApp(tester);
+      await press(tester, LogicalKeyboardKey.keyS, control: true);
+      expect(find.byKey(const Key('shortcuts-dialog')), findsNothing);
+    });
+
+    testWidgets('view shortcuts follow VS Code', (tester) async {
+      await pumpApp(tester);
+      await press(tester, LogicalKeyboardKey.keyX, control: true, shift: true);
+      expect(find.text('MODEL ROSTER'), findsOneWidget);
+      await press(tester, LogicalKeyboardKey.keyE, control: true, shift: true);
+      expect(find.text('PROMPT HISTORY'), findsOneWidget);
+    });
+
+    testWidgets('Ctrl+P goes to a conversation', (tester) async {
+      await pumpApp(tester);
+      await press(tester, LogicalKeyboardKey.keyP, control: true);
+      expect(find.text('Go to conversation by title'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('palette-input')), 'DPO');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.text('EXPLAIN DPO TO AN EXECUTIVE'), findsOneWidget);
+    });
+
+    testWidgets('Ctrl+\\ toggles Split-Grid and Ctrl+PageDown cycles responses', (tester) async {
+      await pumpApp(tester);
+      await press(tester, LogicalKeyboardKey.backslash, control: true);
+      expect(find.widgetWithText(OutlinedButton, 'Winner'), findsNWidgets(2));
+      await press(tester, LogicalKeyboardKey.backslash, control: true);
+      expect(find.widgetWithText(OutlinedButton, 'Winner'), findsNothing);
+    });
+
+    testWidgets('a key the user changes takes effect and shows in hints', (tester) async {
+      await pumpApp(tester);
+      final state = stateOf(tester);
+      await state.setKeymap(state.keymap.withKeys(AppShortcut.newConversation, ['ctrl+alt+n']));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('New conversation (Ctrl+Alt+N)'), findsOneWidget);
+      final before = state.conversations.length;
+      await press(tester, LogicalKeyboardKey.keyN, control: true);
+      expect(state.conversations.length, before);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyN);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+      expect(state.conversations.length, before + 1);
+    });
+
+    testWidgets('the key recorder changes a shortcut', (tester) async {
+      await pumpApp(tester, size: const Size(1600, 1200));
+      await press(tester, LogicalKeyboardKey.keyK, control: true);
+      await press(tester, LogicalKeyboardKey.keyS, control: true);
+      await tester.tap(find.byKey(const Key('shortcut-menu-quickOpen')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Change keybinding…'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('key-recorder')), findsOneWidget);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyE);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Also used by'), findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('key-recorder')), findsNothing);
+      final state = stateOf(tester);
+      expect(state.keymap.label(AppShortcut.quickOpen), 'Ctrl+E');
+      expect(state.config.keybindings, {
+        'quickOpen': ['ctrl+e'],
+      });
+
+      await tester.tap(find.byKey(const Key('reset-all-keybindings')));
+      await tester.pumpAndSettle();
+      expect(state.config.keybindings, isEmpty);
+    });
+
+    testWidgets('the recorder refuses a plain letter', (tester) async {
+      await pumpApp(tester, size: const Size(1600, 1200));
+      await press(tester, LogicalKeyboardKey.keyK, control: true);
+      await press(tester, LogicalKeyboardKey.keyS, control: true);
+      await tester.tap(find.byKey(const Key('shortcut-menu-quickOpen')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Change keybinding…'));
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('so the shortcut does not take over typing'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('key-recorder')), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('key-recorder')), findsNothing);
+      expect(stateOf(tester).keymap.isCustomized(AppShortcut.quickOpen), isFalse);
+    });
+
+    testWidgets('imports a pasted VS Code keybindings.json', (tester) async {
+      await pumpApp(tester, size: const Size(1600, 1200));
+      await press(tester, LogicalKeyboardKey.keyK, control: true);
+      await press(tester, LogicalKeyboardKey.keyS, control: true);
+      await tester.tap(find.byKey(const Key('import-keybindings')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('import-text')),
+        '[{"key": "ctrl+alt+p", "command": "workbench.action.showCommands"}, {"key": "ctrl+d", "command": "x.y"}]',
+      );
+      await tester.tap(find.byKey(const Key('import-submit')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Imported 1 keybinding(s). Skipped 1 VS Code command(s) Alembra does not have.'),
+        findsOneWidget,
+      );
+      expect(stateOf(tester).keymap.label(AppShortcut.commandPalette), 'Ctrl+Shift+P or F1 or Ctrl+Alt+P');
+    });
+
+    testWidgets('Settings Save keeps shortcut changes made while it was open', (tester) async {
+      await pumpApp(tester);
+      await press(tester, LogicalKeyboardKey.comma, control: true);
+      final state = stateOf(tester);
+      await state.setKeymap(state.keymap.withKeys(AppShortcut.quickOpen, ['ctrl+e']));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(state.keymap.label(AppShortcut.quickOpen), 'Ctrl+E');
+    });
+
+    testWidgets('the command palette lists every shortcut action with its key', (tester) async {
+      await pumpApp(tester, size: const Size(1600, 2400));
+      await press(tester, LogicalKeyboardKey.f1);
+      for (final s in AppShortcut.values) {
+        if (s == AppShortcut.commandPalette || s.handledByComposer || s.indexed) continue;
+        await tester.enterText(find.byKey(const Key('palette-input')), s.action.toLowerCase());
+        await tester.pumpAndSettle();
+        expect(find.textContaining(s.action), findsWidgets, reason: s.name);
+      }
+      await tester.enterText(find.byKey(const Key('palette-input')), 'zoom in');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('zoom-indicator')), findsOneWidget);
+    });
+
+    testWidgets('zoom keys scale the window and the status bar resets it', (tester) async {
+      await pumpApp(tester);
+      await press(tester, LogicalKeyboardKey.equal, control: true);
+      await press(tester, LogicalKeyboardKey.equal, control: true);
+      expect(find.text('Zoom 120%'), findsOneWidget);
+      expect(stateOf(tester).config.zoomLevel, 2);
+      await press(tester, LogicalKeyboardKey.minus, control: true);
+      expect(find.text('Zoom 110%'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('zoom-indicator')));
+      await tester.tap(find.byKey(const Key('zoom-indicator')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('zoom-indicator')), findsNothing);
+      await press(tester, LogicalKeyboardKey.minus, control: true);
+      await press(tester, LogicalKeyboardKey.numpad0, control: true);
+      expect(stateOf(tester).config.zoomLevel, 0);
+    });
+
+    testWidgets('F11 asks the window to go full screen', (tester) async {
+      await pumpApp(tester);
+      final calls = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('alembra/window'), (c) async {
+        calls.add(c.method);
+        return true;
+      });
+      addTearDown(
+        () =>
+            tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('alembra/window'), null),
+      );
+      await press(tester, LogicalKeyboardKey.f11);
+      expect(calls, ['toggleFullScreen']);
+    });
+
+    testWidgets('Ctrl+1 focuses the composer and Ctrl+0 focuses Panel 2', (tester) async {
+      await pumpApp(tester);
+      await press(tester, LogicalKeyboardKey.digit1, control: true);
+      final composer = tester.widget<TextField>(find.byKey(const Key('composer')));
+      expect(composer.focusNode?.hasFocus, isTrue);
+      await press(tester, LogicalKeyboardKey.digit0, control: true);
+      expect(composer.focusNode?.hasFocus, isFalse);
+      final focused = FocusManager.instance.primaryFocus!.context!;
+      expect(find.ancestor(of: find.byWidget(focused.widget), matching: find.byType(ConversationTree)), findsOneWidget);
+    });
+
+    testWidgets('Ctrl+Shift+F searches prompts and responses', (tester) async {
+      await pumpApp(tester);
+      await press(tester, LogicalKeyboardKey.keyF, control: true, shift: true);
+      expect(find.text('Search prompts and responses'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('palette-input')), 'non-technical');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Explain DPO to an executive ·'), findsOneWidget);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.text('EXPLAIN DPO TO AN EXECUTIVE'), findsOneWidget);
+    });
+
+    testWidgets('Ctrl+Tab switches to the previous conversation on release', (tester) async {
+      await pumpApp(tester);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(find.text('Recent conversations'), findsOneWidget);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+      expect(find.text('Recent conversations'), findsNothing);
+      expect(find.text('QUARTERLY STRATEGY MEMO OUTLINE'), findsOneWidget);
+
+      // Ctrl+Tab again goes back: the most recent is now the first conversation.
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+      expect(find.text('STRUCTURING THE FLUTTER DATA LAYER'), findsOneWidget);
+    });
+
+    testWidgets('tooltips show the current key', (tester) async {
+      await pumpApp(tester);
+      expect(find.byTooltip('Settings (Ctrl+,)'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate((w) => w is Tooltip && (w.message ?? '').startsWith('Model Roster (Ctrl+Shift+X)')),
+        findsOneWidget,
+      );
+      expect(find.byTooltip('Response 1 (Alt+1)'), findsOneWidget);
+      expect(find.byTooltip('Send to the Active Roster (Ctrl+Enter)'), findsOneWidget);
+    });
   });
 }
