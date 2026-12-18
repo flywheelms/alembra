@@ -66,17 +66,48 @@ void main() {
     expect(find.widgetWithText(OutlinedButton, 'Winner'), findsNWidgets(turnResponses));
   });
 
-  testWidgets('Settings modal switches to AlembraTeam and Panel 1 updates', (tester) async {
+  testWidgets('AlembraPro is the first status bar item', (tester) async {
     await pumpApp(tester);
-    expect(find.byWidgetPredicate((w) => w is Tooltip && (w.message ?? '').startsWith('Training')), findsOneWidget);
+    final switcher = tester.getTopLeft(find.byKey(const Key('product-switcher')));
+    final gateway = tester.getTopLeft(find.textContaining('Gateway:'));
+    expect(
+      find.descendant(of: find.byKey(const Key('product-switcher')), matching: find.text('AlembraPro')),
+      findsOneWidget,
+    );
+    expect(switcher.dx, lessThan(gateway.dx));
+  });
+
+  for (final version in ['AlembraTeam', 'AlembraEnterprise']) {
+    testWidgets('choosing $version shows the roadmap dialog and stays on AlembraPro', (tester) async {
+      await pumpApp(tester);
+      await tester.tap(find.byKey(const Key('product-switcher')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(version).last);
+      await tester.pumpAndSettle();
+
+      final dialog = find.byKey(const Key('roadmap-dialog'));
+      expect(dialog, findsOneWidget);
+      expect(find.descendant(of: dialog, matching: find.textContaining('not implemented yet')), findsOneWidget);
+      expect(find.descendant(of: dialog, matching: find.text('Features')), findsOneWidget);
+      expect(find.descendant(of: dialog, matching: find.text('Benefits')), findsOneWidget);
+
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(dialog, findsNothing);
+      expect(
+        find.descendant(of: find.byKey(const Key('product-switcher')), matching: find.text('AlembraPro')),
+        findsOneWidget,
+      );
+      expect(find.byWidgetPredicate((w) => w is Tooltip && (w.message ?? '').startsWith('Training')), findsOneWidget);
+      expect(find.byWidgetPredicate((w) => w is Tooltip && (w.message ?? '').startsWith('Account')), findsNothing);
+    });
+  }
+
+  testWidgets('Settings belong to the current version', (tester) async {
+    await pumpApp(tester);
     await openView(tester, 'Settings');
-    expect(find.text('SETTINGS'), findsOneWidget);
-    await tester.tap(find.text('AlembraTeam').first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Save'));
-    await tester.pumpAndSettle();
-    expect(find.byWidgetPredicate((w) => w is Tooltip && (w.message ?? '').startsWith('Training')), findsNothing);
-    expect(find.byWidgetPredicate((w) => w is Tooltip && (w.message ?? '').startsWith('Account')), findsOneWidget);
+    expect(find.text('ALEMBRAPRO SETTINGS'), findsOneWidget);
+    expect(find.text('AlembraTeam'), findsNothing);
   });
 
   testWidgets('command palette opens with Ctrl+Shift+P and runs a command', (tester) async {

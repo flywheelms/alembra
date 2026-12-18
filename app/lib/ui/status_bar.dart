@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../domain/models.dart';
 import '../state/app_state.dart';
+import 'roadmap_dialog.dart';
 
 /// Panel 4: the status bar (docs/UX_Layout.md).
 class StatusBar extends StatelessWidget {
@@ -31,17 +32,13 @@ class StatusBar extends StatelessWidget {
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
+              const _ProductSwitcher(),
               _Item(
                 icon: state.gatewayConnected ? Icons.circle : Icons.circle_outlined,
                 iconColor: state.gatewayConnected ? Colors.greenAccent.shade400 : Colors.redAccent,
                 text: state.gatewayConnected ? 'Gateway: ${state.config.gatewayUrl}' : 'Gateway: disconnected',
                 tooltip: 'Click to simulate a Gateway disconnect',
                 onTap: state.toggleGateway,
-              ),
-              _Item(
-                icon: Icons.hub_outlined,
-                text: state.config.product.label,
-                tooltip: 'Product configuration (Settings)',
               ),
               if (isPro)
                 _Item(
@@ -80,6 +77,69 @@ class StatusBar extends StatelessWidget {
                 tooltip: 'Open the Dataset view',
                 onTap: () => state.setView(AppView.dataset),
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// First status bar item: a drop-down of the Alembra versions. Each version has
+/// its own Settings. Unimplemented versions open a Product Roadmap dialog and
+/// leave the app unchanged.
+class _ProductSwitcher extends StatelessWidget {
+  const _ProductSwitcher();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final current = state.config.product;
+    final style = DefaultTextStyle.of(context).style;
+    return PopupMenuButton<ProductConfig>(
+      key: const Key('product-switcher'),
+      tooltip: 'Alembra version',
+      position: PopupMenuPosition.over,
+      initialValue: current,
+      constraints: const BoxConstraints(minWidth: 280, maxWidth: 480),
+      onSelected: (product) {
+        if (product == current) return;
+        if (!product.isImplemented) {
+          showRoadmapDialog(context, product);
+          return;
+        }
+        state.saveConfig(state.config.copy()..product = product);
+      },
+      itemBuilder: (_) => [
+        for (final p in ProductConfig.values)
+          PopupMenuItem(
+            value: p,
+            child: Row(
+              children: [
+                SizedBox(width: 24, child: p == current ? const Icon(Icons.check, size: 16) : null),
+                Expanded(child: Text(p.label, overflow: TextOverflow.ellipsis)),
+                if (!p.isImplemented)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 16),
+                    child: Text(
+                      'Roadmap ${p.release}',
+                      style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+      ],
+      child: SizedBox(
+        height: 26,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(
+            children: [
+              Icon(Icons.hub_outlined, size: 13, color: style.color),
+              const SizedBox(width: 4),
+              Text(current.label, style: const TextStyle(fontWeight: FontWeight.w600)),
+              Icon(Icons.arrow_drop_down, size: 16, color: style.color),
             ],
           ),
         ),

@@ -207,13 +207,26 @@ class StewardItem {
   StewardDecision decision;
 }
 
-/// Which product configuration the client runs as.
-enum ProductConfig { alembraPro, alembraTeam }
+/// Which Alembra version the client runs as. Each version has its own Settings.
+///
+/// Only AlembraPro is implemented; AlembraPro is fully implemented before the
+/// other versions (Product Roadmap, Release 27.4).
+enum ProductConfig { alembraPro, alembraTeam, alembraEnterprise }
 
 extension ProductConfigLabel on ProductConfig {
   String get label => switch (this) {
     ProductConfig.alembraPro => 'AlembraPro',
     ProductConfig.alembraTeam => 'AlembraTeam',
+    ProductConfig.alembraEnterprise => 'AlembraEnterprise',
+  };
+
+  /// Whether the client can switch to this version yet.
+  bool get isImplemented => this == ProductConfig.alembraPro;
+
+  /// The Product Roadmap release that delivers this version.
+  String get release => switch (this) {
+    ProductConfig.alembraPro => '27.1',
+    ProductConfig.alembraTeam || ProductConfig.alembraEnterprise => '27.4',
   };
 }
 

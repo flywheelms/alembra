@@ -4,7 +4,8 @@ import '../domain/models.dart';
 import '../state/app_state.dart';
 import 'widgets/common.dart';
 
-/// Opens the Settings modal (app-wide settings only; docs/UX_Layout.md).
+/// Opens the Settings modal for the current Alembra version (docs/UX_Layout.md).
+/// Each version has its own Settings; switch versions from the status bar.
 Future<void> showSettingsDialog(BuildContext context) => showDialog<void>(
   context: context,
   builder: (_) => AppScope(state: AppScope.of(context), child: const SettingsDialog()),
@@ -55,8 +56,8 @@ class _SettingsDialogState extends State<SettingsDialog> {
         child: Column(
           children: [
             PanelHeader(
-              title: 'Settings',
-              subtitle: 'App-wide settings (stored in Firestore)',
+              title: '${state.config.product.label} Settings',
+              subtitle: 'App-wide settings for ${state.config.product.label} (stored in Firestore)',
               actions: [
                 const OpenQuestionBadge('Q18', tooltip: 'Modal vs. view is open: Q18'),
                 IconButton(
@@ -70,35 +71,6 @@ class _SettingsDialogState extends State<SettingsDialog> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  Section(
-                    title: 'Product configuration',
-                    trailing: const Tooltip(
-                      message: 'Review aid: switch configurations to see how Panel 1 changes',
-                      child: Icon(Icons.info_outline, size: 16),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SegmentedButton<ProductConfig>(
-                          segments: [
-                            for (final p in ProductConfig.values) ButtonSegment(value: p, label: Text(p.label)),
-                          ],
-                          selected: {_draft.product},
-                          onSelectionChanged: (s) => setState(() => _draft.product = s.first),
-                        ),
-                        const SizedBox(height: 8),
-                        SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: const Text('Signed in as a Data Steward'),
-                          subtitle: const Text('AlembraTeam only: shows the Data Steward Review view'),
-                          value: _draft.isDataSteward,
-                          onChanged: _draft.product == ProductConfig.alembraTeam
-                              ? (v) => setState(() => _draft.isDataSteward = v)
-                              : null,
-                        ),
-                      ],
-                    ),
-                  ),
                   Section(
                     title: 'Gateway',
                     child: TextField(
@@ -186,7 +158,6 @@ class _SettingsDialogState extends State<SettingsDialog> {
                   FilledButton(
                     onPressed: () {
                       _draft.gatewayUrl = _gateway.text.trim();
-                      if (_draft.product == ProductConfig.alembraPro) _draft.isDataSteward = false;
                       state.saveConfig(_draft);
                       Navigator.pop(context);
                     },
