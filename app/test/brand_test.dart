@@ -1,5 +1,6 @@
 import 'package:alembra/data/mock/mock_data.dart';
 import 'package:alembra/domain/models.dart';
+import 'package:alembra/ui/activity_bar.dart';
 import 'package:alembra/ui/brand.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -40,6 +41,26 @@ void main() {
   });
 
   chipStyleTests();
+
+  testWidgets('Model Roster section headers are drawn in their LLM_type color', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ActivityBar),
+        matching: find.byWidgetPredicate((w) => w is Tooltip && (w.message ?? '').startsWith('Model Roster')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final type in LlmType.values) {
+      final ruleFinder = find.byKey(ValueKey('roster-header-rule-${type.name}'));
+      final rule = tester.widget<DecoratedBox>(ruleFinder);
+      expect((rule.decoration as BoxDecoration).color, type.outlineColor);
+      final header = find.ancestor(of: ruleFinder, matching: find.byType(Column)).first;
+      final label = tester.widget<Text>(find.descendant(of: header, matching: find.text(type.label)));
+      expect(label.style!.color, AlembraColors.offWhite);
+      expect(label.style!.fontWeight, FontWeight.w700);
+    }
+  });
 }
 
 FilterChip _chip(WidgetTester tester, String name) => tester.widget<FilterChip>(
