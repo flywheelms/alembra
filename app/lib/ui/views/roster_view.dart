@@ -184,7 +184,7 @@ class RosterDetail extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final m = state.selectedModel;
-    if (m == null) return const EmptyState(icon: Icons.groups_2_outlined, message: 'Select a model.');
+    if (m == null) return const EmptyState(icon: Icons.hub_outlined, message: 'Select a model.');
     return Column(
       children: [
         PanelHeader(
