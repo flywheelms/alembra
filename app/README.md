@@ -16,13 +16,18 @@ flutter run -d linux     # Ubuntu desktop
 flutter run -d chrome    # Web browser
 ```
 
-Or use the launcher script. It works from any directory; the paths below are relative to the repository root:
+`flutter run` keeps the terminal busy and supports hot reload, which suits development.
+
+To just use the app, run the launcher script. It builds the app (showing any build errors), starts it in the background, and returns you to the console. It works from any directory; the paths below are relative to the repository root:
 
 ```bash
 bin/alembra.sh           # Ubuntu desktop
-bin/alembra.sh -web      # Web browser (Chrome)
+bin/alembra.sh -web      # Web browser: serves on http://localhost:8484 and opens Chrome
+bin/alembra.sh -stop     # Stop the app and the local web server
 bin/alembra.sh --help    # Usage
 ```
+
+Logs go to `~/.local/state/alembra/`. Set `ALEMBRA_WEB_PORT` to use a different port.
 
 To type just `alembra` anywhere, link it onto your PATH once:
 
