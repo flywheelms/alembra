@@ -20,7 +20,7 @@
 
 Relying exclusively on cloud AI leaves your workflows vulnerable to outages, pricing shifts, and data lock-in. Meanwhile, running local open-weight models today forces an artificial split: chat UIs and GPU fine-tuning pipelines live in completely separate worlds, and any customization baked into a single model is lost the moment a better open-weight release drops.
 
-**Alembra decouples your accumulated intelligence from any single set of model weights.** Your everyday prompting becomes a zero-friction data flywheel—storing your context in local RAG memory and your judgment in a portable preference dataset that automatically distills into your local models overnight.
+**Alembra decouples your accumulated intelligence from any single set of model weights.** Your everyday prompting becomes a zero-friction knowledge flywheel—storing your context in local RAG memory and your judgment in a portable preference dataset that automatically distills into your local models overnight.
 
 ---
 
@@ -109,7 +109,7 @@ The full stack, Day-1 web-compatibility constraints, and support matrix are in [
 
 ```text
 alembra/
-├── .github/workflows/    # CI/CD (app.yml: test, Linux + web builds, web preview, releases)
+├── .github/workflows/    # CI/CD (app.yml: test, Linux + web builds, releases; site.yml: alembra.org)
 ├── assets/branding/      # Logo, mark, icons, and social preview (generated; see docs/BrandGuidelines.md)
 ├── app/                  # Flutter client (Linux desktop + Web WASM / PWA); currently a UX review build with mock data
 ├── daemon/               # Python FastAPI + Unsloth training & eval daemon (planned)
