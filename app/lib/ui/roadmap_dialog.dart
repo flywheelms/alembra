@@ -31,8 +31,8 @@ const roadmapInfo = <ProductConfig, RoadmapInfo>{
       ),
       RoadmapPoint(
         Icons.groups_outlined,
-        'Team LLM in your Model Roster',
-        'Each Team LLM your organization publishes appears in your Model Roster automatically, '
+        'Team LLM in your Model Inventory',
+        'Each Team LLM your organization publishes appears in your Model Inventory automatically, '
             'ready to consult next to frontier models.',
       ),
       RoadmapPoint(

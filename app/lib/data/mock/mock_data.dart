@@ -12,8 +12,9 @@ const mockHealth = {
   'llama-8b': HealthStatus.offline,
 };
 
-/// The sample Model Roster covers every combination of connection, Model
-/// Roster Bar (checked in the panel), and Active Roster (selected in the bar):
+/// The sample Model Inventory covers every combination of connection, Model
+/// Roster (checked in the Roster column), and Active Roster (selected in the
+/// Model Roster):
 ///
 /// | Model                    | Connection  | In the bar | Selected |
 /// | Claude, Qwen, Personal   | online      | yes        | yes      |

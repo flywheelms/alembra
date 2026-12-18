@@ -279,7 +279,7 @@
         <h2>Built for people who use AI all day.</h2>
         <p class="lede">Release numbers show when each feature is planned to ship; features marked “In the preview” can be tried today. See the <a href="#roadmap">roadmap</a>.</p>
         <div class="grid g3">
-          <div class="card"><h3>One roster, every model</h3><p>Local models through Ollama and frontier models through your own API keys, in one Model Roster. Turn any of them on or off for the next prompt.</p><span class="tag">27.1</span></div>
+          <div class="card"><h3>One inventory, every model</h3><p>Local models through Ollama and frontier models through your own API keys, in one Model Inventory. Put the ones you use in your Model Roster, and turn any of them on or off for the next prompt.</p><span class="tag">27.1</span></div>
           <div class="card"><h3>Tabbed and side-by-side views</h3><p>Answers stream in live. Switch tabs with <kbd>Alt+1</kbd>…<kbd>Alt+9</kbd>, or split the screen on a wide monitor.</p><span class="tag">27.1</span></div>
           <div class="card"><h3>Keyboard-first, like VS Code</h3><p>Command palette, quick open and familiar VS Code shortcuts. Change any key, or import your VS Code keybindings.</p><span class="tag">In the preview</span></div>
           <div class="card"><h3>Review your training data</h3><p>Browse, search, edit, approve or exclude every Preference Pair before it is used. Export it all as standard JSONL.</p><span class="tag">27.1</span></div>
@@ -318,7 +318,7 @@
             <ul>
               <li>Any laptop, or any modern browser</li>
               <li>Your picks help train the shared Team model</li>
-              <li>New Team models appear in your roster automatically</li>
+              <li>New Team models appear in your inventory automatically</li>
             </ul>
           </div>
           <div class="card product">
@@ -376,7 +376,7 @@
           <div class="card"><h3>Keys never touch the app</h3><p>Provider API keys live only in your Gateway, the small server the app talks to, never in the app or its settings.</p></div>
           <div class="card"><h3>Cloud models see what you send them</h3><p>Prompts sent to a frontier model go to that provider under its terms. Local models never leave your machine, and Offline Lock blocks every cloud model.</p></div>
           <div class="card"><h3>You decide what trains</h3><p>Per-model switches control whether a model's answers are only remembered or may also be used for training.</p></div>
-          <div class="card"><h3>Where settings live</h3><p>App settings, such as your roster and preferences (not your prompts or training data), are stored in Firestore. Fully offline, air-gapped operation is planned for 27.4.</p></div>
+          <div class="card"><h3>Where settings live</h3><p>App settings, such as your model inventory and preferences (not your prompts or training data), are stored in Firestore. Fully offline, air-gapped operation is planned for 27.4.</p></div>
         </div>
       </div>
     </section>
@@ -404,8 +404,9 @@
         <p class="eyebrow">A few words we use</p>
         <h2>Glossary.</h2>
         <dl class="terms">
-          <div><dt>Model Roster</dt><dd>Every model you've set up: local open-weight models, frontier cloud models, and Team models.</dd></div>
-          <div><dt>Active Roster</dt><dd>The models switched on to receive your next prompt.</dd></div>
+          <div><dt>Model Inventory</dt><dd>Every model you've set up: local open-weight models, frontier cloud models, and Team models.</dd></div>
+          <div><dt>Model Roster</dt><dd>The models you've picked from your Model Inventory, shown as a row above the prompt.</dd></div>
+          <div><dt>Active Roster</dt><dd>The models in your Model Roster switched on to receive your next prompt.</dd></div>
           <div><dt>Roster Consultation</dt><dd>Sending one prompt to your Active Roster, comparing the answers, and picking the Winner(s).</dd></div>
           <div><dt>Winner</dt><dd>An answer you mark as best. You can pick more than one, or none.</dd></div>
           <div><dt>Preference Pair</dt><dd>A record that one answer beat another for a prompt: the training signal Alembra learns from.</dd></div>

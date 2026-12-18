@@ -26,10 +26,11 @@ Relying exclusively on cloud AI leaves your workflows vulnerable to outages, pri
 
 ## Core Lexicon
 
-See [docs/CoreLexicon.md](docs/CoreLexicon.md) for the canonical vocabulary used across Alembra. The three essential terms:
+See [docs/CoreLexicon.md](docs/CoreLexicon.md) for the canonical vocabulary used across Alembra. The essential terms:
 
-* **Model Roster:** Your full configured pool of models, each tagged with an `LLM_type`: **Frontier** (Gemini, Claude, OpenAI, and others via LiteLLM), **Personal Cloud** (your own models on your own remote or cloud backend), **On Device** (open-weight models through Ollama), and **Shared Cloud** (published Team LLMs).
-* **Active Roster:** The subset of the Model Roster toggled on to receive the next prompt in parallel.
+* **Model Inventory:** Your full configured pool of models, each tagged with an `LLM_type`: **Frontier** (Gemini, Claude, OpenAI, and others via LiteLLM), **Personal Cloud** (your own models on your own remote or cloud backend), **On Device** (open-weight models through Ollama), and **Shared Cloud** (published Team LLMs).
+* **Model Roster:** The models you check in the Model Inventory, shown as a row of chips above the prompt.
+* **Active Roster:** The models selected in the Model Roster to receive the next prompt in parallel.
 * **Roster Consultation:** The core workflow—broadcasting one prompt across your **Active Roster**, reviewing competing responses in a Tabbed or Split-Grid View, and selecting the Winner(s) to grow your training dataset.
 
 ## Product Suite
@@ -49,7 +50,7 @@ All three are 100% open source under the Apache License 2.0. See [docs/AlembraPr
 *Release tags show when each feature is planned to ship; nothing has shipped yet.*
 
 * **Cross-Platform & Web-Ready UX:** Because Alembra's Flutter client is strictly decoupled from inference, storage, and training, the exact same codebase compiles natively for **Windows, macOS, and Linux** as well as **modern web browsers (WASM / PWA)**. Solo users run **AlembraPro** on the desktop or in a browser against their own GPU backend, while organizations can deploy **AlembraEnterprise** on-prem or in a private VPC and let teams access **AlembraTeam** instantly in a browser with zero desktop installers. Initially tested on **Chrome** and **Linux desktop**. *(27.1)*
-* **Model Roster & Active Roster:** Maintain a unified **Model Roster** of Frontier models (e.g., Gemini, Claude via **LiteLLM**), Personal Cloud and On Device open-weight models (via **Ollama**), and Shared Cloud Team LLMs, color-coded by `LLM_type`, and toggle on any subset as your **Active Roster** to receive a prompt in parallel. *(27.1)*
+* **Model Inventory, Model Roster & Active Roster:** Maintain a unified **Model Inventory** of Frontier models (e.g., Gemini, Claude via **LiteLLM**), Personal Cloud and On Device open-weight models (via **Ollama**), and Shared Cloud Team LLMs, color-coded by `LLM_type`; check the ones you use into your **Model Roster**; and toggle on any subset as your **Active Roster** to receive a prompt in parallel. *(27.1)*
 * **Roster Consultation UX (Tabbed & Split-Grid):** Broadcast one prompt across your **Active Roster** and review competing responses in a scalable **Tabbed View** (default for 3+ models, `Alt+1..N` to switch) with a one-click toggle to a **Split-Grid View** on wide monitors. *(27.1)*
 * **Zero-Friction Preference Capture:** Select one or multiple Winners (`Alt+W`) during a **Roster Consultation**. Alembra silently logs `(prompt, winner, loser)` Preference Pairs into your backend-owned SQLite Preference Store to grow your **SFT** and **DPO** training dataset. *(27.1)*
 * **Automated Overnight Distillation:** A local Python daemon safely unloads active inference weights, runs thermal-aware **QLoRA SFT + DPO** training via **Unsloth**, exports the merged GGUF, and reloads it into Ollama. *(27.2)*

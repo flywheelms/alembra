@@ -11,7 +11,7 @@ abstract final class FirestorePaths {
   /// App-wide settings: one document per user.
   static String settings(String uid) => 'users/$uid/settings/app';
 
-  /// The Model Roster: one document per model, keyed by model id.
+  /// The Model Inventory: one document per model, keyed by model id.
   static String roster(String uid) => 'users/$uid/roster';
 
   static String rosterModel(String uid, String modelId) => '${roster(uid)}/$modelId';
@@ -36,7 +36,7 @@ abstract final class RosterFields {
   static const order = 'order';
 }
 
-/// A Model Roster entry as a Firestore document. The id is the document id,
+/// A Model Inventory entry as a Firestore document. The id is the document id,
 /// not a field. Connection health is runtime state and is not stored.
 Map<String, Object?> rosterModelToDoc(RosterModel m, {required int order}) => {
   RosterFields.name: m.name,

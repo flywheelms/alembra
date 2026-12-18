@@ -11,7 +11,7 @@ enum AppView { roster, consultation, dataset, training, memory, stewardship, acc
 
 extension AppViewInfo on AppView {
   String get label => switch (this) {
-    AppView.roster => 'Model Roster',
+    AppView.roster => 'Model Inventory',
     AppView.consultation => 'Roster Consultation',
     AppView.dataset => 'Dataset',
     AppView.training => 'Training',
@@ -202,7 +202,7 @@ class AppState extends ChangeNotifier {
 
   List<RosterModel> get activeRoster => roster.where((m) => m.active).toList();
 
-  /// The Model Roster Bar above the composer: the models checked in the Model
+  /// The Model Roster above the composer: the models checked in the Model
   /// Roster panel that this configuration can use.
   List<RosterModel> get rosterBar => availableRoster.where((m) => m.inRosterBar).toList();
 
@@ -217,7 +217,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Selects or deselects a model in the Model Roster Bar, without a
+  /// Selects or deselects a model in the Model Roster, without a
   /// connection check (see [activateIfReachable]). Selecting a model also puts
   /// it in the bar: only a model in the bar can be active.
   void toggleActive(String id) {
@@ -229,7 +229,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Checks a model in the Model Roster panel, putting it in the Model Roster
+  /// Checks a model in the Model Inventory, putting it in the Model Roster
   /// Bar, after checking its connection. Returns false, leaving it out, if it
   /// is unreachable or offline: only a reachable model can be checked.
   Future<bool> addToBarIfReachable(String id) async {
@@ -245,7 +245,7 @@ class AppState extends ChangeNotifier {
     return true;
   }
 
-  /// Unchecks a model in the Model Roster panel: it leaves the Model Roster
+  /// Unchecks a model in the Model Inventory: it leaves the Model Roster
   /// Bar and the Active Roster.
   void removeFromBar(String id) {
     final m = modelById(id);
@@ -267,7 +267,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     m.health = await services.gateway.checkHealth(m);
     m.healthCheckedAt = DateTime.now();
-    // An offline model cannot be in the Model Roster Bar. An unreachable one
+    // An offline model cannot be in the Model Roster. An unreachable one
     // stays: it was reachable when it was checked.
     if (m.health == HealthStatus.offline && (m.inRosterBar || m.active)) {
       m.inRosterBar = false;
@@ -280,7 +280,7 @@ class AppState extends ChangeNotifier {
   /// Checks the connection of [models] in parallel.
   Future<void> checkHealthOf(Iterable<RosterModel> models) => Future.wait(models.map(checkHealth));
 
-  /// Checks every model in the Model Roster (on startup).
+  /// Checks every model in the Model Inventory (on startup).
   Future<void> checkAllHealth() => checkHealthOf(List.of(roster));
 
   /// The models the next prompt goes to: the Active Roster models this
@@ -301,7 +301,7 @@ class AppState extends ChangeNotifier {
     return unreachableInConsultRoster;
   }
 
-  /// Selects a model in the Model Roster Bar, adding it to the Active Roster,
+  /// Selects a model in the Model Roster, adding it to the Active Roster,
   /// after checking its connection. Returns false, leaving it unselected, if it
   /// is not in the bar or not reachable.
   Future<bool> activateIfReachable(String id) async {

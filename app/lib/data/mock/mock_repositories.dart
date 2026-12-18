@@ -45,7 +45,7 @@ class MockGatewayClient implements GatewayClient {
   }
 }
 
-/// The Model Roster, stored as Firestore documents (one per model).
+/// The Model Inventory, stored as Firestore documents (one per model).
 class MockRosterRepository implements RosterRepository {
   MockRosterRepository({MockFirestore? firestore, this.uid = mockUid}) : firestore = firestore ?? seededMockFirestore();
 

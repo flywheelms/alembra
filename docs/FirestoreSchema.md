@@ -9,7 +9,7 @@ Firestore holds **configuration only**. Secrets (provider API keys) stay in the 
 | Path | Contents |
 | :--- | :--- |
 | `users/{uid}/settings/app` | App-wide settings: one document per user |
-| `users/{uid}/roster/{modelId}` | The Model Roster: one document per model; the document id is the model id. Read with `orderBy('order')` |
+| `users/{uid}/roster/{modelId}` | The Model Inventory: one document per model; the document id is the model id. Read with `orderBy('order')` |
 
 ## `users/{uid}/roster/{modelId}`
 
@@ -24,8 +24,8 @@ Firestore holds **configuration only**. Secrets (provider API keys) stay in the 
 | `systemPrompt` | string | May be empty |
 | `quantization` | string or null | On Device and Personal Cloud models, such as `Q4_K_M` |
 | `vramGb` | number or null | VRAM footprint |
-| `inRosterBar` | boolean | Checked in the Model Roster panel: shown in the Model Roster Bar. Only a reachable model can be checked; an offline one is unchecked |
-| `active` | boolean | Selected in the Model Roster Bar: in the Active Roster. Only true when `inRosterBar` is true |
+| `inRosterBar` | boolean | Checked in the Roster column of the Model Inventory: in the Model Roster. Only a reachable model can be checked; an offline one is unchecked |
+| `active` | boolean | Selected in the Model Roster: in the Active Roster. Only true when `inRosterBar` is true |
 | `costPer1kTokens` | number | Estimated cost; 0 for self-hosted models |
 | `order` | integer | Position in the roster |
 

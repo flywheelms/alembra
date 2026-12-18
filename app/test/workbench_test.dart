@@ -44,7 +44,7 @@ void main() {
     expect(find.textContaining('Gateway:'), findsOneWidget);
   });
 
-  testWidgets('the glyph and Model Roster label above the composer open the Model Roster, as in Panel 1', (
+  testWidgets('the glyph and Model Roster label above the composer open the Model Inventory, as in Panel 1', (
     tester,
   ) async {
     for (final target in [find.byIcon(Icons.hub_outlined), find.text('Model Roster')]) {
@@ -52,14 +52,14 @@ void main() {
       await pumpApp(tester);
       await tester.tap(find.descendant(of: find.byKey(const Key('active-roster-link')), matching: target));
       await tester.pumpAndSettle();
-      expect(find.text('MODEL ROSTER'), findsOneWidget);
+      expect(find.text('MODEL INVENTORY'), findsOneWidget);
     }
   });
 
   testWidgets('every Panel 1 view renders', (tester) async {
     await pumpApp(tester);
-    await openView(tester, 'Model Roster');
-    expect(find.text('MODEL ROSTER'), findsOneWidget);
+    await openView(tester, 'Model Inventory');
+    expect(find.text('MODEL INVENTORY'), findsOneWidget);
     expect(find.text('BYOM Governance'), findsOneWidget);
     await openView(tester, 'Dataset');
     expect(find.text('TRAINING DATA REVIEW'), findsOneWidget);
@@ -151,10 +151,10 @@ void main() {
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pumpAndSettle();
     expect(find.text('Type a command'), findsOneWidget);
-    await tester.enterText(find.byKey(const Key('palette-input')), 'Model Roster');
+    await tester.enterText(find.byKey(const Key('palette-input')), 'Model Inventory');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
-    expect(find.text('MODEL ROSTER'), findsOneWidget);
+    expect(find.text('MODEL INVENTORY'), findsOneWidget);
   });
 
   testWidgets('narrow windows show Panel 2 as an overlay', (tester) async {
@@ -220,7 +220,7 @@ void main() {
     testWidgets('view shortcuts follow VS Code', (tester) async {
       await pumpApp(tester);
       await press(tester, LogicalKeyboardKey.keyX, control: true, shift: true);
-      expect(find.text('MODEL ROSTER'), findsOneWidget);
+      expect(find.text('MODEL INVENTORY'), findsOneWidget);
       await press(tester, LogicalKeyboardKey.keyE, control: true, shift: true);
       expect(find.text('PROMPT HISTORY'), findsOneWidget);
     });
@@ -433,10 +433,12 @@ void main() {
       expect(find.byTooltip('Settings (Ctrl+,)'), findsOneWidget);
       // Panel 1's glyph, and the same glyph beside the Active Roster label.
       expect(
-        find.byWidgetPredicate((w) => w is Tooltip && (w.message ?? '').startsWith('Model Roster (Ctrl+Shift+X)  · ')),
+        find.byWidgetPredicate(
+          (w) => w is Tooltip && (w.message ?? '').startsWith('Model Inventory (Ctrl+Shift+X)  · '),
+        ),
         findsOneWidget,
       );
-      expect(find.byTooltip('Model Roster (Ctrl+Shift+X)'), findsOneWidget);
+      expect(find.byTooltip('Model Inventory (Ctrl+Shift+X)'), findsOneWidget);
       expect(find.byTooltip('Response 1 (Alt+1)'), findsOneWidget);
       expect(find.byTooltip('Send to the Active Roster (Ctrl+Enter)'), findsOneWidget);
     });

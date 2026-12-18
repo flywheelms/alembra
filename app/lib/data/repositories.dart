@@ -20,7 +20,7 @@ abstract interface class GatewayClient {
   Stream<double> pullLocalModel(String name);
 }
 
-/// The Model Roster.
+/// The Model Inventory: every configured model.
 abstract interface class RosterRepository {
   Future<List<RosterModel>> loadRoster();
   Future<void> saveModel(RosterModel model);

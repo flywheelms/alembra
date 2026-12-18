@@ -79,7 +79,7 @@ void main() {
       expect(await state.activateIfReachable('openai-gpt'), isFalse);
       expect(state.modelById('openai-gpt')!.active, isFalse);
 
-      // Gemini is in the Model Roster Bar but not selected.
+      // Gemini is in the Model Roster but not selected.
       expect(await state.activateIfReachable('gemini'), isTrue);
       expect(state.modelById('gemini')!.active, isTrue);
       // Gemma is not in the bar, so it cannot be selected there.
@@ -182,12 +182,12 @@ void main() {
     });
   });
 
-  testWidgets('the status bar counts unreachable models and opens the Model Roster', (tester) async {
+  testWidgets('the status bar counts unreachable models and opens the Model Inventory', (tester) async {
     await pumpApp(tester);
     expect(find.text('1 model unreachable'), findsOneWidget);
     await tester.tap(find.byKey(const Key('unreachable-status')));
     await tester.pumpAndSettle();
-    expect(find.text('MODEL ROSTER'), findsOneWidget);
+    expect(find.text('MODEL INVENTORY'), findsOneWidget);
     // Unreachable and offline entries say so instead of naming the provider.
     expect(find.text('Unreachable · just now'), findsNWidgets(2)); // GPT, Acme Team LLM
     expect(find.text('Offline · just now'), findsOneWidget); // Llama 4 8B
@@ -208,7 +208,7 @@ void main() {
     }
   });
 
-  group('Model Roster Bar (two levels)', () {
+  group('Model Roster (two levels)', () {
     test('the sample data covers every combination', () async {
       final state = await checkedState();
       (HealthStatus, bool, bool) of(String id) {
@@ -257,7 +257,7 @@ void main() {
       expect((gpt.inRosterBar, gpt.active), (true, true));
     });
 
-    testWidgets('the bar shows only models checked in the Model Roster panel', (tester) async {
+    testWidgets('the bar shows only models checked in the Model Inventory', (tester) async {
       await pumpApp(tester);
       final state = stateOf(tester);
       Finder chip(String name) => find.ancestor(of: find.text(name), matching: find.byType(FilterChip));
@@ -272,7 +272,7 @@ void main() {
       tester,
     ) async {
       await pumpApp(tester);
-      await tester.tap(find.byKey(const Key('unreachable-status'))); // opens the Model Roster
+      await tester.tap(find.byKey(const Key('unreachable-status'))); // opens the Model Inventory
       await tester.pumpAndSettle();
       Checkbox box(String id) => tester.widget<Checkbox>(find.byKey(ValueKey('roster-check-$id')));
 
@@ -284,7 +284,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('roster-check-openai-gpt'))); // check again
       await tester.pumpAndSettle();
       expect(
-        find.text('The GPT model is unreachable and cannot be added to the Model Roster Bar at this time.'),
+        find.text('The GPT model is unreachable and cannot be added to the Model Roster at this time.'),
         findsOneWidget,
       );
       await tester.tap(find.widgetWithText(FilledButton, 'OK'));

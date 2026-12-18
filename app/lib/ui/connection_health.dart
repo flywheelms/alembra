@@ -21,24 +21,24 @@ String unreachableConsultMessage(List<String> names) => names.length == 1
 /// Shown when Consult finds the whole Active Roster unreachable.
 const noModelsReachableMessage = 'No models are reachable. Consultation is not available.';
 
-/// Shown when an unreachable model is checked in the Model Roster panel.
+/// Shown when an unreachable model is checked in the Model Inventory.
 String unreachableBarMessage(String name, {bool offline = false}) =>
-    'The $name model is ${offline ? 'offline' : 'unreachable'} and cannot be added to the Model Roster Bar at this time.';
+    'The $name model is ${offline ? 'offline' : 'unreachable'} and cannot be added to the Model Roster at this time.';
 
-/// Shown when an unreachable model is selected in the Model Roster Bar.
+/// Shown when an unreachable model is selected in the Model Roster.
 String unreachableActivateMessage(String name) =>
     'The $name model is unreachable and cannot be added to the Active Roster at this time.';
 
 /// Tooltip of an offline model's roster entry and checkbox.
 String offlineTooltip(String name) =>
-    '$name is offline, so it cannot be added to the Model Roster Bar. Start it, then use Test connection.';
+    '$name is offline, so it cannot be added to the Model Roster. Start it, then use Test connection.';
 
 /// Tooltip of an unreachable model's chip and roster entry.
 String unreachableTooltip(String name) =>
-    '$name is unreachable. Check the provider key on the Gateway, then use Test connection in the Model Roster.';
+    '$name is unreachable. Check the provider key on the Gateway, then use Test connection in the Model Inventory.';
 
-/// Checks or unchecks [m] in the Model Roster panel. Checking puts it in the
-/// Model Roster Bar after a connection check; an unreachable or offline model
+/// Checks or unchecks [m] in the Model Inventory. Checking puts it in the
+/// Model Roster after a connection check; an unreachable or offline model
 /// is not added, and a dialog says why. Unchecking also deselects it.
 Future<void> toggleBarChecked(BuildContext context, RosterModel m) async {
   final state = AppScope.of(context);
@@ -54,7 +54,7 @@ Future<void> toggleBarChecked(BuildContext context, RosterModel m) async {
   );
 }
 
-/// Selects or deselects [m] in the Model Roster Bar (the Active Roster).
+/// Selects or deselects [m] in the Model Roster (the Active Roster).
 /// Selecting checks its connection first; an unreachable model is not
 /// selected, and a dialog says why.
 Future<void> toggleActiveChecked(BuildContext context, RosterModel m) async {

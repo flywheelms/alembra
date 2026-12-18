@@ -112,8 +112,8 @@ enum AppShortcut {
   ),
   showRoster(
     category: ShortcutCategory.views,
-    action: 'Show Model Roster',
-    description: 'Open the Model Roster to add and configure models.',
+    action: 'Show Model Inventory',
+    description: 'Open the Model Inventory to add and configure models.',
     defaultKeys: ['ctrl+shift+x'],
     command: 'workbench.view.extensions',
     vsCodeAction: 'Show Extensions',
