@@ -87,8 +87,8 @@ Proposed: Panel 2 collapses on narrow browser windows while Panel 1 stays visibl
 ### Q22. Keyboard shortcut conflicts in Chrome
 Test each shortcut in a Chrome tab and in an installed PWA window on Linux, especially `Ctrl+N`, `Ctrl+P`, `Ctrl+Tab`, `Ctrl+1`, `F1`, `F11`, `Ctrl+=`/`Ctrl+-`, `Ctrl+PageUp/PageDown`, `Ctrl+K`, `Alt+1..9`, and `Alt+W`. Users can now change any key a browser takes. The current rule (see [UX_Layout.md](UX_Layout.md#keyboard-shortcuts)) keeps the same keys everywhere and marks the keys a browser may take. Should web get different keys for those actions instead?
 
-### Q23. Share-link source tags
-Should the About dialog's share links carry a source tag (such as `https://alembra.org/?ref=share-email`) so we can see which channel brings people in? That needs analytics on alembra.org, which a privacy-first project may prefer to keep minimal.
+### Q24. Analytics for alembra.org
+Share links now carry source tags (D14), but GitHub Pages has no visitor analytics, so nothing reads them yet. Should alembra.org add a cookieless, privacy-focused analytics tool (self-hosted or hosted)? If so, the site's "no third-party requests" and "no telemetry" wording must be updated to say what is measured.
 ---
 
 ## Proposals Awaiting a Decision
@@ -140,3 +140,4 @@ These ideas came out of the consistency review. Each needs a yes, no, or later d
 | D11 | Brand: the mark's colors map to the three model sources (Team Cobalt, Local Emerald, Frontier Coral) distilling a Memory Amber drop; one generator builds every logo, icon, and PNG; the app theme is seeded from Memory Amber; the name and logo follow a permissive trademark policy. See [BrandGuidelines.md](BrandGuidelines.md). | 2026-12-18 |
 | D12 | The Alembra logo sits at the top of Panel 1 and opens **About Alembra**: the tagline, the version (from the git tag in CI builds), four key benefits, and share buttons for email, text message, LinkedIn, and copy link. The palette command **Help: About Alembra** opens it too. See [UX_Layout.md](UX_Layout.md#panel-1--activity-bar). | 2026-12-17 |
 | D13 | The domain is **alembra.org**. Share buttons and Copy link send potential users to the web site; Star on GitHub goes to the repository. | 2026-12-17 |
+| D14 | Share links carry a source tag (was Q23): `?ref=app-email`, `app-sms`, `app-linkedin`, and `app-copy` from the About dialog; `site-email` and `site-linkedin` from the web site. Analytics to read them is a separate decision (Q24). | 2026-12-18 |

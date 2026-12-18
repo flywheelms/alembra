@@ -16,10 +16,15 @@ const websiteUrl = 'https://alembra.org';
 /// The source code, for Star on GitHub.
 const repoUrl = 'https://github.com/flywheelms/alembra';
 
+/// The web site link for one share channel. The `ref` tag records where the
+/// link was shared from, for analytics once alembra.org has them
+/// (docs/OutstandingQuestions.md, D14).
+String shareUrl(String ref) => '$websiteUrl/?ref=$ref';
+
 /// The message people share. Short enough for SMS, and it carries the link.
-const shareMessage =
+String shareMessage(String ref) =>
     "I'm trying Alembra: ask local and frontier AI models the same question, pick the best answer, "
-    'and your picks train your own local model. Free and open source: $websiteUrl';
+    'and your picks train your own local model. Free and open source: ${shareUrl(ref)}';
 
 /// Opens links; tests replace it.
 @visibleForTesting
@@ -29,13 +34,17 @@ Future<bool> Function(String url) urlOpener = platform.openUrl;
 abstract final class ShareLinks {
   static String email() => Uri(
     scheme: 'mailto',
-    query: _query({'subject': 'Try Alembra: your own AI that learns from your choices', 'body': shareMessage}),
+    query: _query({
+      'subject': 'Try Alembra: your own AI that learns from your choices',
+      'body': shareMessage('app-email'),
+    }),
   ).toString();
 
   // `sms:?&body=` works on both iOS and Android.
-  static String sms() => 'sms:?&body=${Uri.encodeComponent(shareMessage)}';
+  static String sms() => 'sms:?&body=${Uri.encodeComponent(shareMessage('app-sms'))}';
 
-  static String linkedIn() => 'https://www.linkedin.com/sharing/share-offsite/?url=${Uri.encodeComponent(websiteUrl)}';
+  static String linkedIn() =>
+      'https://www.linkedin.com/sharing/share-offsite/?url=${Uri.encodeComponent(shareUrl('app-linkedin'))}';
 
   static String _query(Map<String, String> params) =>
       params.entries.map((e) => '${e.key}=${Uri.encodeComponent(e.value)}').join('&');
@@ -58,7 +67,7 @@ class _AboutAlembraDialogState extends State<AboutAlembraDialog> {
   String? _notice;
 
   /// Opens [url]; if no app handles it, copies [fallback] and says so.
-  Future<void> _share(String channel, String url, {String fallback = shareMessage}) async {
+  Future<void> _share(String channel, String url, {required String fallback}) async {
     final opened = await urlOpener(url);
     if (opened) {
       setState(() => _notice = null);
@@ -69,7 +78,7 @@ class _AboutAlembraDialogState extends State<AboutAlembraDialog> {
   }
 
   Future<void> _copyLink() async {
-    await Clipboard.setData(const ClipboardData(text: websiteUrl));
+    await Clipboard.setData(ClipboardData(text: shareUrl('app-copy')));
     setState(() => _notice = 'Link copied.');
   }
 
@@ -162,19 +171,19 @@ class _AboutAlembraDialogState extends State<AboutAlembraDialog> {
                       children: [
                         FilledButton.icon(
                           key: const Key('share-email'),
-                          onPressed: () => _share('email', ShareLinks.email()),
+                          onPressed: () => _share('email', ShareLinks.email(), fallback: shareMessage('app-email')),
                           icon: const Icon(Icons.email_outlined, size: 18),
                           label: const Text('Email'),
                         ),
                         FilledButton.icon(
                           key: const Key('share-sms'),
-                          onPressed: () => _share('messaging', ShareLinks.sms()),
+                          onPressed: () => _share('messaging', ShareLinks.sms(), fallback: shareMessage('app-sms')),
                           icon: const Icon(Icons.sms_outlined, size: 18),
                           label: const Text('Text message'),
                         ),
                         FilledButton.icon(
                           key: const Key('share-linkedin'),
-                          onPressed: () => _share('browser', ShareLinks.linkedIn(), fallback: websiteUrl),
+                          onPressed: () => _share('browser', ShareLinks.linkedIn(), fallback: shareUrl('app-linkedin')),
                           icon: const Icon(Icons.work_outline, size: 18),
                           label: const Text('LinkedIn'),
                         ),
