@@ -93,7 +93,7 @@
     /* Hero */
     .hero { padding: 96px 0 80px; }
     .hero .wrap { display: grid; grid-template-columns: 1.3fr 1fr; gap: 56px; align-items: center; }
-    @media (max-width: 860px) { .hero .wrap { grid-template-columns: 1fr; } .hero .art { order: -1; max-width: 220px; } }
+    @media (max-width: 860px) { .hero .wrap { grid-template-columns: 1fr; } .hero .art { order: -1; width: min(100%, 220px); } }
     .status { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); margin-bottom: 24px; }
     .status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--memory); }
     .hero h1 { font-size: clamp(36px, 5.6vw, 60px); font-weight: 800; margin-bottom: 20px; }
@@ -101,8 +101,10 @@
     .hero p.sub { font-size: 20px; color: var(--muted); margin: 0 0 32px; max-width: 600px; }
     .ctas { display: flex; flex-wrap: wrap; gap: 12px; }
     .hero .note { font-size: 14px; color: var(--muted); margin-top: 18px; }
-    .art { justify-self: center; }
-    .art img { width: 100%; max-width: 360px; display: block; }
+    /* A definite width: a percentage-width image in a shrink-to-fit box falls
+       back to the SVG's own 120 px. */
+    .art { justify-self: center; width: min(100%, 360px); }
+    .art img { width: 100%; display: block; }
 
     /* How it works */
     .steps { counter-reset: step; }
