@@ -52,8 +52,32 @@ class _AlembraAppState extends State<AlembraApp> {
           ThemeChoice.light => ThemeMode.light,
           ThemeChoice.dark => ThemeMode.dark,
         },
+        builder: (context, child) => _Zoom(factor: _state.zoomFactor, child: child!),
         home: _state.loaded ? const Workbench() : const Scaffold(body: Center(child: CircularProgressIndicator())),
       ),
     ),
   );
+}
+
+/// Scales the whole window, as VS Code's zoom does (Ctrl+= / Ctrl+-).
+class _Zoom extends StatelessWidget {
+  const _Zoom({required this.factor, required this.child});
+
+  final double factor;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (factor == 1) return child;
+    final media = MediaQuery.of(context);
+    final size = media.size / factor;
+    return MediaQuery(
+      data: media.copyWith(size: size),
+      child: FittedBox(
+        fit: BoxFit.fill,
+        alignment: Alignment.topLeft,
+        child: SizedBox(width: size.width, height: size.height, child: child),
+      ),
+    );
+  }
 }

@@ -81,14 +81,11 @@ Settings opens in a modal today. A modal blocks watching a response stream while
 ### Q19. Winner and Blind Mode markers
 Proposed: a ★ on Winner tabs; A/B/C tab labels in place of model names in Blind Mode.
 
-### Q20. Command palette
-Add a command palette (`Ctrl+Shift+P` or `F1`) in Release 27.1?
-
 ### Q21. Narrow-window behavior
 Proposed: Panel 2 collapses on narrow browser windows while Panel 1 stays visible. What is the minimum supported window width?
 
 ### Q22. Keyboard shortcut conflicts in Chrome
-Check `Alt+1..N` and `Alt+W` against Chrome on Linux, and pick shortcuts that work both in a browser tab and in an installed PWA window. Should the shortcut set differ between desktop and web if conflicts cannot be avoided?
+Test each shortcut in a Chrome tab and in an installed PWA window on Linux, especially `Ctrl+N`, `Ctrl+P`, `Ctrl+Tab`, `Ctrl+1`, `F1`, `F11`, `Ctrl+=`/`Ctrl+-`, `Ctrl+PageUp/PageDown`, `Ctrl+K`, `Alt+1..9`, and `Alt+W`. Users can now change any key a browser takes. The current rule (see [UX_Layout.md](UX_Layout.md#keyboard-shortcuts)) keeps the same keys everywhere and marks the keys a browser may take. Should web get different keys for those actions instead?
 
 ---
 
@@ -136,3 +133,5 @@ These ideas came out of the consistency review. Each needs a yes, no, or later d
 | D6 | A Panel 4 status bar shows Gateway connection, GPU memory, training progress, Offline Lock, Blind Mode, and running Consultation cost (was Q17). | 2026-12-17 |
 | D7 | Per-model settings live in Panel 3 of the Roster view; the Settings modal holds app-wide settings; API keys are entered in Settings but stored only in the Gateway (was Q18; modal vs. view still open). | 2026-12-17 |
 | D8 | The first status bar item is an Alembra version drop-down (default AlembraPro). Each version has its own Settings. AlembraPro is fully implemented first; until then, AlembraTeam and AlembraEnterprise open a Product Roadmap dialog and the app stays on AlembraPro. | 2026-12-17 |
+| D9 | Alembra desktop uses standard VS Code keyboard shortcuts for power users, for the current and all future UX. One shortcut registry drives key handling, the command palette (`Ctrl+Shift+P` / `F1`, was Q20), and Settings > Keyboard Shortcuts. See [UX_Layout.md](UX_Layout.md#keyboard-shortcuts). | 2026-12-18 |
+| D10 | Implemented P9–P11: users can change, add, remove, and reset keys (saved in Settings in VS Code `keybindings.json` format), import a VS Code `keybindings.json`, and copy their changes out; more VS Code keys (`Ctrl+Shift+F`, `Ctrl+Tab`, `Ctrl+0`/`Ctrl+1`, zoom, `F11`); and every tooltip and menu item shows its current key. See [UX_Layout.md](UX_Layout.md#keyboard-shortcuts). | 2026-12-18 |

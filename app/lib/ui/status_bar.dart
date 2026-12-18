@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../domain/models.dart';
 import '../state/app_state.dart';
+import 'keyboard_shortcuts.dart';
 import 'roadmap_dialog.dart';
 
 /// Panel 4: the status bar (docs/UX_Layout.md).
@@ -71,6 +72,19 @@ class StatusBar extends StatelessWidget {
                 text: 'Session cost \$${state.consultationCost.toStringAsFixed(3)}',
                 tooltip: 'Estimated frontier API cost of consultations in this session',
               ),
+              if (state.config.zoomLevel != 0)
+                _Item(
+                  key: const Key('zoom-indicator'),
+                  icon: Icons.zoom_in,
+                  text: 'Zoom ${(state.zoomFactor * 100).round()}%',
+                  tooltip: state.keymap.hint('Reset zoom', AppShortcut.zoomReset),
+                  onTap: state.resetZoom,
+                ),
+              if (state.pendingChord != null)
+                _Item(
+                  icon: Icons.keyboard,
+                  text: '(${state.pendingChord}) was pressed. Waiting for second key of chord…',
+                ),
               _Item(
                 icon: Icons.dataset_outlined,
                 text: '${state.approvedPairCount} approved pairs',
@@ -149,7 +163,7 @@ class _ProductSwitcher extends StatelessWidget {
 }
 
 class _Item extends StatelessWidget {
-  const _Item({required this.icon, required this.text, this.tooltip, this.onTap, this.iconColor});
+  const _Item({super.key, required this.icon, required this.text, this.tooltip, this.onTap, this.iconColor});
 
   final IconData icon;
   final String text;

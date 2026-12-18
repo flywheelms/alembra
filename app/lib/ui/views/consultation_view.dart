@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../domain/models.dart';
 import '../../state/app_state.dart';
+import '../keyboard_shortcuts.dart';
+import '../workbench.dart';
 import '../widgets/common.dart';
 
 // ── Panel 2: Prompt History as a conversation tree ─────────────────────────
@@ -28,7 +29,7 @@ class _ConversationTreeState extends State<ConversationTree> {
           actions: [
             const OpenQuestionBadge('Q4', tooltip: 'How turns carry history forward is open: Q4'),
             IconButton(
-              tooltip: 'New conversation',
+              tooltip: keyHint(context, 'New conversation', AppShortcut.newConversation),
               icon: const Icon(Icons.add_comment_outlined, size: 18),
               onPressed: state.newConversation,
             ),
@@ -109,10 +110,13 @@ class ConsultationDetail extends StatelessWidget {
           title: state.selectedConversation?.title ?? 'Roster Consultation',
           actions: [
             if (state.isStreaming)
-              TextButton.icon(
-                onPressed: state.stopStreaming,
-                icon: const Icon(Icons.stop_circle_outlined, size: 16),
-                label: const Text('Stop'),
+              Tooltip(
+                message: keyHint(context, 'Stop responses', AppShortcut.stopResponses),
+                child: TextButton.icon(
+                  onPressed: state.stopStreaming,
+                  icon: const Icon(Icons.stop_circle_outlined, size: 16),
+                  label: const Text('Stop'),
+                ),
               ),
             if (turn != null) ...[
               Tooltip(
@@ -136,12 +140,16 @@ class ConsultationDetail extends StatelessWidget {
             SegmentedButton<ResponseLayout>(
               showSelectedIcon: false,
               style: const ButtonStyle(visualDensity: VisualDensity.compact),
-              segments: const [
-                ButtonSegment(value: ResponseLayout.tabbed, icon: Icon(Icons.tab, size: 16), tooltip: 'Tabbed View'),
+              segments: [
+                ButtonSegment(
+                  value: ResponseLayout.tabbed,
+                  icon: const Icon(Icons.tab, size: 16),
+                  tooltip: keyHint(context, 'Tabbed View', AppShortcut.toggleLayout),
+                ),
                 ButtonSegment(
                   value: ResponseLayout.grid,
-                  icon: Icon(Icons.grid_view, size: 16),
-                  tooltip: 'Split-Grid View',
+                  icon: const Icon(Icons.grid_view, size: 16),
+                  tooltip: keyHint(context, 'Split-Grid View', AppShortcut.toggleLayout),
                 ),
               ],
               selected: {state.layout},
@@ -248,8 +256,9 @@ class _ResponseTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final scheme = Theme.of(context).colorScheme;
+    final key = index < 9 ? state.keymap.of(AppShortcut.responseAtIndex).elementAtOrNull(index) : null;
     return Tooltip(
-      message: 'Alt+${index + 1}',
+      message: key == null ? 'Response ${index + 1}' : 'Response ${index + 1} ($key)',
       child: InkWell(
         onTap: () => state.selectResponse(index),
         child: Container(
@@ -340,17 +349,20 @@ class _ResponseBody extends StatelessWidget {
                   style: theme.textTheme.labelSmall,
                 ),
               ),
-              response.winner
-                  ? FilledButton.tonalIcon(
-                      onPressed: () => state.toggleWinner(index),
-                      icon: const Icon(Icons.star, size: 16),
-                      label: const Text('Winner'),
-                    )
-                  : OutlinedButton.icon(
-                      onPressed: response.status == ResponseStatus.done ? () => state.toggleWinner(index) : null,
-                      icon: const Icon(Icons.star_border, size: 16),
-                      label: Text(compact ? 'Winner' : 'Mark Winner  (Alt+W)'),
-                    ),
+              Tooltip(
+                message: keyHint(context, response.winner ? 'Unmark Winner' : 'Mark Winner', AppShortcut.markWinner),
+                child: response.winner
+                    ? FilledButton.tonalIcon(
+                        onPressed: () => state.toggleWinner(index),
+                        icon: const Icon(Icons.star, size: 16),
+                        label: const Text('Winner'),
+                      )
+                    : OutlinedButton.icon(
+                        onPressed: response.status == ResponseStatus.done ? () => state.toggleWinner(index) : null,
+                        icon: const Icon(Icons.star_border, size: 16),
+                        label: Text(compact ? 'Winner' : 'Mark Winner'),
+                      ),
+              ),
             ],
           ),
         ),
@@ -502,14 +514,21 @@ class _ComposerState extends State<_Composer> {
         children: [
           Expanded(
             child: CallbackShortcuts(
-              bindings: {const SingleActivator(LogicalKeyboardKey.enter, control: true): () => _send(state)},
+              bindings: {
+                for (final b in state.keymap.of(AppShortcut.sendPrompt).nonNulls)
+                  if (!b.isChord) b.strokes.first.activator: () => _send(state),
+              },
               child: TextField(
+                focusNode: WorkbenchFocus.maybeOf(context)?.composer,
                 key: const Key('composer'),
                 controller: _controller,
                 minLines: 1,
                 maxLines: 6,
                 decoration: InputDecoration(
-                  hintText: 'Ask your Active Roster ($count models)…   Ctrl+Enter to send',
+                  hintText: [
+                    'Ask your Active Roster ($count models)…',
+                    if (state.keymap.first(AppShortcut.sendPrompt) case final k?) '   $k to send',
+                  ].join(),
                   border: const OutlineInputBorder(),
                   isDense: true,
                   prefixIcon: Tooltip(
@@ -526,11 +545,14 @@ class _ComposerState extends State<_Composer> {
             ),
           ),
           const SizedBox(width: 8),
-          FilledButton.icon(
-            key: const Key('send'),
-            onPressed: () => _send(state),
-            icon: const Icon(Icons.send, size: 16),
-            label: const Text('Consult'),
+          Tooltip(
+            message: keyHint(context, 'Send to the Active Roster', AppShortcut.sendPrompt),
+            child: FilledButton.icon(
+              key: const Key('send'),
+              onPressed: () => _send(state),
+              icon: const Icon(Icons.send, size: 16),
+              label: const Text('Consult'),
+            ),
           ),
         ],
       ),

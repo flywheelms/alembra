@@ -125,4 +125,14 @@ void main() {
     state.toggleBlindMode();
     expect(state.responseLabel(r), 'Response ${r.blindLabel}');
   });
+
+  test('cycleResponse wraps around the response tabs', () async {
+    final state = await loadedState();
+    final n = state.selectedTurn!.responses.length;
+    expect(state.activeResponseIndex, 0);
+    state.cycleResponse(-1);
+    expect(state.activeResponseIndex, n - 1);
+    state.cycleResponse(1);
+    expect(state.activeResponseIndex, 0);
+  });
 }

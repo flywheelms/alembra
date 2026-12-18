@@ -240,6 +240,8 @@ class AppConfig {
     this.gatewayUrl = 'http://localhost:4000',
     this.theme = ThemeChoice.dark,
     this.blindModeDefault = false,
+    this.keybindings = const {},
+    this.zoomLevel = 0,
   });
 
   ProductConfig product;
@@ -248,11 +250,20 @@ class AppConfig {
   ThemeChoice theme;
   bool blindModeDefault;
 
+  /// The user's keyboard shortcut changes: shortcut name to keys in VS Code
+  /// `keybindings.json` format. Shortcuts not listed keep their defaults.
+  Map<String, List<String>> keybindings;
+
+  /// Window zoom in steps of 10%: 0 is 100%, 2 is 120%, -2 is 80% (VS Code window.zoomLevel).
+  int zoomLevel;
+
   AppConfig copy() => AppConfig(
     product: product,
     isDataSteward: isDataSteward,
     gatewayUrl: gatewayUrl,
     theme: theme,
     blindModeDefault: blindModeDefault,
+    keybindings: {for (final e in keybindings.entries) e.key: List.of(e.value)},
+    zoomLevel: zoomLevel,
   );
 }

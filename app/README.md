@@ -64,15 +64,23 @@ Controls tagged **Q3**, **Q4**, **Q5**, **Q8**, or **Q18** depend on open questi
 
 ### Keyboard shortcuts
 
+Alembra uses standard VS Code keys. The full list, with descriptions, is in the app under **Settings > Keyboard Shortcuts** (or `Ctrl+K Ctrl+S`) and in [docs/UX_Layout.md](../docs/UX_Layout.md#keyboard-shortcuts). The most useful:
+
 | Shortcut | Action |
 | :--- | :--- |
-| `Ctrl+Enter` | Send the prompt to the Active Roster |
-| `Alt+1` … `Alt+9` | Switch response tab |
-| `Alt+W` | Mark the current response as a Winner |
 | `Ctrl+Shift+P` or `F1` | Command palette |
+| `Ctrl+P` | Go to conversation |
+| `Ctrl+,` | Settings |
 | `Ctrl+B` | Show or hide Panel 2 |
+| `Ctrl+Enter` | Send the prompt to the Active Roster |
+| `Alt+1` … `Alt+9`, `Ctrl+PageDown/PageUp` | Switch response tab |
+| `Ctrl+\` | Toggle Tabbed / Split-Grid View |
+| `Alt+W` | Mark the current response as a Winner |
+| `Ctrl+P`, `Ctrl+Tab`, `Ctrl+Shift+F` | Go to, switch between, and search conversations |
+| `Ctrl+0`, `Ctrl+1` | Focus Panel 2, focus Panel 3 (the composer) |
+| `Ctrl+=`, `Ctrl+-`, `F11` | Zoom, full screen |
 
-In Chrome, some `Alt` shortcuts may be captured by the browser (Q22).
+Change any key in **Settings > Keyboard Shortcuts**, or paste your VS Code `keybindings.json` there. New shortcuts go in `lib/keymap/keymap.dart`; see the guidelines in UX_Layout.md. In a Chrome tab, some keys may be taken by the browser (Q22); the command palette always works.
 
 ## Code layout
 
@@ -85,8 +93,11 @@ lib/
 │   ├── repositories.dart     # Interfaces: Gateway, stores, training, memory, config
 │   └── mock/                 # Mock implementations and sample data
 ├── state/app_state.dart      # ChangeNotifier holding all client state
+├── keymap/                   # Shortcut registry, keys in VS Code format, keybindings.json import/export
+├── platform/window_mode*.dart # Full screen (Linux runner channel / browser Fullscreen API)
 └── ui/
-    ├── workbench.dart        # Panels 1–4, shortcuts, responsive layout
+    ├── keyboard_shortcuts.dart # Keyboard Shortcuts list, key recorder, import
+    ├── workbench.dart        # Panels 1–4, shortcut handling, responsive layout
     ├── activity_bar.dart     # Panel 1
     ├── status_bar.dart       # Panel 4
     ├── settings_dialog.dart  # Settings modal

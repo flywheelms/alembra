@@ -111,8 +111,58 @@ VS Code's editor area already supports tabs and side-by-side split groups, which
 Still open. Each has a matching question in [OutstandingQuestions.md](OutstandingQuestions.md).
 
 1. **Winner and Blind Mode markers on response tabs:** a ★ on Winner tabs, and A/B/C labels in place of model names in Blind Mode. *(Q19)*
-2. **Command palette** (`Ctrl+Shift+P` or `F1`) for keyboard-first navigation. *(Q20)*
-3. **Responsive collapse:** on narrow browser windows, Panel 2 collapses while Panel 1 stays visible. *(Q21)*
+2. **Responsive collapse:** on narrow browser windows, Panel 2 collapses while Panel 1 stays visible. *(Q21)*
+
+---
+
+## Keyboard Shortcuts
+
+Alembra is built for power users, and many of them already know VS Code. Alembra desktop therefore makes **extensive use of the standard VS Code keyboard shortcuts**. These guidelines apply to the current UX and to **every future view, dialog, and feature**.
+
+### Guidelines
+
+1. **VS Code first.** When an Alembra action is like a VS Code action, use VS Code's default key for it (Linux/Windows keymap) and VS Code's command id. Examples: `Ctrl+Shift+P` shows all commands, `Ctrl+P` goes to a conversation as Quick Open goes to a file, and `Ctrl+\` splits the responses as Split Editor splits editors.
+2. **Never change a VS Code key's meaning.** If no Alembra action is like the VS Code action, leave that key unused rather than giving it a different job. Alembra-only actions (such as `Alt+W`, Mark Winner) use keys that VS Code leaves free and an `alembra.*` command id.
+3. **Everything is in the command palette.** Every shortcut action is also a command palette entry, and the palette shows its current key. The palette is the fallback when a browser takes a key.
+4. **Show the key everywhere.** Every tooltip and menu item for an action with a shortcut ends with its current key, as VS Code does: `New conversation (Ctrl+N)`. Hints follow the user's own keys.
+5. **One registry.** All shortcuts are defined in one place in the code ([keymap.dart](../app/lib/keymap/keymap.dart)): the default keys, a short description, and the VS Code command id. Key handling, the command palette, tooltips, and **Settings > Keyboard Shortcuts** all read from it, so the list the user sees is always the list that is implemented.
+6. **Definition of done.** A new feature with a keyboard-reachable action is not done until it is in the registry with a description. The workbench handles shortcuts with an exhaustive switch over the registry, so an entry without a handler does not compile. Tests check that Settings and the command palette list every entry, that defaults never collide, and that defaults never take over typing.
+7. **Don't hijack typing.** Shortcuts need a modifier key (`Ctrl`, `Alt`, or `Super`), except function keys and `Escape`, so they never steal characters from text fields. The key recorder enforces this.
+8. **Chords as in VS Code.** Two-key chords such as `Ctrl+K Ctrl+S` are supported. After the first key, the status bar shows that Alembra is waiting for the second key; the chord is cancelled after 3 seconds or by any other key.
+9. **Users can change any key.** Settings > Keyboard Shortcuts lets users change, add, remove, or reset keys with a key recorder (as in VS Code: press the keys, then Enter; Escape cancels). Changes are saved in Settings (Firestore) in VS Code `keybindings.json` format. A key the user assigns wins over a default that uses the same key, and the list marks keys used twice.
+10. **Bring your VS Code keys.** Users can paste their VS Code `keybindings.json`: entries for VS Code commands Alembra also has are applied on top of the defaults, `-command` entries remove a default, and other commands and `when` clauses are skipped. Users can also copy their Alembra changes out as `keybindings.json`.
+11. **Mark browser conflicts.** Some keys are kept by Chrome in a browser tab (for example `Ctrl+N`, `Ctrl+Tab`, `Ctrl+PageDown`, and possibly `Alt+1..9` and `Ctrl+1`). They stay bound for desktop and installed PWA windows, and the Keyboard Shortcuts list marks them so web users know to use the command palette or change the key. *(Q22)*
+12. **Same keys on every platform for now.** macOS (`Cmd` in place of `Ctrl`) is best-effort until it becomes a tested target.
+
+### Implemented shortcuts
+
+Settings > Keyboard Shortcuts (or `Ctrl+K Ctrl+S`) shows the current list in the app, with a search box, and is where keys are changed.
+
+| Keys | Action | VS Code equivalent |
+| :--- | :--- | :--- |
+| `Ctrl+Shift+P`, `F1` | Show all commands (command palette) | Show All Commands |
+| `Ctrl+P` | Go to conversation | Go to File (Quick Open) |
+| `Ctrl+Tab` | Recent conversations: hold Ctrl, press Tab to move, release to open | Quick Open Previous Recently Used Editor |
+| `Ctrl+Shift+F` | Search Prompt History (prompts and responses) | Search: Find in Files |
+| `Ctrl+,` | Open Settings | Open Settings |
+| `Ctrl+K Ctrl+S` | Show keyboard shortcuts | Keyboard Shortcuts |
+| `Ctrl+B` | Show or hide Panel 2 | Toggle Primary Side Bar |
+| `Ctrl+0` | Focus Panel 2 | Focus into Primary Side Bar |
+| `Ctrl+1` | Focus Panel 3 (the prompt composer in Consultation) | Focus First Editor Group |
+| `Ctrl+Shift+E` | Show Consultation | Show Explorer |
+| `Ctrl+Shift+X` | Show Model Roster | Show Extensions |
+| `Ctrl+N` | New conversation | New Untitled Text File |
+| `Ctrl+Enter` | Send prompt | *(Alembra)* |
+| `Escape` | Stop responses | *(Alembra)* |
+| `Alt+1` … `Alt+9` | Show response 1–9 | Open Editor at Index |
+| `Ctrl+PageDown` / `Ctrl+PageUp` | Next / previous response | Open Next / Previous Editor |
+| `Ctrl+\` | Toggle Tabbed / Split-Grid View | Split Editor |
+| `Alt+W` | Mark Winner | *(Alembra)* |
+| `Ctrl+=` / `Ctrl+-` | Zoom in / out (10% steps, 50–200%) | Zoom In / Zoom Out |
+| `Ctrl+NumPad0` | Reset zoom (the status bar also shows the zoom and resets it on click) | Reset Zoom |
+| `F11` | Toggle full screen | Toggle Full Screen |
+
+Views without a VS Code counterpart (Dataset, Training, Long-Term Memory) are reached from the activity bar or the command palette (`View: …`).
 
 ---
 
@@ -120,5 +170,5 @@ Still open. Each has a matching question in [OutstandingQuestions.md](Outstandin
 
 Chrome and Linux desktop are the primary tested targets (see [TechnologyStack.md](TechnologyStack.md)).
 
-- **Browser-reserved shortcuts:** Chrome claims many shortcuts, and some cannot be overridden by a page in a normal browser tab. Avoid `Ctrl+K` (search) and `Ctrl+W` (close tab). Check `Alt+1..N`, which may switch browser tabs in Chrome on Linux. An installed PWA window can usually capture more shortcuts than a browser tab. *(Q22)*
-- **Same layout everywhere:** desktop and web use the same layout; only the shortcut set may differ if browser conflicts cannot be avoided.
+- **Browser-reserved shortcuts:** Chrome keeps some shortcuts, such as `Ctrl+N`, `Ctrl+T`, `Ctrl+W`, and tab switching, and a page in a normal browser tab cannot override them. Check `Alt+1..N`, which may switch browser tabs in Chrome on Linux. An installed PWA window can usually capture more shortcuts than a browser tab. *(Q22)*
+- **Same layout everywhere:** desktop and web use the same layout and the same shortcuts; keys a browser takes are marked in the Keyboard Shortcuts list and stay reachable from the command palette.

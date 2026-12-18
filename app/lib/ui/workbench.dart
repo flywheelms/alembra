@@ -1,9 +1,13 @@
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'dart:async';
 
+import 'package:flutter/material.dart';
+
+import '../platform/window_mode.dart';
 import '../state/app_state.dart';
 import 'activity_bar.dart';
 import 'command_palette.dart';
+import 'keyboard_shortcuts.dart';
+import 'settings_dialog.dart';
 import 'status_bar.dart';
 import 'views/account_view.dart';
 import 'views/consultation_view.dart';
@@ -37,18 +41,136 @@ class _WorkbenchState extends State<Workbench> {
     AppView.account => (const AccountList(), const AccountDetail()),
   };
 
-  Map<ShortcutActivator, VoidCallback> _shortcuts(AppState state) => {
-    const SingleActivator(LogicalKeyboardKey.keyP, control: true, shift: true): () => showCommandPalette(context),
-    const SingleActivator(LogicalKeyboardKey.f1): () => showCommandPalette(context),
-    const SingleActivator(LogicalKeyboardKey.keyB, control: true): state.toggleSidePanel,
-    const SingleActivator(LogicalKeyboardKey.keyW, alt: true): () {
-      if (state.view == AppView.consultation) state.toggleWinner();
-    },
-    for (var i = 1; i <= 9; i++)
-      SingleActivator(LogicalKeyboardKey(LogicalKeyboardKey.digit1.keyId + i - 1), alt: true): () {
-        if (state.view == AppView.consultation) state.selectResponse(i - 1);
-      },
-  };
+  /// First key of a chord the user pressed, waiting for its second key.
+  KeyStroke? _chordPrefix;
+  Timer? _chordTimer;
+
+  final _sideScope = FocusScopeNode(debugLabel: 'Panel 2');
+  final _detailScope = FocusScopeNode(debugLabel: 'Panel 3');
+  final _composerFocus = FocusNode(debugLabel: 'Composer');
+
+  @override
+  void dispose() {
+    _chordTimer?.cancel();
+    _sideScope.dispose();
+    _detailScope.dispose();
+    _composerFocus.dispose();
+    super.dispose();
+  }
+
+  /// What each shortcut does. The switch is exhaustive, so every entry in the
+  /// [AppShortcut] registry must have a handler here (or be bound by the composer).
+  /// The argument is the key's position, used by indexed shortcuts (Alt+1 … Alt+9).
+  void Function(int index)? _handler(AppShortcut s, AppState state) {
+    void inConsultation(void Function() f) {
+      if (state.view == AppView.consultation) f();
+    }
+
+    return switch (s) {
+      AppShortcut.commandPalette => (_) => showCommandPalette(context, run: (s) => _handler(s, state)?.call(0)),
+      AppShortcut.quickOpen => (_) => showQuickOpen(context),
+      AppShortcut.recentConversations => (_) => showRecentConversations(context),
+      AppShortcut.searchHistory => (_) => showSearchHistory(context),
+      AppShortcut.openSettings => (_) => showSettingsDialog(context),
+      AppShortcut.keyboardShortcuts => (_) => showKeyboardShortcuts(context),
+      AppShortcut.toggleSidePanel => (_) => state.toggleSidePanel(),
+      AppShortcut.focusSidePanel => (_) => _focusSidePanel(state),
+      AppShortcut.focusDetail => (_) => _focusDetail(state),
+      AppShortcut.showConsultation => (_) => _show(state, AppView.consultation),
+      AppShortcut.showRoster => (_) => _show(state, AppView.roster),
+      AppShortcut.newConversation => (_) => state.newConversation(),
+      AppShortcut.sendPrompt => null,
+      AppShortcut.stopResponses => (_) => inConsultation(() {
+        if (state.isStreaming) state.stopStreaming();
+      }),
+      AppShortcut.responseAtIndex => (i) => inConsultation(() => state.selectResponse(i)),
+      AppShortcut.nextResponse => (_) => inConsultation(() => state.cycleResponse(1)),
+      AppShortcut.previousResponse => (_) => inConsultation(() => state.cycleResponse(-1)),
+      AppShortcut.toggleLayout => (_) => inConsultation(state.toggleLayout),
+      AppShortcut.markWinner => (_) => inConsultation(state.toggleWinner),
+      AppShortcut.zoomIn => (_) => state.zoomBy(1),
+      AppShortcut.zoomOut => (_) => state.zoomBy(-1),
+      AppShortcut.zoomReset => (_) => state.resetZoom(),
+      AppShortcut.fullScreen => (_) => toggleFullScreen(),
+    };
+  }
+
+  /// Shows [v] with Panel 2 open, like VS Code's view shortcuts.
+  void _show(AppState state, AppView v) {
+    if (state.view != v) state.setView(v);
+    if (!state.sidePanelVisible) state.toggleSidePanel();
+  }
+
+  void _focusSidePanel(AppState state) {
+    void focus() {
+      _sideScope.requestFocus();
+      if (_sideScope.focusedChild == null) _sideScope.nextFocus();
+    }
+
+    if (state.sidePanelVisible) {
+      focus();
+    } else {
+      state.toggleSidePanel();
+      WidgetsBinding.instance.addPostFrameCallback((_) => focus());
+    }
+  }
+
+  void _focusDetail(AppState state) {
+    if (state.view == AppView.consultation) {
+      _composerFocus.requestFocus();
+      return;
+    }
+    _detailScope.requestFocus();
+    if (_detailScope.focusedChild == null) _detailScope.nextFocus();
+  }
+
+  void _endChord(AppState state) {
+    _chordTimer?.cancel();
+    _chordPrefix = null;
+    state.setPendingChord(null);
+  }
+
+  /// Builds the key bindings from the user's keymap. Later shortcuts in
+  /// [Keymap.bindingOrder] win, so a key the user assigned beats a default.
+  Map<ShortcutActivator, VoidCallback> _shortcuts(AppState state) {
+    final keymap = state.keymap;
+    final single = <KeyStroke, VoidCallback>{};
+    final chords = <KeyStroke, Map<KeyStroke, VoidCallback>>{};
+    for (final s in keymap.bindingOrder) {
+      final handler = _handler(s, state);
+      if (handler == null) continue;
+      for (final (i, b) in keymap.of(s).indexed) {
+        if (b == null) continue;
+        void run() => handler(i);
+        if (b.isChord) {
+          (chords[b.strokes.first] ??= {})[b.strokes.last] = run;
+        } else {
+          single[b.strokes.first] = run;
+        }
+      }
+    }
+    final strokes = {...single.keys, ...chords.keys, for (final m in chords.values) ...m.keys};
+    return {
+      for (final stroke in strokes)
+        stroke.activator: () {
+          final pending = _chordPrefix;
+          if (pending != null) {
+            // As in VS Code, the key after a chord prefix either completes the chord or is dropped.
+            _endChord(state);
+            chords[pending]?[stroke]?.call();
+            return;
+          }
+          if (chords.containsKey(stroke)) {
+            _chordPrefix = stroke;
+            state.setPendingChord(stroke.label);
+            _chordTimer?.cancel();
+            _chordTimer = Timer(const Duration(seconds: 3), () => _endChord(state));
+            return;
+          }
+          single[stroke]?.call();
+        },
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -56,76 +178,97 @@ class _WorkbenchState extends State<Workbench> {
     final theme = Theme.of(context);
     final (side, detail) = _panelsFor(state.view);
 
-    return CallbackShortcuts(
-      bindings: _shortcuts(state),
-      child: Focus(
-        autofocus: true,
-        child: Scaffold(
-          body: Column(
-            children: [
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final narrow = constraints.maxWidth < narrowBreakpoint;
-                    final sidePanel = SizedBox(
-                      width: narrow ? 300 : _sideWidth,
-                      child: Material(
-                        color: theme.colorScheme.surfaceContainerLow,
-                        child: KeyedSubtree(key: ValueKey('side-${state.view}'), child: side),
-                      ),
-                    );
-                    final detailPanel = KeyedSubtree(key: ValueKey('detail-${state.view}'), child: detail);
+    return WorkbenchFocus(
+      composer: _composerFocus,
+      child: CallbackShortcuts(
+        bindings: _shortcuts(state),
+        child: Focus(
+          autofocus: true,
+          child: Scaffold(
+            body: Column(
+              children: [
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final narrow = constraints.maxWidth < narrowBreakpoint;
+                      final sidePanel = SizedBox(
+                        width: narrow ? 300 : _sideWidth,
+                        child: Material(
+                          color: theme.colorScheme.surfaceContainerLow,
+                          child: FocusScope(
+                            node: _sideScope,
+                            child: KeyedSubtree(key: ValueKey('side-${state.view}'), child: side),
+                          ),
+                        ),
+                      );
+                      final detailPanel = FocusScope(
+                        node: _detailScope,
+                        child: KeyedSubtree(key: ValueKey('detail-${state.view}'), child: detail),
+                      );
 
-                    if (narrow) {
+                      if (narrow) {
+                        return Row(
+                          children: [
+                            const ActivityBar(),
+                            Expanded(
+                              child: Stack(
+                                children: [
+                                  Positioned.fill(child: detailPanel),
+                                  if (state.sidePanelVisible) ...[
+                                    Positioned.fill(
+                                      child: GestureDetector(
+                                        onTap: state.toggleSidePanel,
+                                        child: const ColoredBox(color: Colors.black38),
+                                      ),
+                                    ),
+                                    Positioned(
+                                      top: 0,
+                                      bottom: 0,
+                                      left: 0,
+                                      child: Material(elevation: 8, child: sidePanel),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ],
+                        );
+                      }
+
                       return Row(
                         children: [
                           const ActivityBar(),
-                          Expanded(
-                            child: Stack(
-                              children: [
-                                Positioned.fill(child: detailPanel),
-                                if (state.sidePanelVisible) ...[
-                                  Positioned.fill(
-                                    child: GestureDetector(
-                                      onTap: state.toggleSidePanel,
-                                      child: const ColoredBox(color: Colors.black38),
-                                    ),
-                                  ),
-                                  Positioned(
-                                    top: 0,
-                                    bottom: 0,
-                                    left: 0,
-                                    child: Material(elevation: 8, child: sidePanel),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
+                          if (state.sidePanelVisible) ...[
+                            sidePanel,
+                            _Splitter(onDrag: (dx) => setState(() => _sideWidth = (_sideWidth + dx).clamp(200, 520))),
+                          ] else
+                            VerticalDivider(width: 1, color: theme.dividerColor),
+                          Expanded(child: detailPanel),
                         ],
                       );
-                    }
-
-                    return Row(
-                      children: [
-                        const ActivityBar(),
-                        if (state.sidePanelVisible) ...[
-                          sidePanel,
-                          _Splitter(onDrag: (dx) => setState(() => _sideWidth = (_sideWidth + dx).clamp(200, 520))),
-                        ] else
-                          VerticalDivider(width: 1, color: theme.dividerColor),
-                        Expanded(child: detailPanel),
-                      ],
-                    );
-                  },
+                    },
+                  ),
                 ),
-              ),
-              const StatusBar(),
-            ],
+                const StatusBar(),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+/// Focus targets the workbench shortcuts move to (`Ctrl+1` focuses [composer]).
+class WorkbenchFocus extends InheritedWidget {
+  const WorkbenchFocus({super.key, required this.composer, required super.child});
+
+  final FocusNode composer;
+
+  static WorkbenchFocus? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<WorkbenchFocus>();
+
+  @override
+  bool updateShouldNotify(WorkbenchFocus old) => composer != old.composer;
 }
 
 /// Draggable divider between Panels 2 and 3.
