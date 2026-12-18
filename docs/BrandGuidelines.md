@@ -156,7 +156,8 @@ Never let color be the only signal: pair it with an icon, a label, or a shape (a
   * **Selected** (in the Active Roster): a solid fill in the type's base color, with high-contrast text and icon. Selected **On Device** chips use Ink (`#0F172A`), because white on Local Emerald fails WCAG contrast.
   * **Unselected**: a transparent background, a `1.5px` border and icon in the type's outline color, and an off-white `#F8FAFC` label so model names stay legible on dark surfaces.
   * **Blocked by Offline Lock:** a lock icon replaces the type icon and the chip is disabled.
-  * **Unreachable:** an error icon (a circle with "!") after the model name, in the theme's error color, or in the chip's foreground color when selected. Unreachable is never a plain red dot, because red would read as Frontier Coral, so an error is always an icon shape.
+  * **Unreachable:** a filled "!" icon after the model name, in the label's color.
+* **Status is monochrome.** Connection health, the Gateway, response, Preference Pair, and Eval Gate status use a distinct icon shape per state in the normal text color, never a status color. Green and red would read as Local Emerald and Frontier Coral, and the four `LLM_type` colors must keep their one meaning.
   * The selected Frontier label is white on Frontier Coral (4.3:1), slightly below the 4.5:1 that WCAG asks for normal-size text. It passes for icons and large text.
 * The mark is drawn natively by `AlembraMark` in `app/lib/ui/brand.dart` (same geometry as the SVG, no SVG package needed) and appears on the loading screen.
 * Palette constants live in `AlembraColors` in the same file; keep the mark's colors in step with `build.py`. The `LlmTypeBrand` extension on `LlmType` gives each type's `fillColor`, `selectedForegroundColor`, `outlineColor`, and `icon`.

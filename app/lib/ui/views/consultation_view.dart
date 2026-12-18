@@ -296,7 +296,7 @@ class _StatusIcon extends StatelessWidget {
     ResponseStatus.waiting ||
     ResponseStatus.streaming => const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2)),
     ResponseStatus.done => const Icon(Icons.check_circle_outline, size: 14),
-    ResponseStatus.error => const Icon(Icons.error_outline, size: 14, color: Colors.redAccent),
+    ResponseStatus.error => const Icon(Icons.error_outline, size: 14),
   };
 }
 
@@ -490,8 +490,8 @@ class _RosterChip extends StatelessWidget {
     final muted = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38);
     final foreground = blocked ? muted : (selected ? type.selectedForegroundColor : AlembraColors.offWhite);
     final iconColor = blocked ? muted : (selected ? type.selectedForegroundColor : type.outlineColor);
-    // An unreachable model keeps its selection (the user's choice) and gets an
-    // error badge: its shape, not only its color, carries the signal.
+    // An unreachable model keeps its selection (the user's choice) and gets a
+    // monochrome error badge in the label's color.
     final unreachable = !blocked && model.health == HealthStatus.unreachable;
     return Tooltip(
       message: blocked
@@ -507,12 +507,7 @@ class _RosterChip extends StatelessWidget {
             Text(model.name),
             if (unreachable) ...[
               const SizedBox(width: 6),
-              Icon(
-                Icons.error,
-                key: ValueKey('unreachable-badge-${model.id}'),
-                size: 15,
-                color: selected ? foreground : Theme.of(context).colorScheme.error,
-              ),
+              Icon(Icons.error, key: ValueKey('unreachable-badge-${model.id}'), size: 15, color: foreground),
             ],
           ],
         ),

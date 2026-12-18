@@ -35,8 +35,7 @@ class StatusBar extends StatelessWidget {
             children: [
               const _ProductSwitcher(),
               _Item(
-                icon: state.gatewayConnected ? Icons.circle : Icons.circle_outlined,
-                iconColor: state.gatewayConnected ? Colors.greenAccent.shade400 : Colors.redAccent,
+                icon: state.gatewayConnected ? Icons.link : Icons.link_off,
                 text: state.gatewayConnected ? 'Gateway: ${state.config.gatewayUrl}' : 'Gateway: disconnected',
                 tooltip: 'Click to simulate a Gateway disconnect',
                 onTap: state.toggleGateway,

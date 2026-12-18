@@ -187,5 +187,18 @@ void main() {
     // The roster entry says it is unreachable instead of naming the provider.
     expect(find.text('Unreachable · just now'), findsOneWidget);
     expect(find.text('OpenAI via LiteLLM'), findsNothing);
+
+    // Status is monochrome: a shape per state and no color of its own.
+    Icon healthIcon(String name) => tester.widget<Icon>(
+      find.descendant(
+        of: find.ancestor(of: find.text(name), matching: find.byType(ListTile)).first,
+        matching: find.byWidgetPredicate((w) => w is Icon && w.size == 18),
+      ),
+    );
+    expect(healthIcon('GPT').icon, Icons.error);
+    expect(healthIcon('Claude').icon, Icons.check_circle_outline);
+    for (final name in ['GPT', 'Claude', 'Gemma 3 12B']) {
+      expect(healthIcon(name).color, isNull, reason: name);
+    }
   });
 }
