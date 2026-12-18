@@ -5,7 +5,8 @@
 The **Apache License 2.0** is the strongest fit for your goals. Compared to the MIT License, it gives you three specific advantages while remaining 100% permissive and free to use:
 
 * **Enforced Attribution (`NOTICE` File):** Anyone who forks, modifies, or redistributes Alembra must preserve your copyright and `NOTICE` attribution file.
-* **Trademark Protection:** It gives away the code freely while explicitly *excluding* your trademark rights to the **Alembra** name and logo.
+* **Trademark Protection:** It gives away the code freely while explicitly *excluding* your trademark rights to the **Alembra** name and logo. What others may do with the name and logo without asking is spelled out in [BrandGuidelines.md](BrandGuidelines.md#9-trademark-use).
+* **Brand assets:** The logo files in `assets/branding/` are Apache 2.0 like the rest of the repository (trademark rights reserved). Their wordmark is set in Inter (SIL Open Font License 1.1) and converted to outlines; the font itself is not distributed, so no OFL notice is required.
 * **Patent Grant & Defense:** It protects both you and your users with an explicit patent license and retaliation clause, which is standard for serious open-source infrastructure.
 
 ### 1. `LICENSE` (Apache License 2.0)

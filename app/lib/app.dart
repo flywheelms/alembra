@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 
 import 'domain/models.dart';
 import 'state/app_state.dart';
+import 'ui/brand.dart';
 import 'ui/workbench.dart';
 
-const _seed = Color(0xFF2BB3A3);
+/// Memory Amber: the brand color for retained memory and Winners (docs/BrandGuidelines.md).
+const _seed = AlembraColors.memory;
 
 ThemeData _theme(Brightness b) {
   final scheme = ColorScheme.fromSeed(seedColor: _seed, brightness: b);
@@ -53,7 +55,7 @@ class _AlembraAppState extends State<AlembraApp> {
           ThemeChoice.dark => ThemeMode.dark,
         },
         builder: (context, child) => _Zoom(factor: _state.zoomFactor, child: child!),
-        home: _state.loaded ? const Workbench() : const Scaffold(body: Center(child: CircularProgressIndicator())),
+        home: _state.loaded ? const Workbench() : const Scaffold(body: Center(child: AlembraMark(size: 96))),
       ),
     ),
   );

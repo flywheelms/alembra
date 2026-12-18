@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/models.dart';
 import '../../state/app_state.dart';
+import '../brand.dart';
 import '../keyboard_shortcuts.dart';
 import '../workbench.dart';
 import '../widgets/common.dart';
@@ -468,7 +469,7 @@ class _RosterChip extends StatelessWidget {
     return Tooltip(
       message: blocked ? 'Blocked by Offline Lock' : '${model.provider} · ${model.governance.label}',
       child: FilterChip(
-        avatar: Icon(blocked ? Icons.lock : icon, size: 15),
+        avatar: Icon(blocked ? Icons.lock : icon, size: 15, color: blocked ? null : model.source.brandColor),
         label: Text(model.name),
         selected: model.active && !blocked,
         onSelected: blocked ? null : (_) => state.toggleActive(model.id),

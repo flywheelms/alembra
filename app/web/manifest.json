@@ -1,12 +1,12 @@
 {
-    "name": "alembra",
-    "short_name": "alembra",
+    "name": "Alembra",
+    "short_name": "Alembra",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
+    "background_color": "#0F172A",
+    "theme_color": "#0F172A",
     "description": "Alembra client: Roster Consultation workspace",
-    "orientation": "portrait-primary",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {
