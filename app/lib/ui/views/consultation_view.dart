@@ -430,10 +430,28 @@ class _ActiveRosterRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // The Model Roster glyph from the activity bar.
-          Icon(Icons.hub_outlined, size: 16, color: theme.textTheme.labelMedium?.color),
-          const SizedBox(width: 6),
-          Text('Active Roster', style: theme.textTheme.labelMedium),
+          // The Model Roster glyph from the activity bar and its label form one
+          // click target that does the same as that glyph in Panel 1. The label
+          // says Model Roster: the filled chips already show which are active.
+          Tooltip(
+            message: keyHint(context, AppView.roster.label, AppShortcut.showRoster),
+            child: InkWell(
+              key: const Key('active-roster-link'),
+              onTap: () => state.setView(AppView.roster),
+              borderRadius: BorderRadius.circular(4),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.hub_outlined, size: 16, color: theme.textTheme.labelMedium?.color),
+                    const SizedBox(width: 6),
+                    Text('Model Roster', style: theme.textTheme.labelMedium),
+                  ],
+                ),
+              ),
+            ),
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: SingleChildScrollView(
