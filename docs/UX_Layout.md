@@ -23,7 +23,7 @@ Status: **draft**. The panel structure and the decisions below are agreed. Detai
 │ ⚙  │                  │  │ prompt composer               │       │
 │    │                  │  └───────────────────────────────┘       │
 ├────┴──────────────────┴──────────────────────────────────────────┤
-│ P4 Status Bar: Gateway ● │ GPU 14/24 GB │ Training idle │ $0.04 │
+│ P4 Status Bar: AlembraPro ▾ │ Gateway ● │ GPU 14/24 GB │ $0.04   │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
@@ -65,6 +65,7 @@ A view's glyph appears only once that view ships, and only in configurations whe
 
 A thin bar across the bottom of the window, as in VS Code, showing at a glance:
 
+- **Alembra version drop-down** (always the first item; see below)
 - Gateway connection state
 - GPU memory in use (AlembraPro)
 - Training progress (AlembraPro)
@@ -72,9 +73,17 @@ A thin bar across the bottom of the window, as in VS Code, showing at a glance:
 - Blind Mode state
 - Running cost of the current Consultation
 
+#### Alembra version drop-down
+
+The first status bar item names the running version and opens a drop-down of **AlembraPro**, **AlembraTeam**, and **AlembraEnterprise**. It defaults to AlembraPro.
+
+AlembraPro is fully implemented before the other versions. Until then, choosing AlembraTeam or AlembraEnterprise opens a dialog that says the version is not implemented yet and is on the Product Roadmap (Release 27.4). The dialog explains the version's features and benefits. Closing it with OK leaves the status bar and the app unchanged, still on AlembraPro.
+
+Once implemented, the drop-down switches versions directly. Each version has its own Settings, so the user can move between them as needed.
+
 ### Settings
 
-Settings opens in its own modal window and does not use Panels 2 or 3. It holds **app-wide settings only**: Gateway URL, theme, and account. Per-model settings live in the Roster view (Panel 3).
+Settings opens in its own modal window and does not use Panels 2 or 3. It holds **app-wide settings only**: Gateway URL, theme, and account. Each Alembra version has **its own Settings**; the modal shows the Settings of the version chosen in the status bar drop-down. Per-model settings live in the Roster view (Panel 3).
 
 **API keys** may be entered in Settings, but they are sent to the Gateway and stored only there, never in Firestore or the client.
 

@@ -135,3 +135,4 @@ These ideas came out of the consistency review. Each needs a yes, no, or later d
 | D5 | Panel 1 reserves glyphs for Dataset, Training, Memory, and Stewardship views; Account and Settings sit at the bottom of the bar (glyph order still open in Q16). | 2026-12-17 |
 | D6 | A Panel 4 status bar shows Gateway connection, GPU memory, training progress, Offline Lock, Blind Mode, and running Consultation cost (was Q17). | 2026-12-17 |
 | D7 | Per-model settings live in Panel 3 of the Roster view; the Settings modal holds app-wide settings; API keys are entered in Settings but stored only in the Gateway (was Q18; modal vs. view still open). | 2026-12-17 |
+| D8 | The first status bar item is an Alembra version drop-down (default AlembraPro). Each version has its own Settings. AlembraPro is fully implemented first; until then, AlembraTeam and AlembraEnterprise open a Product Roadmap dialog and the app stays on AlembraPro. | 2026-12-17 |
