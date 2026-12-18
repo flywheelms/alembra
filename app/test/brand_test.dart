@@ -73,9 +73,8 @@ void main() {
   });
 }
 
-FilterChip _chip(WidgetTester tester, String name) => tester.widget<FilterChip>(
-  find.byWidgetPredicate((w) => w is FilterChip && w.label is Text && (w.label as Text).data == name),
-);
+FilterChip _chip(WidgetTester tester, String name) =>
+    tester.widget<FilterChip>(find.ancestor(of: find.text(name), matching: find.byType(FilterChip)));
 
 void chipStyleTests() {
   testWidgets('Active Roster chips: solid fill when selected, 1.5 px outline when not', (tester) async {

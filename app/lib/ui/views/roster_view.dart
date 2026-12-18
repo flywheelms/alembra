@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../domain/models.dart';
 import '../../state/app_state.dart';
 import '../brand.dart';
+import '../connection_health.dart';
 import '../widgets/common.dart';
 
 // ── Panel 2: list of LLMs ──────────────────────────────────────────────────
@@ -198,10 +199,20 @@ class _RosterTile extends StatelessWidget {
       titleAlignment: ListTileTitleAlignment.titleHeight,
       leading: _HealthDot(model.health),
       title: Text(model.name),
-      subtitle: Text(model.provider, overflow: TextOverflow.ellipsis),
+      // An unreachable model says so, and when it was checked, in the error color.
+      subtitle: model.health == HealthStatus.unreachable
+          ? Tooltip(
+              message: unreachableTooltip(model.name),
+              child: Text(
+                ['Unreachable', if (model.healthCheckedAt case final t?) formatAgo(t)].join(' · '),
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+                overflow: TextOverflow.ellipsis,
+              ),
+            )
+          : Text(model.provider, overflow: TextOverflow.ellipsis),
       trailing: Tooltip(
         message: 'In the Active Roster',
-        child: Checkbox(value: model.active, onChanged: (_) => state.toggleActive(model.id)),
+        child: Checkbox(value: model.active, onChanged: (_) => toggleActiveChecked(context, model)),
       ),
       onTap: () => state.selectModel(model.id),
     );
@@ -218,7 +229,8 @@ class _HealthDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) => switch (health) {
     HealthStatus.healthy => Icon(Icons.circle, size: _size, color: Colors.green.shade400),
-    HealthStatus.unreachable => const Icon(Icons.circle, size: _size, color: Colors.redAccent),
+    // An error icon, not a red dot: red would read as Frontier Coral.
+    HealthStatus.unreachable => Icon(Icons.error, size: _size, color: Theme.of(context).colorScheme.error),
     HealthStatus.checking => const SizedBox.square(
       dimension: _size,
       child: Padding(padding: EdgeInsets.all(2), child: CircularProgressIndicator(strokeWidth: 2)),
@@ -304,7 +316,7 @@ class _ModelSettingsState extends State<_ModelSettings> {
                 title: const Text('In the Active Roster'),
                 subtitle: const Text('Receives the next prompt'),
                 value: m.active,
-                onChanged: (_) => state.toggleActive(m.id),
+                onChanged: (_) => toggleActiveChecked(context, m),
               ),
             ],
           ),

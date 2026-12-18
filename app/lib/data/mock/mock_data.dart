@@ -62,6 +62,9 @@ List<RosterModel> mockRoster() => [
     llmType: LlmType.frontier,
     governance: Governance.ragOnly,
     contextWindow: 128000,
+    // Active but unreachable (see MockGatewayClient.checkHealth), to show the
+    // connection-health UX.
+    active: true,
     costPer1kTokens: 0.012,
     health: HealthStatus.unknown,
   ),

@@ -76,6 +76,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('composer')), 'How do I test this?');
     await tester.tap(find.byKey(const Key('send')));
+    // The sample GPT is active but unreachable: Consult asks before sending.
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
     await tester.pump();
     expect(find.text('Waiting for first token…'), findsOneWidget);
     await tester.pumpAndSettle(const Duration(milliseconds: 50));
