@@ -64,7 +64,7 @@ All three are 100% open source under the Apache License 2.0. See [docs/AlembraPr
 Alembra is 100% open source under the Apache License 2.0, and we actively welcome **contributors and co-maintainers** who share the vision of sovereign, continuously improving AI. 
 * Whether your strength is **Flutter/Dart** (cross-platform & web UX), **Python/ML** (Unsloth QLoRA/DPO pipelines, evaluation suites, vLLM/Ollama integrations), **distributed systems** (AlembraEnterprise RBAC, PII redaction, RAG), or **documentation and testing**, there is meaningful work to own.
 * Open an issue to discuss an architectural idea, pick up an item from the [Product Roadmap](SDLC/1-ProductManagement/ProductRoadmap.md), or submit a pull request. Open design decisions are tracked in [docs/OutstandingQuestions.md](docs/OutstandingQuestions.md).
-* If you are interested in helping steward the project long-term as a maintainer, reach out in GitHub Discussions.
+* If you are interested in helping steward the project long-term as a maintainer, [open an issue](https://github.com/flywheelms/alembra/issues/new) to introduce yourself.
 * Writing about Alembra or building on it? The logo, colors, and the simple rules for using the name are in [docs/BrandGuidelines.md](docs/BrandGuidelines.md).
 
 ---
