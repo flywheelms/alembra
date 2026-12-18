@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/models.dart';
 import '../../state/app_state.dart';
+import '../brand.dart';
 import '../widgets/common.dart';
 
 // ── Panel 2: list of LLMs ──────────────────────────────────────────────────
@@ -34,13 +35,19 @@ class RosterList extends StatelessWidget {
         Expanded(
           child: ListView(
             children: [
-              for (final source in ModelSource.values)
-                if (state.availableRoster.any((m) => m.source == source)) ...[
+              for (final type in LlmType.values)
+                if (state.availableRoster.any((m) => m.llmType == type)) ...[
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-                    child: Text(source.label, style: Theme.of(context).textTheme.labelMedium),
+                    child: Row(
+                      children: [
+                        Icon(type.icon, size: 14, color: type.outlineColor),
+                        const SizedBox(width: 6),
+                        Text(type.label, style: Theme.of(context).textTheme.labelMedium),
+                      ],
+                    ),
                   ),
-                  for (final m in state.availableRoster.where((m) => m.source == source)) _RosterTile(model: m),
+                  for (final m in state.availableRoster.where((m) => m.llmType == type)) _RosterTile(model: m),
                 ],
               for (final e in state.pullProgress.entries)
                 ListTile(
@@ -60,25 +67,26 @@ class RosterList extends StatelessWidget {
     final state = AppScope.of(context);
     final name = TextEditingController();
     final provider = TextEditingController(text: 'Anthropic via LiteLLM');
-    var source = ModelSource.frontier;
+    var llmType = LlmType.frontier;
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
           title: const Text('Add a model'),
           content: SizedBox(
-            width: 420,
+            width: 520,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                SegmentedButton<ModelSource>(
+                SegmentedButton<LlmType>(
                   segments: [
-                    for (final s in ModelSource.values)
-                      if (state.config.product == ProductConfig.alembraPro || s != ModelSource.local)
-                        ButtonSegment(value: s, label: Text(s.label.split(' ').first)),
+                    for (final t in LlmType.values)
+                      if (state.config.product == ProductConfig.alembraPro ||
+                          (t != LlmType.onDevice && t != LlmType.personalCloud))
+                        ButtonSegment(value: t, label: Text(t.label)),
                   ],
-                  selected: {source},
-                  onSelectionChanged: (s) => setState(() => source = s.first),
+                  selected: {llmType},
+                  onSelectionChanged: (s) => setState(() => llmType = s.first),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -98,7 +106,7 @@ class RosterList extends StatelessWidget {
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
             FilledButton(
               onPressed: () {
-                if (name.text.trim().isNotEmpty) state.addModel(name.text.trim(), source, provider.text.trim());
+                if (name.text.trim().isNotEmpty) state.addModel(name.text.trim(), llmType, provider.text.trim());
                 Navigator.pop(ctx);
               },
               child: const Text('Add'),
@@ -189,7 +197,7 @@ class RosterDetail extends StatelessWidget {
       children: [
         PanelHeader(
           title: m.name,
-          subtitle: m.source.label,
+          subtitle: m.llmType.label,
           actions: [
             TextButton.icon(
               onPressed: m.health == HealthStatus.checking ? null : () => state.checkHealth(m),
@@ -259,7 +267,7 @@ class _ModelSettingsState extends State<_ModelSettings> {
         ),
         Section(
           title: 'BYOM Governance',
-          trailing: m.source == ModelSource.frontier ? const OpenQuestionBadge('Q5') : null,
+          trailing: m.llmType == LlmType.frontier ? const OpenQuestionBadge('Q5') : null,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

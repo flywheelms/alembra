@@ -16,7 +16,8 @@ All three products are 100% open source under the Apache License 2.0.
 
 | Term | Definition |
 | :--- | :--- |
-| **Model Roster** | The full configured pool of models available to a user: local open-weight models (served by Ollama), frontier models (Gemini, Claude, OpenAI, and others via LiteLLM, bring-your-own-key), and any published Team LLMs. |
+| **Model Roster** | The full configured pool of models available to a user, grouped by `LLM_type`: Frontier models (Gemini, Claude, OpenAI, and others via LiteLLM, bring-your-own-key), Personal Cloud models (such as the user's own trained model on their AlembraPro backend), On Device models (open-weight models served by Ollama), and Shared Cloud models (published Team LLMs). |
+| **`LLM_type`** | Where a Model Roster entry runs; every entry has exactly one. **Frontier**: a third-party provider's cloud. **Personal Cloud**: the user's own backend on a remote or cloud server. **On Device**: the user's own machine. **Shared Cloud**: the organization's AlembraEnterprise server. Each type has its own color and icon in the app (see [BrandGuidelines.md](BrandGuidelines.md#4-color-the-roster-palette)). In code: `LlmType.frontier`, `personalCloud`, `onDevice`, `sharedCloud`. |
 | **Active Roster** | The subset of the Model Roster toggled on to receive the next prompt in parallel. |
 | **Roster Consultation** | The core workflow: broadcasting one prompt across the Active Roster, reviewing the competing responses in a Tabbed or Split-Grid View, and selecting the Winner(s) to grow the training dataset. |
 | **Winner** | A response the user selects as best in a Roster Consultation turn. A turn may have more than one Winner. |
@@ -32,7 +33,7 @@ All three products are 100% open source under the Apache License 2.0.
 | **Training Daemon** | The Python (FastAPI + Unsloth) service that runs QLoRA SFT + DPO training, the Eval Gate, and GGUF export. |
 | **Configuration Store** | Firestore, which holds all configuration data (Model Roster definitions, Active Roster presets, settings, governance toggles). Never holds secrets. |
 | **Long-Term Memory** | The vector index (Qdrant or Chroma) of past consultations, documents, and imported histories used for retrieval-augmented generation (RAG). |
-| **Team LLM** | An organization's shared open-weight model, trained by AlembraEnterprise on steward-approved Preference Pairs and published into every AlembraTeam user's Model Roster. |
+| **Team LLM** | An organization's shared open-weight model, trained by AlembraEnterprise on steward-approved Preference Pairs and published into every AlembraTeam user's Model Roster. Its `LLM_type` is Shared Cloud. |
 
 ## Training & Governance
 

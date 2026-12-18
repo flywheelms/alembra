@@ -1,0 +1,81 @@
+import 'package:alembra/data/mock/mock_data.dart';
+import 'package:alembra/domain/models.dart';
+import 'package:alembra/ui/brand.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'workbench_test.dart' show pumpApp;
+
+void main() {
+  test('each LLM_type has the Roster Palette colors of docs/BrandGuidelines.md', () {
+    expect(LlmType.values.map((t) => t.label), ['Frontier', 'Personal Cloud', 'On Device', 'Shared Cloud']);
+
+    expect(LlmType.frontier.fillColor, const Color(0xFFDE3F4C));
+    expect(LlmType.personalCloud.fillColor, const Color(0xFF7C3AED));
+    expect(LlmType.onDevice.fillColor, const Color(0xFF1FCB95));
+    expect(LlmType.sharedCloud.fillColor, const Color(0xFF2F62F0));
+
+    expect(LlmType.frontier.outlineColor, const Color(0xFFDE3F4C));
+    expect(LlmType.personalCloud.outlineColor, const Color(0xFF9B6BFF));
+    expect(LlmType.onDevice.outlineColor, const Color(0xFF1FCB95));
+    expect(LlmType.sharedCloud.outlineColor, const Color(0xFF4B7BF5));
+
+    // Ink on Local Emerald for contrast; white on the other fills.
+    expect(LlmType.onDevice.selectedForegroundColor, AlembraColors.ink);
+    for (final t in [LlmType.frontier, LlmType.personalCloud, LlmType.sharedCloud]) {
+      expect(t.selectedForegroundColor, AlembraColors.paper);
+    }
+
+    // Memory Amber stays reserved for Winners, retained memory, and primary actions.
+    expect(LlmType.values.map((t) => t.fillColor), isNot(contains(AlembraColors.memory)));
+  });
+
+  test('the sample roster has every LLM_type', () {
+    final types = {for (final m in mockRoster()) m.id: m.llmType};
+    expect(types['qwen-coder'], LlmType.onDevice);
+    expect(types['gemma-12b'], LlmType.onDevice);
+    expect(types['alembra-personal'], LlmType.personalCloud);
+    expect(types['claude'], LlmType.frontier);
+    expect(types['team-llm'], LlmType.sharedCloud);
+  });
+
+  chipStyleTests();
+}
+
+FilterChip _chip(WidgetTester tester, String name) => tester.widget<FilterChip>(
+  find.byWidgetPredicate((w) => w is FilterChip && w.label is Text && (w.label as Text).data == name),
+);
+
+void chipStyleTests() {
+  testWidgets('Active Roster chips: solid fill when selected, 1.5 px outline when not', (tester) async {
+    await pumpApp(tester);
+
+    // Selected Frontier: solid Frontier Coral with white text and icon.
+    final claude = _chip(tester, 'Claude');
+    expect(claude.selected, isTrue);
+    expect(claude.selectedColor, AlembraColors.frontier);
+    expect(claude.labelStyle!.color, AlembraColors.paper);
+    expect((claude.avatar! as Icon).icon, Icons.cloud_outlined);
+
+    // Selected On Device: Ink foreground on Local Emerald.
+    final qwen = _chip(tester, 'Qwen3 Coder 30B');
+    expect(qwen.selectedColor, AlembraColors.local);
+    expect(qwen.labelStyle!.color, AlembraColors.ink);
+
+    // Unselected Shared Cloud: Team Cobalt outline tint, off-white label.
+    final team = _chip(tester, 'Acme Team LLM 2026.12');
+    expect(team.selected, isFalse);
+    expect(team.side, const BorderSide(color: AlembraColors.teamOutline, width: 1.5));
+    expect(team.labelStyle!.color, AlembraColors.offWhite);
+    expect((team.avatar! as Icon).color, AlembraColors.teamOutline);
+
+    // Personal Cloud starts selected in Personal Violet; toggling it off shows the outline tint.
+    expect(_chip(tester, 'Alembra Personal v7').selectedColor, AlembraColors.personal);
+    expect(_chip(tester, 'Alembra Personal v7').selected, isTrue);
+    await tester.tap(find.byWidget(_chip(tester, 'Alembra Personal v7')));
+    await tester.pumpAndSettle();
+    final personal = _chip(tester, 'Alembra Personal v7');
+    expect(personal.selected, isFalse);
+    expect(personal.side!.color, AlembraColors.personalOutline);
+  });
+}

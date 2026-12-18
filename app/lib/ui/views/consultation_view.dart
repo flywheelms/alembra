@@ -463,18 +463,26 @@ class _RosterChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final blocked = state.offlineLock && model.source == ModelSource.frontier;
-    final icon = switch (model.source) {
-      ModelSource.local => Icons.computer,
-      ModelSource.frontier => Icons.cloud_outlined,
-      ModelSource.team => Icons.groups_outlined,
-    };
+    final type = model.llmType;
+    final blocked = state.offlineLock && type == LlmType.frontier;
+    final selected = model.active && !blocked;
+    // Selected: solid fill in the type's color. Unselected: a 1.5 px outline
+    // and icon in the type's outline color around an off-white label.
+    final muted = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38);
+    final foreground = blocked ? muted : (selected ? type.selectedForegroundColor : AlembraColors.offWhite);
+    final iconColor = blocked ? muted : (selected ? type.selectedForegroundColor : type.outlineColor);
     return Tooltip(
-      message: blocked ? 'Blocked by Offline Lock' : '${model.provider} · ${model.governance.label}',
+      message: blocked ? 'Blocked by Offline Lock' : '${type.label} · ${model.provider} · ${model.governance.label}',
       child: FilterChip(
-        avatar: Icon(blocked ? Icons.lock : icon, size: 15, color: blocked ? null : model.source.brandColor),
+        avatar: Icon(blocked ? Icons.lock : type.icon, size: 15, color: iconColor),
         label: Text(model.name),
-        selected: model.active && !blocked,
+        labelStyle: TextStyle(color: foreground),
+        selected: selected,
+        showCheckmark: false,
+        selectedColor: type.fillColor,
+        backgroundColor: Colors.transparent,
+        disabledColor: Colors.transparent,
+        side: BorderSide(color: selected ? type.fillColor : iconColor, width: 1.5),
         onSelected: blocked ? null : (_) => state.toggleActive(model.id),
         visualDensity: VisualDensity.compact,
       ),

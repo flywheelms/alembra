@@ -15,7 +15,7 @@ Alembra decouples accumulated knowledge and judgment from any single set of mode
 
 ## 3. Core Lexicon
 The canonical vocabulary is maintained in [CoreLexicon.md](CoreLexicon.md). The three essential terms:
-* **Model Roster:** The full configured pool of local open-weight models (Ollama), frontier models (LiteLLM, bring-your-own-key), and published Team LLMs.
+* **Model Roster:** The full configured pool of models, each with an `LLM_type`: Frontier (LiteLLM, bring-your-own-key), Personal Cloud and On Device open-weight models (Ollama), and Shared Cloud (published Team LLMs).
 * **Active Roster:** The subset of the Model Roster toggled on to receive the next prompt in parallel.
 * **Roster Consultation:** The core workflow—broadcasting one prompt across the Active Roster, reviewing competing responses in a Tabbed or Split-Grid View, and selecting the Winner(s) to grow the training dataset.
 

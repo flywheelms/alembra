@@ -15,7 +15,7 @@ class StatusBar extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final isPro = state.config.product == ProductConfig.alembraPro;
     final vram = state.activeRoster
-        .where((m) => m.source == ModelSource.local)
+        .where((m) => m.llmType == LlmType.onDevice)
         .fold<double>(0, (sum, m) => sum + (m.vramGb ?? 0));
 
     return Container(
