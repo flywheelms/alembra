@@ -68,6 +68,47 @@ Should every prompt go to the whole Active Roster, or should the default be a si
 
 ---
 
+## Onboarding & Frontier Model Inventory
+
+Open items from the Engineering Priorities in [FrontierModelInventory.md](FrontierModelInventory.md): first consultation within 2 minutes (E1), bring existing vendor accounts (E2), and a broad, constantly evolving model choice (E3).
+
+### Q25. A Gateway on first launch
+All provider access goes through the Gateway (A2), and API keys are stored only there (D7). For AlembraPro the Gateway runs on the user's own GPU backend, so a new user must install and start a backend before any Frontier model answers, which alone breaks the 2-minute target (E1). Options:
+- **(a)** An **Alembra-hosted starter Gateway** serves Frontier and free-tier models on first launch. The user switches the Gateway URL to their own backend later. This works for desktop and web, but Alembra then runs a service that holds user keys and sees their prompts, which conflicts with the "data on hardware the user owns or controls" commitment (see Q1).
+- **(b)** A **lightweight Gateway built into the desktop app** for Frontier models only. No hosted service is needed, but the web app is not covered, and there are two Gateway implementations to keep in step.
+- **(c)** An **Alembra-funded trial** on the starter Gateway: a few free consultations with no sign-in at all. This has the least friction, but Alembra pays for the tokens and has to prevent abuse.
+
+Also decide: where Winners and Preference Pairs from first-run consultations are stored before the user has a backend, and whether they move to the Preference Store when one is connected (see Q2).
+
+### Q26. Existing subscriptions and vendor terms
+Consumer chat subscriptions (ChatGPT Plus, Claude Pro, Gemini subscriptions) do not include API access, and some vendors restrict third-party apps from using a consumer login. A user whose login is used against the terms may lose their account.
+- Confirm, for each vendor, whether any officially permitted route lets a third-party app use a consumer subscription. Record the result in the catalog's `subscriptionAccess` field.
+- Until a vendor permits it, E2 means connecting existing vendor *accounts* (OAuth or a guided key deep link), not chat subscriptions. Agree this wording.
+
+### Q27. The remote model catalog
+E3 needs the Frontier list to change without an app release. Proposed in [FrontierModelInventory.md](FrontierModelInventory.md#the-catalog): global read-only Firestore documents at `catalog/frontier/models/{catalogId}`, filled by a scheduled job from provider models endpoints and OpenRouter's models API, and published only after a person reviews the changes.
+- Approve the location and fields. Global catalog documents are a new kind of Firestore data, and Q1 applies to them too: an air-gapped install needs a bundled or locally hosted copy.
+- Who reviews and publishes catalog changes, and how often?
+- What happens to a user's Model Inventory when a catalog model is deprecated: a notice and suggested successor only, or automatic replacement?
+
+### Q28. Free tiers that train on prompts
+Some free API tiers allow the vendor to use prompts and responses to improve their products. That clashes with Alembra's privacy commitments and with Offline Lock.
+- Show a badge on those models, leave them out of the default first-run selection, or both?
+- Should BYOM Governance or a privacy setting let a user hide them altogether? See also Q5, which covers using the outputs for training.
+
+### Q29. First-run action and free-tier limits
+- Which single primary action does the first-run screen offer: the starter Gateway (Q25), "Connect with OpenRouter (1-click)", or a Google free-tier sign-in?
+- Define the E1 clock: from first launch to the first streamed token?
+- Free tiers are tightly rate-limited, and the first prompt fans out to the whole Active Roster (see Q12). How many free models are pre-selected, and should requests to the same provider be staggered? What does the "free limit reached" state look like?
+
+### Q30. Direct and aggregator routes to the same model
+Many models are reachable both directly (with the vendor's key) and through OpenRouter. Aggregators may add a fee and route through another company, which affects cost, privacy, and BYOM Governance.
+- Does each model appear once in the Model Inventory with a chosen route, or once per route?
+- Which route is preferred when both are connected, and can the user override it in Panel 3?
+- Does the `provider` field (for example, `Anthropic via OpenRouter`) record the route so Preference Pair provenance stays accurate (see Q5)?
+
+---
+
 ## UX Layout
 
 Open items from the VS Code–style layout review. See [UX_Layout.md](UX_Layout.md) for context.
