@@ -39,7 +39,23 @@ extension GovernanceLabel on Governance {
   };
 }
 
-enum HealthStatus { unknown, checking, healthy, unreachable }
+/// A model's connection, from the Gateway's checks.
+enum HealthStatus {
+  /// Not checked yet.
+  unknown,
+  checking,
+
+  /// Online: the model answers.
+  healthy,
+
+  /// The provider or route fails, for example a bad key. A model in the Model
+  /// Roster Bar stays there when it becomes unreachable.
+  unreachable,
+
+  /// The model is not running, for example not loaded or switched off. An
+  /// offline model cannot be in the Model Roster Bar.
+  offline,
+}
 
 /// An entry in the Model Roster.
 class RosterModel {
@@ -54,6 +70,7 @@ class RosterModel {
     this.systemPrompt = '',
     this.quantization,
     this.vramGb,
+    this.inRosterBar = false,
     this.active = false,
     this.costPer1kTokens = 0,
     this.health = HealthStatus.healthy,
@@ -72,7 +89,12 @@ class RosterModel {
   final String? quantization;
   final double? vramGb;
 
-  /// Member of the Active Roster (receives the next prompt).
+  /// Checked in the Model Roster panel: shown in the Model Roster Bar above
+  /// the composer. Only a reachable model can be checked.
+  bool inRosterBar;
+
+  /// Member of the Active Roster: selected in the Model Roster Bar, so it
+  /// receives the next prompt. Only a model in the bar can be active.
   bool active;
   final double costPer1kTokens;
   HealthStatus health;

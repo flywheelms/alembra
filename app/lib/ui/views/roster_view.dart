@@ -199,20 +199,29 @@ class _RosterTile extends StatelessWidget {
       titleAlignment: ListTileTitleAlignment.titleHeight,
       leading: _HealthDot(model.health),
       title: Text(model.name),
-      // An unreachable model says so, and when it was checked.
-      subtitle: model.health == HealthStatus.unreachable
-          ? Tooltip(
-              message: unreachableTooltip(model.name),
-              child: Text(
-                ['Unreachable', if (model.healthCheckedAt case final t?) formatAgo(t)].join(' · '),
-                style: const TextStyle(fontWeight: FontWeight.w600),
-                overflow: TextOverflow.ellipsis,
-              ),
-            )
-          : Text(model.provider, overflow: TextOverflow.ellipsis),
+      // An unreachable or offline model says so, and when it was checked.
+      subtitle: switch (model.health) {
+        HealthStatus.unreachable || HealthStatus.offline => Tooltip(
+          message: model.health == HealthStatus.offline ? offlineTooltip(model.name) : unreachableTooltip(model.name),
+          child: Text(
+            [
+              model.health == HealthStatus.offline ? 'Offline' : 'Unreachable',
+              if (model.healthCheckedAt case final t?) formatAgo(t),
+            ].join(' · '),
+            style: const TextStyle(fontWeight: FontWeight.w600),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        _ => Text(model.provider, overflow: TextOverflow.ellipsis),
+      },
+      // Checked: shown in the Model Roster Bar. An offline model cannot be checked.
       trailing: Tooltip(
-        message: 'In the Active Roster',
-        child: Checkbox(value: model.active, onChanged: (_) => toggleActiveChecked(context, model)),
+        message: model.health == HealthStatus.offline ? offlineTooltip(model.name) : 'In the Model Roster Bar',
+        child: Checkbox(
+          key: ValueKey('roster-check-${model.id}'),
+          value: model.inRosterBar,
+          onChanged: model.health == HealthStatus.offline ? null : (_) => toggleBarChecked(context, model),
+        ),
       ),
       onTap: () => state.selectModel(model.id),
     );
@@ -228,15 +237,17 @@ class _HealthDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (health) {
-    // Status is monochrome: each state has its own icon shape, never a color
-    // (green and red would read as Local Emerald and Frontier Coral).
-    HealthStatus.healthy => const Icon(Icons.check_circle_outline, size: _size),
-    HealthStatus.unreachable => const Icon(Icons.error, size: _size),
-    HealthStatus.checking => const SizedBox.square(
+    // Status is monochrome: each state has its own shape, never a color (green
+    // and red would read as Local Emerald and Frontier Coral). Online is a
+    // solid circle, unreachable a solid triangle, offline an empty circle.
+    HealthStatus.healthy => const Icon(Icons.circle, size: _size),
+    HealthStatus.unreachable => const SolidTriangle(key: ValueKey('health-unreachable'), size: _size),
+    HealthStatus.offline => const Icon(Icons.circle_outlined, size: _size),
+    // Not checked yet: the startup check is already running.
+    HealthStatus.checking || HealthStatus.unknown => const SizedBox.square(
       dimension: _size,
       child: Padding(padding: EdgeInsets.all(2), child: CircularProgressIndicator(strokeWidth: 2)),
     ),
-    HealthStatus.unknown => const Icon(Icons.help_outline, size: _size),
   };
 }
 
@@ -296,6 +307,7 @@ class _ModelSettingsState extends State<_ModelSettings> {
     final healthText = switch (m.health) {
       HealthStatus.healthy => 'Healthy',
       HealthStatus.unreachable => 'Unreachable — check the provider key on the Gateway',
+      HealthStatus.offline => 'Offline — the model is not running; start it, then test the connection',
       HealthStatus.checking => 'Checking…',
       HealthStatus.unknown => 'Not tested',
     };
@@ -314,10 +326,14 @@ class _ModelSettingsState extends State<_ModelSettings> {
                 InfoRow('Estimated cost', '\$${m.costPer1kTokens.toStringAsFixed(3)} / 1k tokens'),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('In the Active Roster'),
-                subtitle: const Text('Receives the next prompt'),
-                value: m.active,
-                onChanged: (_) => toggleActiveChecked(context, m),
+                title: const Text('In the Model Roster Bar'),
+                subtitle: Text(
+                  m.health == HealthStatus.offline
+                      ? 'Offline models cannot be added'
+                      : 'Shown above the message box; select its chip there to consult it',
+                ),
+                value: m.inRosterBar,
+                onChanged: m.health == HealthStatus.offline ? null : (_) => toggleBarChecked(context, m),
               ),
             ],
           ),

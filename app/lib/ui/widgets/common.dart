@@ -215,3 +215,44 @@ String formatAgo(DateTime t) {
   if (d.inDays < 1) return '${d.inHours}h ago';
   return '${d.inDays}d ago';
 }
+
+/// A solid triangle: the monochrome "unreachable" status glyph. Like [Icon], it
+/// takes the ambient icon color unless [color] is given.
+class SolidTriangle extends StatelessWidget {
+  const SolidTriangle({super.key, this.size = 18, this.color});
+
+  final double size;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    size: Size.square(size),
+    painter: _TrianglePainter(color ?? IconTheme.of(context).color ?? Theme.of(context).colorScheme.onSurface),
+  );
+}
+
+class _TrianglePainter extends CustomPainter {
+  _TrianglePainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Inset like a Material icon's live area, so it lines up with circles.
+    final inset = size.width * 0.12;
+    final w = size.width - 2 * inset;
+    final h = w * 0.87;
+    final top = (size.height - h) / 2;
+    canvas.drawPath(
+      Path()
+        ..moveTo(size.width / 2, top)
+        ..lineTo(inset + w, top + h)
+        ..lineTo(inset, top + h)
+        ..close(),
+      Paint()..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_TrianglePainter old) => old.color != color;
+}
