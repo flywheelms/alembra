@@ -55,12 +55,13 @@ void main() {
     expect(opened, hasLength(4));
     final email = Uri.parse(opened[0]);
     expect(email.scheme, 'mailto');
-    expect(email.queryParameters['body'], shareMessage);
+    expect(email.queryParameters['body'], shareMessage('app-email'));
+    expect(email.queryParameters['body'], endsWith('https://alembra.org/?ref=app-email'));
     expect(email.queryParameters['subject'], contains('Alembra'));
     expect(opened[1], startsWith('sms:?&body='));
-    expect(Uri.decodeComponent(opened[1].substring('sms:?&body='.length)), shareMessage);
+    expect(Uri.decodeComponent(opened[1].substring('sms:?&body='.length)), shareMessage('app-sms'));
     expect(Uri.parse(opened[2]).host, 'www.linkedin.com');
-    expect(Uri.parse(opened[2]).queryParameters['url'], websiteUrl);
+    expect(Uri.parse(opened[2]).queryParameters['url'], 'https://alembra.org/?ref=app-linkedin');
     expect(opened[3], repoUrl);
     expect(find.byKey(const Key('about-notice')), findsNothing);
   });
@@ -70,12 +71,12 @@ void main() {
     openerResult = false;
     await tester.tap(find.byKey(const Key('share-sms')));
     await tester.pumpAndSettle();
-    expect(clipboard, shareMessage);
+    expect(clipboard, shareMessage('app-sms'));
     expect(find.textContaining('the message was copied'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('copy-link')));
     await tester.pumpAndSettle();
-    expect(clipboard, websiteUrl);
+    expect(clipboard, 'https://alembra.org/?ref=app-copy');
     expect(find.text('Link copied.'), findsOneWidget);
   });
 
@@ -100,7 +101,9 @@ void main() {
   });
 
   test('the share message fits in one SMS-friendly length and carries the link', () {
-    expect(shareMessage, contains(websiteUrl));
-    expect(shareMessage.length, lessThan(280));
+    for (final ref in ['app-email', 'app-sms']) {
+      expect(shareMessage(ref), contains(shareUrl(ref)));
+      expect(shareMessage(ref).length, lessThan(280));
+    }
   });
 }
