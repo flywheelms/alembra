@@ -1,4 +1,9 @@
-# Alembra
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/branding/alembra-lockup-dark.svg">
+    <img alt="Alembra" src="assets/branding/alembra-lockup-light.svg" width="300">
+  </picture>
+</h1>
 
 > **Models change. You retain and build on what you learn.**
 
@@ -60,6 +65,7 @@ Alembra is 100% open source under the Apache License 2.0, and we actively welcom
 * Whether your strength is **Flutter/Dart** (cross-platform & web UX), **Python/ML** (Unsloth QLoRA/DPO pipelines, evaluation suites, vLLM/Ollama integrations), **distributed systems** (AlembraEnterprise RBAC, PII redaction, RAG), or **documentation and testing**, there is meaningful work to own.
 * Open an issue to discuss an architectural idea, pick up an item from the [Product Roadmap](SDLC/1-ProductManagement/ProductRoadmap.md), or submit a pull request. Open design decisions are tracked in [docs/OutstandingQuestions.md](docs/OutstandingQuestions.md).
 * If you are interested in helping steward the project long-term as a maintainer, reach out in GitHub Discussions.
+* Writing about Alembra or building on it? The logo, colors, and the simple rules for using the name are in [docs/BrandGuidelines.md](docs/BrandGuidelines.md).
 
 ---
 
@@ -104,6 +110,7 @@ The full stack, Day-1 web-compatibility constraints, and support matrix are in [
 ```text
 alembra/
 ├── .github/workflows/    # CI/CD (app.yml: test, Linux + web builds, web preview, releases)
+├── assets/branding/      # Logo, mark, icons, and social preview (generated; see docs/BrandGuidelines.md)
 ├── app/                  # Flutter client (Linux desktop + Web WASM / PWA); currently a UX review build with mock data
 ├── daemon/               # Python FastAPI + Unsloth training & eval daemon (planned)
 ├── config/               # Sample LiteLLM & training YAML configurations (planned)

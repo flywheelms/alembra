@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Alembra">
+<title>Alembra</title>
+<rect width="512" height="512" rx="112" fill="#0F172A"/><g transform="translate(46 46) scale(3.5)"><polygon points="48,12 60,44 36,108 12,108" fill="#2F62F0"/><polygon points="72,12 108,108 84,108 60,44" fill="#1FCB95"/><polygon points="51.2,12 68.8,12 60,35.5" fill="#DE3F4C"/><path d="M60,58 C55,66 49,78 49,89 A11,11 0 0 0 60,100 Z" fill="#F7AA2A"/><path d="M60,58 C65,66 71,78 71,89 A11,11 0 0 1 60,100 Z" fill="#CF7A0A"/></g>
+</svg>

@@ -1,0 +1,150 @@
+# Alembra — Brand Guidelines
+
+> **Models change. You retain and build on what you learn.**
+
+*Version 1.0, 2026-12-18. Maintained by the Alembra project maintainers; questions go to [GitHub issues](https://github.com/flywheelms/alembra/issues).*
+
+These guidelines are short on purpose: the brand should be easy to use correctly. If you only read one section, read [Quick start](#1-quick-start).
+
+## 1. Quick start
+
+| You need | Use |
+| :--- | :--- |
+| The logo in a README, website header, or slide | `alembra-lockup-light.svg` on light backgrounds, `alembra-lockup-dark.svg` on dark ones |
+| An icon or avatar | `alembra-mark.svg` (48 px and up) or `alembra-mark-small.svg` (below 48 px) |
+| A PNG | `assets/branding/png/` (marks, app icons, favicon, social preview) |
+| One color only | `alembra-mark-black.svg` or `alembra-mark-white.svg` |
+
+Theme-aware README embed (GitHub shows the right version for light and dark mode; other sites get the light version):
+
+```html
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/branding/alembra-lockup-dark.svg">
+  <img alt="Alembra" src="assets/branding/alembra-lockup-light.svg" width="300">
+</picture>
+```
+
+Using the name or logo in your own project, talk, or package? See [Trademark use](#9-trademark-use): most uses need no permission.
+
+## 2. The mark
+
+The mark is an **A** formed by the three model sources of a Roster Consultation, distilling a drop of retained memory.
+
+| Part | Color | Meaning |
+| :--- | :--- | :--- |
+| Left leg | Team Cobalt | **Team LLMs**, trained on your organization's judgment (AlembraTeam, AlembraEnterprise) |
+| Right leg | Local Emerald | **Local open-weight models** on your own GPU |
+| Apex | Frontier Coral | **Frontier cloud models** |
+| Drop | Memory Amber | **Retained memory**: what is distilled from every Winner you pick |
+| Drop, left facet | Memory Amber | Winners, the supervised fine-tuning (SFT) signal |
+| Drop, right facet | Memory Amber Deep | Preference Pairs (Winner, Loser), the DPO signal |
+
+The drop also nods to the name: *Alembra* recalls the *alembic*, a distillation still, and *lembrar*, Portuguese for "to remember" (see [Naming.md](Naming.md)).
+
+The apex is separated from both legs by a small gap, so the three sources read as separate shapes and not only as separate colors.
+
+## 3. Assets
+
+All files live in [`assets/branding/`](../assets/branding/). Text in every SVG is converted to outlines, so the files look the same on every machine, with or without the Inter font installed.
+
+| File | Use |
+| :--- | :--- |
+| `alembra-lockup-light.svg` / `-dark.svg` | **Primary logo**: mark + wordmark |
+| `alembra-banner-light.svg` / `-dark.svg` | Mark + wordmark + tagline, for large banners and title slides only |
+| `alembra-mark.svg` | Full-color mark, 48 px and up |
+| `alembra-mark-small.svg` | Favicons and icons below 48 px: no drop and no gaps, which blur at small sizes |
+| `alembra-mark-black.svg` / `-white.svg` | One-color mark for print, engraving, watermarks, and single-color UI |
+| `png/alembra-mark-{16…512}.png` | Raster marks (16–48 px use the small mark) |
+| `png/alembra-app-icon-{192,512}.png` | App icon: the mark on an Ink rounded square |
+| `png/favicon.ico` | Favicon with 16, 32, and 48 px images |
+| `png/alembra-social-preview.png` | 1280 × 640 image for GitHub (Settings > General > Social preview) and link previews |
+
+The Flutter app's icons (`app/web/favicon.png`, `app/web/icons/`, `app/linux/runner/resources/app_icon.png`) are generated from the same source. The maskable PWA icon keeps the mark inside the central 80% safe zone on a full-bleed Ink background.
+
+**Changing an asset:** edit [`assets/branding/source/build.py`](../assets/branding/source/build.py) and run `python3 assets/branding/source/build.py`. It regenerates every SVG, PNG, and app icon from one definition. Never edit the generated files by hand.
+
+## 4. Color: the Roster Palette
+
+| Token | Name | Hex | Use |
+| :--- | :--- | :--- | :--- |
+| `alembra-team` | Team Cobalt | `#2F62F0` | Team LLMs |
+| `alembra-local` | Local Emerald | `#1FCB95` | Local models, offline-ready indicators |
+| `alembra-frontier` | Frontier Coral | `#DE3F4C` | Frontier models |
+| `alembra-memory` | Memory Amber | `#F7AA2A` | Retained memory, Winners; the app's seed color |
+| `alembra-memory-deep` | Memory Amber Deep | `#CF7A0A` | The drop's second facet; amber on light backgrounds |
+| `alembra-ink` | Ink | `#0F172A` | Dark surfaces; wordmark on light backgrounds |
+| `alembra-paper` | Paper | `#FFFFFF` | Light surfaces; wordmark on dark backgrounds |
+| `alembra-mist` | Mist | `#94A3B8` | Secondary text on Ink |
+| `alembra-slate` | Slate | `#475569` | Secondary text on Paper |
+
+Each color keeps one meaning everywhere: in the mark, in the app (model source chips use the source's color), and in documentation.
+
+### Contrast
+
+Logos are exempt from contrast requirements; these rules apply when a brand color carries information, such as text, icons, or status indicators. WCAG 2.2 asks for **4.5:1** for normal text, **3:1** for large text (24 px, or 19 px bold), and **3:1** for icons and UI shapes.
+
+| Color | On Ink | On Paper |
+| :--- | :--- | :--- |
+| Team Cobalt | 3.5:1: icons and large text only | 5.1:1: any use |
+| Local Emerald | 8.5:1: any use | 2.1:1: decoration only |
+| Frontier Coral | 4.2:1: icons and large text only | 4.3:1: icons and large text only |
+| Memory Amber | 9.1:1: any use | 2.0:1: decoration only; use Memory Amber Deep |
+| Memory Amber Deep | 5.5:1: any use | 3.3:1: icons and large text only |
+| Mist / Slate | Mist 7.0:1 | Slate 7.6:1 |
+
+Never let color be the only signal: pair it with an icon, a label, or a shape (as the app does with model source icons).
+
+## 5. Typography
+
+* **Brand typeface:** [Inter](https://rsms.me/inter/) (SIL Open Font License 1.1). Use it for the website, documentation graphics, and slides. Fallback: `-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`.
+* **Wordmark:** `Alembra` in Inter Bold, tracking −0.02em, title case. Always use the outlined SVGs; never retype the wordmark.
+* **In the app:** the Flutter client uses the platform's Material font (Roboto on Linux and the web) to keep downloads small. The outlined wordmark means no font needs to ship with the app.
+* **Product names:** always one word in PascalCase: `AlembraPro`, `AlembraTeam`, `AlembraEnterprise`. The project itself is `Alembra`, never `ALEMBRA` or `alembra` in prose (lowercase is fine in code, URLs, and package names).
+
+## 6. Clear space and minimum size
+
+* **Clear space:** at least 12.5% of the mark's width on every side. It is built into every SVG, so no extra margin is needed when you place a file as is.
+* **Minimum sizes:**
+
+| Asset | Minimum |
+| :--- | :--- |
+| Full-color mark | 48 px (below that, use the small mark) |
+| Small mark | 16 px |
+| Lockup | 150 px wide (keeps the mark at 48 px) |
+| Banner (with tagline) | 400 px wide, so the tagline stays at least 11 px tall |
+
+## 7. Backgrounds and incorrect use
+
+* Use the light lockup on white or light backgrounds and the dark lockup on Ink, black, or dark photos. On busy photos or brand colors, use the one-color mark in white or Ink, or place the logo on an Ink or Paper panel.
+* **Do not:** recolor the mark or reassign its colors; rotate, skew, stretch, or outline it; add shadows, gradients, or effects; remove or move the drop in the full-color mark; rearrange the mark and wordmark; place the full-color mark on Team Cobalt, Local Emerald, Frontier Coral, or Memory Amber backgrounds; or create a new logo for a product name (use the lockup and write `AlembraPro` next to it).
+
+## 8. In the app
+
+* The Flutter theme is generated from **Memory Amber** (`ColorScheme.fromSeed`), so Winners, primary actions, and the status bar share the memory color. Model sources use their brand colors in the Active Roster chips.
+* The mark is drawn natively by `AlembraMark` in `app/lib/ui/brand.dart` (same geometry as the SVG, no SVG package needed) and appears on the loading screen.
+* Palette constants live in `AlembraColors` in the same file; keep them in step with `build.py`.
+
+## 9. Trademark use
+
+Alembra's code and these asset files are licensed under the [Apache License 2.0](../LICENSE.md). The license covers copyright, not trademarks: Section 6 reserves the **Alembra** name and logo (see [LicenseConsiderations.md](LicenseConsiderations.md)). We want the community to use them freely and to grow Alembra, while keeping the name a reliable signal of the official project.
+
+**No permission needed:**
+
+* Saying truthfully that your project works with, integrates with, or is built on Alembra ("works with Alembra", "an Alembra plugin").
+* Using the unmodified logo to link to the project, or in articles, tutorials, talks, videos, and courses about Alembra.
+* Distributing unmodified official releases, including in package managers and Linux distributions, under the Alembra name.
+* Naming a non-commercial community group or event after Alembra ("Alembra Meetup Berlin"), as long as it is clear it is not run by the project.
+
+**Ask first** (open a GitHub issue):
+
+* Product, service, company, or domain names that contain "Alembra".
+* Merchandise for sale.
+* Distributing a modified version under the Alembra name.
+
+**Not allowed:**
+
+* Implying that the project endorses or certifies your product, service, or fork.
+* Naming a fork or derivative "Alembra" or anything confusingly similar: rename it, and you may say it is "based on Alembra".
+* Altered versions of the logo, or marks that could be confused with it.
+
+*This policy is guidance, not legal advice. The name has not yet been registered; see [Naming.md](Naming.md).*
