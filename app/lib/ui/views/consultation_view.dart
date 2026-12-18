@@ -430,6 +430,9 @@ class _ActiveRosterRow extends StatelessWidget {
       ),
       child: Row(
         children: [
+          // The Model Roster glyph from the activity bar.
+          Icon(Icons.hub_outlined, size: 16, color: theme.textTheme.labelMedium?.color),
+          const SizedBox(width: 6),
           Text('Active Roster', style: theme.textTheme.labelMedium),
           const SizedBox(width: 10),
           Expanded(

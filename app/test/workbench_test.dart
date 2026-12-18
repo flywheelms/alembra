@@ -27,6 +27,13 @@ void main() {
     await pumpApp(tester);
     expect(find.text('PROMPT HISTORY'), findsOneWidget);
     expect(find.text('Active Roster'), findsOneWidget);
+    // The Model Roster glyph sits to the left of the label.
+    final row = find.ancestor(of: find.text('Active Roster'), matching: find.byType(Row)).first;
+    expect(find.descendant(of: row, matching: find.byIcon(Icons.hub_outlined)), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.descendant(of: row, matching: find.byIcon(Icons.hub_outlined))).dx,
+      lessThan(tester.getTopLeft(find.text('Active Roster')).dx),
+    );
     expect(find.byKey(const Key('composer')), findsOneWidget);
     expect(find.textContaining('Gateway:'), findsOneWidget);
   });

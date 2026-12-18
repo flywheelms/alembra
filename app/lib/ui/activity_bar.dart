@@ -11,7 +11,7 @@ class ActivityBar extends StatelessWidget {
   const ActivityBar({super.key});
 
   static IconData iconFor(AppView v) => switch (v) {
-    AppView.roster => Icons.groups_2_outlined,
+    AppView.roster => Icons.hub_outlined,
     AppView.consultation => Icons.forum_outlined,
     AppView.dataset => Icons.dataset_outlined,
     AppView.training => Icons.model_training,
