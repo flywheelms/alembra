@@ -3,11 +3,8 @@
 #  CI  (every PR and push to main): format check, static analysis, tests,
 #      Linux desktop build, and web (WASM) build. Builds are uploaded as
 #      workflow artifacts so reviewers can download them.
-#  CD  (push to main): deploys the web build to GitHub Pages as a UX review
-#      preview. Off by default: set the repository variable
-#      DEPLOY_WEB_PREVIEW=true and set Settings → Pages → Source to
-#      "GitHub Actions" to turn it on. The repository is public, so the
-#      preview is public too.
+#  The web site (alembra.org, with this app's preview at /app/) is deployed
+#      by site.yml.
 #  Release (tag v*): attaches the Linux bundle and web build to a GitHub
 #      Release.
 
@@ -123,28 +120,6 @@ jobs:
           name: alembra-web
           path: app/alembra-web.zip
           retention-days: 30
-      - name: Build for GitHub Pages
-        if: github.ref == 'refs/heads/main' && vars.DEPLOY_WEB_PREVIEW == 'true'
-        run: flutter build web --release --wasm --dart-define=ALEMBRA_VERSION=$ALEMBRA_VERSION --base-href "/${{ github.event.repository.name }}/"
-      - uses: actions/upload-pages-artifact@v5
-        if: github.ref == 'refs/heads/main' && vars.DEPLOY_WEB_PREVIEW == 'true'
-        with:
-          path: app/build/web
-
-  deploy-web-preview:
-    name: Deploy web preview (GitHub Pages)
-    needs: [build-web, build-linux]
-    if: github.ref == 'refs/heads/main' && vars.DEPLOY_WEB_PREVIEW == 'true'
-    runs-on: ubuntu-24.04
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - id: deploy
-        uses: actions/deploy-pages@v5
 
   release:
     name: Publish release
