@@ -37,16 +37,7 @@ class RosterList extends StatelessWidget {
             children: [
               for (final type in LlmType.values)
                 if (state.availableRoster.any((m) => m.llmType == type)) ...[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-                    child: Row(
-                      children: [
-                        Icon(type.icon, size: 14, color: type.outlineColor),
-                        const SizedBox(width: 6),
-                        Text(type.label, style: Theme.of(context).textTheme.labelMedium),
-                      ],
-                    ),
-                  ),
+                  _TypeHeader(type),
                   for (final m in state.availableRoster.where((m) => m.llmType == type)) _RosterTile(model: m),
                 ],
               for (final e in state.pullProgress.entries)
@@ -144,6 +135,48 @@ class RosterList extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A Model Roster section header: the `LLM_type`'s icon and a bold label over
+/// a rule, both in the type's outline color, so each section stands out.
+class _TypeHeader extends StatelessWidget {
+  const _TypeHeader(this.type);
+
+  final LlmType type;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(12, 14, 12, 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(type.icon, size: 16, color: type.outlineColor),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  type.label,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700, color: AlembraColors.offWhite),
+                ),
+                const SizedBox(height: 4),
+                DecoratedBox(
+                  key: ValueKey('roster-header-rule-${type.name}'),
+                  decoration: BoxDecoration(color: type.outlineColor, borderRadius: BorderRadius.circular(1.5)),
+                  child: const SizedBox(height: 3, width: double.infinity),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _RosterTile extends StatelessWidget {
