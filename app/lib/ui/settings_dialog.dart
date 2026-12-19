@@ -57,8 +57,8 @@ class _SettingsDialogState extends State<SettingsDialog> {
         child: Column(
           children: [
             PanelHeader(
-              title: '${state.config.product.label} Settings',
-              subtitle: 'App-wide settings for ${state.config.product.label} (stored in Firestore)',
+              title: 'Alembra Settings',
+              subtitle: 'App-wide settings (stored in Firestore)',
               actions: [
                 const OpenQuestionBadge('Q18', tooltip: 'Modal vs. view is open: Q18'),
                 IconButton(

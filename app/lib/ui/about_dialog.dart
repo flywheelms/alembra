@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../domain/models.dart';
 import '../platform/open_url.dart' as platform;
 import '../state/app_state.dart';
 import '../version.dart';
@@ -84,7 +83,6 @@ class _AboutAlembraDialogState extends State<AboutAlembraDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final state = AppScope.of(context);
     final theme = Theme.of(context);
     final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     return Dialog(
@@ -119,7 +117,7 @@ class _AboutAlembraDialogState extends State<AboutAlembraDialog> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                state.config.product.label,
+                                'Alembra',
                                 style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
                               ),
                               const SizedBox(height: 2),

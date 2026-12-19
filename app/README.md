@@ -56,9 +56,9 @@ The layout follows [docs/UX_Layout.md](../docs/UX_Layout.md):
 | **Panel 1 — Activity Bar** | Alembra logo at the top (opens **About Alembra**, with share buttons); Roster, Consultation, Dataset, Training, Memory; Settings at the bottom. Clicking the active glyph hides Panel 2. |
 | **Panel 2 — List** | Model Inventory grouped by `LLM_type`, with a Roster column; Prompt History as a conversation tree; Preference Pairs with search and filters; checkpoints; memory sources; steward queue. Drag the divider to resize. |
 | **Panel 3 — Details** | Per-model settings and governance; response tabs or Split-Grid View with simulated streaming, Winner marking, and "none acceptable"; Active Roster button row; prompt composer; dataset curation; training with a simulated loss curve and Eval Gate; Long-Term Memory and Re-Hydration; redaction preview for Data Stewards. |
-| **Panel 4 — Status Bar** | Alembra version drop-down (first item), Gateway (click to simulate a disconnect), GPU memory, training, Offline Lock, Blind Mode, session cost, approved pairs. |
-| **Version drop-down** | Defaults to **AlembraPro**. **AlembraTeam** and **AlembraEnterprise** open a Product Roadmap dialog explaining the version; after OK the app stays on AlembraPro. |
-| **Settings modal** | AlembraPro Settings. Each Alembra version will have its own Settings. |
+| **Panel 4 — Status Bar** | **Alembra** (first item), Gateway (click to simulate a disconnect), GPU memory, training, Offline Lock, Blind Mode, session cost, approved pairs. |
+| **Alembra** | Opens a **Status bar** dialog with the current value of every status bar item and what it does, including items hidden until needed. There is one version of Alembra, so there is no version drop-down. |
+| **Settings modal** | Alembra Settings: app-wide settings. |
 
 Controls tagged **Q3**, **Q4**, **Q5**, **Q8**, or **Q18** depend on open questions in [docs/OutstandingQuestions.md](../docs/OutstandingQuestions.md).
 
