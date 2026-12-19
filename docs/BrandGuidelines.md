@@ -28,20 +28,20 @@ Using the name or logo in your own project, talk, or package? See [Trademark use
 
 ## 2. The mark
 
-The mark is an **A** formed by three of the model types (`LLM_type`) in a Roster Consultation, distilling a drop of retained memory.
+The mark is an **A** formed by three of the model categories (`LLM_type`) in a Roster Consultation, distilling a drop of retained memory.
 
 | Part | Color | Meaning |
 | :--- | :--- | :--- |
-| Left leg | Team Cobalt | **Shared Cloud**: Team LLMs, trained on your organization's judgment (AlembraTeam, AlembraEnterprise) |
+| Left leg | Team Cobalt | **Shared Knowledge Cloud**: a hosted LLM continually trained on your team's or organization's judgment |
 | Right leg | Local Emerald | **On Device**: open-weight models on your own machine |
-| Apex | Frontier Coral | **Frontier**: third-party frontier cloud models |
-| Drop | Memory Amber | **Retained memory**: what is distilled from every Winner you pick |
-| Drop, left facet | Memory Amber | Winners, the supervised fine-tuning (SFT) signal |
-| Drop, right facet | Memory Amber Deep | Preference Pairs (Winner, Loser), the DPO signal |
+| Apex | Frontier Coral | **Frontier SaaS**: third-party hosted frontier models |
+| Drop | Memory Amber | **Retained memory**: what is distilled from every Winner you refine |
+| Drop, left facet | Memory Amber | Refined Winners, the supervised fine-tuning (SFT) signal |
+| Drop, right facet | Memory Amber Deep | Preference Pairs (Refined Winner, Loser), the DPO signal |
 
 The drop also nods to the name: *Alembra* recalls the *alembic*, a distillation still, and *lembrar*, Portuguese for "to remember" (see [Naming.md](Naming.md)).
 
-The apex is separated from both legs by a small gap, so the three types read as separate shapes and not only as separate colors. The fourth type, **Personal Cloud** (Personal Violet), is not part of the mark: the mark keeps its original geometry and colors.
+The apex is separated from both legs by a small gap, so the three categories read as separate shapes and not only as separate colors. The fourth category, **Personal Knowledge Cloud** (Personal Violet), is not part of the mark: the mark keeps its original geometry and colors.
 
 ## 3. Assets
 
@@ -65,22 +65,22 @@ The Flutter app's icons (`app/web/favicon.png`, `app/web/icons/`, `app/linux/run
 
 ## 4. Color: the Roster Palette
 
-Every model in the Model Inventory has an `LLM_type` that says where it runs. Each type has one color:
+Every model in the Model Inventory has a model category, stored as its `LLM_type` (see [CoreLexicon.md](CoreLexicon.md#model-categories)). Each category has one color:
 
-| `LLM_type` | Runs on | Color |
+| Category | What it is | Color |
 | :--- | :--- | :--- |
-| **Frontier** | A third-party provider's cloud (Claude, Gemini, GPT via LiteLLM, bring-your-own-key) | Frontier Coral |
-| **Personal Cloud** | Your own backend on a remote or cloud server, such as the AlembraPro Gateway serving your trained personal model | Personal Violet |
+| **Frontier SaaS** | A third-party provider's hosted model (Claude, Gemini, GPT via LiteLLM, with your own account) | Frontier Coral |
+| **Personal Knowledge Cloud** | Your own hosted LLM, continually trained with the knowledge acquired during your Roster Consultations | Personal Violet |
 | **On Device** | Your own machine (open-weight models through Ollama) | Local Emerald |
-| **Shared Cloud** | Your organization's AlembraEnterprise server (Team LLMs) | Team Cobalt |
+| **Shared Knowledge Cloud** | A hosted LLM shared by your team or organization, continually trained with the knowledge acquired during its members' Roster Consultations | Team Cobalt |
 
 | Token | Name | Hex | Use |
 | :--- | :--- | :--- | :--- |
-| `alembra-frontier` | Frontier Coral | `#DE3F4C` | **Frontier** models |
-| `alembra-personal` | Personal Violet | `#7C3AED` | **Personal Cloud** models (fills). New; not part of the mark |
+| `alembra-frontier` | Frontier Coral | `#DE3F4C` | **Frontier SaaS** models |
+| `alembra-personal` | Personal Violet | `#7C3AED` | **Personal Knowledge Cloud** models (fills). Not part of the mark |
 | `alembra-local` | Local Emerald | `#1FCB95` | **On Device** models, offline-ready indicators |
-| `alembra-team` | Team Cobalt | `#2F62F0` | **Shared Cloud** models (fills) |
-| `alembra-memory` | Memory Amber | `#F7AA2A` | Reserved for retained memory, Winners, and primary actions such as **Consult**; the app's seed color. Never use it for an `LLM_type` |
+| `alembra-team` | Team Cobalt | `#2F62F0` | **Shared Knowledge Cloud** models (fills) |
+| `alembra-memory` | Memory Amber | `#F7AA2A` | Reserved for retained memory, Winners, and primary actions such as **Consult**; the app's seed color. Never use it for a model category |
 | `alembra-memory-deep` | Memory Amber Deep | `#CF7A0A` | The drop's second facet; amber on light backgrounds |
 | `alembra-ink` | Ink | `#0F172A` | Dark surfaces; wordmark on light backgrounds |
 | `alembra-paper` | Paper | `#FFFFFF` | Light surfaces; wordmark on dark backgrounds |
@@ -91,10 +91,10 @@ Every model in the Model Inventory has an `LLM_type` that says where it runs. Ea
 
 | Token | Tint | Hex | Use |
 | :--- | :--- | :--- | :--- |
-| `alembra-personal` | Personal Violet outline | `#9B6BFF` | Personal Cloud outlines and icons on dark surfaces |
-| `alembra-team` | Team Cobalt outline | `#4B7BF5` | Shared Cloud outlines and icons on dark surfaces |
+| `alembra-personal` | Personal Violet outline | `#9B6BFF` | Personal Knowledge Cloud outlines and icons on dark surfaces |
+| `alembra-team` | Team Cobalt outline | `#4B7BF5` | Shared Knowledge Cloud outlines and icons on dark surfaces |
 
-Each color keeps one meaning everywhere: in the mark, in the app (Active Roster chips use the color of the model's `LLM_type`), and in documentation.
+Each color keeps one meaning everywhere: in the mark, in the app (Active Roster chips use the color of the model's category), and in documentation.
 
 ### Contrast
 
@@ -114,14 +114,15 @@ Logos are exempt from contrast requirements; these rules apply when a brand colo
 
 The "On Paper" column also gives the contrast of white text on a fill of that color, and the "On Ink" column gives Ink text on it. So white is right on Personal Violet (5.7:1) and Team Cobalt (5.1:1), and Ink is required on Local Emerald (8.5:1; white would be 2.1:1). White on Frontier Coral is 4.3:1, just under 4.5:1 for normal text; see [In the app](#8-in-the-app).
 
-Never let color be the only signal: pair it with an icon, a label, or a shape (as the app does with each `LLM_type`'s icon).
+Never let color be the only signal: pair it with an icon, a label, or a shape (as the app does with each category's icon).
 
 ## 5. Typography
 
 * **Brand typeface:** [Inter](https://rsms.me/inter/) (SIL Open Font License 1.1). Use it for the website, documentation graphics, and slides. Fallback: `-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`.
 * **Wordmark:** `Alembra` in Inter Bold, tracking −0.02em, title case. Always use the outlined SVGs; never retype the wordmark.
 * **In the app:** the Flutter client uses the platform's Material font (Roboto on Linux and the web) to keep downloads small. The outlined wordmark means no font needs to ship with the app.
-* **Product names:** always one word in PascalCase: `AlembraPro`, `AlembraTeam`, `AlembraEnterprise`. The project itself is `Alembra`, never `ALEMBRA` or `alembra` in prose (lowercase is fine in code, URLs, and package names).
+* **Product name:** there is one product, `Alembra`, never `ALEMBRA` or `alembra` in prose (lowercase is fine in code, URLs, and package names). The retired edition names AlembraPro, AlembraTeam, and AlembraEnterprise are no longer used.
+* **Model categories** are written in title case: Frontier SaaS, On Device, Personal Knowledge Cloud, Shared Knowledge Cloud.
 
 ## 6. Clear space and minimum size
 
@@ -138,30 +139,30 @@ Never let color be the only signal: pair it with an icon, a label, or a shape (a
 ## 7. Backgrounds and incorrect use
 
 * Use the light lockup on white or light backgrounds and the dark lockup on Ink, black, or dark photos. On busy photos or brand colors, use the one-color mark in white or Ink, or place the logo on an Ink or Paper panel.
-* **Do not:** recolor the mark or reassign its colors; rotate, skew, stretch, or outline it; add shadows, gradients, or effects; remove or move the drop; rearrange the mark and wordmark; place the full-color mark on Team Cobalt, Local Emerald, Frontier Coral, or Memory Amber backgrounds; or create a new logo for a product name (use the lockup and write `AlembraPro` next to it).
+* **Do not:** recolor the mark or reassign its colors; rotate, skew, stretch, or outline it; add shadows, gradients, or effects; remove or move the drop; rearrange the mark and wordmark; place the full-color mark on Team Cobalt, Local Emerald, Frontier Coral, or Memory Amber backgrounds; or create a new logo for a feature or model category (use the lockup and write the name next to it).
 
 ## 8. In the app
 
 * **The app is dark only**, so these chip colors, which are specified for dark surfaces, always apply. There is no light theme or theme setting.
-* The Flutter theme is generated from **Memory Amber** (`ColorScheme.fromSeed`), so Winners, primary actions (such as **Consult**), and the status bar share the memory color. No `LLM_type` uses Memory Amber.
-* **Active Roster chips** use the color of the model's `LLM_type`, and always show its icon too (Frontier: cloud, Personal Cloud: person, On Device: computer, Shared Cloud: group), so color is never the only signal:
+* The Flutter theme is generated from **Memory Amber** (`ColorScheme.fromSeed`), so Winners, primary actions (such as **Consult**), and the status bar share the memory color. No model category uses Memory Amber.
+* **Active Roster chips** use the color of the model's category, and always show its icon too (Frontier SaaS: cloud, Personal Knowledge Cloud: person, On Device: computer, Shared Knowledge Cloud: group), so color is never the only signal:
 
-| `LLM_type` | Selected: solid fill | Unselected: outline (dark surfaces) |
+| Category | Selected: solid fill | Unselected: outline (dark surfaces) |
 | :--- | :--- | :--- |
-| Frontier | Fill `#DE3F4C` · text and icon `#FFFFFF` | Border `#DE3F4C` · icon `#DE3F4C` · text `#F8FAFC` |
-| Personal Cloud | Fill `#7C3AED` · text and icon `#FFFFFF` | Border `#9B6BFF` · icon `#9B6BFF` · text `#F8FAFC` |
+| Frontier SaaS | Fill `#DE3F4C` · text and icon `#FFFFFF` | Border `#DE3F4C` · icon `#DE3F4C` · text `#F8FAFC` |
+| Personal Knowledge Cloud | Fill `#7C3AED` · text and icon `#FFFFFF` | Border `#9B6BFF` · icon `#9B6BFF` · text `#F8FAFC` |
 | On Device | Fill `#1FCB95` · text and icon `#0F172A` (Ink) | Border `#1FCB95` · icon `#1FCB95` · text `#F8FAFC` |
-| Shared Cloud | Fill `#2F62F0` · text and icon `#FFFFFF` | Border `#4B7BF5` · icon `#4B7BF5` · text `#F8FAFC` |
+| Shared Knowledge Cloud | Fill `#2F62F0` · text and icon `#FFFFFF` | Border `#4B7BF5` · icon `#4B7BF5` · text `#F8FAFC` |
 
   * Only models checked in the Roster column of the Model Inventory appear in the Model Roster.
-  * **Selected** (in the Active Roster): a solid fill in the type's base color, with high-contrast text and icon. Selected **On Device** chips use Ink (`#0F172A`), because white on Local Emerald fails WCAG contrast.
-  * **Unselected**: a transparent background, a `1.5px` border and icon in the type's outline color, and an off-white `#F8FAFC` label so model names stay legible on dark surfaces.
-  * **Blocked by Offline Lock:** a lock icon replaces the type icon and the chip is disabled.
+  * **Selected** (in the Active Roster): a solid fill in the category's base color, with high-contrast text and icon. Selected **On Device** chips use Ink (`#0F172A`), because white on Local Emerald fails WCAG contrast.
+  * **Unselected**: a transparent background, a `1.5px` border and icon in the category's outline color, and an off-white `#F8FAFC` label so model names stay legible on dark surfaces.
+  * **Blocked by Offline Lock:** a lock icon replaces the category icon and the chip is disabled.
   * **Unreachable:** a solid triangle after the model name, in the label's color.
-* **Status is monochrome.** Connection health (online: solid circle, unreachable: solid triangle, offline: empty circle), the Gateway, response, Preference Pair, and Eval Gate status use a distinct shape per state in the normal text color, never a status color. Green and red would read as Local Emerald and Frontier Coral, and the four `LLM_type` colors must keep their one meaning.
-  * The selected Frontier label is white on Frontier Coral (4.3:1), slightly below the 4.5:1 that WCAG asks for normal-size text. It passes for icons and large text.
+* **Status is monochrome.** Connection health (online: solid circle, unreachable: solid triangle, offline: empty circle), the Gateway, response, Preference Pair, and Eval Gate status use a distinct shape per state in the normal text color, never a status color. Green and red would read as Local Emerald and Frontier Coral, and the four category colors must keep their one meaning.
+  * The selected Frontier SaaS label is white on Frontier Coral (4.3:1), slightly below the 4.5:1 that WCAG asks for normal-size text. It passes for icons and large text.
 * The mark is drawn natively by `AlembraMark` in `app/lib/ui/brand.dart` (same geometry as the SVG, no SVG package needed) and appears on the loading screen.
-* Palette constants live in `AlembraColors` in the same file; keep the mark's colors in step with `build.py`. The `LlmTypeBrand` extension on `LlmType` gives each type's `fillColor`, `selectedForegroundColor`, `outlineColor`, and `icon`.
+* Palette constants live in `AlembraColors` in the same file; keep the mark's colors in step with `build.py`. The `LlmTypeBrand` extension on `LlmType` gives each category's `fillColor`, `selectedForegroundColor`, `outlineColor`, and `icon`.
 
 ## 9. Trademark use
 

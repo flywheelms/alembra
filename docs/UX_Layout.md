@@ -13,17 +13,17 @@ Status: **draft**. The panel structure and the decisions below are agreed. Detai
 │ P1 │        P2        │                    P3                    │
 │    │                  │                                          │
 │ ⚇  │  List            │  Consultation view:                      │
-│ 💬 │  (LLMs, or       │  ┌ [Model A] [Model B] [Model C] ┐ tabs  │
-│ 🗂  │   conversation   │  │                               │       │
-│ 🏋  │   tree)          │  │  response                     │       │
-│ 🧠 │                  │  │                               │       │
+│ 💬 │  (LLMs, or       │  [A][B][C][Consultation][Refinement]     │
+│ 🗂  │   conversation   │  ┌───────────────────────────────┐       │
+│ 🏋  │   tree)          │  │                               │       │
+│ 🧠 │                  │  │  response                     │       │
 │    │                  │  └───────────────────────────────┘       │
 │    │                  │  ( A ✓ ) ( B ✓ ) ( C ✓ ) ( D )  Active   │
 │ 👤 │                  │  ┌───────────────────────────────┐ Roster│
 │ ⚙  │                  │  │ prompt composer               │       │
 │    │                  │  └───────────────────────────────┘       │
 ├────┴──────────────────┴──────────────────────────────────────────┤
-│ P4 Status Bar: AlembraPro ▾ │ Gateway ● │ GPU 14/24 GB │ $0.04   │
+│ P4 Status Bar: Alembra │ Gateway ● │ GPU 14/24 GB │ $0.04        │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
@@ -39,17 +39,17 @@ A narrow vertical bar of glyphs that selects the active view. VS Code puts globa
 | Roster | **Model Inventory** | 27.1 | Panel 2: list of LLMs, with a Roster column of checkboxes. Panel 3: details and per-model settings of the selected LLM. |
 | Consultation | **Roster Consultation** | 27.1 | Panel 2: Prompt History as a conversation tree. Panel 3: the selected turn's responses, the Active Roster button row, and the prompt composer. |
 | Dataset | **Dataset review & curation** (EP-005) | 27.1 | Detailed UX later. |
-| Training | **Training** (EP-006 – EP-008) | 27.2 | Detailed UX later. |
+| Training | **Knowledge Cloud training** (EP-006 – EP-008) | 27.2 | Detailed UX later. |
 | Memory | **Long-Term Memory** (EP-009, EP-010) | 27.3 | Detailed UX later. |
-| Stewardship | **Data Steward review** (EP-013, AlembraEnterprise only) | 27.4 | Detailed UX later. |
-| *(bottom)* Account | **Account** (AlembraTeam) | 27.4 | Detailed UX later. |
+| Stewardship | **Data Steward review** (EP-013, Shared Knowledge Cloud; scope depends on Q35) | 27.4 | Detailed UX later. |
+| *(bottom)* Account | **Account**: Knowledge Cloud connections and Shared Knowledge Cloud membership | 27.2 | Detailed UX later. |
 | *(bottom)* Settings | **Settings** | 27.1 | Opens its own **modal window**; does not use Panels 2 or 3. |
 
-A view's glyph appears only once that view ships, and only in configurations where it applies. For example, Training is hidden in AlembraTeam and Stewardship appears only for Data Stewards. The final order of glyphs is still open (Q16).
+A view's glyph appears only once that view ships, and only when the user's configured model categories make it useful. For example, Training appears once the user has a Personal or Shared Knowledge Cloud, and Stewardship appears only for Data Stewards. The final order of glyphs is still open (Q16).
 
 ### Panel 2 — List
 
-- **Model Inventory view:** every LLM in the Model Inventory, grouped by `LLM_type`, with its connection status and a **Roster** column of checkboxes. The column is labeled once, in italics, on the first section header; the section rules stop short of it.
+- **Model Inventory view:** every LLM in the Model Inventory, grouped by model category (Frontier SaaS, On Device, Personal Knowledge Cloud, Shared Knowledge Cloud), with its connection status and a **Roster** column of checkboxes. The column is labeled once, in italics, on the first section header; the section rules stop short of it.
 - **Consultation view:** **Prompt History as a tree of conversations.** Each conversation expands to its turns; selecting a turn shows it in Panel 3. How a turn's history carries into the next turn depends on Q4.
 
 ### Panel 3 — Details
@@ -58,8 +58,13 @@ A view's glyph appears only once that view ships, and only in configurations whe
 
 **Consultation view**, from top to bottom:
 
-1. **Response area:** one tab per Active Roster model in the **Tabbed View** (the default for 3+ models), or split side by side in the **Split-Grid View**.
-2. **Model Roster** (the Model Roster bar): one chip per model **checked in the Roster column of the Model Inventory** (unchecked models do not appear). Selecting a chip puts that model in the **Active Roster**, which receives the next prompt, without leaving the Consultation view. So there are two levels: the Roster column decides which models are in the bar, and the bar decides which of them are consulted. Each chip shows the color and icon of the model's `LLM_type` (Frontier, Personal Cloud, On Device, Shared Cloud): a solid fill when selected, a colored outline when not (see [BrandGuidelines.md](BrandGuidelines.md#8-in-the-app)). The row is labeled **Model Roster** (the filled chips already show which models are active), with the Model Inventory glyph to its left; glyph and label are one click target that does the same as the Model Inventory glyph in Panel 1 (it opens the Model Inventory).
+1. **Response area (the Consultation panel):** tabs in the **Tabbed View** (the default for 3+ models), or side by side in the **Split-Grid View**. There are three kinds of tab, in this order:
+   * **Model tabs:** one per Active Roster model, each showing that model's streamed response.
+   * **Consultation tab:** the output of the **Consultation LLM**, a purpose-built LLM that aggregates and analyzes the Model tabs' responses: where they agree and disagree, likely errors, and which answer is strongest. Its output is model output: it is never training material unless refined (D28).
+   * **Refinement tab:** where the user writes the **Refinement**, their own edited or enhanced version of the best answer. Only what is saved here becomes training material (D28).
+
+   How the Consultation LLM is chosen and run, and how the Refinement tab is started, are open (Q38).
+2. **Model Roster** (the Model Roster bar): one chip per model **checked in the Roster column of the Model Inventory** (unchecked models do not appear). Selecting a chip puts that model in the **Active Roster**, which receives the next prompt, without leaving the Consultation view. So there are two levels: the Roster column decides which models are in the bar, and the bar decides which of them are consulted. Each chip shows the color and icon of the model's category (Frontier SaaS, Personal Knowledge Cloud, On Device, Shared Knowledge Cloud): a solid fill when selected, a colored outline when not (see [BrandGuidelines.md](BrandGuidelines.md#8-in-the-app)). The row is labeled **Model Roster** (the filled chips already show which models are active), with the Model Inventory glyph to its left; glyph and label are one click target that does the same as the Model Inventory glyph in Panel 1 (it opens the Model Inventory).
 3. **Prompt composer:** pinned to the bottom of Panel 3, chat-style.
 
 ### Connection health
@@ -88,25 +93,27 @@ Every model's connection to its provider is checked through the Gateway:
 
 A thin bar across the bottom of the window, as in VS Code, showing at a glance:
 
-- **Alembra version drop-down** (always the first item; see below)
+- **Alembra** (always the first item; see below)
 - Gateway connection state
-- GPU memory in use (AlembraPro)
-- Training progress (AlembraPro)
+- GPU memory needed by On Device models in the Active Roster, against the local GPU's memory
+- Knowledge Cloud training progress
+- Unreachable models (only while an Active Roster model is unreachable)
 - Offline Lock state
 - Blind Mode state
 - Running cost of the current Consultation
+- Zoom (only when it is not 100%)
+- A waiting chord (only after the first key of a two-key shortcut)
+- Approved Refined Winners
 
-#### Alembra version drop-down
+#### Alembra
 
-The first status bar item names the running version and opens a drop-down of **AlembraPro**, **AlembraTeam**, and **AlembraEnterprise**. It defaults to AlembraPro.
+There is one version of Alembra. Every feature is available to every user, and what a user sees depends on the model categories they configure (see [CoreLexicon.md](CoreLexicon.md#model-categories)). The first status bar item is the plain text **Alembra**. It is not a drop-down.
 
-AlembraPro is fully implemented before the other versions. Until then, choosing AlembraTeam or AlembraEnterprise opens a dialog that says the version is not implemented yet and is on the Product Roadmap (Release 27.4). The dialog explains the version's features and benefits. Closing it with OK leaves the status bar and the app unchanged, still on AlembraPro.
-
-Once implemented, the drop-down switches versions directly. Each version has its own Settings, so the user can move between them as needed.
+Clicking **Alembra** opens a **Status bar** dialog that lists every status bar item, including those hidden until needed. For each item it shows its current value (or "Not shown now") and explains what the item shows and what clicking it does. The bar and the dialog are built from the same list of items, so they always agree.
 
 ### Settings
 
-Settings opens in its own modal window and does not use Panels 2 or 3. It holds **app-wide settings only**: Gateway URL, behavior, and account. There is no theme setting: the app is dark only. Each Alembra version has **its own Settings**; the modal shows the Settings of the version chosen in the status bar drop-down. Per-model settings live in the Roster view (Panel 3).
+Settings opens in its own modal window and does not use Panels 2 or 3. It holds **app-wide settings only**: Gateway URL, Knowledge Cloud connections, behavior, and account. There is no theme setting: the app is dark only. Per-model settings live in the Roster view (Panel 3).
 
 **API keys** may be entered in Settings, but they are sent to the Gateway and stored only there, never in Firestore or the client.
 
@@ -120,7 +127,9 @@ VS Code's editor area already supports tabs and side-by-side split groups, which
 
 | Alembra concept | VS Code analogue |
 | :--- | :--- |
-| One response per Active Roster model | One editor tab per response |
+| One Model tab per Active Roster model | One editor tab per response |
+| **Consultation tab** (Consultation LLM analysis) | A read-only editor tab, like a diff or preview |
+| **Refinement tab** (the user's version) | An editable editor tab |
 | **Tabbed View** (default for 3+ models) | Tabs in a single editor group |
 | **Split-Grid View** | Split editor groups |
 | Active Roster button row + prompt composer | Chat input pinned below the editor |
@@ -129,11 +138,11 @@ VS Code's editor area already supports tabs and side-by-side split groups, which
 
 ---
 
-## Proposed Refinements
+## Proposed Improvements
 
 Still open. Each has a matching question in [OutstandingQuestions.md](OutstandingQuestions.md).
 
-1. **Winner and Blind Mode markers on response tabs:** a ★ on Winner tabs, and A/B/C labels in place of model names in Blind Mode. *(Q19)*
+1. **Winner and Blind Mode markers on Model tabs:** a ★ on Winner tabs, and A/B/C labels in place of model names in Blind Mode. *(Q19)*
 2. **Responsive collapse:** on narrow browser windows, Panel 2 collapses while Panel 1 stays visible. *(Q21)*
 
 ---

@@ -1,6 +1,6 @@
 # License Considerations
 
-**Decision:** Alembra (AlembraPro, AlembraTeam, and AlembraEnterprise) is 100% open source under the Apache License 2.0. Adoption and developer community are the priority; there is no open-core or commercial tier.
+**Decision:** Alembra, including the client and the Knowledge Cloud backend, is 100% open source under the Apache License 2.0. Adoption and developer community are the priority; there is no open-core or commercial tier. Whether an Alembra-hosted Knowledge Cloud service may be paid, while the software stays fully open, is open (Q31 in [OutstandingQuestions.md](OutstandingQuestions.md)).
 
 The **Apache License 2.0** is the strongest fit for your goals. Compared to the MIT License, it gives you three specific advantages while remaining 100% permissive and free to use:
 

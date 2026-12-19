@@ -2,47 +2,64 @@
 
 The canonical vocabulary used across Alembra documentation, UI copy, and code. When another document disagrees with this one, this one wins.
 
-## Products
+## Product
 
 | Term | Definition |
 | :--- | :--- |
-| **AlembraPro** | The standalone, single-user product. A Flutter client (desktop or web browser) paired with a local or self-hosted backend (Gateway + Training Daemon) on a 24 GB GPU machine that runs the full flywheel end to end. |
-| **AlembraTeam** | The lightweight client configuration for members of an organization. Same Flutter client (desktop or web browser), with local training hidden; connects to AlembraEnterprise. No GPU required. |
-| **AlembraEnterprise** | The shared organizational backend: aggregates preference pairs from AlembraTeam users, applies PII scrubbing and Data Steward review, trains and publishes Team LLMs, and serves the web client. |
+| **Alembra** | The one and only version of the product: a Flutter client (desktop or web browser) and an open-source backend. Every feature is available to every user. What a user gets depends on which **model categories** they configure, not on an edition. 100% open source under the Apache License 2.0. |
 
-All three products are 100% open source under the Apache License 2.0.
+There are no editions. The earlier names AlembraPro, AlembraTeam, and AlembraEnterprise are retired.
+
+## Model Categories
+
+Every Model Inventory entry has exactly one category, stored as its `LLM_type`. Each category has its own color and icon in the app (see [BrandGuidelines.md](BrandGuidelines.md#4-color-the-roster-palette)).
+
+| Category | `LLM_type` | Definition |
+| :--- | :--- | :--- |
+| **Frontier SaaS** | `frontierSaas` | A third-party provider's hosted model (OpenAI, Anthropic, Google, and others), reached through the Gateway with the user's own account. See [FrontierModelInventory.md](FrontierModelInventory.md). |
+| **On Device** | `onDevice` | An open-weight model running on the user's own machine through Ollama. Inference only: it works offline and under Offline Lock, and Alembra never trains it. |
+| **Personal Knowledge Cloud** | `personalKnowledgeCloud` | A hosted LLM belonging to one user and **continually trained with the knowledge acquired during that user's Roster Consultations**. It runs in a Knowledge Cloud. |
+| **Shared Knowledge Cloud** | `sharedKnowledgeCloud` | A hosted LLM shared by a team or organization and **continually trained with the knowledge acquired during its members' Roster Consultations**. It runs in a Knowledge Cloud. Its guardrails are still to be decided (see [OutstandingQuestions.md](OutstandingQuestions.md#q35-shared-knowledge-cloud-guardrails)). |
+
+Frontier SaaS and On Device models are used as they are. Only the two Knowledge Cloud categories learn.
 
 ## Core Workflow
 
 | Term | Definition |
 | :--- | :--- |
-| **Model Inventory** | The full configured pool of models available to a user, and the panel (Panel 2 of the Roster view) that lists them with their connection status, grouped by `LLM_type`: Frontier models (Gemini, Claude, OpenAI, and others via LiteLLM, bring-your-own-key), Personal Cloud models (such as the user's own trained model on their AlembraPro backend), On Device models (open-weight models served by Ollama), and Shared Cloud models (published Team LLMs). Its **Roster** column of checkboxes decides which models are in the Model Roster. |
-| **`LLM_type`** | Where a Model Inventory entry runs; every entry has exactly one. **Frontier**: a third-party provider's cloud. **Personal Cloud**: the user's own backend on a remote or cloud server. **On Device**: the user's own machine. **Shared Cloud**: the organization's AlembraEnterprise server. Each type has its own color and icon in the app (see [BrandGuidelines.md](BrandGuidelines.md#4-color-the-roster-palette)). In code: `LlmType.frontier`, `personalCloud`, `onDevice`, `sharedCloud`. |
+| **Model Inventory** | The full configured pool of models available to a user, and the panel (Panel 2 of the Roster view) that lists them with their connection status, grouped by model category. Its **Roster** column of checkboxes decides which models are in the Model Roster. |
 | **Model Roster** | The models checked in the Roster column of the Model Inventory, shown as the Model Roster bar: the chip row above the prompt composer in the Consultation view. A model must be reachable to be checked. "Model Roster" never means the whole Model Inventory. |
 | **Active Roster** | The models selected in the Model Roster: the subset that receives the next prompt in parallel. |
-| **Roster Consultation** | The core workflow: broadcasting one prompt across the Active Roster, reviewing the competing responses in a Tabbed or Split-Grid View, and selecting the Winner(s) to grow the training dataset. |
-| **Winner** | A response the user selects as best in a Roster Consultation turn. A turn may have more than one Winner. |
+| **Roster Consultation** | The core workflow: broadcasting one prompt across the Active Roster, reviewing the competing responses in a Tabbed or Split-Grid View, selecting the Winner(s), and refining them. Only Refined Winners train the Knowledge Cloud LLMs. |
+| **Consultation panel** | The response area of the Consultation view, shown as tabs (Tabbed View) or side by side (Split-Grid View). It has three kinds of tab, in order: a **Model tab** for each Active Roster model, the **Consultation tab**, and the **Refinement tab**. |
+| **Consultation LLM** | A purpose-built LLM that aggregates and analyzes the Active Roster's responses in a turn, shown in the Consultation tab. Its output is model output and, like any response, is never training material unless refined. How it is chosen and run is open (Q38). |
+| **Refinement tab** | The tab where the user writes the Refinement. Only what is saved there becomes training material. |
+| **Winner** | A response the user selects as best in a Roster Consultation turn. A turn may have more than one Winner. A Winner that is not refined is a preference record only (for win rates and memory) and is never trained on. |
+| **Refinement** | The user's edit or enhancement of a Winner during a Roster Consultation: correcting, extending, or rewriting it. A selected answer is never training material without a Refinement. For now, any edit qualifies; stricter criteria will come later (Q37). Human-in-the-loop (HITL) knowledge refinement is the core of Alembra's value: the models propose, the user decides and refines. |
+| **Refined Winner** | A Winner after Refinement. It is the user's personal knowledge and the only training material Alembra uses. |
 | **Loser** | A response in the same turn that the user did not select. |
-| **Preference Pair** | The training record `(prompt, winner, loser)` produced by a Roster Consultation; used for DPO. Each Winner also yields an SFT record `(prompt, winner)`. |
-| **Preference Store** | The backend-owned database of consultations and Preference Pairs (SQLite in AlembraPro, PostgreSQL in AlembraEnterprise), exportable as JSONL. The client reaches it only through a repository interface. |
+| **Preference Pair** | A DPO training record with a Refined Winner on the chosen side: `(prompt, refined winner, original winner)` and `(prompt, refined winner, loser)`. Each Refined Winner also yields an SFT record `(prompt, refined winner)`. A selection with no Refinement produces no training record. |
+| **Preference Store** | The backend-owned database of consultations and Preference Pairs, exportable as JSONL. It lives in the Knowledge Cloud. The client reaches it only through a repository interface. |
 
 ## Platform Components
 
 | Term | Definition |
 | :--- | :--- |
-| **Gateway** | The single configurable HTTP endpoint the Flutter client talks to (LiteLLM + FastAPI). It routes inference to Ollama, frontier providers, and Team LLMs; keeps API keys server-side; handles CORS; and exposes the Preference Store, memory, and training APIs. It runs on `localhost` or on a remote server for AlembraPro, and inside AlembraEnterprise for AlembraTeam. |
-| **Training Daemon** | The Python (FastAPI + Unsloth) service that runs QLoRA SFT + DPO training, the Eval Gate, and GGUF export. |
+| **Knowledge Cloud** | The open-source Alembra backend running in a cloud account: the Gateway, Preference Store, Long-Term Memory, Training Pipeline, and serving of its Knowledge Cloud LLM. A **Personal** Knowledge Cloud serves one user; a **Shared** one serves a team or organization. It runs either in the **user's or organization's own cloud account** (Google Cloud first) or as an **Alembra-hosted** option (see Q31). |
+| **Knowledge Cloud LLM** | The hosted open-weight model a Knowledge Cloud serves and continually trains. Its `LLM_type` is Personal Knowledge Cloud or Shared Knowledge Cloud. |
+| **Gateway** | The single configurable HTTP endpoint the Flutter client talks to (LiteLLM + FastAPI). It routes inference to Frontier SaaS providers, Knowledge Cloud LLMs, and On Device models; keeps API keys server-side; handles CORS; and exposes the Preference Store, memory, and training APIs. It runs in the Knowledge Cloud. How it reaches On Device models on the user's machine is open (Q32). |
+| **Training Pipeline** | The Python (FastAPI + Unsloth) jobs that run on cloud GPU compute in the Knowledge Cloud: Continual Training with QLoRA SFT + DPO, the Eval Gate, and promotion of each new checkpoint to serving. |
 | **Configuration Store** | Firestore, which holds all configuration data (Model Inventory definitions, Model Roster and Active Roster selections, settings, governance toggles). Never holds secrets. |
-| **Long-Term Memory** | The vector index (Qdrant or Chroma) of past consultations, documents, and imported histories used for retrieval-augmented generation (RAG). |
-| **Team LLM** | An organization's shared open-weight model, trained by AlembraEnterprise on steward-approved Preference Pairs and published into every AlembraTeam user's Model Inventory. Its `LLM_type` is Shared Cloud. |
+| **Long-Term Memory** | The vector index (Qdrant or Chroma) of past consultations, documents, and imported histories used for retrieval-augmented generation (RAG). It lives in the Knowledge Cloud. |
 
 ## Training & Governance
 
 | Term | Definition |
 | :--- | :--- |
+| **Continual Training** | How a Knowledge Cloud LLM learns: approved Refined Winners and their Preference Pairs are trained into new checkpoints on a schedule or once enough new data has arrived (see Q34). |
 | **Eval Gate** | The automated regression check every newly trained checkpoint must pass before it is promoted into daily use. |
-| **Re-Hydration** | Replaying the accumulated, approved dataset onto a newly released base model so tailored behavior carries forward. |
+| **Re-Hydration** | Replaying the accumulated, approved dataset onto a newly released base model so the Knowledge Cloud LLM's tailored behavior carries forward. |
 | **BYOM Governance** | Per-model controls marking each Model Inventory entry as *training-eligible* or *RAG-only*. |
-| **Data Steward** | An AlembraEnterprise role that reviews and approves Preference Pairs before team-wide training, to prevent weight poisoning. |
-| **Offline Lock** | A one-click mode that disables all external network calls. |
+| **Data Steward** | A proposed Shared Knowledge Cloud role that reviews and approves Preference Pairs before shared training, to prevent weight poisoning. Part of the guardrails still to be decided (Q35). |
+| **Offline Lock** | A one-click mode that disables all external network calls, so only On Device models can be consulted. |
 | **Blind Mode** | A Roster Consultation mode that hides model identities while the user selects Winners. |

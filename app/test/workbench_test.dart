@@ -98,47 +98,57 @@ void main() {
     expect(find.widgetWithText(OutlinedButton, 'Winner'), findsNWidgets(turnResponses));
   });
 
-  testWidgets('AlembraPro is the first status bar item', (tester) async {
+  testWidgets('Alembra is the first status bar item', (tester) async {
     await pumpApp(tester);
-    final switcher = tester.getTopLeft(find.byKey(const Key('product-switcher')));
+    final alembra = tester.getTopLeft(find.byKey(const Key('alembra-status')));
     final gateway = tester.getTopLeft(find.textContaining('Gateway:'));
     expect(
-      find.descendant(of: find.byKey(const Key('product-switcher')), matching: find.text('AlembraPro')),
+      find.descendant(of: find.byKey(const Key('alembra-status')), matching: find.text('Alembra')),
       findsOneWidget,
     );
-    expect(switcher.dx, lessThan(gateway.dx));
+    expect(find.byIcon(Icons.arrow_drop_down), findsNothing);
+    expect(alembra.dx, lessThan(gateway.dx));
   });
 
-  for (final version in ['AlembraTeam', 'AlembraEnterprise']) {
-    testWidgets('choosing $version shows the roadmap dialog and stays on AlembraPro', (tester) async {
-      await pumpApp(tester);
-      await tester.tap(find.byKey(const Key('product-switcher')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(version).last);
-      await tester.pumpAndSettle();
+  testWidgets('clicking Alembra opens details of every status bar item', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.byKey(const Key('alembra-status')));
+    await tester.pumpAndSettle();
 
-      final dialog = find.byKey(const Key('roadmap-dialog'));
-      expect(dialog, findsOneWidget);
-      expect(find.descendant(of: dialog, matching: find.textContaining('not implemented yet')), findsOneWidget);
-      expect(find.descendant(of: dialog, matching: find.text('Features')), findsOneWidget);
-      expect(find.descendant(of: dialog, matching: find.text('Benefits')), findsOneWidget);
+    final dialog = find.byKey(const Key('status-details-dialog'));
+    expect(dialog, findsOneWidget);
+    for (final id in [
+      'gateway',
+      'gpu',
+      'training',
+      'unreachable',
+      'offline-lock',
+      'blind-mode',
+      'cost',
+      'zoom',
+      'chord',
+      'pairs',
+    ]) {
+      expect(find.descendant(of: dialog, matching: find.byKey(ValueKey('status-detail-$id'))), findsOneWidget);
+    }
+    // Zoom is at 100%, so its item is hidden in the bar but still explained.
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('status-detail-zoom')),
+        matching: find.textContaining('Not shown now'),
+      ),
+      findsOneWidget,
+    );
 
-      await tester.tap(find.text('OK'));
-      await tester.pumpAndSettle();
-      expect(dialog, findsNothing);
-      expect(
-        find.descendant(of: find.byKey(const Key('product-switcher')), matching: find.text('AlembraPro')),
-        findsOneWidget,
-      );
-      expect(find.byWidgetPredicate((w) => w is Tooltip && (w.message ?? '').startsWith('Training')), findsOneWidget);
-      expect(find.byWidgetPredicate((w) => w is Tooltip && (w.message ?? '').startsWith('Account')), findsNothing);
-    });
-  }
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(dialog, findsNothing);
+  });
 
-  testWidgets('Settings belong to the current version', (tester) async {
+  testWidgets('Settings belong to Alembra', (tester) async {
     await pumpApp(tester);
     await openView(tester, 'Settings');
-    expect(find.text('ALEMBRAPRO SETTINGS'), findsOneWidget);
+    expect(find.text('ALEMBRA SETTINGS'), findsOneWidget);
     expect(find.text('AlembraTeam'), findsNothing);
   });
 
@@ -188,7 +198,7 @@ void main() {
     testWidgets('Settings lists every shortcut with a description', (tester) async {
       await pumpApp(tester, size: const Size(1600, 1400));
       await press(tester, LogicalKeyboardKey.comma, control: true);
-      expect(find.text('ALEMBRAPRO SETTINGS'), findsOneWidget);
+      expect(find.text('ALEMBRA SETTINGS'), findsOneWidget);
       await tester.tap(find.byKey(const Key('open-shortcuts')));
       await tester.pumpAndSettle();
       final dialog = find.byKey(const Key('shortcuts-dialog'));
