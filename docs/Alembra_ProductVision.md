@@ -3,56 +3,99 @@
 > **Models change. You retain and build on what you learn.**
 
 ## 1. The Problem
-Today’s AI landscape forces individuals and organizations into an unsustainable trade-off:
-* **Cloud Dependency & Fragility:** Relying solely on frontier cloud APIs exposes critical workflows to outages, rate limits, pricing shifts, and data lock-in.
-* **The Local AI & Hardware Gap:** Local chat UIs and local GPU fine-tuning pipelines live in completely separate worlds. Furthermore, most professionals and teams do not have high-VRAM workstations on every desk to train models locally.
-* **Fragmented Organizational Knowledge:** Across a company or consultancy, team members use different frontier models (Gemini, Claude, OpenAI) with no shared memory of what worked. When an employee leaves—or when a new base model drops—their accumulated prompts, reasoning standards, and institutional judgment vanish.
+Today's AI landscape forces individuals and organizations into an unsustainable trade-off:
+* **Cloud Dependency & Fragility:** Relying solely on frontier SaaS APIs exposes critical workflows to outages, rate limits, pricing shifts, and data lock-in.
+* **Knowledge That Never Accumulates:** Every chat with a frontier model starts from zero. The judgment a professional applies when they pick the best answer, and the corrections they make to it, are thrown away, and local chat UIs and fine-tuning pipelines live in completely separate worlds. Most professionals and teams also do not have GPU workstations on every desk to train models themselves.
+* **Fragmented Organizational Knowledge:** Across a company or consultancy, team members use different frontier models (Gemini, Claude, OpenAI) with no shared memory of what worked. When an employee leaves, or when a new base model drops, their accumulated prompts, reasoning standards, and institutional judgment vanish.
 
 ## 2. The Vision
-**Alembra** is a 100% open-source (Apache 2.0), sovereign AI ecosystem that turns everyday prompting into permanent, continuously improving intelligence—both for solo power users and entire organizations.
+**Alembra** is a 100% open-source (Apache 2.0) AI workspace that turns everyday prompting into permanent, continuously improving intelligence, for one person or a whole organization.
 
-Alembra decouples accumulated knowledge and judgment from any single set of model weights. Every daily **Roster Consultation** becomes a zero-friction training signal, ensuring that when the network goes down, when team members rotate, or when a superior open-weight model is released, your sovereign AI remains sharp, personalized, and completely under your control.
+Every **Roster Consultation** sends one prompt to several models and asks the user to pick, and optionally edit/enhance, the best answer. That choice is the user's personal knowledge. Alembra captures it and **continually trains a hosted LLM of your own, your Knowledge Cloud LLM**, so your knowledge and judgment are decoupled from any single vendor or set of model weights. When a frontier vendor changes its prices, when team members rotate, or when a superior open-weight model is released, what you have learned stays with you and keeps improving.
 
-## 3. Core Lexicon
-The canonical vocabulary is maintained in [CoreLexicon.md](CoreLexicon.md). The essential terms:
-* **Model Inventory:** The full configured pool of models, each with an `LLM_type`: Frontier (LiteLLM, bring-your-own-key), Personal Cloud and On Device open-weight models (Ollama), and Shared Cloud (published Team LLMs).
+**Human-in-the-loop knowledge refinement.** The models only propose answers. The user decides which answer is best and can correct, extend, or rewrite it: a **Refinement**. **Only a Refined Winner is training material.** An answer the user selects but does not edit is never trained on; it is kept only as a record of the user's preference, for win rates and memory. What a Knowledge Cloud LLM learns from is therefore always the user's own judgment and the user's own words, not a copy of any one model's output. This is the heart of the value proposition, and it is also why Alembra trains on human-in-the-loop knowledge refinement rather than raw model output, which matters for the training restrictions in some frontier providers' terms (Q5). For now, any edit qualifies as a Refinement; stricter criteria will be defined and implemented later (Q37).
+
+## 3. One Alembra, Four Model Categories
+There is **one version of Alembra**. Every feature is available to every user; what a user gets depends on which model categories they configure. The canonical definitions are in [CoreLexicon.md](CoreLexicon.md).
+
+| Category | What it is | Learns from your Consultations? |
+| :--- | :--- | :--- |
+| **Frontier SaaS** | Third-party hosted models (OpenAI, Anthropic, Google, and others) through the user's own accounts. See [FrontierModelInventory.md](FrontierModelInventory.md). | No |
+| **On Device** | Open-weight models running on the user's own machine through Ollama. Works offline and under Offline Lock. | No |
+| **Personal Knowledge Cloud** | A hosted LLM belonging to one user, continually trained with the knowledge acquired during that user's Roster Consultations. | **Yes**: from one user |
+| **Shared Knowledge Cloud** | A hosted LLM shared by a team or organization, continually trained with the knowledge acquired during its members' Roster Consultations. | **Yes**: from every member |
+
+A new user can start with Frontier SaaS models alone and add a Personal Knowledge Cloud, On Device models, or membership of a Shared Knowledge Cloud whenever they choose. All four categories sit side by side in one **Model Inventory**:
+* **Model Inventory:** The full configured pool of models, grouped by category.
 * **Model Roster:** The models checked in the Model Inventory, shown as a row of chips above the prompt composer.
 * **Active Roster:** The models selected in the Model Roster to receive the next prompt in parallel.
-* **Roster Consultation:** The core workflow—broadcasting one prompt across the Active Roster, reviewing competing responses in a Tabbed or Split-Grid View, and selecting the Winner(s) to grow the training dataset.
+* **Roster Consultation:** The core workflow: broadcasting one prompt across the Active Roster, reviewing competing responses in a Tabbed or Split-Grid View, selecting the Winner(s), and refining those that should become training material.
+* **Refinement:** The user's edit or enhancement of a Winner. The result, a **Refined Winner**, is the user's personal knowledge and the only training material; a Winner that is not refined is never trained on. For now, any edit qualifies.
 
-## 4. The Open-Source Product Suite
-Built from a single decoupled Flutter client codebase targeting **Windows, macOS, Linux, and all modern web browsers (via Flutter Web / WASM PWA)** alongside a modular Python backend, Alembra scales seamlessly from a single workstation to an enterprise cluster:
+## 4. Knowledge Clouds
+A **Knowledge Cloud** is the open-source Alembra backend running in a cloud account: the Gateway, the Preference Store, Long-Term Memory, the Training Pipeline, and serving of the Knowledge Cloud LLM.
 
-| Product | Target User & Hardware | Role |
+| | Personal Knowledge Cloud | Shared Knowledge Cloud |
 | :--- | :--- | :--- |
-| **AlembraPro** | Solo power users, architects, & executives with a 24 GB NVIDIA GPU (local workstation or remote/cloud server) | **Standalone end-to-end flywheel.** Runs Roster Consultations from the desktop app or a web browser, captures preferences in a backend-owned SQLite store, and executes overnight QLoRA/DPO training and Ollama deployment on the user's own GPU machine. |
-| **AlembraTeam** | Employees & consultants on standard laptops or modern web browsers (zero desktop installers; no local GPU required) | **Lightweight Roster Consultation UX.** Lets team members access approved frontier and Team LLMs via native desktop or instant browser (WASM / PWA) delivery while syncing winning preference selections upstream. |
-| **AlembraEnterprise** | IT, AI Platform teams, & consultancies (on-prem GPU server or private VPC) | **Centralized aggregation, curation, training, and publishing.** Hosts browser-accessible `AlembraTeam` delivery, collects preference pairs, applies PII scrubbing and Data Steward approval gates, trains shared Team LLM(s), and republishes them to everyone's Model Inventory. |
+| **Belongs to** | One user | A team or organization |
+| **Learns from** | That user's Roster Consultations | Every member's Roster Consultations |
+| **Runs in** | The user's own cloud account, or Alembra-hosted | The organization's own cloud account, or Alembra-hosted |
+| **Guardrails** | The user's own click is ground truth | To be decided (see [§ 6](#6-shared-knowledge-clouds-for-teams-and-organizations)) |
+
+**Where a Knowledge Cloud runs.** There are two options:
+* **In your own cloud account.** The user or organization provides a cloud account with virtual compute, and Alembra deploys the open-source backend into it. **Google Cloud is the first, and possibly only, target.** The data, the dataset, and the trained weights stay in an account the user controls.
+* **Alembra-hosted.** For users who do not want to run a cloud account. What this option includes, and how it is paid for, is still open (Q31).
+
+Training runs on GPU compute in the Knowledge Cloud. **Nobody needs a GPU workstation to benefit from Alembra.** A capable local GPU is only needed for On Device models.
 
 ## 5. Core Architectural Pillars
 
 ### 1. Decoupled, Model-Agnostic Permanence
 Your intelligence is your dataset, not your current weights:
-* **Long-Term Memory (RAG):** Past conversations, documents, and imported histories live in a local or RBAC-scoped vector store so any newly loaded model immediately inherits context.
-* **Personal & Institutional Judgment (Preference Store):** Every winning selection is stored as a `(prompt, winner, loser)` Preference Pair in a portable, backend-owned SQLite (AlembraPro) or PostgreSQL (AlembraEnterprise) Preference Store, exportable as JSONL and ready for Supervised Fine-Tuning (SFT) and Direct Preference Optimization (DPO).
+* **Long-Term Memory (RAG):** Past conversations, documents, and imported histories live in the Knowledge Cloud's vector store, so any newly loaded model immediately inherits context.
+* **Judgment (Preference Store):** Every Consultation is stored in a portable, backend-owned Preference Store, exportable as JSONL. Each Refined Winner yields the training records: an SFT record `(prompt, refined winner)` and DPO Preference Pairs `(prompt, refined winner, original winner)` and `(prompt, refined winner, loser)`, ready for Supervised Fine-Tuning (SFT) and Direct Preference Optimization (DPO). Unrefined Winners are kept as preference records only.
 
 ### 2. High-Velocity Roster Consultation UX
-* **Cross-Platform & Web-Ready UX:** Because Alembra's Flutter client is strictly decoupled from inference, storage, and training, the exact same codebase compiles natively for **Windows, macOS, and Linux** as well as **modern web browsers (WASM / PWA)**. Solo users run **AlembraPro** on the desktop or in a browser against their own GPU backend, while organizations can deploy **AlembraEnterprise** on-prem or in a private VPC and let teams access **AlembraTeam** instantly in a browser with zero desktop installers.
-* **Parallel Fan-Out:** Submit one prompt simultaneously to your Active Roster of local, frontier, and Team models.
+* **Cross-Platform & Web-Ready UX:** Because Alembra's Flutter client is strictly decoupled from inference, storage, and training, the exact same codebase compiles natively for **Windows, macOS, and Linux** as well as **modern web browsers (WASM / PWA)**. The client talks to one configurable Gateway URL.
+* **Parallel Fan-Out:** Submit one prompt simultaneously to an Active Roster that mixes Frontier SaaS, On Device, and Knowledge Cloud models.
 * **Hybrid Layout:** Defaults to a clean **Tabbed View** (`Alt+1..N`) for 3+ models, with a one-click toggle to a **Split-Grid View** on wide monitors.
-* **Zero-Friction Voting:** Select one or multiple Winners (`Alt+W`). Alembra silently logs `(prompt, winner, loser)` Preference Pairs in the background.
+* **Three Kinds of Tab:** A **Model tab** for each Active Roster model; a **Consultation tab**, where a purpose-built **Consultation LLM** aggregates and analyzes the responses; and a **Refinement tab**, where the user writes the Refined Winner.
+* **Zero-Friction Voting:** Select one or multiple Winners (`Alt+W`). Alembra silently records each selection in the background, for win rates and memory.
+* **In-Place Refinement:** Edit or enhance a Winner in the Refinement tab, without leaving the Consultation. Refining is what turns a Winner into training material: the Refined Winner is the training target, and the original is kept as its Loser, so each correction teaches the model what the user would have written.
 
-### 3. Automated Distillation, Stewardship & Safety Gates
-* **Safe VRAM Handoff (`AlembraPro`):** During idle or scheduled overnight hours, the local daemon automatically unloads active inference weights, runs thermal-aware **QLoRA SFT + DPO** training via Unsloth, exports the merged GGUF, and reloads it into Ollama.
-* **Stewardship & Confidentiality (`AlembraEnterprise`):** Before team-wide training, automated PII/entity redaction strips client-specific secrets (which remain isolated in RBAC-scoped RAG), and Data Stewards review/approve pairs to prevent weight poisoning.
-* **Pre-Promotion Eval Gate:** Every newly trained checkpoint is tested against a regression benchmark suite before being promoted into daily use.
+### 3. Continual Training & Safety Gates
+* **Continual Training:** In the Knowledge Cloud, approved Refined Winners and their Preference Pairs are trained into the Knowledge Cloud LLM with **QLoRA SFT + DPO** (Unsloth) on cloud GPU compute, on a schedule or once enough new data has arrived. No ML engineering is required.
+* **Pre-Promotion Eval Gate:** Every newly trained checkpoint is tested against a regression benchmark suite before it is promoted to serving. A failed checkpoint is never served, and the previous one can be restored instantly.
+* **Shared Guardrails:** Before shared training, a Shared Knowledge Cloud may apply PII scrubbing and Data Steward review. These guardrails are still to be decided (§ 6).
 
 ### 4. One-Click Base Model Re-Hydration
-When a superior open-weight model is released, neither individuals nor teams start from scratch. Alembra replays the accumulated preference dataset onto the new base weights overnight—carrying months of tailored reasoning forward onto the latest open-source architecture.
+When a superior open-weight model is released, neither individuals nor teams start from scratch. The Knowledge Cloud replays the accumulated preference dataset onto the new base weights, carrying months of tailored reasoning forward onto the latest open-source architecture.
 
-### 5. Sovereignty & Zero Lock-In
-* **100% Open Source (Apache 2.0):** Zero telemetry, zero license-gating, and full hardware ownership—whether running air-gapped on a personal workstation or on-prem in a corporate VPC.
-* **BYOM Governance:** Explicit per-model controls govern which outputs feed RAG archiving versus automated weight training.
+### 5. Ownership & Zero Lock-In
+* **100% Open Source (Apache 2.0):** Zero license-gating. The whole backend can be deployed into an account the user or organization owns.
+* **Your Data in Your Accounts:** In a self-run Knowledge Cloud, prompts, Preference Pairs, memory, and weights stay in the user's own cloud account, and On Device models keep working with no network at all. The Alembra-hosted option trades some of that control for convenience, and says so plainly.
+* **BYOM Governance:** Explicit per-model controls govern which outputs feed RAG archiving versus Continual Training.
 
-## 6. North Star Metric
-The seamless transition from **cloud-dependent daily work** to **sovereign parity**—measured by how often the locally trained or Team LLM wins blind side-by-side Roster Consultations against frontier models on real domain tasks.
+## 6. Shared Knowledge Clouds for Teams and Organizations
+A Shared Knowledge Cloud turns Alembra into an organizational intelligence platform:
+* **No Hardware Bottleneck:** A 30-person consultancy does not need 30 GPU workstations. Everyone runs Alembra on their existing machine or in a browser, while the Shared Knowledge Cloud trains and serves the shared model in everyone's Model Inventory.
+* **Institutional Judgment Stays:** When a senior partner or principal engineer leaves, their prompts, reasoning standards, and formatting preferences normally leave with them. With Alembra, their Refined Winners stay behind and build up inside the Shared Knowledge Cloud LLM.
+* **Unified Frontier Usage:** If half the team prefers Claude for code and the other half prefers Gemini for strategy, everyone keeps their preferred Frontier SaaS models while their Refined Winners train one shared model. (See the frontier terms-of-service question, Q5.)
+* **Concurrent Serving:** When 20 members query the shared model at once, it is served by a continuous-batching server such as **vLLM** or **SGLang** behind the same OpenAI-compatible Gateway API, so the client is unchanged.
+
+**Guardrails, to be decided (Q35).** These proposals carry over from earlier designs:
+1. **Curation & Stewardship (preventing weight poisoning):** For one user, their click is ground truth. On a team, a junior hire's preferences should not automatically override a principal's standards. Options include a **Data Steward** review gate or weighted voting by role.
+2. **Client Confidentiality (weights vs. RAG):** Consultancies cannot let Client A's proprietary data leak into shared weights and surface in Client B's session. A proposed boundary: client-specific facts stay in access-controlled RAG; only de-identified reasoning, methodology, and style feed the shared weights, after a PII and entity-redaction pass.
+3. **Membership:** Who may join, how a member's Consultations contribute (always, or opt-in), and how this relates to the member's Personal Knowledge Cloud.
+
+## 7. Target Audience
+* **Individuals:** independent professionals, software architects, executives, and researchers who want their everyday AI use to build a model that knows their standards. No GPU required; On Device models are an option for those who have one.
+* **Teams and organizations:** consultancies and companies that want their collective judgment to accumulate in a shared model instead of disappearing.
+
+Initial supported clients: **Chrome** (web) and **Linux desktop**, both thoroughly tested. Other desktop platforms and browsers are built from the same codebase on a best-effort basis.
+
+## 8. Day-1 Design Discipline
+The client reaches storage, inference, memory, and training only through repository interfaces backed by the configured Gateway. Moving a user from Frontier SaaS alone to a Personal Knowledge Cloud, or adding a Shared Knowledge Cloud, is then a configuration change, not a rewrite.
+
+## 9. North Star Metric
+The transition from **renting intelligence** to **owning it**, measured by how often a user's Personal or Shared Knowledge Cloud LLM wins blind side-by-side Roster Consultations against Frontier SaaS models on real domain tasks.

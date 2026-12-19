@@ -1,1 +1,1 @@
-A local-first Flutter workspace that runs Roster Consultations across your Active Roster of local and frontier LLMs, captures your winning selections, and continuously trains sovereign, offline open-weight models.
+A Flutter workspace that runs Roster Consultations across your Active Roster of Frontier SaaS, On Device, and Knowledge Cloud LLMs, captures the answers you pick and refine, and continually trains a hosted LLM of your own, or your team's, with the knowledge you acquire.

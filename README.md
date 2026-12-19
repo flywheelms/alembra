@@ -9,39 +9,45 @@
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE.md)
 [![Flutter](https://img.shields.io/badge/UI-Flutter_Desktop_%26_Web-02569B.svg)](https://flutter.dev)
-[![Python](https://img.shields.io/badge/Daemon-Python_%7C_FastAPI_%7C_Unsloth-3776AB.svg)](https://github.com/unslothai/unsloth)
-[![Local-First](https://img.shields.io/badge/Privacy-100%25_Local--First-2EA44F.svg)](docs/Alembra_ProductVision.md#5-sovereignty--zero-lock-in)
+[![Python](https://img.shields.io/badge/Backend-Python_%7C_FastAPI_%7C_Unsloth-3776AB.svg)](https://github.com/unslothai/unsloth)
+[![Your Accounts](https://img.shields.io/badge/Data-Your_Own_Accounts-2EA44F.svg)](docs/Alembra_ProductVision.md#5-ownership--zero-lock-in)
 
-**Alembra** is a local-first Flutter workspace that runs **Roster Consultations** across your **Active Roster** of local and frontier LLMs, captures your winning selections, and continuously trains sovereign, offline open-weight models.
+**Alembra** is a Flutter workspace that runs **Roster Consultations** across your **Active Roster** of Frontier SaaS, On Device, and Knowledge Cloud LLMs, captures the answers you pick and refine, and continually trains a hosted LLM of your own with the knowledge you acquire.
 
 ---
 
 ## Why Alembra?
 
-Relying exclusively on cloud AI leaves your workflows vulnerable to outages, pricing shifts, and data lock-in. Meanwhile, running local open-weight models today forces an artificial split: chat UIs and GPU fine-tuning pipelines live in completely separate worlds, and any customization baked into a single model is lost the moment a better open-weight release drops.
+Relying exclusively on frontier SaaS AI leaves your workflows vulnerable to outages, pricing shifts, and data lock-in, and every chat starts from zero: the judgment you apply when you pick and correct the best answer is thrown away.
 
-**Alembra decouples your accumulated intelligence from any single set of model weights.** Your everyday prompting becomes a zero-friction knowledge flywheel—storing your context in local RAG memory and your judgment in a portable preference dataset that automatically distills into your local models overnight.
+**Alembra decouples your accumulated intelligence from any single vendor or set of model weights.** Your everyday prompting becomes a zero-friction knowledge flywheel: your context goes into RAG memory and your judgment into a portable preference dataset, which continually trains your **Knowledge Cloud LLM**, for you alone or shared across your team.
 
 ---
+
+## One Alembra, Four Model Categories
+
+There is one version of Alembra, with every feature available to everyone. What you get depends on the model categories you configure:
+
+| Category | What it is | Learns from your Consultations? |
+| :--- | :--- | :--- |
+| **Frontier SaaS** | Third-party hosted models (OpenAI, Anthropic, Google, and others) through your own accounts | No |
+| **On Device** | Open-weight models on your own machine through Ollama; works offline | No |
+| **Personal Knowledge Cloud** | A hosted LLM of your own, continually trained with the knowledge acquired during your Roster Consultations | **Yes** |
+| **Shared Knowledge Cloud** | A hosted LLM shared by your team or organization, continually trained with the knowledge acquired during its members' Roster Consultations | **Yes** |
+
+A **Knowledge Cloud** runs in your own cloud account (Google Cloud first) using the open-source Alembra backend, or as an Alembra-hosted option. No GPU workstation is required. See the [Product Vision](docs/Alembra_ProductVision.md).
 
 ## Core Lexicon
 
 See [docs/CoreLexicon.md](docs/CoreLexicon.md) for the canonical vocabulary used across Alembra. The essential terms:
 
-* **Model Inventory:** Your full configured pool of models, each tagged with an `LLM_type`: **Frontier** (Gemini, Claude, OpenAI, and others via LiteLLM), **Personal Cloud** (your own models on your own remote or cloud backend), **On Device** (open-weight models through Ollama), and **Shared Cloud** (published Team LLMs).
+* **Model Inventory:** Your full configured pool of models, grouped by model category.
 * **Model Roster:** The models you check in the Model Inventory, shown as a row of chips above the prompt.
 * **Active Roster:** The models selected in the Model Roster to receive the next prompt in parallel.
-* **Roster Consultation:** The core workflow—broadcasting one prompt across your **Active Roster**, reviewing competing responses in a Tabbed or Split-Grid View, and selecting the Winner(s) to grow your training dataset.
+* **Roster Consultation:** The core workflow: broadcasting one prompt across your **Active Roster**, reviewing competing responses in a Tabbed or Split-Grid View, selecting the Winner(s), and refining them. Your Refinements are the personal knowledge that trains your Knowledge Cloud LLM.
+* **Refinement:** Editing or enhancing a Winner. Only a **Refined Winner** is training material: a selected answer is never trained on without your edit, so your Knowledge Cloud LLM learns from human-in-the-loop knowledge refinement rather than raw model output. For now, any edit qualifies.
 
-## Product Suite
-
-| Product | For | Release |
-| :--- | :--- | :--- |
-| **AlembraPro** | Solo power users with a 24 GB NVIDIA GPU (local or remote) — desktop or browser client | 27.1–27.3 |
-| **AlembraTeam** | Organization members on any laptop or browser, no GPU | 27.4 |
-| **AlembraEnterprise** | Self-hosted organizational backend for aggregation, stewardship, and Team LLM training | 27.4 |
-
-All three are 100% open source under the Apache License 2.0. See [docs/AlembraProductSuite.md](docs/AlembraProductSuite.md).
+All of Alembra is 100% open source under the Apache License 2.0.
 
 ---
 
@@ -49,21 +55,22 @@ All three are 100% open source under the Apache License 2.0. See [docs/AlembraPr
 
 *Release tags show when each feature is planned to ship; nothing has shipped yet.*
 
-* **Cross-Platform & Web-Ready UX:** Because Alembra's Flutter client is strictly decoupled from inference, storage, and training, the exact same codebase compiles natively for **Windows, macOS, and Linux** as well as **modern web browsers (WASM / PWA)**. Solo users run **AlembraPro** on the desktop or in a browser against their own GPU backend, while organizations can deploy **AlembraEnterprise** on-prem or in a private VPC and let teams access **AlembraTeam** instantly in a browser with zero desktop installers. Initially tested on **Chrome** and **Linux desktop**. *(27.1)*
-* **Model Inventory, Model Roster & Active Roster:** Maintain a unified **Model Inventory** of Frontier models (e.g., Gemini, Claude via **LiteLLM**), Personal Cloud and On Device open-weight models (via **Ollama**), and Shared Cloud Team LLMs, color-coded by `LLM_type`; check the ones you use into your **Model Roster**; and toggle on any subset as your **Active Roster** to receive a prompt in parallel. *(27.1)*
-* **Roster Consultation UX (Tabbed & Split-Grid):** Broadcast one prompt across your **Active Roster** and review competing responses in a scalable **Tabbed View** (default for 3+ models, `Alt+1..N` to switch) with a one-click toggle to a **Split-Grid View** on wide monitors. *(27.1)*
-* **Zero-Friction Preference Capture:** Select one or multiple Winners (`Alt+W`) during a **Roster Consultation**. Alembra silently logs `(prompt, winner, loser)` Preference Pairs into your backend-owned SQLite Preference Store to grow your **SFT** and **DPO** training dataset. *(27.1)*
-* **Automated Overnight Distillation:** A local Python daemon safely unloads active inference weights, runs thermal-aware **QLoRA SFT + DPO** training via **Unsloth**, exports the merged GGUF, and reloads it into Ollama. *(27.2)*
-* **Pre-Promotion Regression Gate:** Every newly trained checkpoint is evaluated against a local benchmark suite before promotion to prevent catastrophic forgetting. *(27.2)*
-* **One-Click Base Model Re-Hydration:** When a superior open-weight model drops, replay your entire accumulated preference dataset onto the new base weights overnight. *(27.3)*
-* **History Ingestion (Local RAG):** Import exported histories (e.g., Gemini Takeout, Claude exports) into a local vector store so any local model immediately inherits your past context. *(27.3)*
+* **Cross-Platform & Web-Ready UX:** Because Alembra's Flutter client is strictly decoupled from inference, storage, and training, the exact same codebase compiles natively for **Windows, macOS, and Linux** as well as **modern web browsers (WASM / PWA)**. Initially tested on **Chrome** and **Linux desktop**. *(27.1)*
+* **Model Inventory, Model Roster & Active Roster:** Maintain one **Model Inventory** of Frontier SaaS models (e.g., Gemini, Claude via **LiteLLM**), On Device open-weight models (via **Ollama**), and Personal and Shared Knowledge Cloud LLMs, color-coded by category; check the ones you use into your **Model Roster**; and toggle on any subset as your **Active Roster** to receive a prompt in parallel. *(27.1)*
+* **Roster Consultation UX (Tabbed & Split-Grid):** Broadcast one prompt across your **Active Roster**: a **Model tab** for each model's response, a **Consultation tab** where a purpose-built **Consultation LLM** aggregates and analyzes them, and a **Refinement tab** for your own version. Review them in a scalable **Tabbed View** (default for 3+ models, `Alt+1..N` to switch) with a one-click toggle to a **Split-Grid View** on wide monitors. *(27.1)*
+* **Zero-Friction Preference Capture:** Select one or multiple Winners (`Alt+W`) during a **Roster Consultation**, and refine any of them in place. Each Refined Winner becomes an SFT record and DPO Preference Pairs (against the original and the other responses) in your backend-owned Preference Store; unrefined Winners are kept as preference records only. *(27.1)*
+* **Personal Knowledge Cloud with Continual Training:** Deploy the open-source backend into your own Google Cloud account. Approved Refined Winners continually train your hosted LLM with **QLoRA SFT + DPO** via **Unsloth** on cloud GPU compute. *(27.2)*
+* **Pre-Promotion Regression Gate:** Every newly trained checkpoint is evaluated against a benchmark suite before promotion, to prevent catastrophic forgetting. *(27.2)*
+* **One-Click Base Model Re-Hydration:** When a superior open-weight model drops, replay your entire accumulated preference dataset onto the new base weights. *(27.3)*
+* **History Ingestion (RAG):** Import exported histories (e.g., Gemini Takeout, Claude exports) into your Knowledge Cloud's vector store so any model immediately inherits your past context. *(27.3)*
+* **Shared Knowledge Cloud:** A team's or organization's shared LLM, continually trained on its members' Roster Consultations. *(27.4)*
 
 ---
 
 ## Contributing & Maintaining
 
-Alembra is 100% open source under the Apache License 2.0, and we actively welcome **contributors and co-maintainers** who share the vision of sovereign, continuously improving AI. 
-* Whether your strength is **Flutter/Dart** (cross-platform & web UX), **Python/ML** (Unsloth QLoRA/DPO pipelines, evaluation suites, vLLM/Ollama integrations), **distributed systems** (AlembraEnterprise RBAC, PII redaction, RAG), or **documentation and testing**, there is meaningful work to own.
+Alembra is 100% open source under the Apache License 2.0, and we actively welcome **contributors and co-maintainers** who share the vision of continuously improving AI that you own.
+* Whether your strength is **Flutter/Dart** (cross-platform & web UX), **Python/ML** (Unsloth QLoRA/DPO pipelines, evaluation suites, vLLM/Ollama integrations), **cloud infrastructure** (Google Cloud deployment, GPU training and serving), **distributed systems** (Shared Knowledge Cloud access control, PII redaction, RAG), or **documentation and testing**, there is meaningful work to own.
 * Open an issue to discuss an architectural idea, pick up an item from the [Product Roadmap](SDLC/1-ProductManagement/ProductRoadmap.md), or submit a pull request. Open design decisions are tracked in [docs/OutstandingQuestions.md](docs/OutstandingQuestions.md).
 * If you are interested in helping steward the project long-term as a maintainer, [open an issue](https://github.com/flywheelms/alembra/issues/new) to introduce yourself.
 * Writing about Alembra or building on it? The logo, colors, and the simple rules for using the name are in [docs/BrandGuidelines.md](docs/BrandGuidelines.md).
@@ -72,35 +79,38 @@ Alembra is 100% open source under the Apache License 2.0, and we actively welcom
 
 ## Architecture
 
-Alembra strictly separates the **UX / preference-capture layer** (Flutter — **Windows, macOS, Linux, and modern web browsers via WASM / PWA**) from the **inference, storage, and GPU training lifecycle** (Python) so the exact same client serves both **AlembraPro** (desktop or browser, against a local or remote GPU backend) and **AlembraTeam** (against AlembraEnterprise), while inference and training never fight over VRAM. The client talks only to one configurable **Gateway** URL.
+Alembra strictly separates the **UX / preference-capture layer** (Flutter: **Windows, macOS, Linux, and modern web browsers via WASM / PWA**) from **inference, storage, and training** (Python, in the Knowledge Cloud). The client talks only to one configurable **Gateway** URL, so the same build works with any mix of model categories.
 
 ```mermaid
 flowchart LR
-    User["Flutter Client UX<br/>(Desktop + Web WASM / PWA<br/>Roster Consultation)"] -->|Parallel Fetch SSE + REST| Gateway["Gateway<br/>(LiteLLM + FastAPI)"]
+    User["Flutter Client UX<br/>(Desktop + Web WASM / PWA<br/>Roster Consultation)"] -->|Parallel Fetch SSE + REST| Gateway
     User -->|Configuration| Config[("Firestore<br/>Configuration")]
-    Gateway --> Ollama["Ollama<br/>(local models)"]
-    Gateway --> Frontier["Frontier APIs<br/>(keys server-side)"]
-    Gateway -->|Repository API| DB[("Preference Store<br/>SQLite / PostgreSQL")]
-    Gateway -->|Context Retrieval| RAG[("Vector DB<br/>Qdrant / Chroma")]
-    DB -->|Scheduled / Overnight| Daemon["Training Daemon<br/>(FastAPI + Unsloth)"]
-    Daemon -->|1. Unload Weights| Ollama
-    Daemon -->|2. QLoRA SFT + DPO| Eval{"Regression<br/>Eval Gate"}
-    Eval -->|Pass: Export GGUF| Ollama
+    subgraph KC["Knowledge Cloud (your cloud account or Alembra-hosted)"]
+        Gateway["Gateway<br/>(LiteLLM + FastAPI)"]
+        Gateway -->|Repository API| DB[("Preference Store")]
+        Gateway -->|Context Retrieval| RAG[("Vector DB<br/>Qdrant / Chroma")]
+        Gateway --> Serve["Knowledge Cloud LLM<br/>(vLLM / SGLang)"]
+        DB -->|Continual Training| Train["Training Pipeline<br/>(Unsloth on cloud GPU)"]
+        Train --> Eval{"Regression<br/>Eval Gate"}
+        Eval -->|Pass: promote| Serve
+    end
+    Gateway --> Frontier["Frontier SaaS APIs<br/>(keys server-side)"]
+    Gateway -.->|How: open question Q32| Ollama["Ollama<br/>(On Device models)"]
 ```
 
 ### Technology Stack
 
-| Layer | Technology | Role |
-| :--- | :--- | :--- |
 The full stack, Day-1 web-compatibility constraints, and support matrix are in [docs/TechnologyStack.md](docs/TechnologyStack.md). In short:
 
 | Layer | Technology |
 | :--- | :--- |
-| **Client UX** | Flutter (Windows, macOS, Linux, Web WASM / PWA) — Chrome and Linux desktop tested first |
-| **Gateway** | LiteLLM + FastAPI — the client's only backend endpoint |
-| **Local Inference** | Ollama (behind the Gateway) |
-| **Preference Store** | SQLite (AlembraPro) / PostgreSQL (AlembraEnterprise), behind the Gateway |
-| **Training Engine** | Python + FastAPI + Unsloth |
+| **Client UX** | Flutter (Windows, macOS, Linux, Web WASM / PWA); Chrome and Linux desktop tested first |
+| **Gateway** | LiteLLM + FastAPI: the client's only backend endpoint |
+| **Knowledge Cloud hosting** | The user's own Google Cloud account, or Alembra-hosted |
+| **Knowledge Cloud serving** | vLLM or SGLang on cloud GPU |
+| **On Device inference** | Ollama on the user's machine |
+| **Preference Store** | Behind the Gateway, in the Knowledge Cloud |
+| **Training Pipeline** | Python + FastAPI + Unsloth on cloud GPU |
 | **Long-Term Memory** | Qdrant or Chroma (behind the Gateway) |
 | **Configuration Store** | Firestore |
 
@@ -113,8 +123,8 @@ alembra/
 ├── .github/workflows/    # CI/CD (app.yml: test, Linux + web builds, releases; site.yml: alembra.org)
 ├── assets/branding/      # Logo, mark, icons, and social preview (generated; see docs/BrandGuidelines.md)
 ├── app/                  # Flutter client (Linux desktop + Web WASM / PWA); currently a UX review build with mock data
-├── daemon/               # Python FastAPI + Unsloth training & eval daemon (planned)
-├── config/               # Sample LiteLLM & training YAML configurations (planned)
+├── daemon/               # Python Knowledge Cloud backend: training and eval pipeline (planned)
+├── config/               # Sample LiteLLM, training, and cloud deployment configurations (planned)
 ├── docs/                 # Product Vision, Core Lexicon, Architecture, and schemas
 ├── SDLC/                 # Product management (roadmap) and lifecycle artifacts
 ├── LICENSE.md            # Apache License 2.0
@@ -123,17 +133,19 @@ alembra/
 
 ---
 
-## Hardware Requirements
+## Requirements
 
-**AlembraPro backend** (the machine running the Gateway, Ollama, and Training Daemon; a local workstation or a remote/cloud server):
+**Client:** Any machine running Chrome or the Linux desktop app (other platforms best-effort). No GPU is needed.
 
-| Requirement | GPU VRAM | System RAM | Capability |
-| :--- | :--- | :--- | :--- |
-| **Required** | 24 GB NVIDIA GPU | 32 GB | Runs 12B–32B (`Q4_K_M`) models; overnight QLoRA SFT + DPO + GGUF export |
-| **Recommended** | 24 GB+ NVIDIA GPU | 64 GB | Larger context windows, faster training, and headroom for future base models |
+**Frontier SaaS models:** An account with each provider you want to use (see [docs/FrontierModelInventory.md](docs/FrontierModelInventory.md)).
 
-*Linux (Ubuntu) is the primary backend platform; Windows via WSL2 is best-effort.*
+**Knowledge Clouds:** A Google Cloud account with access to GPU compute for training and serving, or the Alembra-hosted option. The Google Cloud services used are still being chosen (see [OutstandingQuestions.md](docs/OutstandingQuestions.md)).
 
-**Client:** Any machine running Chrome or the Linux desktop app (other platforms best-effort). AlembraTeam clients need no GPU.
+**On Device models (optional):** A local GPU with enough memory for the models you run:
+
+| GPU VRAM | System RAM | Capability |
+| :--- | :--- | :--- |
+| 8–12 GB | 16 GB | Small open-weight models (about 4B–8B at `Q4_K_M`) |
+| 24 GB | 32 GB | 12B–32B models at `Q4_K_M` |
 
 ---

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Alembra — Models change. You retain and build on what you learn.</title>
-  <meta name="description" content="Alembra is free, open-source software that asks local and frontier AI models the same question, lets you pick the best answer, and trains your own local model on your choices.">
+  <meta name="description" content="Alembra is free, open-source software that asks frontier, on-device and your own AI models the same question, lets you pick and refine the best answer, and continually trains your own hosted AI model on the answers you refine.">
   <meta name="theme-color" content="#0F172A">
   <link rel="icon" href="assets/branding/png/favicon.ico" sizes="any">
   <link rel="icon" href="assets/branding/alembra-mark-small.svg" type="image/svg+xml">
@@ -13,7 +13,7 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://alembra.org/">
   <meta property="og:title" content="Alembra — Models change. You retain and build on what you learn.">
-  <meta property="og:description" content="Ask local and frontier AI models the same question, pick the best answer, and your picks train your own local model. Free and open source.">
+  <meta property="og:description" content="Ask frontier, on-device and your own AI models the same question, pick the best answer and refine it in your own words. Your refinements continually train your own AI model. Free and open source.">
   <meta property="og:image" content="https://alembra.org/assets/branding/png/alembra-social-preview.png">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
@@ -22,7 +22,7 @@
     /* Roster Palette (docs/BrandGuidelines.md, section 4). No web fonts or
        third-party requests: Inter is used when installed, else the system font. */
     :root {
-      --team: #2F62F0; --local: #1FCB95; --frontier: #DE3F4C;
+      --team: #2F62F0; --local: #1FCB95; --frontier: #DE3F4C; --personal: #7C3AED;
       --memory: #F7AA2A; --memory-deep: #CF7A0A;
       --ink: #0F172A; --paper: #FFFFFF; --mist: #94A3B8; --slate: #475569;
 
@@ -76,6 +76,15 @@
 
     /* Sections */
     section { padding: 88px 0; }
+    section.refine { background: color-mix(in srgb, var(--memory) 7%, var(--bg)); border-top: 1px solid color-mix(in srgb, var(--memory) 35%, var(--line)); border-bottom: 1px solid color-mix(in srgb, var(--memory) 35%, var(--line)); }
+    section.refine .eyebrow { color: var(--accent); }
+    section.refine .card { border-top: 3px solid var(--memory); }
+    section.refine .note { color: var(--muted); margin: 24px 0 0; }
+    .flow { list-style: none; padding: 0; margin: 0 0 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    .flow li { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; display: flex; flex-direction: column; gap: 2px; }
+    .flow li span { color: var(--muted); font-size: 15px; }
+    .flow li.you { background: var(--memory); border-color: var(--memory); }
+    .flow li.you b, .flow li.you span { color: var(--ink); }
     section.alt { background: var(--bg-alt); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
     .eyebrow { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; color: var(--muted); margin: 0 0 10px; }
     h1, h2, h3 { line-height: 1.2; letter-spacing: -0.02em; margin: 0; }
@@ -175,8 +184,9 @@
         </picture>
       </a>
       <nav class="main" aria-label="Main">
+        <a href="#refine">Refinement</a>
         <a href="#how">How it works</a>
-        <a href="#products">Products</a>
+        <a href="#models">Models</a>
         <a href="#privacy">Privacy</a>
         <a href="#roadmap">Roadmap</a>
         <a href="#faq">FAQ</a>
@@ -192,7 +202,7 @@
         <div>
           <div class="status"><span class="dot" aria-hidden="true"></span> Early preview · v0.1.0 · not ready for daily use yet</div>
           <h1>Models change.<br><span class="soft">You retain and build on what you learn.</span></h1>
-          <p class="sub">Alembra asks several AI models the same question, local and cloud, side by side. You pick the best answer. Every pick trains your own AI model, on your own hardware or personal cloud, so it gets better at your work every night.</p>
+          <p class="sub">Alembra asks several AI models the same question, side by side. You pick the best answer and <b>refine it in your own words</b>. Every answer you refine continually trains your own AI model, hosted in your own cloud account, so it learns your knowledge, not just a model's output.</p>
           <div class="ctas">
             <a class="btn primary" href="https://alembra.org/app/">Try the preview in your browser</a>
             <a class="btn ghost" href="https://github.com/flywheelms/alembra">
@@ -220,8 +230,8 @@
             <p>Outages, rate limits, price changes and policy shifts can stop your work, and your history stays locked in someone else's service.</p>
           </div>
           <div class="card">
-            <h3>Local AI is split in two</h3>
-            <p>Chatting with local models and training them live in separate tools that only ML engineers connect. Most people never get past chatting.</p>
+            <h3>Your judgment is thrown away</h3>
+            <p>Every time you decide which answer is best, or fix what it got wrong, that knowledge vanishes. Training a model on it takes separate tools, ML skills and a GPU most people don't have.</p>
           </div>
           <div class="card">
             <h3>What you learn evaporates</h3>
@@ -231,28 +241,49 @@
       </div>
     </section>
 
+    <!-- Refinement -->
+    <section class="refine" id="refine">
+      <div class="wrap">
+        <p class="eyebrow">The heart of Alembra</p>
+        <h2>The models propose. You refine.</h2>
+        <p class="lede">Alembra doesn't just record which answer you liked. You can correct it, extend it or rewrite it in your own words. That refined answer is your personal knowledge, and it is the <b>only</b> thing your own AI model learns from.</p>
+        <ol class="flow" aria-label="From model answer to your model">
+          <li><b>Several models answer</b><span>Frontier, On Device and your own</span></li>
+          <li><b>You pick the best</b><span>One click or <kbd>Alt+W</kbd></span></li>
+          <li class="you"><b>You refine it</b><span>Fix, extend or rewrite</span></li>
+          <li><b>Your model learns it</b><span>Your version, not theirs</span></li>
+        </ol>
+        <div class="grid g3">
+          <div class="card"><h3>Your version becomes the lesson</h3><p>An answer you pick but don't edit is never used for training. When you refine it, your version becomes the training target. Your own model learns what you would have written, not what a vendor's model wrote.</p></div>
+          <div class="card"><h3>Every correction teaches twice</h3><p>Alembra records that your answer beat the other models' answers, and that it beat the original you started from. Small corrections are some of the most valuable training data there is.</p></div>
+          <div class="card"><h3>Knowledge that is truly yours</h3><p>Your model is built from human-in-the-loop refinement: your judgment and your words, rather than a copy of any one model's output. Every example it learns from has passed through your hands.</p></div>
+        </div>
+        <p class="note">Picking without editing still records your preference, so Alembra can show which models win for you, but only answers you have edited become training material. Today any edit counts; the rules may be tightened as Alembra matures.</p>
+      </div>
+    </section>
+
     <!-- How it works -->
     <section id="how">
       <div class="wrap">
         <p class="eyebrow">How it works</p>
-        <h2>Ask. Pick. Train. Carry it forward.</h2>
-        <p class="lede">Alembra turns the choices you already make every day into training data, without any extra work.</p>
+        <h2>Ask. Pick and refine. Train. Carry it forward.</h2>
+        <p class="lede">Alembra turns the choices and corrections you already make every day into training data, without any extra steps.</p>
         <div class="grid g4 steps">
           <div class="card step">
             <h3>Ask every model at once</h3>
-            <p>Send one prompt to your <b>Active Roster</b>: local open-weight models, frontier cloud models like Claude, Gemini and GPT, and your team's own models. Compare answers in tabs or side by side.</p>
+            <p>Send one prompt to your <b>Active Roster</b>: frontier models like Claude, Gemini and GPT, open-weight models on your own machine, and your own and your team's Knowledge Cloud models. Compare answers in tabs or side by side.</p>
           </div>
           <div class="card step">
-            <h3>Pick the Winner</h3>
-            <p>Mark the best answer, or several, with one click or <kbd>Alt+W</kbd>. Alembra quietly saves each choice as a <b>Preference Pair</b>: this answer beat that one.</p>
+            <h3>Pick and refine the Winner</h3>
+            <p>Read the Consultation tab's analysis of the answers, mark the best one with one click or <kbd>Alt+W</kbd>, and edit it in the Refinement tab to say exactly what you would have said. Your <b>Refinement</b> becomes training data: Alembra saves <b>Preference Pairs</b> showing that your version beat the original and the other answers.</p>
           </div>
           <div class="card step">
-            <h3>Your model trains overnight</h3>
-            <p>While you sleep, Alembra fine-tunes a local model on your choices, tests it against a benchmark, and only switches to it if it passes. One click rolls it back.</p>
+            <h3>Your model keeps learning</h3>
+            <p>Your Knowledge Cloud fine-tunes your own hosted model on your refinements, tests it against a benchmark, and only switches to it if it passes. One click rolls it back.</p>
           </div>
           <div class="card step">
             <h3>Move to better models freely</h3>
-            <p>When a stronger open model is released, Alembra replays everything you've taught it onto the new model overnight. Your knowledge outlives any one model.</p>
+            <p>When a stronger open model is released, Alembra replays everything you've taught it onto the new model. Your knowledge outlives any one model.</p>
           </div>
         </div>
 
@@ -260,12 +291,12 @@
           <img src="assets/branding/alembra-mark.svg" alt="The Alembra mark: an A made of three colored shapes above an amber drop" width="220" height="220">
           <div>
             <h3>The logo is the product</h3>
-            <p style="color:var(--muted);margin:0 0 18px">The mark is an <b>A</b> formed by the three kinds of model you consult, distilling a drop of what you keep. The name recalls the <i>alembic</i>, a distillation still, and <i>lembrar</i>, Portuguese for "to remember".</p>
+            <p style="color:var(--muted);margin:0 0 18px">The mark is an <b>A</b> formed by three of the kinds of model you consult, distilling a drop of what you keep. The name recalls the <i>alembic</i>, a distillation still, and <i>lembrar</i>, Portuguese for "to remember".</p>
             <ul class="legend">
-              <li><span class="sw" style="background:var(--team)"></span><div><b>Team Cobalt</b> <span>— Team models, trained on your organization's judgment</span></div></li>
-              <li><span class="sw" style="background:var(--local)"></span><div><b>Local Emerald</b> <span>— open-weight models running on your own GPU</span></div></li>
-              <li><span class="sw" style="background:var(--frontier)"></span><div><b>Frontier Coral</b> <span>— frontier cloud models</span></div></li>
-              <li><span class="sw" style="background:linear-gradient(90deg,var(--memory) 50%,var(--memory-deep) 50%)"></span><div><b>Memory Amber</b> <span>— what you retain: every Winner you pick and every Preference Pair it creates</span></div></li>
+              <li><span class="sw" style="background:var(--team)"></span><div><b>Team Cobalt</b> <span>— Shared Knowledge Cloud models, trained on your team's judgment</span></div></li>
+              <li><span class="sw" style="background:var(--local)"></span><div><b>Local Emerald</b> <span>— On Device models, running on your own machine</span></div></li>
+              <li><span class="sw" style="background:var(--frontier)"></span><div><b>Frontier Coral</b> <span>— Frontier SaaS models</span></div></li>
+              <li><span class="sw" style="background:linear-gradient(90deg,var(--memory) 50%,var(--memory-deep) 50%)"></span><div><b>Memory Amber</b> <span>— what you retain: every Winner you refine, and every Preference Pair it creates</span></div></li>
             </ul>
           </div>
         </div>
@@ -279,56 +310,54 @@
         <h2>Built for people who use AI all day.</h2>
         <p class="lede">Release numbers show when each feature is planned to ship; features marked “In the preview” can be tried today. See the <a href="#roadmap">roadmap</a>.</p>
         <div class="grid g3">
-          <div class="card"><h3>One inventory, every model</h3><p>Local models through Ollama and frontier models through your own API keys, in one Model Inventory. Put the ones you use in your Model Roster, and turn any of them on or off for the next prompt.</p><span class="tag">27.1</span></div>
-          <div class="card"><h3>Tabbed and side-by-side views</h3><p>Answers stream in live. Switch tabs with <kbd>Alt+1</kbd>…<kbd>Alt+9</kbd>, or split the screen on a wide monitor.</p><span class="tag">27.1</span></div>
+          <div class="card"><h3>Refine in place, review later</h3><p>Edit any Winner right where it appears; only edited answers become training data. Later, browse, search, edit, approve or exclude every record, and export it all as standard JSONL.</p><span class="tag">27.1</span></div>
+          <div class="card"><h3>One inventory, every model</h3><p>Frontier SaaS models through your own accounts, On Device models through Ollama, and your Knowledge Cloud models, in one Model Inventory. Put the ones you use in your Model Roster, and turn any of them on or off for the next prompt.</p><span class="tag">27.1</span></div>
+          <div class="card"><h3>Answers, analysis, your version</h3><p>A tab for each model's answer as it streams in, a <b>Consultation</b> tab where a purpose-built AI compares and analyzes them, and a <b>Refinement</b> tab for your own version. Use tabs, or split the screen on a wide monitor.</p><span class="tag">27.1</span></div>
           <div class="card"><h3>Keyboard-first, like VS Code</h3><p>Command palette, quick open and familiar VS Code shortcuts. Change any key, or import your VS Code keybindings.</p><span class="tag">In the preview</span></div>
-          <div class="card"><h3>Review your training data</h3><p>Browse, search, edit, approve or exclude every Preference Pair before it is used. Export it all as standard JSONL.</p><span class="tag">27.1</span></div>
-          <div class="card"><h3>Overnight training with a safety gate</h3><p>Automatic QLoRA fine-tuning and DPO on your GPU, a regression test before any new model goes live, and instant rollback.</p><span class="tag">27.2</span></div>
-          <div class="card"><h3>Long-term memory</h3><p>Import your Claude and Gemini history and past consultations into a local search index, so any model you load knows your context.</p><span class="tag">27.3</span></div>
-          <div class="card"><h3>One-click re-hydration</h3><p>Replay your whole dataset onto a new base model overnight, so upgrading never means starting over.</p><span class="tag">27.3</span></div>
-          <div class="card"><h3>Blind mode and Offline Lock</h3><p>Hide model names to judge answers fairly, and track how often your own model beats the frontier. Cut all cloud calls with one switch.</p><span class="tag">27.4</span></div>
+          <div class="card"><h3>Continual training with a safety gate</h3><p>Automatic QLoRA fine-tuning and DPO in your Knowledge Cloud, a regression test before any new model goes live, and instant rollback.</p><span class="tag">27.2</span></div>
+          <div class="card"><h3>Long-term memory</h3><p>Import your Claude and Gemini history and past consultations into your Knowledge Cloud's search index, so any model you use knows your context.</p><span class="tag">27.3</span></div>
+          <div class="card"><h3>One-click re-hydration</h3><p>Replay your whole dataset onto a new base model, so upgrading never means starting over.</p><span class="tag">27.3</span></div>
+          <div class="card"><h3>Blind mode and Offline Lock</h3><p>Hide model names to judge answers fairly, and track how often your own model beats the frontier. Cut all cloud calls with one switch and keep working with On Device models.</p><span class="tag">27.4</span></div>
           <div class="card"><h3>Desktop or browser</h3><p>The same app runs on Linux, Windows and macOS, or in any modern browser as an installable web app. Tested first on Linux and Chrome.</p><span class="tag">27.1</span></div>
         </div>
       </div>
     </section>
 
-    <!-- Products -->
-    <section id="products">
+    <!-- Models -->
+    <section id="models">
       <div class="wrap">
-        <p class="eyebrow">The product suite</p>
-        <h2>From one workstation to a whole organization.</h2>
-        <p class="lede">Three products, one app, all 100% open source. AlembraPro comes first and will be complete before the others are built.</p>
-        <div class="grid g3">
+        <p class="eyebrow">One Alembra, four kinds of model</p>
+        <h2>From one person to a whole organization.</h2>
+        <p class="lede">There is one version of Alembra, 100% open source, with every feature for everyone. You choose which kinds of model to use, and can add the others at any time.</p>
+        <div class="grid g4">
+          <div class="card product">
+            <div class="stripe" style="background:var(--frontier)"></div>
+            <h3>Frontier SaaS</h3>
+            <p class="who">Release 27.1</p>
+            <p>Claude, Gemini, GPT and others, through your own accounts. You pay the provider directly.</p>
+          </div>
+          <div class="card product">
+            <div class="stripe" style="background:var(--local)"></div>
+            <h3>On Device</h3>
+            <p class="who">Release 27.1</p>
+            <p>Open-weight models running on your own machine through Ollama. They keep working offline.</p>
+          </div>
           <div class="card product first">
-            <div class="stripe" style="background:var(--memory)"></div>
-            <h3>AlembraPro</h3>
-            <p class="who">For individual power users · Releases 27.1–27.3</p>
-            <p>The complete loop on your own machine: consult models, pick Winners, and train your own model overnight.</p>
+            <div class="stripe" style="background:var(--personal)"></div>
+            <h3>Personal Knowledge Cloud</h3>
+            <p class="who">Release 27.2</p>
+            <p>Your own hosted model, continually trained with the knowledge you acquire in your consultations.</p>
             <ul>
-              <li>Needs a 24 GB NVIDIA GPU, on your desk or a server you control</li>
-              <li>Use it from the desktop app or a browser</li>
-              <li>Your data stays in a local database you own</li>
+              <li>Runs in your own Google Cloud account</li>
+              <li>No GPU workstation needed</li>
             </ul>
           </div>
           <div class="card product">
             <div class="stripe" style="background:var(--team)"></div>
-            <h3>AlembraTeam</h3>
-            <p class="who">For employees and consultants · Release 27.4</p>
-            <p>The same consultation app, with no GPU and nothing to install: compare approved frontier models and your organization's Team models, and pick Winners.</p>
+            <h3>Shared Knowledge Cloud</h3>
+            <p class="who">Release 27.4</p>
+            <p>A hosted model shared by your team or organization, continually trained with the knowledge its members acquire.</p>
             <ul>
-              <li>Any laptop, or any modern browser</li>
-              <li>Your picks help train the shared Team model</li>
-              <li>New Team models appear in your inventory automatically</li>
-            </ul>
-          </div>
-          <div class="card product">
-            <div class="stripe" style="background:var(--local)"></div>
-            <h3>AlembraEnterprise</h3>
-            <p class="who">For IT and AI platform teams · Release 27.4</p>
-            <p>A self-hosted backend that gathers your team's picks, removes personal and client data, lets Data Stewards approve what is used, and trains and publishes Team models.</p>
-            <ul>
-              <li>On-premises GPU server or private cloud</li>
-              <li>Role-based access; client facts kept out of shared models</li>
               <li>Institutional knowledge stays when people move on</li>
             </ul>
           </div>
@@ -340,25 +369,20 @@
     <section class="alt" id="requirements">
       <div class="wrap">
         <p class="eyebrow">What you need</p>
-        <h2>Hardware and software.</h2>
-        <p class="lede">The app itself is light. Training is what needs a GPU, and it can live on another machine.</p>
+        <h2>Accounts, not hardware.</h2>
+        <p class="lede">The app itself is light, and no GPU workstation is needed. Training happens in your Knowledge Cloud.</p>
         <div class="grid g2">
-          <div class="card table-card">
-            <table>
-              <caption class="eyebrow" style="text-align:left;padding:12px 14px 0">AlembraPro backend</caption>
-              <thead><tr><th></th><th>GPU</th><th>Memory</th><th>What it handles</th></tr></thead>
-              <tbody>
-                <tr><td><b>Required</b></td><td>24 GB NVIDIA</td><td>32 GB</td><td>12B–32B models (4-bit) and overnight training</td></tr>
-                <tr><td><b>Recommended</b></td><td>24 GB+ NVIDIA</td><td>64 GB</td><td>Longer context, faster training, room for future models</td></tr>
-              </tbody>
-            </table>
-            <p style="padding:4px 14px 12px;font-size:14px">Ubuntu Linux is the main platform; Windows through WSL2 is best-effort. A cloud GPU server works too.</p>
-          </div>
           <div class="card">
             <h3>The app</h3>
             <p style="margin-bottom:14px">Any computer that runs Chrome, or the Linux desktop app. Windows, macOS and other browsers are expected to work but are tested later.</p>
-            <h3>Models</h3>
-            <p>Local models run through <a href="https://ollama.com">Ollama</a>. Frontier models use your own API keys (Claude, Gemini, OpenAI and others), and you pay the provider directly. Alembra itself is free.</p>
+            <h3>Frontier SaaS models</h3>
+            <p>Your own account with each provider you want (Claude, Gemini, OpenAI and others). You pay the provider directly. Alembra itself is free.</p>
+          </div>
+          <div class="card">
+            <h3>Knowledge Clouds</h3>
+            <p style="margin-bottom:14px">A Google Cloud account with GPU compute for training and serving your model. Alembra deploys its open-source backend into it. An Alembra-hosted option is also planned.</p>
+            <h3>On Device models (optional)</h3>
+            <p>A local GPU with enough memory for the models you choose, running <a href="https://ollama.com">Ollama</a>.</p>
           </div>
         </div>
       </div>
@@ -368,15 +392,15 @@
     <section id="privacy">
       <div class="wrap">
         <p class="eyebrow">Your data, your control</p>
-        <h2>Open source, local-first, no lock-in.</h2>
-        <p class="lede">You own the hardware, the data and the models. Here is exactly where things go.</p>
+        <h2>Open source, your accounts, no lock-in.</h2>
+        <p class="lede">Your data and your models live in accounts you own. Here is exactly where things go.</p>
         <div class="grid g3">
           <div class="card"><h3>No telemetry</h3><p>Alembra doesn't phone home or gate features behind a license. All the code is open under Apache 2.0, so anyone can check.</p></div>
-          <div class="card"><h3>Your training data stays with you</h3><p>Preference Pairs and memory are stored in databases on your own machine or server, and export as standard JSONL whenever you like.</p></div>
-          <div class="card"><h3>Keys never touch the app</h3><p>Provider API keys live only in your Gateway, the small server the app talks to, never in the app or its settings.</p></div>
-          <div class="card"><h3>Cloud models see what you send them</h3><p>Prompts sent to a frontier model go to that provider under its terms. Local models never leave your machine, and Offline Lock blocks every cloud model.</p></div>
+          <div class="card"><h3>Your training data stays with you</h3><p>Your Refinements, Preference Pairs, memory and trained model are stored in your own Knowledge Cloud, and export as standard JSONL whenever you like.</p></div>
+          <div class="card"><h3>Keys never touch the app</h3><p>Provider API keys live only in your Gateway, the small server in your Knowledge Cloud that the app talks to, never in the app or its settings.</p></div>
+          <div class="card"><h3>Cloud models see what you send them</h3><p>Prompts sent to a Frontier SaaS model go to that provider under its terms. On Device models never leave your machine, and Offline Lock blocks every cloud model.</p></div>
           <div class="card"><h3>You decide what trains</h3><p>Per-model switches control whether a model's answers are only remembered or may also be used for training.</p></div>
-          <div class="card"><h3>Where settings live</h3><p>App settings, such as your model inventory and preferences (not your prompts or training data), are stored in Firestore. Fully offline, air-gapped operation is planned for 27.4.</p></div>
+          <div class="card"><h3>Where settings live</h3><p>App settings, such as your model inventory and preferences (not your prompts or training data), are stored in Firestore. Working fully offline with On Device models is planned for 27.4.</p></div>
         </div>
       </div>
     </section>
@@ -389,10 +413,10 @@
         <p class="lede">Releases are numbered year.release; 27.1 is the first release of 2027. Today's v0.1.0 is an interactive preview of the interface with sample data, so you can try the design and tell us what you think.</p>
         <div class="timeline">
           <div class="card rel"><div><span class="num">0.1</span><span class="now">Available now</span></div><div><h3>Interface preview</h3><p>The full planned layout with sample data, in your browser or as a Linux app: roster, consultations, dataset review, training and memory screens, command palette and keyboard shortcuts.</p></div></div>
-          <div class="card rel"><div><span class="num">27.1</span></div><div><h3>AlembraPro: consult and capture</h3><p>Configure local and frontier models, run real Roster Consultations, pick Winners, and review and export your training data.</p></div></div>
-          <div class="card rel"><div><span class="num">27.2</span></div><div><h3>AlembraPro: the overnight flywheel</h3><p>Automatic training on your GPU, a regression test before promotion, scheduled runs and rollback.</p></div></div>
-          <div class="card rel"><div><span class="num">27.3</span></div><div><h3>Long-term memory and re-hydration</h3><p>Import your Claude and Gemini history, local memory search with citations, and one-click moves to new base models.</p></div></div>
-          <div class="card rel"><div><span class="num">27.4</span></div><div><h3>AlembraTeam, AlembraEnterprise and offline mode</h3><p>Team and organization editions, privacy scrubbing and Data Steward approval, shared Team models, Offline Lock and blind win-rate tracking.</p></div></div>
+          <div class="card rel"><div><span class="num">27.1</span></div><div><h3>Consult and capture</h3><p>Configure Frontier SaaS and On Device models, run real Roster Consultations, pick and refine Winners, and review and export your training data.</p></div></div>
+          <div class="card rel"><div><span class="num">27.2</span></div><div><h3>Personal Knowledge Cloud</h3><p>Your own hosted model in your Google Cloud account, continually trained on your refinements, with a regression test before promotion and rollback.</p></div></div>
+          <div class="card rel"><div><span class="num">27.3</span></div><div><h3>Long-term memory and re-hydration</h3><p>Import your Claude and Gemini history, memory search with citations, and one-click moves to new base models.</p></div></div>
+          <div class="card rel"><div><span class="num">27.4</span></div><div><h3>Shared Knowledge Cloud and offline mode</h3><p>A model shared by your team or organization, continually trained on its members' refinements; Offline Lock and blind win-rate tracking.</p></div></div>
         </div>
         <p style="margin-top:24px"><a href="https://github.com/flywheelms/alembra/blob/main/SDLC/1-ProductManagement/ProductRoadmap.md">Read the detailed roadmap</a> · <a href="https://github.com/flywheelms/alembra/blob/main/docs/OutstandingQuestions.md">See the open design questions</a></p>
       </div>
@@ -404,15 +428,17 @@
         <p class="eyebrow">A few words we use</p>
         <h2>Glossary.</h2>
         <dl class="terms">
-          <div><dt>Model Inventory</dt><dd>Every model you've set up: local open-weight models, frontier cloud models, and Team models.</dd></div>
+          <div><dt>Model Inventory</dt><dd>Every model you've set up: Frontier SaaS, On Device, and Personal and Shared Knowledge Cloud models.</dd></div>
           <div><dt>Model Roster</dt><dd>The models you've picked from your Model Inventory, shown as a row above the prompt.</dd></div>
           <div><dt>Active Roster</dt><dd>The models in your Model Roster switched on to receive your next prompt.</dd></div>
           <div><dt>Roster Consultation</dt><dd>Sending one prompt to your Active Roster, comparing the answers, and picking the Winner(s).</dd></div>
           <div><dt>Winner</dt><dd>An answer you mark as best. You can pick more than one, or none.</dd></div>
+          <div><dt>Consultation tab</dt><dd>A tab where a purpose-built AI model compares and analyzes the answers from your Active Roster.</dd></div>
+          <div><dt>Refinement</dt><dd>Your edit or improvement of a Winner. Only refined answers train your own AI model; your version, not the model's, is what it learns from.</dd></div>
           <div><dt>Preference Pair</dt><dd>A record that one answer beat another for a prompt: the training signal Alembra learns from.</dd></div>
-          <div><dt>Team model</dt><dd>A model trained on your organization's approved picks and shared with everyone (AlembraTeam and AlembraEnterprise).</dd></div>
+          <div><dt>Knowledge Cloud</dt><dd>Your own hosted model, continually trained with the knowledge from your consultations: Personal for you, Shared for your team or organization.</dd></div>
           <div><dt>Re-hydration</dt><dd>Retraining a newly released base model on everything you've taught Alembra so far.</dd></div>
-          <div><dt>Gateway</dt><dd>The small server the app talks to. It reaches the models and holds your API keys.</dd></div>
+          <div><dt>Gateway</dt><dd>The small server in your Knowledge Cloud that the app talks to. It reaches the models and holds your API keys.</dd></div>
         </dl>
         <p style="margin-top:24px"><a href="https://github.com/flywheelms/alembra/blob/main/docs/CoreLexicon.md">Full glossary</a></p>
       </div>
@@ -425,31 +451,35 @@
         <h2>Frequently asked questions.</h2>
         <details>
           <summary>Is Alembra really free?</summary>
-          <p>Yes. All of Alembra, including AlembraTeam and AlembraEnterprise, is open source under the Apache License 2.0, with no paid tier and no license keys. You pay only for your own hardware and for any frontier models you choose to use with your own API keys.</p>
+          <p>Yes. All of Alembra is open source under the Apache License 2.0, with no license keys and every feature for everyone. You pay only your own providers: any Frontier SaaS models you choose, and the Google Cloud compute your Knowledge Cloud uses.</p>
         </details>
         <details>
           <summary>Can I use it today?</summary>
-          <p>You can try the interface. v0.1.0 is a preview with sample data: it shows how Alembra will look and work, but doesn't yet connect to real models. <a href="https://alembra.org/app/">Open it in your browser</a>, or download the Linux app from <a href="https://github.com/flywheelms/alembra/releases/latest">GitHub Releases</a>. The first working release, 27.1, is AlembraPro.</p>
+          <p>You can try the interface. v0.1.0 is a preview with sample data: it shows how Alembra will look and work, but doesn't yet connect to real models. <a href="https://alembra.org/app/">Open it in your browser</a>, or download the Linux app from <a href="https://github.com/flywheelms/alembra/releases/latest">GitHub Releases</a>. The first working release, 27.1, works with Frontier SaaS and On Device models.</p>
         </details>
         <details>
           <summary>Do I need a GPU?</summary>
-          <p>For AlembraPro, yes: training your own model needs a 24 GB NVIDIA GPU. It doesn't have to be in your laptop; a desktop, home server or cloud GPU server works, and you use the app from anywhere. AlembraTeam users need no GPU at all; their organization runs AlembraEnterprise.</p>
+          <p>No. Your Knowledge Cloud trains and serves your model on GPU compute in your Google Cloud account. You only need a local GPU if you want to run On Device models.</p>
         </details>
         <details>
           <summary>Which models does it work with?</summary>
-          <p>Local open-weight models available through Ollama (such as Qwen, Gemma and Llama families), and frontier models from providers such as Anthropic, Google and OpenAI through LiteLLM, using your own keys. Your trained model and any Team models join the same roster.</p>
+          <p>Frontier SaaS models from providers such as Anthropic, Google and OpenAI through LiteLLM, using your own accounts, and open-weight On Device models through Ollama (such as the Qwen, Gemma and Llama families). Your Personal and Shared Knowledge Cloud models join the same roster.</p>
         </details>
         <details>
           <summary>How is this different from a regular chat app?</summary>
-          <p>Chat apps forget what you prefer, or keep it inside one vendor's service. Alembra compares several models at once and saves your choices as training data you own, then uses it to improve a model that runs on your hardware. Over time, the goal is that your own model wins more often than the cloud models on your real work.</p>
+          <p>Chat apps forget what you prefer, or keep it inside one vendor's service. Alembra compares several models at once and saves the best answers, refined in your own words, as training data you own, then uses it to continually improve a model of your own, hosted in your own cloud account. Over time, the goal is that your own model wins more often than the frontier models on your real work.</p>
+        </details>
+        <details>
+          <summary>Why would I edit an answer?</summary>
+          <p>Because your edits are what your model learns from. The models only propose answers; you know what is right for your work. When you correct or improve the best answer, Alembra trains your own model on your version and records that it beat the original. An answer you only pick, without editing, is never used for training. Your model learns from your knowledge, not from what other models happened to say.</p>
         </details>
         <details>
           <summary>What happens when a better model comes out?</summary>
-          <p>You switch. Because your knowledge is stored as data (your Preference Pairs and memory) rather than baked into one model, Alembra retrains the new model on it overnight. That is what the tagline means: models change, and you keep what you've learned.</p>
+          <p>You switch. Because your knowledge is stored as data (your Preference Pairs and memory) rather than baked into one model, Alembra retrains the new model on it. That is what the tagline means: models change, and you keep what you've learned.</p>
         </details>
         <details>
           <summary>Can my company use it?</summary>
-          <p>Yes, and the Apache 2.0 license allows commercial use. AlembraTeam and AlembraEnterprise, planned for release 27.4, add shared Team models, removal of personal and client data, Data Steward approval and role-based access, all self-hosted.</p>
+          <p>Yes, and the Apache 2.0 license allows commercial use. A Shared Knowledge Cloud, planned for release 27.4, gives your team or organization one model, hosted in your organization's own cloud account and continually trained with what its members learn.</p>
         </details>
         <details>
           <summary>Can I write about Alembra or use the logo?</summary>
@@ -468,7 +498,7 @@
         <h2>Know someone who'd like this?</h2>
         <p class="lede" style="margin:0 auto 28px">Alembra grows with the people who use it. Share it with a colleague who uses AI every day.</p>
         <div class="ctas">
-          <a class="btn primary" href="mailto:?subject=Try%20Alembra%3A%20your%20own%20AI%20that%20learns%20from%20your%20choices&amp;body=I'm%20trying%20Alembra%3A%20ask%20local%20and%20frontier%20AI%20models%20the%20same%20question%2C%20pick%20the%20best%20answer%2C%20and%20your%20picks%20train%20your%20own%20local%20model.%20Free%20and%20open%20source%3A%20https%3A%2F%2Falembra.org%2F%3Fref%3Dsite-email">Share by email</a>
+          <a class="btn primary" href="mailto:?subject=Try%20Alembra%3A%20your%20own%20AI%20that%20learns%20from%20your%20choices&amp;body=I'm%20trying%20Alembra%3A%20ask%20several%20AI%20models%20the%20same%20question%2C%20pick%20the%20best%20answer%20and%20refine%20it%2C%20and%20your%20refinements%20continually%20train%20your%20own%20AI%20model.%20Free%20and%20open%20source%3A%20https%3A%2F%2Falembra.org%2F%3Fref%3Dsite-email">Share by email</a>
           <a class="btn primary" href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Falembra.org%2F%3Fref%3Dsite-linkedin" target="_blank" rel="noopener">Share on LinkedIn</a>
           <a class="btn ghost" href="https://github.com/flywheelms/alembra">Star on GitHub</a>
         </div>

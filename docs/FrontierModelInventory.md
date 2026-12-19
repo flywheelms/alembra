@@ -1,10 +1,10 @@
-# Alembra — Frontier Model Inventory
+# Alembra — Frontier SaaS Model Inventory
 
 *Last updated: 2026-12-18*
 
-This document defines how Alembra fills and maintains the **Frontier** (`LLM_type: frontier`) section of a new user's default Model Inventory. It sets the rules: the activation routes, the catalog data model, how models are placed and retired, and the first-run experience. The models themselves are **data in a remote catalog**, not text in this document or code in the app, so the list can keep up with new models without a release. The tables in [Seed Catalog](#seed-catalog-as-of-2026-12-18) are a dated starting point for that catalog.
+This document defines how Alembra fills and maintains the **Frontier SaaS** (`LLM_type: frontierSaas`) section of a new user's default Model Inventory. It sets the rules: the activation routes, the catalog data model, how models are placed and retired, and the first-run experience. The models themselves are **data in a remote catalog**, not text in this document or code in the app, so the list can keep up with new models without a release. The tables in [Seed Catalog](#seed-catalog-as-of-2026-12-18) are a dated starting point for that catalog.
 
-Every Frontier model exposes a programmatic HTTP API (native or OpenAI-compatible) that the Gateway invokes directly or through LiteLLM. Open design decisions are listed in [OutstandingQuestions.md](OutstandingQuestions.md#onboarding--frontier-model-inventory) (Q25–Q30).
+Every Frontier SaaS model exposes a programmatic HTTP API (native or OpenAI-compatible) that the Gateway invokes directly or through LiteLLM. Open design decisions are listed in [OutstandingQuestions.md](OutstandingQuestions.md#onboarding--frontier-saas-model-inventory) (Q25–Q30).
 
 ---
 
@@ -15,7 +15,7 @@ Rapid, frictionless adoption is a primary design goal for Alembra.
 | # | Priority | Measurable target |
 | :--- | :--- | :--- |
 | E1 | A new user can start their first Roster Consultation within 2 minutes | From first launch to the first streamed token, with no install beyond the app and no credit card |
-| E2 | A user can quickly bring the Frontier vendor accounts they already have | Connecting an existing vendor account takes one browser round trip, with Alembra opening the right page and testing the key |
+| E2 | A user can quickly bring the Frontier SaaS vendor accounts they already have | Connecting an existing vendor account takes one browser round trip, with Alembra opening the right page and testing the key |
 | E3 | A user has easy access to a broad, constantly evolving range of LLMs with no outside research | New models appear in the catalog within days of release, each with plain-language role, price, and context length |
 
 ### How each priority is met
@@ -38,7 +38,7 @@ Each provider in the catalog is tagged with the routes it supports. The first-ru
 
 | Route | What the user does | What Alembra receives | Status |
 | :--- | :--- | :--- | :--- |
-| **Starter Gateway** | Nothing: it works on first launch | Access to a small set of free or Alembra-funded models through an Alembra-hosted Gateway | Proposed (Q25) |
+| **Starter Gateway** | Nothing: it works on first launch | Access to a small set of free or Alembra-funded models through an Alembra-hosted Gateway | Proposed (Q25, Q31) |
 | **OAuth (1-click)** | Signs in through the browser with OAuth PKCE (for example, OpenRouter) | A scoped API key, sent straight to the Gateway | Available where the vendor offers it |
 | **Free API tier** | Signs in with an existing account and creates a free-tier key, with no credit card (for example, Google AI Studio, Z.AI, OpenRouter `:free` models) | A free-tier API key | Free tiers are rate-limited and may change at any time. Some may use prompts for training (Q28) |
 | **Guided key deep link (BYOK)** | Alembra opens the vendor's exact "Create API key" page. The user pastes the key, and Alembra tests it immediately | A paid API key | Always available |
@@ -95,7 +95,7 @@ Prices are always **indicative**, show their `source`, and are never presented a
 
 ### Placement rules
 
-* **Core (default visible).** Each core provider's current flagship, everyday workhorse, and fast/budget model. These are shown at the top of the Frontier picker.
+* **Core (default visible).** Each core provider's current flagship, everyday workhorse, and fast/budget model. These are shown at the top of the Frontier SaaS picker.
 * **Challenger (expandable).** High-performing alternatives that add diversity to a Roster Consultation, often at much lower cost. These sit behind "Show more".
 * A model is promoted or demoted when the reviewer changes its `tier`. No app change is needed.
 

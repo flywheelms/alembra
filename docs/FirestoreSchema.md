@@ -2,6 +2,8 @@
 
 All configuration data is stored in Firestore (see [TechnologyStack.md](TechnologyStack.md)). Until the real adapter exists, the client uses an in-memory mock of Firestore holding exactly these documents, so the UX can be designed, built, and signed off against the real data model. The schema is defined in code in [`app/lib/data/firestore_schema.dart`](../app/lib/data/firestore_schema.dart); the mock is in [`app/lib/data/mock/mock_firestore.dart`](../app/lib/data/mock/mock_firestore.dart).
 
+> **Pending code change.** This document describes the agreed target. Until the code catches up, the code still uses the old `LLM_type` values (`frontier`, `personalCloud`, `onDevice`, `sharedCloud`) and still has the retired `product` setting.
+
 Firestore holds **configuration only**. Secrets (provider API keys) stay in the Gateway. Consultations and Preference Pairs live in the backend-owned Preference Store, not in Firestore.
 
 ## Paths
@@ -17,12 +19,12 @@ Firestore holds **configuration only**. Secrets (provider API keys) stay in the 
 | :--- | :--- | :--- |
 | `name` | string | Display name |
 | `provider` | string | Provider or route, such as `Anthropic via LiteLLM` |
-| `LLM_type` | string | `frontier`, `personalCloud`, `onDevice`, or `sharedCloud` (see [CoreLexicon.md](CoreLexicon.md)) |
+| `LLM_type` | string | The model category: `frontierSaas`, `onDevice`, `personalKnowledgeCloud`, or `sharedKnowledgeCloud` (see [CoreLexicon.md](CoreLexicon.md#model-categories)) |
 | `governance` | string | BYOM Governance: `trainingEligible` or `ragOnly` |
 | `temperature` | number | |
 | `contextWindow` | integer | Tokens |
 | `systemPrompt` | string | May be empty |
-| `quantization` | string or null | On Device and Personal Cloud models, such as `Q4_K_M` |
+| `quantization` | string or null | On Device and Knowledge Cloud models, such as `Q4_K_M` |
 | `vramGb` | number or null | VRAM footprint |
 | `inRosterBar` | boolean | Checked in the Roster column of the Model Inventory: in the Model Roster. Only a reachable model can be checked; an offline one is unchecked |
 | `active` | boolean | Selected in the Model Roster: in the Active Roster. Only true when `inRosterBar` is true |
@@ -37,7 +39,7 @@ Example:
 {
   "name": "Claude",
   "provider": "Anthropic via LiteLLM",
-  "LLM_type": "frontier",
+  "LLM_type": "frontierSaas",
   "governance": "ragOnly",
   "temperature": 0.7,
   "contextWindow": 200000,
@@ -55,16 +57,16 @@ Example:
 
 | Field | Type | Notes |
 | :--- | :--- | :--- |
-| `product` | string | `alembraPro`, `alembraTeam`, or `alembraEnterprise` |
-| `isDataSteward` | boolean | |
+| `isDataSteward` | boolean | Data Steward of a Shared Knowledge Cloud (scope depends on Q35) |
 | `gatewayUrl` | string | |
 | `blindModeDefault` | boolean | Start new sessions in Blind Mode |
 | `keybindings` | map of string to array of strings | The user's shortcut changes, in VS Code `keybindings.json` key format |
 | `zoomLevel` | integer | Steps of 10%; 0 is 100% |
 
-There is no theme setting: the app is dark only.
+There is no theme setting: the app is dark only. There is no product or edition setting: there is one version of Alembra.
 
 ## Still open
 
-* Where an organization's published Team LLMs live (an organization-level collection that AlembraTeam clients read, or copies in each user's roster), and Active Roster presets.
+* Where a Shared Knowledge Cloud's model and membership live (an organization-level collection that members' clients read, or copies in each member's roster), and Active Roster presets.
+* How a user's Knowledge Cloud connections are recorded (for example, a Gateway URL per Knowledge Cloud), and where the Firestore project lives: in the user's own Google Cloud project, or Alembra's (Q1, Q31).
 * Security rules, and the offline and air-gapped questions in [Q1](OutstandingQuestions.md#q1-firestore-vs-sovereignty-and-air-gapped-operation).
