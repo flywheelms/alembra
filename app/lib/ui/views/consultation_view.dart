@@ -74,7 +74,11 @@ class _ConversationTreeState extends State<ConversationTree> {
                       contentPadding: const EdgeInsets.only(left: 40, right: 10),
                       title: Text(t.prompt, maxLines: 2, overflow: TextOverflow.ellipsis),
                       subtitle: Text(
-                        '${t.responses.where((r) => r.winner).length} winner(s) · ${formatAgo(t.createdAt)}',
+                        [
+                          '${t.responses.where((r) => r.winner).length} winner(s)',
+                          if (t.refinedWinner != null) 'refined',
+                          formatAgo(t.createdAt),
+                        ].join(' · '),
                       ),
                       trailing: t.noneAcceptable
                           ? const Icon(Icons.block, size: 14)
@@ -165,7 +169,7 @@ class ConsultationDetail extends StatelessWidget {
                   icon: Icons.forum_outlined,
                   message:
                       'Type a prompt below to consult your Active Roster.\n'
-                      'Responses appear here as tabs, or side by side in Split-Grid View.',
+                      'Each model\'s response gets a tab, followed by the Consultation and Refinement tabs.',
                 )
               : _TurnView(turn: turn),
         ),
@@ -222,7 +226,8 @@ class _TabbedResponses extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final theme = Theme.of(context);
-    final index = state.activeResponseIndex.clamp(0, turn.responses.length - 1);
+    final n = turn.responses.length;
+    final index = state.activeResponseIndex.clamp(0, n + 1);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -234,13 +239,309 @@ class _TabbedResponses extends StatelessWidget {
           child: ListView(
             scrollDirection: Axis.horizontal,
             children: [
-              for (var i = 0; i < turn.responses.length; i++)
-                _ResponseTab(response: turn.responses[i], index: i, selected: i == index),
+              for (var i = 0; i < n; i++) _ResponseTab(response: turn.responses[i], index: i, selected: i == index),
+              _PanelTab(
+                key: const ValueKey('tab-consultation'),
+                icon: Icons.insights_outlined,
+                label: 'Consultation',
+                tooltip: 'The Consultation LLM\'s analysis of the responses',
+                busy: turn.consultationStatus == ResponseStatus.streaming,
+                selected: index == n,
+                onTap: () => state.selectResponse(n),
+              ),
+              _PanelTab(
+                key: const ValueKey('tab-refinement'),
+                icon: Icons.edit_note,
+                label: 'Refinement',
+                tooltip: 'Your edited version of a Winner: the only training material',
+                marked: turn.refinedWinner != null,
+                selected: index == n + 1,
+                onTap: () => state.selectResponse(n + 1),
+              ),
             ],
           ),
         ),
         Expanded(
-          child: _ResponseBody(response: turn.responses[index], index: index),
+          child: index < n
+              ? _ResponseBody(response: turn.responses[index], index: index)
+              : index == n
+              ? _ConsultationBody(turn: turn)
+              : _RefinementBody(key: ValueKey('refinement-${turn.id}'), turn: turn),
+        ),
+      ],
+    );
+  }
+}
+
+/// The Consultation tab or the Refinement tab, after the Model tabs (D29).
+class _PanelTab extends StatelessWidget {
+  const _PanelTab({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.tooltip,
+    required this.selected,
+    required this.onTap,
+    this.busy = false,
+    this.marked = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final String tooltip;
+  final bool selected;
+  final VoidCallback onTap;
+  final bool busy;
+
+  /// Shows the Winner color: a Refinement is saved.
+  final bool marked;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: selected ? scheme.surface : scheme.surfaceContainerLow,
+            border: Border(
+              top: BorderSide(color: selected ? scheme.primary : Colors.transparent, width: 2),
+              left: BorderSide(color: Theme.of(context).dividerColor),
+            ),
+          ),
+          child: Row(
+            children: [
+              if (busy)
+                const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2))
+              else
+                Icon(icon, size: 16, color: marked ? Colors.amber.shade600 : null),
+              const SizedBox(width: 6),
+              Text(label),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The Consultation tab: the Consultation LLM's analysis of the responses.
+class _ConsultationBody extends StatelessWidget {
+  const _ConsultationBody({required this.turn, this.compact = false});
+
+  final Turn turn;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final text = switch (turn.consultationStatus) {
+      _ when turn.consultation.isNotEmpty => turn.consultation,
+      ResponseStatus.waiting => 'The Consultation LLM analyzes the responses once they have all arrived.',
+      ResponseStatus.streaming => 'Analyzing…',
+      _ => 'No analysis: the responses were stopped before the Consultation LLM ran.',
+    };
+    return Column(
+      key: const ValueKey('consultation-body'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          color: theme.colorScheme.surfaceContainerLow,
+          child: Row(
+            children: [
+              const Icon(Icons.insights_outlined, size: 16),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  compact ? 'Consultation' : 'Consultation LLM: analysis of ${turn.responses.length} responses',
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const OpenQuestionBadge('Q38', tooltip: 'Which model is the Consultation LLM, and when it runs: Q38'),
+            ],
+          ),
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.all(compact ? 10 : 16),
+            child: SelectableText(text, style: theme.textTheme.bodyMedium?.copyWith(height: 1.5)),
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: theme.dividerColor)),
+          ),
+          child: Text(
+            'Model output: never training material. Write your version in the Refinement tab.',
+            style: theme.textTheme.labelSmall,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The Refinement tab: the user edits a Winner. Only a saved Refinement, a
+/// Refined Winner, becomes training material (D28); any edit qualifies (Q37).
+class _RefinementBody extends StatefulWidget {
+  const _RefinementBody({super.key, required this.turn, this.compact = false});
+
+  final Turn turn;
+  final bool compact;
+
+  @override
+  State<_RefinementBody> createState() => _RefinementBodyState();
+}
+
+class _RefinementBodyState extends State<_RefinementBody> {
+  late final TextEditingController _controller;
+
+  /// The Winner being refined.
+  String? _baseModelId;
+
+  @override
+  void initState() {
+    super.initState();
+    final t = widget.turn;
+    final saved = t.refinement;
+    final winner = t.responses.where((r) => r.winner).firstOrNull;
+    _baseModelId = saved?.baseModelId ?? winner?.modelId;
+    _controller = TextEditingController(text: saved?.text ?? winner?.text ?? '');
+    _controller.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _startFrom(ModelResponse winner) {
+    _baseModelId = winner.modelId;
+    _controller.text = winner.text;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final theme = Theme.of(context);
+    final t = widget.turn;
+    final winners = t.responses.where((r) => r.winner).toList();
+    final base = winners.where((r) => r.modelId == _baseModelId).firstOrNull;
+    final saved = t.refinement;
+    final isSaved = saved != null && saved.text == _controller.text.trim() && saved.baseModelId == _baseModelId;
+    final error = state.validateRefinement(_controller.text, _baseModelId);
+    final pairCount = state.pairs.where((p) => p.turnId == t.id).length;
+    final status = isSaved && t.refinedWinner != null
+        ? 'Saved: a Refined Winner with $pairCount Preference Pairs.'
+        : error ?? 'Unsaved changes. Saving makes this a Refined Winner: training material.';
+    return Column(
+      key: const ValueKey('refinement-body'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          color: theme.colorScheme.surfaceContainerLow,
+          child: Row(
+            children: [
+              const Icon(Icons.edit_note, size: 18),
+              const SizedBox(width: 6),
+              if (winners.isEmpty)
+                const Expanded(child: Text('Refinement: mark a Winner to refine it'))
+              else ...[
+                const Text('Refining'),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: DropdownButton<String>(
+                    key: const ValueKey('refinement-base'),
+                    value: base?.modelId,
+                    hint: const Text('Choose a Winner'),
+                    isDense: true,
+                    isExpanded: true,
+                    underline: const SizedBox(),
+                    items: [
+                      for (final w in winners)
+                        DropdownMenuItem(
+                          value: w.modelId,
+                          child: Text(state.responseLabel(w), overflow: TextOverflow.ellipsis),
+                        ),
+                    ],
+                    onChanged: (id) => setState(() => _baseModelId = id),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Tooltip(
+                  message: 'Replace your text with the chosen Winner\'s',
+                  child: TextButton(
+                    onPressed: base == null ? null : () => _startFrom(base),
+                    child: Text(widget.compact ? 'Reset' : 'Start from Winner'),
+                  ),
+                ),
+              ],
+              const OpenQuestionBadge('Q37', tooltip: 'For now any edit qualifies; stricter criteria come later: Q37'),
+            ],
+          ),
+        ),
+        Expanded(
+          child: Padding(
+            padding: EdgeInsets.all(widget.compact ? 8 : 12),
+            child: TextField(
+              key: const ValueKey('refinement-editor'),
+              controller: _controller,
+              expands: true,
+              maxLines: null,
+              textAlignVertical: TextAlignVertical.top,
+              style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
+              decoration: const InputDecoration(
+                hintText: 'Edit the Winner here: correct it, extend it, or rewrite it in your own words.',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: theme.dividerColor)),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  status,
+                  key: const ValueKey('refinement-status'),
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall,
+                ),
+              ),
+              if (saved != null)
+                TextButton(
+                  key: const ValueKey('discard-refinement'),
+                  onPressed: () {
+                    state.discardRefinement();
+                    if (base != null) _startFrom(base);
+                  },
+                  child: const Text('Discard'),
+                ),
+              const SizedBox(width: 6),
+              FilledButton.icon(
+                key: const ValueKey('save-refinement'),
+                onPressed: error != null || isSaved
+                    ? null
+                    : () {
+                        final e = state.saveRefinement(_controller.text, _baseModelId);
+                        if (e != null) showMockSnack(context, e);
+                      },
+                icon: const Icon(Icons.check, size: 16),
+                label: const Text('Save Refinement'),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -380,8 +681,14 @@ class _GridResponses extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final n = turn.responses.length;
-    final columns = n <= 3 ? n : 2;
+    final cells = <Widget>[
+      for (var i = 0; i < turn.responses.length; i++)
+        _ResponseBody(response: turn.responses[i], index: i, compact: true),
+      _ConsultationBody(turn: turn, compact: true),
+      _RefinementBody(key: ValueKey('refinement-${turn.id}'), turn: turn, compact: true),
+    ];
+    final n = cells.length;
+    final columns = n <= 3 ? n : (n <= 6 ? 3 : 4);
     final rows = (n / columns).ceil();
     final theme = Theme.of(context);
     return Column(
@@ -401,11 +708,7 @@ class _GridResponses extends StatelessWidget {
                                 bottom: BorderSide(color: theme.dividerColor),
                               ),
                             ),
-                            child: _ResponseBody(
-                              response: turn.responses[r * columns + c],
-                              index: r * columns + c,
-                              compact: true,
-                            ),
+                            child: cells[r * columns + c],
                           )
                         : const SizedBox(),
                   ),
@@ -489,7 +792,7 @@ class _RosterChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final type = model.llmType;
-    final blocked = state.offlineLock && type == LlmType.frontier;
+    final blocked = state.blockedByOfflineLock(model);
     final selected = model.active && !blocked;
     // Selected: solid fill in the type's color. Unselected: a 1.5 px outline
     // and icon in the type's outline color around an off-white label.

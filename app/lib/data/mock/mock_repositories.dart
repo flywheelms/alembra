@@ -31,6 +31,16 @@ class MockGatewayClient implements GatewayClient {
   }
 
   @override
+  Stream<String> streamConsultation(String prompt, Map<String, String> responses) async* {
+    final words = mockConsultationFor(prompt, responses).split(' ');
+    await Future<void>.delayed(tokenInterval * 3);
+    for (var i = 0; i < words.length; i++) {
+      yield i == 0 ? words[i] : ' ${words[i]}';
+      await Future<void>.delayed(tokenInterval ~/ 2);
+    }
+  }
+
+  @override
   Future<HealthStatus> checkHealth(RosterModel model) async {
     await Future<void>.delayed(tokenInterval * 20);
     return mockHealth[model.id] ?? HealthStatus.healthy;
@@ -91,7 +101,7 @@ class MockPreferenceRepository implements PreferenceRepository {
 
   @override
   Future<String> exportJsonl(List<PreferencePair> pairs) async =>
-      pairs.map((p) => jsonEncode({'prompt': p.prompt, 'winner': p.winner, 'loser': p.loser})).join('\n');
+      pairs.map((p) => jsonEncode({'prompt': p.prompt, 'chosen': p.winner, 'rejected': p.loser})).join('\n');
 }
 
 class MockTrainingService implements TrainingService {

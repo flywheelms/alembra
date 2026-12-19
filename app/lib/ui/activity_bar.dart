@@ -32,7 +32,7 @@ class ActivityBar extends StatelessWidget {
           const _Logo(),
           for (final v in state.visibleViews) _Glyph(view: v),
           const Spacer(),
-          if (state.showAccount) const _Glyph(view: AppView.account),
+          const _Glyph(view: AppView.account),
           _GlyphButton(
             icon: Icons.settings_outlined,
             tooltip: keyHint(context, 'Settings', AppShortcut.openSettings),

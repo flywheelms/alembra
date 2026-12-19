@@ -14,18 +14,16 @@ class RosterList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final isPro = state.config.product == ProductConfig.alembraPro;
     return Column(
       children: [
         PanelHeader(
           title: 'Model Inventory',
           actions: [
-            if (isPro)
-              IconButton(
-                tooltip: 'Pull a local model (Ollama)',
-                icon: const Icon(Icons.download_outlined, size: 18),
-                onPressed: () => _pullDialog(context),
-              ),
+            IconButton(
+              tooltip: 'Pull an On Device model (Ollama)',
+              icon: const Icon(Icons.download_outlined, size: 18),
+              onPressed: () => _pullDialog(context),
+            ),
             IconButton(
               tooltip: 'Add a model',
               icon: const Icon(Icons.add, size: 18),
@@ -39,7 +37,7 @@ class RosterList extends StatelessWidget {
               for (final (i, type) in _visibleTypes(state).indexed) ...[
                 // The first header also heads the Roster column of checkboxes.
                 _TypeHeader(type, rosterColumnLabel: i == 0),
-                for (final m in state.availableRoster.where((m) => m.llmType == type)) _RosterTile(model: m),
+                for (final m in state.roster.where((m) => m.llmType == type)) _RosterTile(model: m),
               ],
               for (final e in state.pullProgress.entries)
                 ListTile(
@@ -59,7 +57,7 @@ class RosterList extends StatelessWidget {
     final state = AppScope.of(context);
     final name = TextEditingController();
     final provider = TextEditingController(text: 'Anthropic via LiteLLM');
-    var llmType = LlmType.frontier;
+    var llmType = LlmType.frontierSaas;
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -71,12 +69,7 @@ class RosterList extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 SegmentedButton<LlmType>(
-                  segments: [
-                    for (final t in LlmType.values)
-                      if (state.config.product == ProductConfig.alembraPro ||
-                          (t != LlmType.onDevice && t != LlmType.personalCloud))
-                        ButtonSegment(value: t, label: Text(t.label)),
-                  ],
+                  segments: [for (final t in LlmType.values) ButtonSegment(value: t, label: Text(t.label))],
                   selected: {llmType},
                   onSelectionChanged: (s) => setState(() => llmType = s.first),
                 ),
@@ -138,10 +131,10 @@ class RosterList extends StatelessWidget {
   }
 }
 
-/// The `LLM_type` sections that have models in this configuration.
+/// The model categories (`LLM_type`) the user has configured models in.
 List<LlmType> _visibleTypes(AppState state) => [
   for (final t in LlmType.values)
-    if (state.availableRoster.any((m) => m.llmType == t)) t,
+    if (state.roster.any((m) => m.llmType == t)) t,
 ];
 
 /// Width of the Roster column: the checkboxes, and its label above them.
@@ -362,7 +355,7 @@ class _ModelSettingsState extends State<_ModelSettings> {
               InfoRow('Provider / route', m.provider),
               InfoRow('Connection', healthText),
               if (m.quantization != null) InfoRow('Quantization', m.quantization!),
-              if (m.vramGb != null) InfoRow('VRAM footprint', '${m.vramGb!.toStringAsFixed(1)} GB of 24 GB'),
+              if (m.vramGb != null) InfoRow('GPU memory', '${m.vramGb!.toStringAsFixed(1)} GB on your GPU'),
               if (m.costPer1kTokens > 0)
                 InfoRow('Estimated cost', '\$${m.costPer1kTokens.toStringAsFixed(3)} / 1k tokens'),
               SwitchListTile(
@@ -381,7 +374,7 @@ class _ModelSettingsState extends State<_ModelSettings> {
         ),
         Section(
           title: 'BYOM Governance',
-          trailing: m.llmType == LlmType.frontier ? const OpenQuestionBadge('Q5') : null,
+          trailing: m.llmType == LlmType.frontierSaas ? const OpenQuestionBadge('Q5') : null,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

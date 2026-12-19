@@ -40,7 +40,7 @@ void main() {
     expect(find.text('Models change. You retain and build on what you learn.'), findsOneWidget);
     expect(find.text('Version $alembraVersion · UX preview with sample data'), findsOneWidget);
     expect(find.text('Consult every model at once'), findsOneWidget);
-    expect(find.text('Local-first, zero lock-in'), findsOneWidget);
+    expect(find.text('Your accounts, zero lock-in'), findsOneWidget);
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('about-dialog')), findsNothing);

@@ -20,7 +20,7 @@ const mockHealth = {
 /// | Claude, Qwen, Personal   | online      | yes        | yes      |
 /// | Gemini                   | online      | yes        | no       |
 /// | GPT                      | unreachable | yes        | yes      |
-/// | Acme Team LLM            | unreachable | yes        | no       |
+/// | Acme Shared LLM          | unreachable | yes        | no       |
 /// | Gemma 3 12B              | online      | no         | no       |
 /// | Llama 4 8B               | offline     | no (cannot be checked) | no |
 List<RosterModel> mockRoster() => [
@@ -38,13 +38,11 @@ List<RosterModel> mockRoster() => [
   RosterModel(
     id: 'alembra-personal',
     name: 'Alembra Personal v7',
-    provider: 'AlembraPro Gateway (Ollama)',
-    llmType: LlmType.personalCloud,
-    quantization: 'Q4_K_M',
-    vramGb: 5.2,
+    provider: 'Personal Knowledge Cloud (vLLM on Google Cloud)',
+    llmType: LlmType.personalKnowledgeCloud,
     inRosterBar: true,
     active: true,
-    systemPrompt: 'You are my personal assistant, trained on my Roster Consultations.',
+    systemPrompt: 'You are my personal assistant, trained on my Refined Winners.',
   ),
   RosterModel(
     id: 'gemma-12b',
@@ -66,7 +64,7 @@ List<RosterModel> mockRoster() => [
     id: 'claude',
     name: 'Claude',
     provider: 'Anthropic via LiteLLM',
-    llmType: LlmType.frontier,
+    llmType: LlmType.frontierSaas,
     governance: Governance.ragOnly,
     contextWindow: 200000,
     inRosterBar: true,
@@ -77,7 +75,7 @@ List<RosterModel> mockRoster() => [
     id: 'gemini',
     name: 'Gemini',
     provider: 'Google via LiteLLM',
-    llmType: LlmType.frontier,
+    llmType: LlmType.frontierSaas,
     governance: Governance.ragOnly,
     contextWindow: 1000000,
     inRosterBar: true,
@@ -87,7 +85,7 @@ List<RosterModel> mockRoster() => [
     id: 'openai-gpt',
     name: 'GPT',
     provider: 'OpenAI via LiteLLM',
-    llmType: LlmType.frontier,
+    llmType: LlmType.frontierSaas,
     governance: Governance.ragOnly,
     contextWindow: 128000,
     inRosterBar: true,
@@ -96,9 +94,9 @@ List<RosterModel> mockRoster() => [
   ),
   RosterModel(
     id: 'team-llm',
-    name: 'Acme Team LLM 2026.12',
-    provider: 'AlembraEnterprise (vLLM)',
-    llmType: LlmType.sharedCloud,
+    name: 'Acme Shared LLM 2026.12',
+    provider: 'Acme Shared Knowledge Cloud (vLLM)',
+    llmType: LlmType.sharedKnowledgeCloud,
     contextWindow: 32768,
     inRosterBar: true,
   ),
@@ -120,7 +118,7 @@ const _responses = <String, String>{
       'I would separate this into three layers. The domain layer holds plain models with no Flutter imports. The data '
       'layer defines interfaces and their implementations. The UI layer depends only on interfaces. The main '
       'trade-off is a little more boilerplate up front in exchange for a client that runs unchanged against a '
-      'local backend, a remote GPU server, or AlembraEnterprise.',
+      'local backend or a Knowledge Cloud in your own cloud account.',
   'gemini':
       'Consider these options: (1) a repository per aggregate, (2) a single facade service, or (3) a command bus. For '
       'an app of this size, option 1 is the clearest. It also maps well onto your Gateway API, where each '
@@ -136,6 +134,43 @@ const _responses = <String, String>{
 String mockResponseFor(RosterModel model, String prompt) =>
     _responses[model.id] ?? 'This is a mock response from ${model.name}.';
 
+/// The mock Consultation LLM's analysis of [responses], keyed by blind label.
+/// It names responses only by label, so it is safe in Blind Mode.
+String mockConsultationFor(String prompt, Map<String, String> responses) {
+  if (responses.isEmpty) return 'No responses to analyze yet.';
+  String firstSentence(String t) {
+    final end = t.indexOf('. ');
+    return end < 0 ? t : t.substring(0, end + 1);
+  }
+
+  int words(String t) => t.trim().isEmpty ? 0 : t.trim().split(RegExp(r'\s+')).length;
+  final strongest = responses.entries.reduce((a, b) => words(b.value) > words(a.value) ? b : a).key;
+  return [
+    'Consultation of ${responses.length} responses.',
+    'Agreement: the responses broadly agree on the approach; they differ in detail and emphasis.',
+    for (final e in responses.entries) 'Response ${e.key} (${words(e.value)} words): ${firstSentence(e.value)}',
+    'Strongest: Response $strongest, the most complete answer. Mark your Winner, then edit it in the Refinement '
+        'tab: only a Refined Winner becomes training material.',
+  ].join('\n\n');
+}
+
+/// Sample Refinements: turn id to (refined model, the user's edited text).
+final _refinements = <String, (String, String)>{
+  't1': (
+    'claude',
+    'I would separate this into three layers. The domain layer holds plain models with no Flutter imports. The data '
+        'layer defines repository interfaces, with a mock implementation for review builds and a Gateway '
+        'implementation later. The UI layer depends only on those interfaces. Ship it as three small pull '
+        'requests: interfaces, mocks, then the Gateway client.',
+  ),
+  't3': (
+    'gemini',
+    'Outline: 1. Where we are (revenue, utilization, pipeline). 2. What changed this quarter. 3. Three priorities for '
+        'next quarter, each with an owner and a measure. 4. Risks and what we will do about them. 5. Decisions '
+        'needed from the partners.',
+  ),
+};
+
 List<Conversation> mockConversations() {
   ModelResponse done(String modelId, String label, {bool winner = false}) =>
       ModelResponse(modelId: modelId, blindLabel: label)
@@ -145,7 +180,7 @@ List<Conversation> mockConversations() {
         ..latency = Duration(milliseconds: 600 + label.codeUnitAt(0) * 9)
         ..winner = winner;
 
-  return [
+  final conversations = [
     Conversation(
       id: 'c1',
       title: 'Structuring the Flutter data layer',
@@ -194,6 +229,20 @@ List<Conversation> mockConversations() {
       ],
     ),
   ];
+  for (final c in conversations) {
+    for (final t in c.turns) {
+      t.consultation = mockConsultationFor(t.prompt, {for (final r in t.responses) r.blindLabel: r.text});
+      t.consultationStatus = ResponseStatus.done;
+      if (_refinements[t.id] case (final modelId, final text)) {
+        t.refinement = Refinement(
+          text: text,
+          baseModelId: modelId,
+          savedAt: t.createdAt.add(const Duration(minutes: 4)),
+        );
+      }
+    }
+  }
+  return conversations;
 }
 
 List<PreferencePair> mockPairs() {
@@ -201,26 +250,25 @@ List<PreferencePair> mockPairs() {
   var n = 0;
   for (final c in mockConversations()) {
     for (final t in c.turns) {
-      final winners = t.responses.where((r) => r.winner);
-      final losers = t.responses.where((r) => !r.winner);
-      for (final w in winners) {
-        for (final l in losers) {
-          n++;
-          pairs.add(
-            PreferencePair(
-              id: 'p$n',
-              prompt: t.prompt,
-              winnerModelId: w.modelId,
-              winner: w.text,
-              loserModelId: l.modelId,
-              loser: l.text,
-              createdAt: t.createdAt,
-              turnId: t.id,
-              status: n % 4 == 0 ? PairStatus.excluded : (n % 3 == 0 ? PairStatus.pending : PairStatus.approved),
-              tags: n.isEven ? ['architecture'] : ['writing'],
-            ),
-          );
-        }
+      // Only a Refined Winner is training material (D28).
+      final refinement = t.refinement;
+      if (refinement == null) continue;
+      for (final l in t.refinementLosers) {
+        n++;
+        pairs.add(
+          PreferencePair(
+            id: 'p$n',
+            prompt: t.prompt,
+            winnerModelId: refinement.baseModelId,
+            winner: refinement.text,
+            loserModelId: l.modelId,
+            loser: l.text,
+            createdAt: refinement.savedAt,
+            turnId: t.id,
+            status: n % 4 == 0 ? PairStatus.excluded : (n % 3 == 0 ? PairStatus.pending : PairStatus.approved),
+            tags: n.isEven ? ['architecture'] : ['writing'],
+          ),
+        );
       }
     }
   }

@@ -14,7 +14,7 @@ extension AppViewInfo on AppView {
     AppView.roster => 'Model Inventory',
     AppView.consultation => 'Roster Consultation',
     AppView.dataset => 'Dataset',
-    AppView.training => 'Training',
+    AppView.training => 'Knowledge Cloud Training',
     AppView.memory => 'Long-Term Memory',
     AppView.stewardship => 'Data Steward Review',
     AppView.account => 'Account',
@@ -23,9 +23,9 @@ extension AppViewInfo on AppView {
   /// Planned release (docs/UX_Layout.md, Panel 1 table).
   String get release => switch (this) {
     AppView.roster || AppView.consultation || AppView.dataset => '27.1',
-    AppView.training => '27.2',
+    AppView.training || AppView.account => '27.2',
     AppView.memory => '27.3',
-    AppView.stewardship || AppView.account => '27.4',
+    AppView.stewardship => '27.4',
   };
 }
 
@@ -141,17 +141,16 @@ class AppState extends ChangeNotifier {
 
   // ── Workbench actions ────────────────────────────────────────────────────
 
-  /// Views shown in Panel 1 for the current product configuration.
+  /// Views shown at the top of Panel 1. There is one Alembra: every view is
+  /// shown, except Data Steward Review, which only Data Stewards see (Q35).
   List<AppView> get visibleViews => [
     AppView.roster,
     AppView.consultation,
     AppView.dataset,
-    if (config.product == ProductConfig.alembraPro) AppView.training,
+    AppView.training,
     AppView.memory,
-    if (config.product == ProductConfig.alembraTeam && config.isDataSteward) AppView.stewardship,
+    if (config.isDataSteward) AppView.stewardship,
   ];
-
-  bool get showAccount => config.product == ProductConfig.alembraTeam;
 
   void setView(AppView v) {
     if (view == v) {
@@ -188,7 +187,7 @@ class AppState extends ChangeNotifier {
     config = next;
     _keymap = null;
     await services.config.save(next);
-    if (!visibleViews.contains(view) && !(view == AppView.account && showAccount)) {
+    if (!visibleViews.contains(view) && view != AppView.account) {
       view = AppView.consultation;
     }
     notifyListeners();
@@ -202,15 +201,13 @@ class AppState extends ChangeNotifier {
 
   List<RosterModel> get activeRoster => roster.where((m) => m.active).toList();
 
-  /// The Model Roster above the composer: the models checked in the Model
-  /// Roster panel that this configuration can use.
-  List<RosterModel> get rosterBar => availableRoster.where((m) => m.inRosterBar).toList();
+  /// The Model Roster above the composer: the models checked in the Roster
+  /// column of the Model Inventory.
+  List<RosterModel> get rosterBar => roster.where((m) => m.inRosterBar).toList();
 
-  /// Models the current configuration can use. AlembraTeam has no GPU backend
-  /// of its own, so it has no On Device or Personal Cloud models.
-  List<RosterModel> get availableRoster => config.product == ProductConfig.alembraTeam
-      ? roster.where((m) => m.llmType != LlmType.onDevice && m.llmType != LlmType.personalCloud).toList()
-      : roster;
+  /// Whether Offline Lock blocks [m]: every model but On Device ones reaches
+  /// the network, Knowledge Cloud LLMs included.
+  bool blockedByOfflineLock(RosterModel m) => offlineLock && m.llmType != LlmType.onDevice;
 
   void selectModel(String id) {
     selectedModelId = id;
@@ -283,13 +280,10 @@ class AppState extends ChangeNotifier {
   /// Checks every model in the Model Inventory (on startup).
   Future<void> checkAllHealth() => checkHealthOf(List.of(roster));
 
-  /// The models the next prompt goes to: the Active Roster models this
-  /// configuration can use, without frontier models under Offline Lock.
-  List<RosterModel> get consultRoster => activeRoster
-      .where((m) => m.inRosterBar)
-      .where(availableRoster.contains)
-      .where((m) => !(offlineLock && m.llmType == LlmType.frontier))
-      .toList();
+  /// The models the next prompt goes to: the Active Roster, without the
+  /// models Offline Lock blocks.
+  List<RosterModel> get consultRoster =>
+      activeRoster.where((m) => m.inRosterBar).where((m) => !blockedByOfflineLock(m)).toList();
 
   /// Models in [consultRoster] whose last connection check failed.
   List<RosterModel> get unreachableInConsultRoster =>
@@ -332,7 +326,7 @@ class AppState extends ChangeNotifier {
       name: name,
       provider: provider,
       llmType: llmType,
-      governance: llmType == LlmType.frontier ? Governance.ragOnly : Governance.trainingEligible,
+      governance: llmType == LlmType.frontierSaas ? Governance.ragOnly : Governance.trainingEligible,
       quantization: llmType == LlmType.onDevice ? 'Q4_K_M' : null,
       vramGb: llmType == LlmType.onDevice ? 8.0 : null,
       health: HealthStatus.unknown,
@@ -367,9 +361,20 @@ class AppState extends ChangeNotifier {
 
   Turn? get selectedTurn => selectedConversation?.turns.where((t) => t.id == selectedTurnId).firstOrNull;
 
-  bool get isStreaming =>
-      selectedTurn?.responses.any((r) => r.status == ResponseStatus.waiting || r.status == ResponseStatus.streaming) ??
-      false;
+  bool get isStreaming {
+    final t = selectedTurn;
+    if (t == null) return false;
+    bool running(ResponseStatus s) => s == ResponseStatus.waiting || s == ResponseStatus.streaming;
+    return t.responses.any((r) => running(r.status)) || (t.responses.isNotEmpty && running(t.consultationStatus));
+  }
+
+  /// Tab positions in the Consultation panel (D29): a Model tab per response,
+  /// then the Consultation tab, then the Refinement tab.
+  int get consultationTabIndex => selectedTurn?.responses.length ?? 0;
+
+  int get refinementTabIndex => consultationTabIndex + 1;
+
+  int get _tabCount => (selectedTurn?.responses.length ?? -2) + 2;
 
   void selectTurn(String conversationId, String turnId) {
     _touchConversation(conversationId);
@@ -395,18 +400,19 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Shows tab [index] of the Consultation panel: a Model tab, the
+  /// Consultation tab ([consultationTabIndex]), or the Refinement tab
+  /// ([refinementTabIndex]).
   void selectResponse(int index) {
-    final t = selectedTurn;
-    if (t == null || index < 0 || index >= t.responses.length) return;
+    if (selectedTurn == null || index < 0 || index >= _tabCount) return;
     activeResponseIndex = index;
     notifyListeners();
   }
 
-  /// Shows the next (+1) or previous (-1) response tab, wrapping around.
+  /// Shows the next (+1) or previous (-1) tab, wrapping around.
   void cycleResponse(int delta) {
-    final n = selectedTurn?.responses.length ?? 0;
-    if (n == 0) return;
-    selectResponse((activeResponseIndex + delta) % n);
+    if (selectedTurn == null) return;
+    selectResponse((activeResponseIndex + delta) % _tabCount);
   }
 
   // ── Keyboard shortcuts & window ──────────────────────────────────────────
@@ -516,13 +522,45 @@ class AppState extends ChangeNotifier {
             },
             onDone: () {
               response.status = ResponseStatus.done;
+              if (turn.responses.every((r) => r.status == ResponseStatus.done || r.status == ResponseStatus.error)) {
+                _runConsultation(turn);
+              }
               notifyListeners();
             },
           );
       _streams.add(sub);
     }
+    if (models.isEmpty) turn.consultationStatus = ResponseStatus.done;
     services.consultations.saveConversation(c);
     return null;
+  }
+
+  /// Estimated cost per token of a Consultation LLM call (Q38: which model it is).
+  static const consultationCostPerToken = 0.00001;
+
+  /// Runs the Consultation LLM over [turn]'s finished responses, once every
+  /// response has arrived (Q38: automatic or on demand is open).
+  void _runConsultation(Turn turn) {
+    if (turn.consultationStatus != ResponseStatus.waiting) return;
+    turn.consultationStatus = ResponseStatus.streaming;
+    final inputs = {
+      for (final r in turn.responses)
+        if (r.status == ResponseStatus.done && r.text.isNotEmpty) r.blindLabel: r.text,
+    };
+    final sub = services.gateway
+        .streamConsultation(turn.prompt, inputs)
+        .listen(
+          (token) {
+            turn.consultation += token;
+            consultationCost += consultationCostPerToken;
+            notifyListeners();
+          },
+          onDone: () {
+            turn.consultationStatus = ResponseStatus.done;
+            notifyListeners();
+          },
+        );
+    _streams.add(sub);
   }
 
   void stopStreaming() {
@@ -535,6 +573,8 @@ class AppState extends ChangeNotifier {
       for (final r in t.responses) {
         if (r.status != ResponseStatus.done) r.status = ResponseStatus.done;
       }
+      // Stopping also stops the Consultation LLM, or keeps it from starting.
+      if (t.consultationStatus != ResponseStatus.done) t.consultationStatus = ResponseStatus.done;
     }
     notifyListeners();
   }
@@ -546,7 +586,7 @@ class AppState extends ChangeNotifier {
     if (!gatewayConnected) return 'The Gateway is not connected.';
     if (consultRoster.isEmpty) {
       return offlineLock
-          ? 'Offline Lock is on and no On Device, Personal Cloud, or Shared Cloud models are active.'
+          ? 'Offline Lock is on and no On Device models are active.'
           : 'Turn on at least one model in the Active Roster.';
     }
     return null;
@@ -580,23 +620,63 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Placeholder pairing rule pending Q3: every Winner × every Loser.
+  /// Why [text] cannot be saved as the Refinement of [baseModelId]'s Winner in
+  /// the selected turn, or null if it can. For now any edit qualifies (Q37).
+  String? validateRefinement(String text, String? baseModelId) {
+    final t = selectedTurn;
+    if (t == null) return 'Select a turn first.';
+    if (t.noneAcceptable) return 'This turn is marked "none acceptable". Undo that and mark a Winner first.';
+    final base = t.responses.where((r) => r.modelId == baseModelId && r.winner).firstOrNull;
+    if (base == null) return 'Mark a Winner first: a Refinement is your edited version of a Winner.';
+    if (text.trim().isEmpty) return 'The Refinement is empty.';
+    if (text.trim() == base.text.trim()) {
+      return 'Edit the Winner first: a selected answer is never training material without your edit.';
+    }
+    return null;
+  }
+
+  /// Saves [text] as the Refinement of [baseModelId]'s Winner in the selected
+  /// turn. Returns an error message, or null.
+  String? saveRefinement(String text, String? baseModelId) {
+    final error = validateRefinement(text, baseModelId);
+    if (error != null) return error;
+    final t = selectedTurn!;
+    t.refinement = Refinement(text: text.trim(), baseModelId: baseModelId!, savedAt: DateTime.now());
+    _rebuildPairsFor(t);
+    services.consultations.saveConversation(selectedConversation!);
+    notifyListeners();
+    return null;
+  }
+
+  /// Discards the selected turn's Refinement and its Preference Pairs.
+  void discardRefinement() {
+    final t = selectedTurn;
+    if (t == null || t.refinement == null) return;
+    t.refinement = null;
+    _rebuildPairsFor(t);
+    notifyListeners();
+  }
+
+  /// Rebuilds [t]'s Preference Pairs. Only a Refined Winner is training
+  /// material (D28): the Refinement is paired against its original Winner and
+  /// every response that is not a Winner. A turn without a Refinement, or whose
+  /// refined Winner is no longer marked, has none.
   void _rebuildPairsFor(Turn t) {
     pairs.removeWhere((p) => p.turnId == t.id);
-    for (final w in t.responses.where((r) => r.winner)) {
-      // A failed response is not a real Loser, so it makes no Preference Pair.
-      for (final l in t.responses.where((r) => !r.winner && r.status != ResponseStatus.error)) {
+    final refinement = t.refinement;
+    if (refinement != null) {
+      for (final l in t.refinementLosers) {
         pairs.insert(
           0,
           PreferencePair(
             id: 'p${_ids++}',
             turnId: t.id,
             prompt: t.prompt,
-            winnerModelId: w.modelId,
-            winner: w.text,
+            winnerModelId: refinement.baseModelId,
+            winner: refinement.text,
             loserModelId: l.modelId,
             loser: l.text,
-            createdAt: DateTime.now(),
+            createdAt: refinement.savedAt,
           ),
         );
       }

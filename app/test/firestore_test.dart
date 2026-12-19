@@ -26,15 +26,14 @@ void main() {
   test('LLM_type is stored under its canonical name and values', () {
     final db = seededMockFirestore();
     String type(String id) => db.get(FirestorePaths.rosterModel(mockUid, id))!['LLM_type']! as String;
-    expect(type('claude'), 'frontier');
-    expect(type('alembra-personal'), 'personalCloud');
+    expect(type('claude'), 'frontierSaas');
+    expect(type('alembra-personal'), 'personalKnowledgeCloud');
     expect(type('qwen-coder'), 'onDevice');
-    expect(type('team-llm'), 'sharedCloud');
+    expect(type('team-llm'), 'sharedKnowledgeCloud');
   });
 
   test('settings round-trip through their Firestore document', () {
     final config = AppConfig(
-      product: ProductConfig.alembraTeam,
       isDataSteward: true,
       gatewayUrl: 'https://gateway.example',
       blindModeDefault: true,
@@ -44,6 +43,12 @@ void main() {
       zoomLevel: -2,
     );
     expect(appConfigToDoc(appConfigFromDoc(appConfigToDoc(config))), appConfigToDoc(config));
+  });
+
+  test('settings have no product field, and one left by an older client is ignored', () {
+    final doc = appConfigToDoc(AppConfig());
+    expect(doc.containsKey('product'), isFalse);
+    expect(appConfigToDoc(appConfigFromDoc({...doc, 'product': 'alembraPro'})), doc);
   });
 
   test('MockFirestore rejects data Firestore could not store and copies on read', () {
@@ -63,7 +68,7 @@ void main() {
 
     first.toggleActive('gemma-12b');
     first.updateModel(first.modelById('claude')!, (m) => m.temperature = 0.2);
-    first.addModel('Mistral Large', LlmType.frontier, 'Mistral via LiteLLM');
+    first.addModel('Mistral Large', LlmType.frontierSaas, 'Mistral via LiteLLM');
     await first.saveConfig(first.config.copy()..blindModeDefault = true);
 
     final second = await loadedState(db);
@@ -71,7 +76,7 @@ void main() {
     expect(second.modelById('claude')!.temperature, 0.2);
     expect(second.roster.map((m) => m.id), [...order, second.roster.last.id]);
     expect(second.roster.last.name, 'Mistral Large');
-    expect(second.roster.last.llmType, LlmType.frontier);
+    expect(second.roster.last.llmType, LlmType.frontierSaas);
     expect(second.config.blindModeDefault, isTrue);
   });
 }

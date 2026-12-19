@@ -3,30 +3,37 @@
 /// Vocabulary follows docs/CoreLexicon.md.
 library;
 
-/// `LLM_type`: where a model runs. Each type has its own Roster Palette color
-/// (docs/BrandGuidelines.md, section 4).
+/// `LLM_type`: the model category (docs/CoreLexicon.md, Model Categories).
+/// Each category has its own Roster Palette color (docs/BrandGuidelines.md,
+/// section 4).
 enum LlmType {
-  /// Third-party frontier models (Claude, Gemini, GPT) via LiteLLM, bring-your-own-key.
-  frontier,
+  /// Third-party hosted models (Claude, Gemini, GPT) through the user's own
+  /// accounts, routed by the Gateway.
+  frontierSaas,
 
-  /// The user's own models served from their own backend, such as the
-  /// AlembraPro Gateway on a remote or cloud GPU server.
-  personalCloud,
+  /// The user's own hosted LLM in their Personal Knowledge Cloud, continually
+  /// trained on their Refined Winners.
+  personalKnowledgeCloud,
 
-  /// Open-weight models running on the user's own machine (Ollama).
+  /// Open-weight models running on the user's own machine (Ollama). Inference
+  /// only: On Device models are never trained.
   onDevice,
 
-  /// Team LLMs served to the whole organization by AlembraEnterprise.
-  sharedCloud,
+  /// A hosted LLM shared by a team or organization in its Shared Knowledge
+  /// Cloud, continually trained on its members' Refined Winners.
+  sharedKnowledgeCloud,
 }
 
 extension LlmTypeLabel on LlmType {
   String get label => switch (this) {
-    LlmType.frontier => 'Frontier',
-    LlmType.personalCloud => 'Personal Cloud',
+    LlmType.frontierSaas => 'Frontier SaaS',
+    LlmType.personalKnowledgeCloud => 'Personal Knowledge Cloud',
     LlmType.onDevice => 'On Device',
-    LlmType.sharedCloud => 'Shared Cloud',
+    LlmType.sharedKnowledgeCloud => 'Shared Knowledge Cloud',
   };
+
+  /// Whether this category is a Knowledge Cloud LLM, continually trained.
+  bool get isKnowledgeCloud => this == LlmType.personalKnowledgeCloud || this == LlmType.sharedKnowledgeCloud;
 }
 
 /// BYOM Governance: whether a model's outputs may be used for weight training.
@@ -131,6 +138,50 @@ class Turn {
 
   /// The user marked every response as unacceptable (see Q3).
   bool noneAcceptable = false;
+
+  /// The Consultation LLM's analysis of the responses, shown in the
+  /// Consultation tab. Model output: never training material.
+  String consultation = '';
+  ResponseStatus consultationStatus = ResponseStatus.waiting;
+
+  /// The user's saved Refinement, from the Refinement tab, or null. Only a
+  /// Refined Winner is training material (D28).
+  Refinement? refinement;
+}
+
+extension TurnTraining on Turn {
+  /// The Winner the saved Refinement was made from, if it is still marked.
+  ModelResponse? get refinedWinner {
+    final r = refinement;
+    if (r == null || noneAcceptable) return null;
+    return responses.where((x) => x.modelId == r.baseModelId && x.winner).firstOrNull;
+  }
+
+  /// The responses the saved Refinement is paired against for DPO: the
+  /// original Winner and every response that is not a Winner. A failed response
+  /// is never a Loser. Empty when there is no Refinement or its Winner is no
+  /// longer marked, so an unrefined Winner produces no training record.
+  List<ModelResponse> get refinementLosers {
+    final base = refinedWinner;
+    if (base == null) return const [];
+    return [
+      base,
+      for (final x in responses)
+        if (!x.winner && x.status != ResponseStatus.error) x,
+    ];
+  }
+}
+
+/// The user's edited or enhanced version of a Winner: a Refined Winner. One
+/// per turn (Q38). For now any edit qualifies (Q37).
+class Refinement {
+  Refinement({required this.text, required this.baseModelId, required this.savedAt});
+
+  final String text;
+
+  /// The model whose Winner the user refined: the "original Winner".
+  final String baseModelId;
+  final DateTime savedAt;
 }
 
 /// A conversation: a sequence of Roster Consultation turns.
@@ -144,7 +195,10 @@ class Conversation {
 
 enum PairStatus { pending, approved, excluded }
 
-/// A `(prompt, winner, loser)` Preference Pair.
+/// A DPO Preference Pair `(prompt, refined winner, loser)`. The chosen side is
+/// always a Refined Winner: a selected answer is never training material
+/// without the user's edit (D28). The rejected side is the original Winner
+/// (when [loserModelId] equals [winnerModelId]) or another response.
 class PreferencePair {
   PreferencePair({
     required this.id,
@@ -164,7 +218,11 @@ class PreferencePair {
   /// The consultation turn this pair came from, if any.
   final String? turnId;
   final String prompt;
+
+  /// The model whose Winner the user refined.
   final String winnerModelId;
+
+  /// The Refined Winner's text: the user's own version.
   final String winner;
   final String loserModelId;
   final String loser;
@@ -227,7 +285,8 @@ class BaseModelRelease {
 
 enum StewardDecision { pending, approved, rejected }
 
-/// A Preference Pair submitted by an AlembraTeam user for Data Steward review.
+/// A Preference Pair submitted by a Shared Knowledge Cloud member for Data
+/// Steward review (a proposed guardrail, Q35).
 class StewardItem {
   StewardItem({
     required this.id,
@@ -250,33 +309,9 @@ class StewardItem {
   StewardDecision decision;
 }
 
-/// Which Alembra version the client runs as. Each version has its own Settings.
-///
-/// Only AlembraPro is implemented; AlembraPro is fully implemented before the
-/// other versions (Product Roadmap, Release 27.4).
-enum ProductConfig { alembraPro, alembraTeam, alembraEnterprise }
-
-extension ProductConfigLabel on ProductConfig {
-  String get label => switch (this) {
-    ProductConfig.alembraPro => 'AlembraPro',
-    ProductConfig.alembraTeam => 'AlembraTeam',
-    ProductConfig.alembraEnterprise => 'AlembraEnterprise',
-  };
-
-  /// Whether the client can switch to this version yet.
-  bool get isImplemented => this == ProductConfig.alembraPro;
-
-  /// The Product Roadmap release that delivers this version.
-  String get release => switch (this) {
-    ProductConfig.alembraPro => '27.1',
-    ProductConfig.alembraTeam || ProductConfig.alembraEnterprise => '27.4',
-  };
-}
-
 /// App-wide configuration (stored in Firestore in the real app).
 class AppConfig {
   AppConfig({
-    this.product = ProductConfig.alembraPro,
     this.isDataSteward = false,
     this.gatewayUrl = 'http://localhost:4000',
     this.blindModeDefault = false,
@@ -284,7 +319,8 @@ class AppConfig {
     this.zoomLevel = 0,
   });
 
-  ProductConfig product;
+  /// The user reviews a Shared Knowledge Cloud's Preference Pairs (a proposed
+  /// guardrail, Q35).
   bool isDataSteward;
   String gatewayUrl;
   bool blindModeDefault;
@@ -297,7 +333,6 @@ class AppConfig {
   int zoomLevel;
 
   AppConfig copy() => AppConfig(
-    product: product,
     isDataSteward: isDataSteward,
     gatewayUrl: gatewayUrl,
     blindModeDefault: blindModeDefault,

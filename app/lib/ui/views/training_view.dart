@@ -77,7 +77,8 @@ class TrainingDetail extends StatelessWidget {
     return Column(
       children: [
         PanelHeader(
-          title: 'Overnight Distillation',
+          title: 'Continual Training',
+          subtitle: 'Your Knowledge Cloud LLM, trained on approved Refined Winners',
           actions: [
             const ReleaseBadge('27.2'),
             const SizedBox(width: 8),
@@ -150,8 +151,10 @@ class TrainingDetail extends StatelessWidget {
                   children: [
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Train overnight when idle'),
-                      subtitle: const Text('Thermal- and power-aware; pauses if the GPU is needed for inference'),
+                      title: const Text('Train nightly'),
+                      subtitle: const Text(
+                        'Runs on cloud GPU compute in your Knowledge Cloud, released when idle (Q34)',
+                      ),
                       value: state.scheduleOvernight,
                       onChanged: state.setScheduleOvernight,
                     ),

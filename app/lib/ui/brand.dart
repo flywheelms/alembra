@@ -6,13 +6,13 @@ import '../domain/models.dart';
 /// local, frontier, memory, memoryDeep) must stay in step with
 /// assets/branding/source/build.py.
 abstract final class AlembraColors {
-  /// Team Cobalt: Shared Cloud models (Team LLMs).
+  /// Team Cobalt: Shared Knowledge Cloud models.
   static const team = Color(0xFF2F62F0);
 
   /// Team Cobalt outline: Team Cobalt lightened for outlines and icons on dark surfaces.
   static const teamOutline = Color(0xFF4B7BF5);
 
-  /// Personal Violet: Personal Cloud models. Not part of the mark.
+  /// Personal Violet: Personal Knowledge Cloud models. Not part of the mark.
   static const personal = Color(0xFF7C3AED);
 
   /// Personal Violet outline: Personal Violet lightened for outlines and icons on dark surfaces.
@@ -40,10 +40,10 @@ abstract final class AlembraColors {
 extension LlmTypeBrand on LlmType {
   /// The type's base color: the solid fill of a selected Active Roster chip.
   Color get fillColor => switch (this) {
-    LlmType.frontier => AlembraColors.frontier,
-    LlmType.personalCloud => AlembraColors.personal,
+    LlmType.frontierSaas => AlembraColors.frontier,
+    LlmType.personalKnowledgeCloud => AlembraColors.personal,
     LlmType.onDevice => AlembraColors.local,
-    LlmType.sharedCloud => AlembraColors.team,
+    LlmType.sharedKnowledgeCloud => AlembraColors.team,
   };
 
   /// Text and icon color on [fillColor]. Ink on Local Emerald, white elsewhere.
@@ -51,17 +51,17 @@ extension LlmTypeBrand on LlmType {
 
   /// Border and icon color of an unselected chip on a dark surface.
   Color get outlineColor => switch (this) {
-    LlmType.personalCloud => AlembraColors.personalOutline,
-    LlmType.sharedCloud => AlembraColors.teamOutline,
-    LlmType.frontier || LlmType.onDevice => fillColor,
+    LlmType.personalKnowledgeCloud => AlembraColors.personalOutline,
+    LlmType.sharedKnowledgeCloud => AlembraColors.teamOutline,
+    LlmType.frontierSaas || LlmType.onDevice => fillColor,
   };
 
   /// The type's icon, shown alongside its color so color is never the only signal.
   IconData get icon => switch (this) {
-    LlmType.frontier => Icons.cloud_outlined,
-    LlmType.personalCloud => Icons.person_outline,
+    LlmType.frontierSaas => Icons.cloud_outlined,
+    LlmType.personalKnowledgeCloud => Icons.person_outline,
     LlmType.onDevice => Icons.computer,
-    LlmType.sharedCloud => Icons.groups_outlined,
+    LlmType.sharedKnowledgeCloud => Icons.groups_outlined,
   };
 }
 
