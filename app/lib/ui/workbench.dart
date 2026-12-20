@@ -97,6 +97,7 @@ class _WorkbenchState extends State<Workbench> {
       AppShortcut.zoomOut => (_) => state.zoomBy(-1),
       AppShortcut.zoomReset => (_) => state.resetZoom(),
       AppShortcut.fullScreen => (_) => toggleFullScreen(),
+      AppShortcut.quit => (_) => quitApp(),
     };
   }
 

@@ -24,6 +24,12 @@ void main() {
     }
   });
 
+  test('Quit is Ctrl+Q, as in VS Code, and only in the desktop app', () {
+    expect(Keymap.defaults.label(AppShortcut.quit), 'Ctrl+Q');
+    expect(AppShortcut.quit.command, 'workbench.action.quit');
+    expect(AppShortcut.quit.desktopOnly, isTrue);
+  });
+
   test('labels and hints', () {
     final k = Keymap.defaults;
     expect(k.label(AppShortcut.commandPalette), 'Ctrl+Shift+P or F1');

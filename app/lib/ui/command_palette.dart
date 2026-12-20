@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -89,7 +90,7 @@ List<_Command> _allCommands(AppState state, String q, ShortcutRunner? run) {
         }),
     if (run != null)
       for (final s in AppShortcut.values)
-        if (s != AppShortcut.commandPalette && !s.handledByComposer && !s.indexed)
+        if (s != AppShortcut.commandPalette && !s.handledByComposer && !s.indexed && !(kIsWeb && s.desktopOnly))
           _Command(_labelFor(s), (_, _) => run(s), shortcut: s),
     for (final t in LlmType.values)
       _Command('Model Inventory: Manage ${t.label} models', (_, s) => s.manageCategory(t)),
