@@ -163,8 +163,9 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 - [x] Docs: HuggingFace_Integration.md (pre-flight, editable name, progress and cancel, the post-install offer).
 
 ### A6. Import models already in Ollama
-- [ ] The management page lists models that are in Ollama but not in the Model Inventory (`listInstalled`), each with **Add**. Many users will already have some.
-- [ ] Tests.
+- [x] The management page lists models that are in Ollama but not in the Model Inventory (`listInstalled`), each with **Add**. Many users will already have some.
+- [x] Tests.
+- [x] Docs: HuggingFace_Integration.md (Import from Ollama).
 
 ### A7. Modify
 - [ ] The detail pane of an On Device model adds: source, `providerModelId`, quantization, size on disk, license, and device.
