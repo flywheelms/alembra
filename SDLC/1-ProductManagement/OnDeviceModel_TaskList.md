@@ -123,7 +123,7 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 - [x] Fixes, never silent shell execution:
   - [x] **Start Ollama** and **Re-check** (the Gateway starts `ollama serve` as the user; a system service that needs `sudo` gets a copyable command instead).
   - [x] Copyable install or update commands per OS, with a link to the official docs.
-  - [x] **Update to Ollama {version}** when a newer release is available, whatever the check's status, with its release notes, the Linux installer command and how the macOS and Windows apps update themselves. Updating needs the user (`sudo`, or the app's restart), so it is never done silently.
+  - [x] **Update to Ollama {version}** when a newer release is available, whatever the check's status, with its release notes. After the user confirms, the Local Model Gateway stops Ollama, downloads and installs the release, and starts it again, showing each step (`updateOllama`). The system's own password prompt covers the install, so nothing runs silently. It waits while model downloads run. If it does not finish, Ollama is back on its old version and running, and the row offers **Try again** and the manual way.
   - [x] A disk note when the model folder's partition is nearly full, explaining `OLLAMA_MODELS`.
   - [x] **Set token** with **Validate**, showing only whether a token is set and validated (G6).
   - [x] **Copy public key** with a link to `https://huggingface.co/settings/keys`.
@@ -223,6 +223,7 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 - [ ] Every A2 check, each with a measured value, a remediation id and a message; `nvidia-smi` or NVML, ROCm, Metal, disk, Ollama binary and version, and binding.
 - [ ] The minimum Ollama version for `hf.co` pulls, looked up and pinned in a constant.
 - [ ] The latest Ollama release from `api.github.com/repos/ollama/ollama/releases/latest`, cached for a day and never fetched under Offline Lock, compared with `ollama --version` (which works while Ollama is stopped), and returned as `updateVersion`.
+- [ ] `updateOllama` per OS: the release asset for this OS and architecture, its SHA-256 checked against the release's checksums, then Linux through `pkexec` (restarting a systemd service, or a user install in place), macOS by replacing `Ollama.app`, Windows by running `OllamaSetup.exe` silently. On any failure, the old version is restored and started.
 - [ ] `pytest` per check, with mocked system calls.
 
 ### B3. Hugging Face proxy

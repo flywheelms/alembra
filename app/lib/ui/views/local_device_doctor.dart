@@ -503,38 +503,105 @@ class _StartOllamaButton extends StatelessWidget {
   }
 }
 
-/// A newer Ollama is available. Updating needs the user: the Linux
-/// installer asks for sudo, and the macOS and Windows apps restart to update.
+/// A newer Ollama is available. The Local Model Gateway updates it after the
+/// user confirms; installing asks for the user's password where the system
+/// requires it, so nothing runs silently.
 class _UpdateOllama extends StatelessWidget {
   const _UpdateOllama({required this.version});
 
   final String version;
 
   @override
-  Widget build(BuildContext context) => Column(
-    key: const Key('fix-update-ollama'),
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      _Actions([
-        FilledButton.tonalIcon(
-          key: const Key('update-ollama'),
-          onPressed: () => urlOpener('https://ollama.com/download'),
-          icon: const Icon(Icons.system_update_alt, size: 16),
-          label: Text('Update to Ollama $version'),
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final theme = Theme.of(context);
+    final small = theme.textTheme.bodySmall;
+    final progress = state.ollamaUpdate;
+    if (progress != null) {
+      final label = switch (progress.phase) {
+        OllamaUpdatePhase.stopping => 'Stopping Ollama…',
+        OllamaUpdatePhase.downloading => 'Downloading Ollama $version · ${((progress.fraction ?? 0) * 100).round()}%',
+        OllamaUpdatePhase.installing => 'Installing Ollama $version… Your computer may ask for your password.',
+        OllamaUpdatePhase.starting => 'Starting Ollama $version…',
+        OllamaUpdatePhase.done => 'Ollama $version is running.',
+      };
+      return Column(
+        key: const Key('ollama-update-progress'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: small),
+          const SizedBox(height: 6),
+          SizedBox(width: 360, child: LinearProgressIndicator(value: progress.fraction)),
+        ],
+      );
+    }
+    final downloading = state.pullProgress.isNotEmpty;
+    final error = state.ollamaUpdateError;
+    return Column(
+      key: const Key('fix-update-ollama'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (error != null) ...[
+          Row(
+            key: const Key('ollama-update-error'),
+            children: [
+              const CheckShape(CheckStatus.fail, size: 12),
+              const SizedBox(width: 8),
+              Expanded(child: Text(error, style: small)),
+            ],
+          ),
+          const SizedBox(height: 8),
+        ],
+        _Actions([
+          FilledButton.tonalIcon(
+            key: const Key('update-ollama'),
+            onPressed: downloading ? null : () => _confirmUpdate(context, version),
+            icon: const Icon(Icons.system_update_alt, size: 16),
+            label: Text(error == null ? 'Update to Ollama $version' : 'Try again'),
+          ),
+          _Link(label: 'What\'s new in $version', url: 'https://github.com/ollama/ollama/releases/tag/v$version'),
+        ]),
+        if (downloading) const _Note('Wait for model downloads to finish: updating stops Ollama.'),
+        // The manual way, when the update did not finish.
+        if (error != null) ...[
+          const SizedBox(height: 8),
+          const _Command(
+            label: 'Or update it yourself on Linux',
+            command: 'curl -fsSL https://ollama.com/install.sh | sh',
+          ),
+          const _Link(label: 'Download Ollama for macOS or Windows', url: 'https://ollama.com/download'),
+        ],
+      ],
+    );
+  }
+}
+
+Future<void> _confirmUpdate(BuildContext context, String version) async {
+  final state = AppScope.of(context);
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      key: const Key('confirm-update-ollama'),
+      title: Text('Update to Ollama $version?'),
+      content: const SizedBox(
+        width: 440,
+        child: Text(
+          'The Local Model Gateway stops Ollama, downloads and installs the new version, and starts it again. '
+          'It takes a minute or two. On Device responses in progress stop; your models and settings are kept.\n\n'
+          'Your computer may ask for your password to install it.',
         ),
-        _Link(label: 'What\'s new in $version', url: 'https://github.com/ollama/ollama/releases/tag/v$version'),
-      ]),
-      const SizedBox(height: 8),
-      const _Command(
-        label: 'Linux: the installer also updates',
-        command: 'curl -fsSL https://ollama.com/install.sh | sh',
       ),
-      const _Note(
-        'On macOS and Windows, the Ollama app can also update itself: choose Restart to update in its menu. '
-        'Then choose Re-check.',
-      ),
-    ],
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+        FilledButton(
+          key: const Key('confirm-update'),
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('Update'),
+        ),
+      ],
+    ),
   );
+  if (ok ?? false) state.updateOllama();
 }
 
 class _InstallOllama extends StatelessWidget {
@@ -722,15 +789,23 @@ class _Simulator extends StatelessWidget {
                 ),
                 row(
                   'Ollama update',
-                  SegmentedButton<bool>(
+                  SegmentedButton<String>(
                     key: const Key('sim-ollama-update'),
                     showSelectedIcon: false,
                     segments: const [
-                      ButtonSegment(value: true, label: Text('Available')),
-                      ButtonSegment(value: false, label: Text('Up to date')),
+                      ButtonSegment(value: 'available', label: Text('Available')),
+                      ButtonSegment(value: 'refused', label: Text('Install refused')),
+                      ButtonSegment(value: 'current', label: Text('Up to date')),
                     ],
-                    selected: {sim.ollamaUpdateAvailable},
-                    onSelectionChanged: (v) => state.simulateOllamaUpdate(v.single),
+                    selected: {
+                      !sim.ollamaUpdateAvailable
+                          ? 'current'
+                          : sim.refuseOllamaUpdate
+                          ? 'refused'
+                          : 'available',
+                    },
+                    onSelectionChanged: (v) =>
+                        state.simulateOllamaUpdate(available: v.single != 'current', refused: v.single == 'refused'),
                   ),
                 ),
                 for (final id in DoctorCheckIds.all)

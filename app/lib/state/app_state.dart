@@ -498,6 +498,44 @@ class AppState extends ChangeNotifier {
     return error;
   }
 
+  /// The Ollama update in progress, or null.
+  OllamaUpdateProgress? ollamaUpdate;
+
+  /// Why the last Ollama update did not finish, or null.
+  String? ollamaUpdateError;
+
+  /// Updates Ollama through the Local Model Gateway, showing its progress in
+  /// the Doctor, then checks Ollama and the device again.
+  void updateOllama() {
+    if (ollamaUpdate != null) return;
+    ollamaUpdate = const OllamaUpdateProgress(phase: OllamaUpdatePhase.stopping);
+    ollamaUpdateError = null;
+    doctorBusy.add(DoctorCheckIds.ollama);
+    notifyListeners();
+    Future<void> finish() async {
+      try {
+        _replaceCheck(await services.onDevice.recheck(DoctorCheckIds.ollama));
+        await checkDeviceReadiness();
+      } catch (_) {}
+      ollamaUpdate = null;
+      doctorBusy.remove(DoctorCheckIds.ollama);
+      notifyListeners();
+    }
+
+    services.onDevice.updateOllama().listen(
+      (p) {
+        ollamaUpdate = p;
+        notifyListeners();
+      },
+      onError: (Object e) {
+        ollamaUpdateError = e is OllamaUpdateException ? e.message : 'Ollama could not be updated: $e';
+        unawaited(finish());
+      },
+      onDone: () => unawaited(finish()),
+      cancelOnError: true,
+    );
+  }
+
   /// Sends a Hugging Face token to the Local Model Gateway, which validates and
   /// keeps it (G6). Returns whether Hugging Face accepted it, or throws
   /// [OfflineLockedException] under Offline Lock.
@@ -522,9 +560,13 @@ class AppState extends ChangeNotifier {
     unawaited(runDoctor());
   }
 
-  /// Simulates whether a newer Ollama is available and runs the Doctor again.
-  void simulateOllamaUpdate(bool available) {
-    doctorSimulator?.ollamaUpdateAvailable = available;
+  /// Simulates whether a newer Ollama is available, and whether updating it
+  /// is refused, then runs the Doctor again.
+  void simulateOllamaUpdate({required bool available, bool refused = false}) {
+    doctorSimulator
+      ?..ollamaUpdateAvailable = available
+      ..refuseOllamaUpdate = refused;
+    ollamaUpdateError = null;
     unawaited(runDoctor());
   }
 

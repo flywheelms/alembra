@@ -225,20 +225,88 @@ void main() {
   });
 
   group('a newer Ollama', () {
-    testWidgets('offers Update to Ollama, its release notes and the Linux command', (tester) async {
+    testWidgets('offers Update to Ollama and its release notes', (tester) async {
       await openDoctor(tester);
       expect(shape(DoctorCheckIds.ollama, CheckStatus.pass), findsOneWidget);
       expect(inRow(DoctorCheckIds.ollama, find.text('Ready. Ollama 0.13.1 is available.')), findsOneWidget);
       expect(inRow(DoctorCheckIds.ollama, find.text('Update to Ollama 0.13.1')), findsOneWidget);
-      expect(
-        inRow(DoctorCheckIds.ollama, find.byKey(const Key('copy-curl -fsSL https://ollama.com/install.sh | sh'))),
-        findsOneWidget,
-      );
-      await tapKey(tester, 'update-ollama');
-      expect(opened, ['https://ollama.com/download']);
       await tester.tap(find.text("What's new in 0.13.1"));
       await tester.pumpAndSettle();
-      expect(opened.last, 'https://github.com/ollama/ollama/releases/tag/v0.13.1');
+      expect(opened, ['https://github.com/ollama/ollama/releases/tag/v0.13.1']);
+    });
+
+    testWidgets('updates only after the user confirms', (tester) async {
+      final state = await openDoctor(tester);
+      await tapKey(tester, 'update-ollama');
+      expect(find.byKey(const Key('confirm-update-ollama')), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(state.ollamaUpdate, isNull);
+      expect(mock(state).ollamaInstalled, '0.12.3');
+    });
+
+    testWidgets('stops, downloads, installs and starts the new version', (tester) async {
+      final state = await openDoctor(tester);
+      await tapKey(tester, 'update-ollama');
+      await tester.tap(find.byKey(const Key('confirm-update')));
+      await tester.pump();
+      final phases = <OllamaUpdatePhase>{};
+      for (var i = 0; i < 200 && state.ollamaUpdate != null; i++) {
+        phases.add(state.ollamaUpdate!.phase);
+        if (state.ollamaUpdate!.phase == OllamaUpdatePhase.downloading) {
+          expect(find.byKey(const Key('ollama-update-progress')), findsOneWidget);
+          expect(find.textContaining('Downloading Ollama 0.13.1 · '), findsOneWidget);
+        }
+        await tester.pump(const Duration(milliseconds: 1));
+      }
+      await tester.pumpAndSettle();
+      expect(
+        phases,
+        containsAll([
+          OllamaUpdatePhase.stopping,
+          OllamaUpdatePhase.downloading,
+          OllamaUpdatePhase.installing,
+          OllamaUpdatePhase.starting,
+        ]),
+      );
+      expect(mock(state).ollamaInstalled, '0.13.1');
+      expect(inRow(DoctorCheckIds.ollama, find.text('0.13.1 · running on 127.0.0.1:11434')), findsOneWidget);
+      expect(inRow(DoctorCheckIds.ollama, find.text('Ready. Up to date.')), findsOneWidget);
+      expect(find.byKey(const Key('fix-update-ollama')), findsNothing);
+    });
+
+    testWidgets('a stopped Ollama is started on the new version', (tester) async {
+      final state = await openDoctor(
+        tester,
+        before: (s) => mock(s).simulateCheck(DoctorCheckIds.ollama, CheckStatus.fail),
+      );
+      await tapKey(tester, 'update-ollama');
+      await tester.tap(find.byKey(const Key('confirm-update')));
+      await tester.pumpAndSettle();
+      expect(shape(DoctorCheckIds.ollama, CheckStatus.pass), findsOneWidget);
+      expect(state.deviceBlocker, isNull);
+    });
+
+    testWidgets('a refused install keeps the old version running and offers the manual way', (tester) async {
+      final state = await openDoctor(tester, before: (s) => mock(s).refuseOllamaUpdate = true);
+      await tapKey(tester, 'update-ollama');
+      await tester.tap(find.byKey(const Key('confirm-update')));
+      await tester.pumpAndSettle();
+      expect(mock(state).ollamaInstalled, '0.12.3');
+      expect(shape(DoctorCheckIds.ollama, CheckStatus.pass), findsOneWidget);
+      expect(find.byKey(const Key('ollama-update-error')), findsOneWidget);
+      expect(find.textContaining('Permission to install was not given'), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
+      expect(find.byKey(const Key('copy-curl -fsSL https://ollama.com/install.sh | sh')), findsOneWidget);
+    });
+
+    testWidgets('waits for model downloads, since updating stops Ollama', (tester) async {
+      final state = await openDoctor(tester);
+      state.pullProgress['gemma3:4b'] = 0.3;
+      state.notifyListeners();
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(find.byKey(const Key('update-ollama'))).onPressed, isNull);
+      expect(find.text('Wait for model downloads to finish: updating stops Ollama.'), findsOneWidget);
     });
 
     testWidgets('is offered even while Ollama is not running', (tester) async {
@@ -266,10 +334,10 @@ void main() {
 
     testWidgets('the simulator switches it', (tester) async {
       final state = await openDoctor(tester);
-      state.simulateOllamaUpdate(false);
+      state.simulateOllamaUpdate(available: false);
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('fix-update-ollama')), findsNothing);
-      state.simulateOllamaUpdate(true);
+      state.simulateOllamaUpdate(available: true);
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('fix-update-ollama')), findsOneWidget);
     });
