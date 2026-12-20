@@ -395,6 +395,36 @@ void main() {
       expect(state.doctorChecks.any((c) => c.measured.contains('hf_abc')), isFalse);
     });
 
+    testWidgets('Create a token explains the steps, opens Hugging Face, then sets the token', (tester) async {
+      await openDoctor(tester);
+      await tapKey(tester, 'fix-create-token');
+      expect(find.byKey(const Key('create-token-guide')), findsOneWidget);
+      expect(find.text('Choose Read as the token type, and name it Alembra.'), findsOneWidget);
+      expect(opened, isEmpty);
+      await tester.tap(find.byKey(const Key('guide-open-hf')));
+      await tester.pumpAndSettle();
+      expect(opened, ['https://huggingface.co/settings/tokens/new?tokenType=read']);
+      // The guide stays open while the user is in the browser.
+      expect(find.byKey(const Key('create-token-guide')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('guide-set-token')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('create-token-guide')), findsNothing);
+      expect(find.byKey(const Key('hf-token-dialog')), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('hf-token-field')), 'hf_abcdefghijklmnopqrstu');
+      await tester.tap(find.byKey(const Key('hf-token-save')));
+      await tester.pumpAndSettle();
+      expect(shape(DoctorCheckIds.hfToken, CheckStatus.pass), findsOneWidget);
+    });
+
+    testWidgets('cancelling the guide sets nothing', (tester) async {
+      await openDoctor(tester);
+      await tapKey(tester, 'fix-create-token');
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('create-token-guide')), findsNothing);
+      expect(find.byKey(const Key('hf-token-dialog')), findsNothing);
+    });
+
     testWidgets('under Offline Lock it cannot be validated', (tester) async {
       final state = await openDoctor(tester);
       state.toggleOfflineLock();
