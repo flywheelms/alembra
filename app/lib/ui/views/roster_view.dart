@@ -240,7 +240,12 @@ class _RosterTile extends StatelessWidget {
       horizontalTitleGap: 10,
       titleAlignment: ListTileTitleAlignment.titleHeight,
       leading: _HealthDot(model.health),
-      title: Text(model.name),
+      title: Row(
+        children: [
+          Flexible(child: Text(model.name, overflow: TextOverflow.ellipsis)),
+          if (model.isTraining) ...[const SizedBox(width: 6), TrainingIndicator(model: model)],
+        ],
+      ),
       // An unreachable or offline model says so, and when it was checked.
       subtitle: switch (model.health) {
         HealthStatus.unreachable || HealthStatus.offline => Tooltip(
@@ -298,6 +303,86 @@ class _HealthDot extends StatelessWidget {
       child: Padding(padding: EdgeInsets.all(2), child: CircularProgressIndicator(strokeWidth: 2)),
     ),
   };
+}
+
+/// Shows that a Knowledge Cloud model is being trained, and how: an infinity
+/// glyph for continuous training, a repeating-calendar glyph for batches.
+/// Monochrome, like every status glyph (D19).
+class TrainingIndicator extends StatelessWidget {
+  const TrainingIndicator({super.key, required this.model, this.size = 15});
+
+  final RosterModel model;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: 'Training: ${model.trainingLabel}',
+    child: Icon(
+      model.trainingMode == TrainingMode.continuous ? Icons.all_inclusive : Icons.event_repeat,
+      key: ValueKey('training-${model.id}'),
+      size: size,
+      semanticLabel: 'Training: ${model.trainingLabel}',
+    ),
+  );
+}
+
+/// Whether, and how, a model is trained. Capture does not depend on it.
+class _TrainingSettings extends StatelessWidget {
+  const _TrainingSettings({required this.model});
+
+  final RosterModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final m = model;
+    final muted = Theme.of(context).textTheme.bodySmall;
+    if (!m.llmType.isKnowledgeCloud) {
+      return Text(
+        'Frontier SaaS models are not trained. Their responses are still captured with every Consultation, '
+        'for analytics and as training data for your Knowledge Clouds.',
+        style: muted,
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SegmentedButton<TrainingMode>(
+          key: const Key('training-mode'),
+          segments: [
+            for (final t in TrainingMode.values)
+              ButtonSegment(
+                value: t,
+                label: Text(t.label),
+                icon: switch (t) {
+                  TrainingMode.off => const Icon(Icons.pause_circle_outline),
+                  TrainingMode.continuous => const Icon(Icons.all_inclusive),
+                  TrainingMode.batch => const Icon(Icons.event_repeat),
+                },
+              ),
+          ],
+          selected: {m.trainingMode},
+          onSelectionChanged: (s) => state.setTrainingMode(m, s.first),
+        ),
+        if (m.trainingMode == TrainingMode.batch) ...[
+          const SizedBox(height: 12),
+          DropdownButtonFormField<BatchSchedule>(
+            key: const Key('batch-schedule'),
+            initialValue: m.batchSchedule,
+            decoration: const InputDecoration(labelText: 'Batch schedule', border: OutlineInputBorder()),
+            items: [for (final b in BatchSchedule.values) DropdownMenuItem(value: b, child: Text(b.label))],
+            onChanged: (b) => state.setTrainingMode(m, TrainingMode.batch, schedule: b),
+          ),
+        ],
+        const SizedBox(height: 6),
+        Text(switch (m.trainingMode) {
+          TrainingMode.off => 'Not being trained. Every Consultation is still captured, so it can be trained later.',
+          TrainingMode.continuous => 'Trained continually as new Refinements arrive.',
+          TrainingMode.batch => 'Trained in batches on captured Refinements.',
+        }, style: muted),
+      ],
+    );
+  }
 }
 
 // ── Panel 3: details and per-model settings ────────────────────────────────
@@ -392,6 +477,11 @@ class _ModelSettingsState extends State<_ModelSettings> {
               ),
             ],
           ),
+        ),
+        Section(
+          title: 'Training',
+          trailing: const OpenQuestionBadge('Q43', tooltip: 'Training modes and schedules: Q43'),
+          child: _TrainingSettings(model: m),
         ),
         Section(
           title: 'BYOM Governance',

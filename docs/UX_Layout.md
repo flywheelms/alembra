@@ -50,12 +50,13 @@ A view's glyph appears only once that view ships, and only when the user's confi
 ### Panel 2 — List
 
 - **Model Inventory view:** every LLM in the Model Inventory, grouped by model category (Frontier SaaS, On Device Knowledge Cloud, Personal Knowledge Cloud, Shared Knowledge Cloud), with its connection status and a **Roster** column of checkboxes. The column is labeled once, in italics, on the first section header; the section rules stop short of it.
-  - **Managing a category (D33):** the panel header has no add button. Each category's section header keeps its category icon (with the color, it is how the category is recognized, here and on the Model Roster chips) and ends with a **Manage** button (a "tune" icon), which opens that category's management page in Panel 3. Every category is always shown; an empty one shows one muted line that opens its management page (for example, *Join a Shared Knowledge Cloud*). Each management page is also a command palette entry (`Model Inventory: Manage … models`). Panel 2 starts wide enough to show every category name in full beside its Manage button (at least 300 px, measured in the app's font); dragging its edge still resizes it.
+  - **Managing a category (D33):** the panel header has no add button. Each category's section header keeps its category icon (with the color, it is how the category is recognized, here and on the Model Roster chips) and ends with a **Manage** button (a "tune" icon), which opens that category's management page in Panel 3. Every category is always shown; an empty one shows one muted line that opens its management page (for example, *Join a Shared Knowledge Cloud*). Each management page is also a command palette entry (`Model Inventory: Manage … models`).
+  - **Training indicator (D36):** a Knowledge Cloud model being trained shows a monochrome glyph after its name: an infinity sign (∞) for **Continuous** training, a repeating calendar for **Batch** training; its tooltip names the mode and schedule. A model that is not training shows nothing. Panel 2 starts wide enough to show every category name in full beside its Manage button (at least 300 px, measured in the app's font); dragging its edge still resizes it.
 - **Consultation view:** **Prompt History as a tree of conversations.** Each conversation expands to its turns; selecting a turn shows it in Panel 3. How a turn's history carries into the next turn depends on Q4.
 
 ### Panel 3 — Details
 
-**Roster view:** details of the selected LLM, including its **per-model settings**: temperature, context window, system prompt, and the BYOM Governance toggle (training-eligible vs. RAG-only), and a **Remove from Model Inventory** button (with a confirmation).
+**Roster view:** details of the selected LLM, including its **per-model settings**: temperature, context window, system prompt, its **Training Mode** (Knowledge Cloud models only: Not training, Continuous, or Batch with a schedule; D36), the BYOM Governance toggle (training-eligible vs. RAG-only), and a **Remove from Model Inventory** button (with a confirmation).
 
 **Category management pages (D33):** each category needs different information, so each has its own page. Every page lists the category's models (each opens its details or can be removed) above a category-specific way to add one:
 
@@ -133,7 +134,7 @@ Every item in the Status bar dialog ends with a `>` glyph and opens that item's 
 | :--- | :--- |
 | Gateway | Connection status, URL, where API keys live; **Change in Settings**; in this preview, simulate a disconnect or reconnect. |
 | GPU memory | The GPU memory each active On Device Knowledge Cloud model needs; **Manage On Device Knowledge Cloud models**. |
-| Knowledge Cloud training | Progress, the serving checkpoint, approved pairs; **Train now**; open Knowledge Cloud Training. |
+| Knowledge Cloud training | Every model being trained, with its Training Mode (each opens its details); progress, the serving checkpoint, approved pairs; **Train now**; open Knowledge Cloud Training. The status bar shows how many models are training, or the progress of a run. |
 | Unreachable models | Each unreachable Active Roster model, with **Test connection** and **Remove from the Active Roster**; open the Model Inventory. |
 | Offline Lock | An on/off switch, and which Active Roster models it blocks. |
 | Blind Mode | An on/off switch for this session, and whether it is on for every new session. |

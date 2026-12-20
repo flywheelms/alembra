@@ -108,6 +108,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.ensureVisible(find.byKey(const Key('remove-model')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('remove-model')));
     await tester.pumpAndSettle();
     expect(find.text('Remove Gemma 3 12B?'), findsOneWidget);

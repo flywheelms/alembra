@@ -59,6 +59,8 @@ Frontier SaaS models are used as they are. The three Knowledge Cloud categories 
 | Term | Definition |
 | :--- | :--- |
 | **Continual Training** | How a Knowledge Cloud LLM learns: approved Refined Winners and their Preference Pairs are trained into new checkpoints on a schedule or once enough new data has arrived (see Q34). |
+| **Capture** | Recording a Roster Consultation's analytics and training data (responses, Refinements, the Contribution Record, Preference Pairs) in the Preference Store. **Capture always happens, and is decoupled from training** (D36): the data can be used for reporting only, trained into a model configured later, or trained into several models at once. |
+| **Training Mode** | Whether, and how, a Knowledge Cloud model is being trained: **Not training**, **Continuous** (as new Refinements arrive), or **Batch** (on a schedule: nightly, weekly, or when enough new data arrives). Shown on the model in the Model Inventory: an infinity glyph for Continuous, a repeating-calendar glyph for Batch. Frontier SaaS models are never trained. |
 | **Eval Gate** | The automated regression check every newly trained checkpoint must pass before it is promoted into daily use. |
 | **Re-Hydration** | Replaying the accumulated, approved dataset onto a newly released base model so the Knowledge Cloud LLM's tailored behavior carries forward. |
 | **BYOM Governance** | Per-model controls marking each Model Inventory entry as *training-eligible* or *RAG-only*. |

@@ -5,6 +5,7 @@ import '../state/app_state.dart';
 import 'keyboard_shortcuts.dart';
 import 'settings_dialog.dart';
 import 'status_bar.dart';
+import 'views/roster_view.dart' show TrainingIndicator;
 import 'widgets/common.dart';
 
 /// Opens the details dialog of the status bar item [id]: what it shows now,
@@ -144,6 +145,25 @@ class StatusItemDialog extends StatelessWidget {
 
   List<Widget> _training(BuildContext context, AppState state) => [
     if (state.training) ...[LinearProgressIndicator(value: state.trainingProgress), const SizedBox(height: 8)],
+    Text('Models being trained', style: Theme.of(context).textTheme.titleSmall),
+    const SizedBox(height: 4),
+    if (state.trainingModels.isEmpty)
+      const Text('None. Every Consultation is still captured, so any model can be trained later.'),
+    for (final m in state.trainingModels)
+      ListTile(
+        key: ValueKey('training-model-${m.id}'),
+        contentPadding: EdgeInsets.zero,
+        dense: true,
+        leading: TrainingIndicator(model: m, size: 18),
+        title: Text(m.name),
+        subtitle: Text('${m.llmType.label} · ${m.trainingLabel}'),
+        onTap: () {
+          _closeDialogs(context);
+          state.setView(AppView.roster);
+          state.selectModel(m.id);
+        },
+      ),
+    const SizedBox(height: 8),
     InfoRow('Serving', state.activeCheckpoint?.version ?? 'No checkpoint yet'),
     InfoRow('Approved pairs', '${state.approvedPairCount}'),
     _actions([

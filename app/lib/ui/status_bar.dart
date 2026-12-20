@@ -118,11 +118,17 @@ List<StatusEntry> statusEntries(AppState state) {
       id: 'training',
       icon: Icons.model_training,
       name: 'Knowledge Cloud training',
-      text: state.training ? 'Training ${(state.trainingProgress * 100).round()}%' : 'Training idle',
+      text: state.training
+          ? 'Training ${(state.trainingProgress * 100).round()}%'
+          : switch (state.trainingModels.length) {
+              0 => 'No models training',
+              1 => '1 model training',
+              final n => '$n models training',
+            },
       description:
-          'Continual Training in your Knowledge Cloud: idle, or the progress of the current run on cloud GPU '
-          'compute.',
-      tooltip: 'Continual Training in your Knowledge Cloud',
+          'Which Knowledge Cloud models are being trained, continuously or in batches, and the progress of the '
+          'current run. Consultations are captured whether or not any model is being trained.',
+      tooltip: 'Knowledge Cloud models being trained',
     ),
     StatusEntry(
       id: 'unreachable',

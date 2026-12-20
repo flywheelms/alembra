@@ -199,6 +199,19 @@ class AppState extends ChangeNotifier {
 
   // ── Roster actions ───────────────────────────────────────────────────────
 
+  /// The Knowledge Cloud models being trained now, continually or in batches.
+  /// Capture never depends on this (D36).
+  List<RosterModel> get trainingModels => roster.where((m) => m.isTraining).toList();
+
+  /// Sets whether, and how, [m] is trained. A Frontier SaaS model cannot be trained.
+  void setTrainingMode(RosterModel m, TrainingMode mode, {BatchSchedule? schedule}) {
+    if (!m.llmType.isKnowledgeCloud && mode != TrainingMode.off) return;
+    updateModel(m, (x) {
+      x.trainingMode = mode;
+      if (schedule != null) x.batchSchedule = schedule;
+    });
+  }
+
   RosterModel? modelById(String id) => roster.where((m) => m.id == id).firstOrNull;
 
   RosterModel? get selectedModel => selectedModelId == null ? null : modelById(selectedModelId!);

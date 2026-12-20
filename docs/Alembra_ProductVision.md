@@ -66,7 +66,8 @@ Your intelligence is your dataset, not your current weights:
 * **In-Place Refinement:** Submitted highlights appear in the Refinement tab, where you move them around and refine them, without leaving the Consultation. Refining is what turns a Winner into training material: the Refined Winner is the training target, and the original is kept as its Loser, so each Refinement teaches the model the knowledge the user added.
 
 ### 3. Continual Training & Safety Gates
-* **Continual Training:** In the Knowledge Cloud, approved Refined Winners and their Preference Pairs are trained into the Knowledge Cloud LLM with **QLoRA SFT + DPO** (Unsloth) on cloud GPU compute, on a schedule or once enough new data has arrived. No ML engineering is required.
+* **Capture Is Decoupled from Training:** Every Consultation's analytics and training data are always captured in the Preference Store. Whether any model is trained on them, and which models, is chosen separately (D36): the data can serve reporting alone, train a model that is configured later, or train several models at once.
+* **Continual Training:** In the Knowledge Cloud, approved Refined Winners and their Preference Pairs are trained into the Knowledge Cloud LLM with **QLoRA SFT + DPO** (Unsloth) on cloud GPU compute. Each Knowledge Cloud model has a **Training Mode**: not training, **continuous**, or **batch** on a schedule, shown on the model in the Model Inventory. No ML engineering is required.
 * **Pre-Promotion Eval Gate:** Every newly trained checkpoint is tested against a regression benchmark suite before it is promoted to serving. A failed checkpoint is never served, and the previous one can be restored instantly.
 * **Shared Guardrails:** Before shared training, a Shared Knowledge Cloud may apply PII scrubbing and Data Steward review. These guardrails are still to be decided (§ 6).
 
