@@ -186,6 +186,6 @@ Alembra's code and these asset files are source-available under the [Business So
 
 * Implying that the project endorses or certifies your product, service, or fork.
 * Naming a fork or derivative "Alembra" or anything confusingly similar: rename it, and you may say it is "based on Alembra".
-* Altered versions of the logo, or marks that could be confused with it.
+* Altered versions of the logo, or marks that use the same or similar colors or could be confused with it.
 
 *This policy is guidance, not legal advice. The name has not yet been registered; see [Naming.md](Naming.md).*
