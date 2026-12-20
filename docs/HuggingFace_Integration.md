@@ -60,6 +60,14 @@ Before a user downloads a multi-gigabyte GGUF, the Local Model Gateway (D41) pro
 Estimated Runtime VRAM = GGUF File Size + Context KV-Cache Overhead (default ~20% buffer, min +1.5 GB)
 ```
 
+The overhead is taken at a context window of 8192 tokens, the default for a new model, and grows in proportion to a longer one; a shorter one does not count as smaller. When the Local Model Gateway knows a model's KV cache per token (from its architecture in Ollama `/api/show`: layers × KV heads × head size × 2 × 2 bytes), an installed model's estimate uses it instead:
+
+```text
+Estimated Runtime VRAM = GGUF File Size + Runtime Buffers (10%, min 1.5 GB) + KV Cache per Token × Context Window
+```
+
+A model's details show the estimate and fit badge at its context window, and both follow the context window as it is changed (step A7). The file-size heuristic overestimates long contexts for models with few KV heads, which is why the architecture is used when it is known.
+
 The estimate is compared with the GPU's **total** memory, or three quarters of RAM on unified memory. Free VRAM is not used, because it changes whenever a model loads or unloads. The badges are monochrome, with the status shapes (D40):
 
 | Estimate ÷ GPU memory | Badge |

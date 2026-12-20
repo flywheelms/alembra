@@ -209,6 +209,7 @@ class AppState extends ChangeNotifier {
     installOffers.clear();
     smokeTests.clear();
     installedHere = null;
+    hardwareHere = null;
     ollamaUpdateError = null;
     managedCategory = null;
     await load();
@@ -400,6 +401,7 @@ class AppState extends ChangeNotifier {
     } else {
       installedHere = null;
     }
+    if (blocker == null && hardwareHere == null) unawaited(_loadHardware());
     notifyListeners();
     // On Device models go offline, or come back, with their device.
     if (changed && recheckModels) {
@@ -850,6 +852,57 @@ class AppState extends ChangeNotifier {
   /// The models in this device's Ollama, as last listed; null when they
   /// cannot be listed (step A6).
   List<InstalledModel>? installedHere;
+
+  /// This device's hardware, for fit badges in a model's details (step A7);
+  /// null until the Local Model Gateway has reported it.
+  HardwareProfile? hardwareHere;
+
+  Future<void> _loadHardware() async {
+    try {
+      hardwareHere = await services.onDevice.hardwareProfile();
+      notifyListeners();
+    } catch (_) {
+      // Without it, a model's details show no fit badge.
+    }
+  }
+
+  /// Why [name] cannot be [m]'s new display name, or null if it can.
+  String? modelNameError(RosterModel m, String name) {
+    final n = name.trim();
+    if (n.isEmpty) return 'Give the model a name.';
+    if (roster.any((x) => x != m && x.name == n)) return 'Another model is already named $n.';
+    if (pulls.containsKey(n)) return '$n is the name of a model downloading now.';
+    return null;
+  }
+
+  /// Renames [m] if [name] can be used (see [modelNameError]).
+  bool renameModel(RosterModel m, String name) {
+    if (modelNameError(m, name) != null) return false;
+    updateModel(m, (x) => x.name = name.trim());
+    return true;
+  }
+
+  /// [m]'s KV cache per token, when this device's Ollama reports it.
+  int? kvBytesPerTokenOf(RosterModel m) {
+    if (isOnOtherDevice(m)) return null;
+    return installedHere?.where((i) => i.providerModelId == m.providerModelId).firstOrNull?.kvBytesPerToken;
+  }
+
+  /// [m]'s estimated GPU memory at its context window, or null without its size.
+  double? estimatedVramOf(RosterModel m) {
+    final size = m.fileSizeBytes;
+    if (m.llmType != LlmType.onDevice || size == null) return null;
+    return estimatedVramGb(size, contextWindow: m.contextWindow, kvBytesPerToken: kvBytesPerTokenOf(m));
+  }
+
+  /// Sets [m]'s context window; an On Device model's estimated GPU memory
+  /// follows it (step A7).
+  void setContextWindow(RosterModel m, int contextWindow) {
+    updateModel(m, (x) {
+      x.contextWindow = contextWindow;
+      if (estimatedVramOf(x) case final gb?) x.vramGb = double.parse(gb.toStringAsFixed(1));
+    });
+  }
 
   /// Lists the models in this device's Ollama again.
   Future<void> refreshInstalled() async {

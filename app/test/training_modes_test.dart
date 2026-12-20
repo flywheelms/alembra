@@ -23,9 +23,9 @@ void main() {
   });
 
   testWidgets('a Knowledge Cloud model can be set to train continuously or in batches', (tester) async {
-    await pumpApp(tester);
+    await pumpApp(tester, size: const Size(1600, 1600));
     await openView(tester, 'Model Inventory');
-    await tester.tap(find.text('Qwen3 Coder 30B'));
+    await tester.tap(find.text('Qwen3 Coder 30B').first);
     await tester.pumpAndSettle();
 
     final mode = find.byKey(const Key('training-mode'));

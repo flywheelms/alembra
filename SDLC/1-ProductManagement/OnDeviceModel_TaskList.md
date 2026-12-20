@@ -168,10 +168,11 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 - [x] Docs: HuggingFace_Integration.md (Import from Ollama).
 
 ### A7. Modify
-- [ ] The detail pane of an On Device model adds: source, `providerModelId`, quantization, size on disk, license, and device.
-- [ ] Editable display name and `keepAlive`.
-- [ ] Changing the context window updates the estimated VRAM and fit badge as the value changes.
-- [ ] Tests.
+- [x] The detail pane of an On Device model adds: source, `providerModelId`, quantization, size on disk, license, and device.
+- [x] Editable display name and `keepAlive`.
+- [x] Changing the context window updates the estimated VRAM and fit badge as the value changes.
+- [x] Tests.
+- [x] Docs: HuggingFace_Integration.md (the estimate at a context window, and with a known KV cache per token).
 
 ### A8. Remove
 - [ ] **Remove from Model Inventory** on an On Device model asks which kind of removal, showing the disk space each frees: **Remove from Alembra only** (keeps the weights in Ollama, so it reappears under Import), or **Remove and delete the weights**.
@@ -219,6 +220,7 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 
 ### B1. Ollama adapter
 - [ ] List, pull (SSE, with cancellation), delete, `ps`, load and unload (`keep_alive`), and `show`, through Ollama's HTTP API.
+- [ ] `listInstalled` reports each model's KV cache per token from its architecture in `show` (layers × KV heads × head size × 2 × 2 bytes), for A7's estimate.
 - [ ] Confirm how a cancelled pull behaves (resume, pruning on restart) and update A5's wording.
 - [ ] `pytest` against a mocked Ollama.
 

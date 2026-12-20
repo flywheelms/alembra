@@ -109,6 +109,7 @@ class InstalledModel {
     this.quantization,
     this.parameterSize,
     this.family,
+    this.kvBytesPerToken,
   });
 
   /// The exact Ollama name, such as `gemma3:12b` or `hf.co/unsloth/…:Q4_K_M`.
@@ -120,6 +121,11 @@ class InstalledModel {
   /// Such as `30.5B`.
   final String? parameterSize;
   final String? family;
+
+  /// KV cache per token of context, from the model's architecture in Ollama
+  /// `/api/show` (layers × KV heads × head size × 2 × 2 bytes); null when
+  /// not known.
+  final int? kvBytesPerToken;
 }
 
 /// The result of one Local Device Doctor check. Shapes follow D40: pass is a
@@ -369,12 +375,25 @@ extension FitStatusLabel on FitStatus {
 
 const _gb = 1000 * 1000 * 1000;
 
-/// Estimated memory a model needs to run: the file, plus the KV cache, about
-/// 20% of the file and at least 1.5 GB (docs/HuggingFace_Integration.md, §4).
-double estimatedVramGb(int fileSizeBytes) {
+/// The context window at which the KV cache is about 20% of the file.
+const referenceContextWindow = 8192;
+
+/// Estimated memory a model needs to run (docs/HuggingFace_Integration.md, §4).
+///
+/// When the model's [kvBytesPerToken] is known: the file, plus runtime
+/// buffers (10% of the file, at least 1.5 GB), plus the KV cache for
+/// [contextWindow] tokens. Otherwise the heuristic: the file plus a KV cache
+/// of about 20% of the file, at least 1.5 GB, at [referenceContextWindow]
+/// tokens, growing in proportion to a longer context window.
+double estimatedVramGb(int fileSizeBytes, {int contextWindow = referenceContextWindow, int? kvBytesPerToken}) {
   final file = fileSizeBytes / _gb;
+  if (kvBytesPerToken != null) {
+    final buffers = file * 0.1;
+    return file + (buffers < 1.5 ? 1.5 : buffers) + kvBytesPerToken * contextWindow / _gb;
+  }
   final cache = file * 0.2;
-  return file + (cache < 1.5 ? 1.5 : cache);
+  final scale = contextWindow > referenceContextWindow ? contextWindow / referenceContextWindow : 1.0;
+  return file + (cache < 1.5 ? 1.5 : cache) * scale;
 }
 
 /// GPU memory a model can use on [hw]. Apple silicon shares system memory,
@@ -384,10 +403,15 @@ double usableGpuMemoryGb(HardwareProfile hw) => hw.unifiedMemory ? hw.ramGb * 0.
 /// Whether a file of [fileSizeBytes] fits [hw]'s GPU. Compared with the whole
 /// GPU, not what is free now: Ollama unloads idle models when another is
 /// needed (several models at once are step A10's warning).
-FitStatus fitFor(int fileSizeBytes, HardwareProfile hw) {
+FitStatus fitFor(
+  int fileSizeBytes,
+  HardwareProfile hw, {
+  int contextWindow = referenceContextWindow,
+  int? kvBytesPerToken,
+}) {
   final gpu = usableGpuMemoryGb(hw);
   if (gpu <= 0) return FitStatus.noGpu;
-  final ratio = estimatedVramGb(fileSizeBytes) / gpu;
+  final ratio = estimatedVramGb(fileSizeBytes, contextWindow: contextWindow, kvBytesPerToken: kvBytesPerToken) / gpu;
   if (ratio < 0.85) return FitStatus.fits;
   if (ratio <= 1.0) return FitStatus.tight;
   return FitStatus.tooLarge;
