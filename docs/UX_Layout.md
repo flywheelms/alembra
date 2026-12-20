@@ -36,7 +36,7 @@ A narrow vertical bar of glyphs that selects the active view. VS Code puts globa
 | Glyph | View | Release | Panels 2 and 3 show |
 | :--- | :--- | :--- | :--- |
 | *(top)* Alembra logo | **About Alembra** | 27.1 | Opens a **modal window**: tagline, version, four key benefits, and share buttons (email, text message, LinkedIn, copy link). Also the command **Help: About Alembra**. |
-| Roster | **Model Inventory** | 27.1 | Panel 2: list of LLMs, with a Roster column of checkboxes. Panel 3: details and per-model settings of the selected LLM. |
+| Roster | **Model Inventory** | 27.1 | Panel 2: list of LLMs, with a Roster column of checkboxes and a Manage button per category. Panel 3: details and per-model settings of the selected LLM, or a category's management page. |
 | Consultation | **Roster Consultation** | 27.1 | Panel 2: Prompt History as a conversation tree. Panel 3: the selected turn's responses, the Active Roster button row, and the prompt composer. |
 | Dataset | **Dataset review & curation** (EP-005) | 27.1 | Detailed UX later. |
 | Training | **Knowledge Cloud training** (EP-006 – EP-008) | 27.2 | Detailed UX later. |
@@ -50,11 +50,23 @@ A view's glyph appears only once that view ships, and only when the user's confi
 ### Panel 2 — List
 
 - **Model Inventory view:** every LLM in the Model Inventory, grouped by model category (Frontier SaaS, On Device, Personal Knowledge Cloud, Shared Knowledge Cloud), with its connection status and a **Roster** column of checkboxes. The column is labeled once, in italics, on the first section header; the section rules stop short of it.
+  - **Managing a category (D33):** the panel header has no add button. Each category's section header keeps its category icon (with the color, it is how the category is recognized, here and on the Model Roster chips) and ends with a **Manage** button (a "tune" icon), which opens that category's management page in Panel 3. Every category is always shown; an empty one shows one muted line that opens its management page (for example, *Join a Shared Knowledge Cloud*). Each management page is also a command palette entry (`Model Inventory: Manage … models`).
 - **Consultation view:** **Prompt History as a tree of conversations.** Each conversation expands to its turns; selecting a turn shows it in Panel 3. How a turn's history carries into the next turn depends on Q4.
 
 ### Panel 3 — Details
 
-**Roster view:** details of the selected LLM, including its **per-model settings**: temperature, context window, system prompt, and the BYOM Governance toggle (training-eligible vs. RAG-only). This is where models are added and configured.
+**Roster view:** details of the selected LLM, including its **per-model settings**: temperature, context window, system prompt, and the BYOM Governance toggle (training-eligible vs. RAG-only), and a **Remove from Model Inventory** button (with a confirmation).
+
+**Category management pages (D33):** each category needs different information, so each has its own page. Every page lists the category's models (each opens its details or can be removed) above a category-specific way to add one:
+
+| Category | Adding a model |
+| :--- | :--- |
+| **Frontier SaaS** | Choose a provider and enter its model name. The provider's API key stays on the Gateway, never in the app. New Frontier SaaS models start as RAG-only (Q5). |
+| **On Device** | Pull a model by its Ollama tag, with suggested tags and progress; shows the GPU memory the On Device models need. Pulling from Hugging Face is planned. How the app reaches Ollama on the user's machine is open (Q32). |
+| **Personal Knowledge Cloud** | Connect an existing Knowledge Cloud LLM, or deploy a Knowledge Cloud into Google Cloud. |
+| **Shared Knowledge Cloud** | Join with an invite code; Data Stewards also manage members (Q35). |
+
+The details of each page are open (Q41).
 
 **Consultation view**, from top to bottom:
 

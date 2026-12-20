@@ -75,6 +75,10 @@ class AppState extends ChangeNotifier {
   // ── Roster ───────────────────────────────────────────────────────────────
   List<RosterModel> roster = [];
   String? selectedModelId;
+
+  /// The model category whose management page Panel 3 shows in the Model
+  /// Inventory view, in place of a model's details. Null shows the selected model.
+  LlmType? managedCategory;
   final Map<String, double> pullProgress = {};
 
   // ── Consultation ─────────────────────────────────────────────────────────
@@ -211,6 +215,26 @@ class AppState extends ChangeNotifier {
 
   void selectModel(String id) {
     selectedModelId = id;
+    managedCategory = null;
+    notifyListeners();
+  }
+
+  /// Opens the management page of a model category in Panel 3: adding,
+  /// changing and removing that category's models (docs/UX_Layout.md).
+  void manageCategory(LlmType type) {
+    view = AppView.roster;
+    managedCategory = type;
+    notifyListeners();
+  }
+
+  /// Removes a model from the Model Inventory, and so from the Model Roster
+  /// and the Active Roster. Past turns keep its responses.
+  void removeModel(String id) {
+    final m = modelById(id);
+    if (m == null) return;
+    roster.remove(m);
+    services.roster.deleteModel(id);
+    if (selectedModelId == id) selectedModelId = null;
     notifyListeners();
   }
 
@@ -334,6 +358,7 @@ class AppState extends ChangeNotifier {
     roster.add(m);
     services.roster.saveModel(m);
     selectedModelId = m.id;
+    managedCategory = null;
     notifyListeners();
     unawaited(checkHealth(m));
   }

@@ -27,6 +27,9 @@ class MockFirestore {
     _docs[path] = _copy(data);
   }
 
+  /// Deletes the document at [path], if there is one.
+  void delete(String path) => _docs.remove(path);
+
   /// The documents directly inside the collection at [path], as (id, data).
   List<(String, Map<String, Object?>)> list(String path) => [
     for (final e in _docs.entries)
