@@ -149,6 +149,7 @@ List<InstalledModel> mockInstalledModels() => [
     quantization: 'Q4_K_M',
     parameterSize: '30.5B',
     family: 'qwen3moe',
+    kvBytesPerToken: 98304,
   ),
   InstalledModel(
     providerModelId: 'hf.co/bartowski/google_gemma-3-12b-it-GGUF:Q5_K_M',
@@ -157,6 +158,7 @@ List<InstalledModel> mockInstalledModels() => [
     quantization: 'Q5_K_M',
     parameterSize: '11.8B',
     family: 'gemma3',
+    kvBytesPerToken: 131072,
   ),
   InstalledModel(
     providerModelId: 'llama4:8b',
@@ -165,6 +167,7 @@ List<InstalledModel> mockInstalledModels() => [
     quantization: 'Q4_K_M',
     parameterSize: '8.0B',
     family: 'llama',
+    kvBytesPerToken: 131072,
   ),
   // Installed outside Alembra, so not in the Model Inventory (step A6).
   InstalledModel(
@@ -174,6 +177,7 @@ List<InstalledModel> mockInstalledModels() => [
     quantization: 'Q4_K_M',
     parameterSize: '14.7B',
     family: 'phi3',
+    kvBytesPerToken: 204800,
   ),
 ];
 
@@ -270,6 +274,7 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
           'quantization': m.quantization,
           'parameterSize': m.parameterSize,
           'family': m.family,
+          'kvBytesPerToken': m.kvBytesPerToken,
         },
     ],
     'checkStatus': {for (final e in checkStatus.entries) e.key: e.value.name},
@@ -293,6 +298,7 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
               quantization: m['quantization'] as String?,
               parameterSize: m['parameterSize'] as String?,
               family: m['family'] as String?,
+              kvBytesPerToken: m['kvBytesPerToken'] as int?,
             ),
         ]);
     }

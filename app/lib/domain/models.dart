@@ -136,7 +136,9 @@ class RosterModel {
   static const defaultKeepAlive = '5m';
 
   final String id;
-  final String name;
+
+  /// The display name; editable for On Device models (step A7).
+  String name;
   final String provider;
 
   /// `LLM_type`: where the model runs.
@@ -146,7 +148,10 @@ class RosterModel {
   int contextWindow;
   String systemPrompt;
   final String? quantization;
-  final double? vramGb;
+
+  /// Estimated GPU memory; for an On Device model, updated when its context
+  /// window changes (step A7).
+  double? vramGb;
 
   /// Checked in the Model Inventory: shown in the Model Roster above
   /// the composer. Only a reachable model can be checked.

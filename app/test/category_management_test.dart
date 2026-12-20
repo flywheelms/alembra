@@ -104,7 +104,7 @@ void main() {
   });
 
   testWidgets('a model is removed from its details page after confirming', (tester) async {
-    await pumpApp(tester);
+    await pumpApp(tester, size: const Size(1600, 1600));
     await openView(tester, 'Model Inventory');
     final state = stateOf(tester);
     state.toggleActive('gemma-12b');

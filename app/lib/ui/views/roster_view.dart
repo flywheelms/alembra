@@ -5,6 +5,7 @@ import '../../state/app_state.dart';
 import '../brand.dart';
 import '../connection_health.dart';
 import '../widgets/common.dart';
+import 'add_on_device_model.dart' show FitBadge;
 import 'category_manager.dart';
 import 'downloads.dart';
 import 'local_device_doctor.dart';
@@ -310,6 +311,131 @@ class _RosterTile extends StatelessWidget {
 String notOnThisDeviceMessage(RosterModel m) =>
     "${m.name}'s weights are on ${m.deviceName ?? 'another device'}. Install it here to use it on this machine.";
 
+/// An On Device model's details (step A7): its editable name, where it came
+/// from, its file, device and memory, and how long Ollama keeps it loaded.
+class _OnDeviceDetails extends StatefulWidget {
+  const _OnDeviceDetails({required this.model});
+
+  final RosterModel model;
+
+  @override
+  State<_OnDeviceDetails> createState() => _OnDeviceDetailsState();
+}
+
+class _OnDeviceDetailsState extends State<_OnDeviceDetails> {
+  late final _name = TextEditingController(text: widget.model.name);
+  String? _nameError;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final m = widget.model;
+    final here = state.localModelGateway?.deviceId;
+    final keepAlive = m.keepAlive ?? RosterModel.defaultKeepAlive;
+    return Section(
+      title: 'On Device',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            key: const Key('model-name'),
+            controller: _name,
+            decoration: InputDecoration(
+              labelText: 'Name',
+              helperText: 'Shown in the Model Roster and on its responses',
+              border: const OutlineInputBorder(),
+              isDense: true,
+              errorText: _nameError,
+            ),
+            // Saved as it is typed, whenever the name can be used.
+            onChanged: (v) {
+              final error = state.modelNameError(m, v);
+              setState(() => _nameError = error);
+              if (error == null) state.renameModel(m, v);
+            },
+          ),
+          const SizedBox(height: 12),
+          InfoRow('Source', m.source?.label ?? ModelSource.imported.label),
+          if (m.providerModelId case final id?) InfoRow('Ollama name', id, key: const Key('detail-provider-model-id')),
+          InfoRow('Quantization', m.quantization ?? 'Unknown'),
+          InfoRow('Size on disk', m.fileSizeBytes == null ? 'Unknown' : formatGb(m.fileSizeBytes!)),
+          InfoRow('License', m.license == null ? 'Unknown' : licenseLabel(m.license!)),
+          InfoRow(
+            'Device',
+            m.deviceId == null || m.deviceId == here
+                ? '${state.localModelGateway?.deviceName ?? m.deviceName ?? 'Unknown'} (this device)'
+                : m.deviceName ?? m.deviceId!,
+          ),
+          if (m.fileSizeBytes == null && m.vramGb != null)
+            InfoRow('GPU memory', '${m.vramGb!.toStringAsFixed(1)} GB on your GPU'),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            key: const Key('keep-alive'),
+            initialValue: keepAlive,
+            decoration: const InputDecoration(
+              labelText: 'Keep loaded when idle',
+              helperText: 'How long Ollama keeps the model in memory after an answer',
+              border: OutlineInputBorder(),
+            ),
+            items: [
+              for (final (value, label) in _keepAliveOptions) DropdownMenuItem(value: value, child: Text(label)),
+              if (!_keepAliveOptions.any((o) => o.$1 == keepAlive))
+                DropdownMenuItem(value: keepAlive, child: Text(keepAlive)),
+            ],
+            onChanged: (v) {
+              if (v != null) state.updateModel(m, (x) => x.keepAlive = v);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Ollama `keep_alive` values offered for an On Device model.
+const _keepAliveOptions = [
+  ('5m', "5 minutes (Ollama's default)"),
+  ('30m', '30 minutes'),
+  ('-1', 'Keep loaded'),
+  ('0', 'Unload after each answer'),
+];
+
+/// The estimated GPU memory at the model's context window, with its fit
+/// badge; it follows the context window as it changes (step A7).
+class _VramEstimate extends StatelessWidget {
+  const _VramEstimate({required this.model});
+
+  final RosterModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final size = model.fileSizeBytes!;
+    final gb = state.estimatedVramOf(model)!;
+    final kv = state.kvBytesPerTokenOf(model);
+    final hw = state.hardwareHere;
+    return Row(
+      key: const Key('vram-estimate'),
+      children: [
+        Expanded(
+          child: Text(
+            'About ${gb.toStringAsFixed(1)} GB of GPU memory at this context window'
+            '${hw == null || usableGpuMemoryGb(hw) <= 0 ? '' : ', of ${usableGpuMemoryGb(hw).round()} GB'}',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+        if (hw != null) FitBadge(fitFor(size, hw, contextWindow: model.contextWindow, kvBytesPerToken: kv)),
+      ],
+    );
+  }
+}
+
 /// Installs a model whose weights are on another device on this one (D42).
 class _NotOnThisDevice extends StatelessWidget {
   const _NotOnThisDevice({required this.model});
@@ -526,7 +652,6 @@ class _ModelSettingsState extends State<_ModelSettings> {
       HealthStatus.unknown => 'Not tested',
     };
     const contextOptions = [4096, 8192, 32768, 128000, 200000, 1000000];
-    final here = state.localModelGateway?.deviceId;
     return DetailBody(
       children: [
         if (state.installOffers.contains(m.id)) ...[InstallOffer(model: m), const SizedBox(height: 16)],
@@ -537,15 +662,6 @@ class _ModelSettingsState extends State<_ModelSettings> {
             children: [
               InfoRow('Provider / route', m.provider),
               InfoRow('Connection', state.isOnOtherDevice(m) ? 'Not on this device' : healthText),
-              if (m.llmType == LlmType.onDevice)
-                InfoRow(
-                  'Device',
-                  m.deviceId == null || m.deviceId == here
-                      ? '${state.localModelGateway?.deviceName ?? m.deviceName ?? 'Unknown'} (this device)'
-                      : m.deviceName ?? m.deviceId!,
-                ),
-              if (m.quantization != null) InfoRow('Quantization', m.quantization!),
-              if (m.vramGb != null) InfoRow('GPU memory', '${m.vramGb!.toStringAsFixed(1)} GB on your GPU'),
               if (m.costPer1kTokens > 0)
                 InfoRow('Estimated cost', '\$${m.costPer1kTokens.toStringAsFixed(3)} / 1k tokens'),
               SwitchListTile(
@@ -562,6 +678,7 @@ class _ModelSettingsState extends State<_ModelSettings> {
             ],
           ),
         ),
+        if (m.llmType == LlmType.onDevice) _OnDeviceDetails(model: m),
         Section(
           title: 'Training',
           trailing: const OpenQuestionBadge('Q43', tooltip: 'Training modes and schedules: Q43'),
@@ -604,8 +721,14 @@ class _ModelSettingsState extends State<_ModelSettings> {
                 initialValue: contextOptions.contains(m.contextWindow) ? m.contextWindow : contextOptions.first,
                 decoration: const InputDecoration(labelText: 'Context window (tokens)', border: OutlineInputBorder()),
                 items: [for (final c in contextOptions) DropdownMenuItem(value: c, child: Text('$c'))],
-                onChanged: (v) => state.updateModel(m, (x) => x.contextWindow = v ?? x.contextWindow),
+                onChanged: (v) {
+                  if (v != null) state.setContextWindow(m, v);
+                },
               ),
+              if (m.llmType == LlmType.onDevice && m.fileSizeBytes != null) ...[
+                const SizedBox(height: 6),
+                _VramEstimate(model: m),
+              ],
               const SizedBox(height: 12),
               TextField(
                 controller: _systemPrompt,
