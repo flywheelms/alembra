@@ -191,6 +191,14 @@ The user highlights the elements they agree with in each response or in the Cons
 ### Q40. Contributions under BSL 1.1
 Under BSL 1.1 (D32), the Licensor also offers Alembra under separate Commercial Licenses, so it needs the right to offer contributors' code that way too. Require a Contributor License Agreement (CLA), a Developer Certificate of Origin (DCO), or both? How is it enforced on pull requests (for example, a CLA bot)? Contributions merged so far came only from the Licensor.
 
+### Q41. Category management pages
+Each model category is managed from its own page (D33). Still open:
+- **Frontier SaaS:** a list of each provider's current models to choose from (see [FrontierModelInventory.md](FrontierModelInventory.md)) instead of typing a name? How does the user add a provider's API key to the Gateway?
+- **On Device:** where pulls run depends on Q32. Is pulling from Hugging Face part of this page (see [HuggingFace_Integration.md](HuggingFace_Integration.md))? Should removing a model also delete its weights from disk?
+- **Personal Knowledge Cloud:** how does connecting work (Gateway URL, Google sign-in)? Where is the serving checkpoint chosen: here or in Knowledge Cloud Training? How does this page relate to the Account view's Knowledge Cloud connections?
+- **Shared Knowledge Cloud:** how invites are issued and accepted, and how leaving works (Q35).
+- **Removing a model:** does it remove only this user's entry, or can it stop a Knowledge Cloud or leave a Shared Knowledge Cloud?
+
 ---
 
 ## UX Layout
@@ -284,3 +292,4 @@ These ideas came out of the consistency review. Each needs a yes, no, or later d
 | D30 | **Refinement draws on elements from the best answers.** The user picks elements from the best answers (one or more Winners) and refines them with their own knowledge and judgment, rather than improving a single answer. How Preference Pairs are formed from such a Refinement is open (Q38). The elements are highlighted (D31). | 2026-12-19 |
 | D31 | **Highlighting and the Contribution Record.** The user literally highlights the elements they agree with in each response or in the Consultation tab. As highlights are submitted, they appear in the Refinement tab, where they are moved around and edited. Alembra keeps a detailed **Contribution Record** of each contribution to the Refinement, to enable later in-depth analysis of the Consultation and the generation of more highly refined training data (details in Q39). | 2026-12-19 |
 | D32 | **Business Source License 1.1** (supersedes A1). Alembra is free and source-available under BSL 1.1, with an Additional Use Grant permitting production use by individuals and organizations and commercially hosted Alembra Knowledge Clouds. A commercial competing user interface, a white-labeled client, or a commercial patent license needs a separate Commercial License (`licensing@alembra.org`). The Change Date and Change License are still to be chosen. See [LicenseConsiderations.md](LicenseConsiderations.md). | 2026-12-19 |
+| D33 | **Each model category is managed from its own page.** The Model Inventory panel header has no add button. Each category's section header keeps its category icon and ends with a **Manage** button (a "tune" icon) that opens the category's management page in Panel 3, because adding a Frontier SaaS model, pulling an On Device model, connecting a Personal Knowledge Cloud and joining a Shared Knowledge Cloud each need different information. All four categories are always shown. A model is removed from its details page. See [UX_Layout.md](UX_Layout.md#panel-3--details); details in Q41. | 2026-12-19 |

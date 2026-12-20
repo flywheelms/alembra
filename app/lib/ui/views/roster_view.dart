@@ -5,6 +5,7 @@ import '../../state/app_state.dart';
 import '../brand.dart';
 import '../connection_health.dart';
 import '../widgets/common.dart';
+import 'category_manager.dart';
 
 // ── Panel 2: list of LLMs ──────────────────────────────────────────────────
 
@@ -16,132 +17,82 @@ class RosterList extends StatelessWidget {
     final state = AppScope.of(context);
     return Column(
       children: [
-        PanelHeader(
-          title: 'Model Inventory',
-          actions: [
-            IconButton(
-              tooltip: 'Pull an On Device model (Ollama)',
-              icon: const Icon(Icons.download_outlined, size: 18),
-              onPressed: () => _pullDialog(context),
-            ),
-            IconButton(
-              tooltip: 'Add a model',
-              icon: const Icon(Icons.add, size: 18),
-              onPressed: () => _addDialog(context),
-            ),
-          ],
-        ),
+        // No add button here: each category is managed from its own header,
+        // because each needs different information (docs/UX_Layout.md).
+        const PanelHeader(title: 'Model Inventory'),
         Expanded(
           child: ListView(
             children: [
-              for (final (i, type) in _visibleTypes(state).indexed) ...[
+              // Every category is always shown, so an empty one can still be managed.
+              for (final (i, type) in LlmType.values.indexed) ...[
                 // The first header also heads the Roster column of checkboxes.
                 _TypeHeader(type, rosterColumnLabel: i == 0),
                 for (final m in state.roster.where((m) => m.llmType == type)) _RosterTile(model: m),
+                if (type == LlmType.onDevice)
+                  for (final e in state.pullProgress.entries) _PullProgressTile(name: e.key, progress: e.value),
+                if (!state.roster.any((m) => m.llmType == type) &&
+                    !(type == LlmType.onDevice && state.pullProgress.isNotEmpty))
+                  _EmptyCategoryTile(type),
               ],
-              for (final e in state.pullProgress.entries)
-                ListTile(
-                  dense: true,
-                  leading: const Icon(Icons.downloading, size: 18),
-                  title: Text('Pulling ${e.key}'),
-                  subtitle: LinearProgressIndicator(value: e.value),
-                ),
             ],
           ),
         ),
       ],
     );
   }
-
-  Future<void> _addDialog(BuildContext context) async {
-    final state = AppScope.of(context);
-    final name = TextEditingController();
-    final provider = TextEditingController(text: 'Anthropic via LiteLLM');
-    var llmType = LlmType.frontierSaas;
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          title: const Text('Add a model'),
-          content: SizedBox(
-            width: 520,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SegmentedButton<LlmType>(
-                  segments: [for (final t in LlmType.values) ButtonSegment(value: t, label: Text(t.label))],
-                  selected: {llmType},
-                  onSelectionChanged: (s) => setState(() => llmType = s.first),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: name,
-                  decoration: const InputDecoration(labelText: 'Model name'),
-                ),
-                TextField(
-                  controller: provider,
-                  decoration: const InputDecoration(labelText: 'Provider / route'),
-                ),
-                const SizedBox(height: 8),
-                const Text('Frontier models default to RAG-only (see Q5).', style: TextStyle(fontSize: 12)),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-            FilledButton(
-              onPressed: () {
-                if (name.text.trim().isNotEmpty) state.addModel(name.text.trim(), llmType, provider.text.trim());
-                Navigator.pop(ctx);
-              },
-              child: const Text('Add'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<void> _pullDialog(BuildContext context) async {
-    final state = AppScope.of(context);
-    final name = TextEditingController(text: 'llama4:8b');
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Pull a local model'),
-        content: SizedBox(
-          width: 380,
-          child: TextField(
-            controller: name,
-            decoration: const InputDecoration(labelText: 'Ollama model tag', helperText: 'Pulled through the Gateway'),
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(
-            onPressed: () {
-              state.pullModel(name.text.trim());
-              Navigator.pop(ctx);
-            },
-            child: const Text('Pull'),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
-/// The model categories (`LLM_type`) the user has configured models in.
-List<LlmType> _visibleTypes(AppState state) => [
-  for (final t in LlmType.values)
-    if (state.roster.any((m) => m.llmType == t)) t,
-];
+/// What an empty category invites the user to do; it opens the category's management page.
+String emptyCategoryAction(LlmType type) => switch (type) {
+  LlmType.frontierSaas => 'Add a Frontier SaaS model',
+  LlmType.personalKnowledgeCloud => 'Connect a Personal Knowledge Cloud',
+  LlmType.onDevice => 'Pull an On Device model',
+  LlmType.sharedKnowledgeCloud => 'Join a Shared Knowledge Cloud',
+};
+
+class _EmptyCategoryTile extends StatelessWidget {
+  const _EmptyCategoryTile(this.type);
+
+  final LlmType type;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    key: ValueKey('empty-category-${type.name}'),
+    dense: true,
+    contentPadding: const EdgeInsetsDirectional.only(start: 36, end: 12),
+    title: Text(
+      emptyCategoryAction(type),
+      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontStyle: FontStyle.italic),
+    ),
+    onTap: () => AppScope.of(context).manageCategory(type),
+  );
+}
+
+class _PullProgressTile extends StatelessWidget {
+  const _PullProgressTile({required this.name, required this.progress});
+
+  final String name;
+  final double progress;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    dense: true,
+    contentPadding: const EdgeInsetsDirectional.only(start: 36, end: 12),
+    minLeadingWidth: 0,
+    horizontalTitleGap: 10,
+    leading: const Icon(Icons.downloading, size: 18),
+    title: Text('Pulling $name'),
+    subtitle: LinearProgressIndicator(value: progress),
+  );
+}
 
 /// Width of the Roster column: the checkboxes, and its label above them.
 const _rosterColumnWidth = 64.0;
 
 /// A Model Inventory section header: the `LLM_type`'s icon and a bold label
 /// over a rule, both in the type's outline color, so each section stands out.
+/// The icon stays: with the color, it is how a category is recognized, here and
+/// on the Model Roster chips. The Manage button sits at the end of the label.
 /// The rule stops short of the Roster column; the first header labels it.
 class _TypeHeader extends StatelessWidget {
   const _TypeHeader(this.type, {this.rosterColumnLabel = false});
@@ -163,11 +114,19 @@ class _TypeHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  type.label,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700, color: AlembraColors.offWhite),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        type.label,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(
+                          context,
+                        ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700, color: AlembraColors.offWhite),
+                      ),
+                    ),
+                    _ManageButton(type),
+                  ],
                 ),
                 const SizedBox(height: 4),
                 DecoratedBox(
@@ -207,6 +166,32 @@ class _TypeHeader extends StatelessWidget {
   );
 }
 
+/// Opens the category's management page in Panel 3: add, change and remove its models.
+class _ManageButton extends StatelessWidget {
+  const _ManageButton(this.type);
+
+  final LlmType type;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final managing = state.managedCategory == type;
+    return IconButton(
+      key: ValueKey('manage-${type.name}'),
+      tooltip: 'Manage ${type.label} models',
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 28, height: 24),
+      iconSize: 18,
+      isSelected: managing,
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+      selectedIcon: Icon(Icons.tune, color: Theme.of(context).colorScheme.primary),
+      icon: const Icon(Icons.tune),
+      onPressed: () => state.manageCategory(type),
+    );
+  }
+}
+
 class _RosterTile extends StatelessWidget {
   const _RosterTile({required this.model});
 
@@ -217,7 +202,7 @@ class _RosterTile extends StatelessWidget {
     final state = AppScope.of(context);
     return ListTile(
       dense: true,
-      selected: model.id == state.selectedModelId,
+      selected: state.managedCategory == null && model.id == state.selectedModelId,
       // The health dot lines up under the section header's label (12 + 16 icon
       // + 8), level with the model name.
       contentPadding: const EdgeInsetsDirectional.only(start: 36, end: 12),
@@ -293,8 +278,14 @@ class RosterDetail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
+    if (state.managedCategory case final type?) return CategoryManager(key: ValueKey(type), type: type);
     final m = state.selectedModel;
-    if (m == null) return const EmptyState(icon: Icons.hub_outlined, message: 'Select a model.');
+    if (m == null) {
+      return const EmptyState(
+        icon: Icons.hub_outlined,
+        message: 'Select a model, or choose Manage on a category to add one.',
+      );
+    }
     return Column(
       children: [
         PanelHeader(
@@ -418,6 +409,26 @@ class _ModelSettingsState extends State<_ModelSettings> {
                 maxLines: 5,
                 decoration: const InputDecoration(labelText: 'System prompt', border: OutlineInputBorder()),
                 onChanged: (v) => state.updateModel(m, (x) => x.systemPrompt = v),
+              ),
+            ],
+          ),
+        ),
+        Section(
+          title: 'Manage',
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () => state.manageCategory(m.llmType),
+                icon: const Icon(Icons.tune, size: 16),
+                label: Text('Manage ${m.llmType.label} models'),
+              ),
+              OutlinedButton.icon(
+                key: const Key('remove-model'),
+                onPressed: () => confirmRemoveModel(context, m),
+                icon: const Icon(Icons.delete_outline, size: 16),
+                label: const Text('Remove from Model Inventory'),
               ),
             ],
           ),

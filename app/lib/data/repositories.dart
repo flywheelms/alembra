@@ -29,6 +29,9 @@ abstract interface class GatewayClient {
 abstract interface class RosterRepository {
   Future<List<RosterModel>> loadRoster();
   Future<void> saveModel(RosterModel model);
+
+  /// Removes a model from the Model Inventory.
+  Future<void> deleteModel(String id);
 }
 
 /// Conversations and turns.

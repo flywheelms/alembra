@@ -82,6 +82,9 @@ class MockRosterRepository implements RosterRepository {
             1;
     firestore.set(path, rosterModelToDoc(model, order: order));
   }
+
+  @override
+  Future<void> deleteModel(String id) async => firestore.delete(FirestorePaths.rosterModel(uid, id));
 }
 
 class MockConsultationRepository implements ConsultationRepository {
