@@ -8,13 +8,13 @@ Open design decisions for Alembra. When a question is resolved, record the decis
 
 ### Q1. Firestore vs. sovereignty and air-gapped operation
 Firestore is the store for all configuration data. It is a Google Cloud service. Knowledge Clouds now run in the user's or organization's own Google Cloud account (D26), so Firestore can live in the same project, which eases the earlier conflict. What remains:
-- **Offline Lock / air-gapped mode** (EP-015) promises zero external network calls, yet On Device models should keep working with no network.
+- **Offline Lock / air-gapped mode** (EP-015) promises zero external network calls, yet On Device Knowledge Cloud models should keep working with no network.
 - **"Your data in your accounts"** (Product Vision): users without a Knowledge Cloud, or on the Alembra-hosted option (Q31), would keep their configuration in a project they do not own.
 
 Options:
 - **(a)** Firestore everywhere, relying on the SDK's offline cache. Simplest, but air-gapped mode only works after a first online sync, and the sovereignty claims must be softened.
 - **(b)** A configuration repository interface with a Firestore adapter as the default, plus a local adapter (for example, a JSON/SQLite store behind the Gateway) for air-gapped and self-hosted deployments.
-- **(c)** Firestore in each Knowledge Cloud's own Google Cloud project, with a local adapter only for On Device use without a network.
+- **(c)** Firestore in each Knowledge Cloud's own Google Cloud project, with a local adapter only for On Device Knowledge Cloud use without a network.
 
 Also decide: which Firebase project owns the data (one per user/organization, or a shared Alembra project), and whether a Firebase account becomes a prerequisite for contributors running Alembra locally.
 
@@ -56,8 +56,8 @@ The North Star metric (Knowledge Cloud LLM win rate in blind consultations) cann
 ### Q8. Eval Gate contents
 What does the "regression benchmark suite" contain? A proposal: a held-out slice (about 10%) of the user's own consultations as the primary promotion test (the Knowledge Cloud LLM's win rate against prior Winners), plus a small general benchmark to catch catastrophic forgetting.
 
-### Q9. macOS for On Device models
-Decision A4 required a 24 GB NVIDIA GPU, which removed Apple Silicon from the audience. Training now runs in Knowledge Clouds (D26), so a Mac only needs to run On Device models, which Ollama supports on Apple Silicon. Should macOS become a thoroughly tested target for On Device models, and in which release?
+### Q9. macOS for On Device Knowledge Cloud models
+Decision A4 required a 24 GB NVIDIA GPU, which removed Apple Silicon from the audience. Training now runs in Knowledge Clouds (D26), so a Mac only needs to run On Device Knowledge Cloud models, which Ollama supports on Apple Silicon. Should macOS become a thoroughly tested target for On Device Knowledge Cloud models, and in which release?
 
 ### Q10. Securing the Knowledge Cloud
 A Knowledge Cloud's Gateway is reachable over the internet from the client. What protects it (authentication, TLS, per-user tokens, Shared Knowledge Cloud membership and roles), how do users sign in to it, and which parts are in scope for Release 27.2?
@@ -120,13 +120,13 @@ Knowledge Clouds run in the user's or organization's own cloud account, or Alemb
 - How does a user move from Alembra-hosted to their own account (and back) without losing their dataset or weights?
 - In which release does it ship? It may also provide the starter Gateway (Q25).
 
-### Q32. Reaching On Device models
-The Gateway runs in the Knowledge Cloud (D26), but On Device models run in Ollama on the user's machine, which a cloud Gateway cannot reach. Options:
-- **(a)** A **local Gateway** on the user's machine for On Device models, beside the Knowledge Cloud's Gateway. The client then talks to two Gateways.
+### Q32. Reaching On Device Knowledge Cloud models
+The Gateway runs in the Knowledge Cloud (D26), but On Device Knowledge Cloud models run in Ollama on the user's machine, which a cloud Gateway cannot reach. Options:
+- **(a)** A **local Gateway** on the user's machine for On Device Knowledge Cloud models, beside the Knowledge Cloud's Gateway. The client then talks to two Gateways.
 - **(b)** The desktop client calls Ollama on `localhost` directly, as a documented exception to Gateway-only access (A2). The web app would need Ollama to allow its origin (CORS).
 - **(c)** A secure tunnel from the user's machine to the cloud Gateway.
 
-Also decide: how Winners from On Device responses reach the Preference Store, and how On Device consultations work under Offline Lock with no Gateway at all.
+Also decide: how Winners from On Device Knowledge Cloud responses reach the Preference Store, and how On Device Knowledge Cloud consultations work under Offline Lock with no Gateway at all.
 
 ### Q33. Google Cloud services and cost
 Which Google Cloud services make up a Knowledge Cloud?
@@ -148,10 +148,10 @@ A Shared Knowledge Cloud belongs to a team or organization; its guardrails are s
 - **Curation:** Data Steward approval, weighted voting by role (P8), or trust every member's Winners?
 - **Confidentiality:** automated PII and client-entity redaction before shared training; client-specific facts kept in access-controlled RAG rather than the shared weights?
 - **Membership:** who can create a Shared Knowledge Cloud, invite and remove members, and see its data?
-- **Contribution:** does every member Consultation feed the shared model, or only those the member marks as shareable? Does the same Consultation also train the member's Personal Knowledge Cloud?
+- **Contribution:** does every member Consultation feed the shared model, or only those the member marks as shareable? One Consultation can train several Knowledge Clouds (D35), such as the member's On Device and the Shared Knowledge Cloud; how that choice is made is Q42.
 
-### Q36. Running a Knowledge Cloud LLM On Device
-Earlier designs trained the model on the user's own GPU, so it kept working with no network. Should a Knowledge Cloud LLM be exportable (for example, as a GGUF file) to run as an On Device model, for outage readiness (EP-015) and privacy? This depends on the base model's license (Q6), and for a Shared Knowledge Cloud, on its guardrails (Q35).
+### Q36. Exporting a Knowledge Cloud LLM to the device
+*(Folded into Q42 by D35.)* Should a Personal or Shared Knowledge Cloud LLM be exportable (for example, as a GGUF file) to run in the user's On Device Knowledge Cloud, for outage readiness (EP-015) and privacy? This depends on the base model's license (Q6), and for a Shared Knowledge Cloud, on its guardrails (Q35).
 
 ### Q37. Refinement UX and qualifying criteria
 For now, any edit to a Winner qualifies it as a Refined Winner and makes it training material (D28). Still open:
@@ -194,10 +194,19 @@ Under BSL 1.1 (D32), the Licensor also offers Alembra under separate Commercial 
 ### Q41. Category management pages
 Each model category is managed from its own page (D33). Still open:
 - **Frontier SaaS:** a list of each provider's current models to choose from (see [FrontierModelInventory.md](FrontierModelInventory.md)) instead of typing a name? How does the user add a provider's API key to the Gateway?
-- **On Device:** where pulls run depends on Q32. Is pulling from Hugging Face part of this page (see [HuggingFace_Integration.md](HuggingFace_Integration.md))? Should removing a model also delete its weights from disk?
+- **On Device Knowledge Cloud:** where pulls run depends on Q32. Is pulling from Hugging Face part of this page (see [HuggingFace_Integration.md](HuggingFace_Integration.md))? Should removing a model also delete its weights from disk?
 - **Personal Knowledge Cloud:** how does connecting work (Gateway URL, Google sign-in)? Where is the serving checkpoint chosen: here or in Knowledge Cloud Training? How does this page relate to the Account view's Knowledge Cloud connections?
 - **Shared Knowledge Cloud:** how invites are issued and accepted, and how leaving works (Q35).
 - **Removing a model:** does it remove only this user's entry, or can it stop a Knowledge Cloud or leave a Shared Knowledge Cloud?
+
+### Q42. On Device Knowledge Cloud
+The On Device category is now the **On Device Knowledge Cloud**: LLMs on the user's machine that can learn from Consultations, alongside plain open-weight models used as they are, and one Consultation can train several Knowledge Clouds (D35). Still open:
+- **Where it trains:** on the user's own GPU (as earlier designs did, needing a capable GPU), in a cloud Knowledge Cloud and then exported to the device as GGUF (Q36), or either? What hardware does local training need, and does it work under Offline Lock with no network?
+- **Trained vs. plain models:** how does the app show which On Device Knowledge Cloud LLMs learn and which are plain open-weight models? Can a plain model become a trained one (as its base model)?
+- **Which Knowledge Clouds a Consultation trains:** all the user's Knowledge Clouds, a default set chosen in Settings, or a choice per Consultation or per conversation? How is it shown in the Consultation view?
+- **Shared Knowledge Clouds:** when one Consultation trains both an On Device and a Shared Knowledge Cloud, do the Shared guardrails (Q35: redaction, steward review) apply only to the shared copy?
+- **Storage:** where the On Device Knowledge Cloud's Preference Store, memory, and checkpoints live, and how they sync with the Personal Knowledge Cloud.
+- **Eval Gate and rollback** on the device.
 
 ---
 
@@ -284,13 +293,14 @@ These ideas came out of the consistency review. Each needs a yes, no, or later d
 | D22 | Nomenclature: **Model Inventory** is the full configured pool of models and the panel that lists them; **Model Roster** means only the models checked in its Roster column, shown as the Model Roster bar above the composer; **Active Roster** is the models selected there. See [CoreLexicon.md](CoreLexicon.md). | 2026-12-18 |
 | D23 | There is one version of Alembra (supersedes D8; see D24). The status bar's first item is the text **Alembra**, not a version drop-down; clicking it opens a dialog with details of every status bar item. Settings and About say "Alembra". See [UX_Layout.md](UX_Layout.md#alembra). | 2026-12-19 |
 | D24 | **One Alembra.** There is one version of Alembra, with every feature available to every user; what a user gets depends on the model categories they configure. AlembraPro, AlembraTeam, and AlembraEnterprise are retired (supersedes B2). | 2026-12-19 |
-| D25 | **Four model categories**, stored as `LLM_type`: **Frontier SaaS** (`frontierSaas`, Frontier Coral), **On Device** (`onDevice`, Local Emerald), **Personal Knowledge Cloud** (`personalKnowledgeCloud`, Personal Violet), and **Shared Knowledge Cloud** (`sharedKnowledgeCloud`, Team Cobalt). The two Knowledge Cloud categories are hosted LLMs continually trained with the knowledge acquired during Roster Consultations: one user's, or a team's or organization's. See [CoreLexicon.md](CoreLexicon.md#model-categories). | 2026-12-19 |
-| D26 | **Knowledge Clouds run in the cloud, not on a local GPU.** A Knowledge Cloud runs in the user's or organization's own cloud account with virtual compute, **Google Cloud first (and possibly only)**, or as an Alembra-hosted option (Q31). Training and serving happen there. On Device models are inference only, and no GPU workstation is required (supersedes A4). Shared Knowledge Clouds are for teams and organizations; their guardrails are still to be decided (Q35). | 2026-12-19 |
+| D25 | *(On Device renamed On Device Knowledge Cloud by D35.)* **Four model categories**, stored as `LLM_type`: **Frontier SaaS** (`frontierSaas`, Frontier Coral), **On Device** (`onDevice`, Local Emerald), **Personal Knowledge Cloud** (`personalKnowledgeCloud`, Personal Violet), and **Shared Knowledge Cloud** (`sharedKnowledgeCloud`, Team Cobalt). The two Knowledge Cloud categories are hosted LLMs continually trained with the knowledge acquired during Roster Consultations: one user's, or a team's or organization's. See [CoreLexicon.md](CoreLexicon.md#model-categories). | 2026-12-19 |
+| D26 | *(Partly superseded by D35: an On Device Knowledge Cloud runs on the user's machine and can learn.)* **Knowledge Clouds run in the cloud, not on a local GPU.** A Knowledge Cloud runs in the user's or organization's own cloud account with virtual compute, **Google Cloud first (and possibly only)**, or as an Alembra-hosted option (Q31). Training and serving happen there. On Device models are inference only, and no GPU workstation is required (supersedes A4). Shared Knowledge Clouds are for teams and organizations; their guardrails are still to be decided (Q35). | 2026-12-19 |
 | D27 | The three product vision documents are merged into one [Alembra_ProductVision.md](Alembra_ProductVision.md); AlembraProductSuite.md, AlembraPro_ProductVision.md, and AlembraTeam_ProductVision.md are removed (was Q11). | 2026-12-19 |
 | D28 | **Refinement.** In a Roster Consultation the user picks, and edits or enhances, the best answer. **A selected answer cannot be training material without editing:** only a **Refined Winner**, the user's personal knowledge, is trained on, with DPO pairs against the original Winner and the Losers. Unrefined Winners are kept as preference records only. For now, any edit qualifies; stricter criteria will be defined and implemented later (Q37). Knowledge Cloud LLMs train on this human-in-the-loop knowledge refinement, not on raw model output (see Q5). | 2026-12-19 |
 | D29 | **Consultation panel tabs.** The Consultation panel has three kinds of tab, in order: a **Model tab** for each Active Roster model; a **Consultation tab** for the **Consultation LLM**, a purpose-built LLM that aggregates and analyzes the responses; and a **Refinement tab** for the user's Refinement (details in Q38). | 2026-12-19 |
 | D30 | **Refinement draws on elements from the best answers.** The user picks elements from the best answers (one or more Winners) and refines them with their own knowledge and judgment, rather than improving a single answer. How Preference Pairs are formed from such a Refinement is open (Q38). The elements are highlighted (D31). | 2026-12-19 |
 | D31 | **Highlighting and the Contribution Record.** The user literally highlights the elements they agree with in each response or in the Consultation tab. As highlights are submitted, they appear in the Refinement tab, where they are moved around and edited. Alembra keeps a detailed **Contribution Record** of each contribution to the Refinement, to enable later in-depth analysis of the Consultation and the generation of more highly refined training data (details in Q39). | 2026-12-19 |
 | D32 | **Business Source License 1.1** (supersedes A1). Alembra is free and source-available under BSL 1.1, with an Additional Use Grant permitting production use by individuals and organizations and commercially hosted Alembra Knowledge Clouds. A commercial competing user interface, a white-labeled client, or a commercial patent license needs a separate Commercial License (`licensing@alembra.org`). The Change Date and Change License are still to be chosen. See [LicenseConsiderations.md](LicenseConsiderations.md). | 2026-12-19 |
-| D33 | **Each model category is managed from its own page.** The Model Inventory panel header has no add button. Each category's section header keeps its category icon and ends with a **Manage** button (a "tune" icon) that opens the category's management page in Panel 3, because adding a Frontier SaaS model, pulling an On Device model, connecting a Personal Knowledge Cloud and joining a Shared Knowledge Cloud each need different information. All four categories are always shown. A model is removed from its details page. See [UX_Layout.md](UX_Layout.md#panel-3--details); details in Q41. | 2026-12-19 |
+| D33 | **Each model category is managed from its own page.** The Model Inventory panel header has no add button. Each category's section header keeps its category icon and ends with a **Manage** button (a "tune" icon) that opens the category's management page in Panel 3, because adding a Frontier SaaS model, pulling an On Device Knowledge Cloud model, connecting a Personal Knowledge Cloud and joining a Shared Knowledge Cloud each need different information. All four categories are always shown. A model is removed from its details page. See [UX_Layout.md](UX_Layout.md#panel-3--details); details in Q41. | 2026-12-19 |
 | D34 | **Status item dialogs.** Every status bar item has its own details dialog with the item's current value and any management or configuration it offers (for example, the Offline Lock switch, zoom buttons, Train now). Clicking the item in the status bar opens it directly, and each row of the Alembra Status bar dialog opens it, marked with a `>` glyph. No status bar click acts on its own. See [UX_Layout.md](UX_Layout.md#status-item-dialogs-d34). | 2026-12-19 |
+| D35 | **On Device Knowledge Cloud.** The On Device category is renamed **On Device Knowledge Cloud** (still stored as `onDevice`). Its LLMs run on the user's own machine through Ollama and **can learn from the user's Roster Consultations**; it holds both trained On Device Knowledge Cloud LLMs and plain open-weight models used as they are. **One Roster Consultation can train more than one Knowledge Cloud**, for example the user's On Device Knowledge Cloud and their team's Shared Knowledge Cloud. Supersedes the "inference only" part of D25 and D26; open details in Q42. | 2026-12-19 |

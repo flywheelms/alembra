@@ -84,7 +84,7 @@ void main() {
     expect(find.byType(CategoryManager), findsNothing);
   });
 
-  testWidgets('Manage On Device pulls a model by its Ollama tag', (tester) async {
+  testWidgets('Manage On Device Knowledge Cloud pulls a model by its Ollama tag', (tester) async {
     await pumpApp(tester);
     await openView(tester, 'Model Inventory');
     await tester.tap(find.byKey(const ValueKey('manage-onDevice')));

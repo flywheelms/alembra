@@ -46,7 +46,7 @@ void main() {
     expect(state.sendPrompt('Hi'), contains('Gateway'));
   });
 
-  test('Offline Lock consults only On Device models', () async {
+  test('Offline Lock consults only On Device Knowledge Cloud models', () async {
     final state = await loadedState();
     state.newConversation();
     state.toggleOfflineLock();

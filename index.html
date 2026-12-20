@@ -248,7 +248,7 @@
         <h2>The models propose. You refine.</h2>
         <p class="lede">Alembra doesn't just record which answer you liked. You highlight elements in the best answers and refine them with your own knowledge and judgment: correct what they got wrong, add what only you know, and decide what matters for your work. The result is new knowledge, better than any model produced on its own, and it is the <b>only</b> thing your own AI model learns from.</p>
         <ol class="flow" aria-label="From model answer to your model">
-          <li><b>Several models answer</b><span>Frontier, On Device and your own</span></li>
+          <li><b>Several models answer</b><span>Frontier, On Device Knowledge Cloud and your own</span></li>
           <li><b>You highlight elements</b><span>In the answers and the Consultation</span></li>
           <li class="you"><b>You refine them</b><span>With your knowledge and judgment</span></li>
           <li><b>Your model learns it</b><span>New knowledge, not their output</span></li>
@@ -294,7 +294,7 @@
             <p style="color:var(--muted);margin:0 0 18px">The mark is an <b>A</b> formed by three of the kinds of model you consult, distilling a drop of what you keep. The name recalls the <i>alembic</i>, a distillation still, and <i>lembrar</i>, Portuguese for "to remember".</p>
             <ul class="legend">
               <li><span class="sw" style="background:var(--team)"></span><div><b>Team Cobalt</b> <span>— Shared Knowledge Cloud models, trained on your team's knowledge and judgment</span></div></li>
-              <li><span class="sw" style="background:var(--local)"></span><div><b>Local Emerald</b> <span>— On Device models, running on your own machine</span></div></li>
+              <li><span class="sw" style="background:var(--local)"></span><div><b>Local Emerald</b> <span>— On Device Knowledge Cloud models, running on your own machine</span></div></li>
               <li><span class="sw" style="background:var(--frontier)"></span><div><b>Frontier Coral</b> <span>— Frontier SaaS models</span></div></li>
               <li><span class="sw" style="background:linear-gradient(90deg,var(--memory) 50%,var(--memory-deep) 50%)"></span><div><b>Memory Amber</b> <span>— what you retain: every Winner you refine, and every Preference Pair it creates</span></div></li>
             </ul>
@@ -311,13 +311,13 @@
         <p class="lede">Release numbers show when each feature is planned to ship; features marked “In the preview” can be tried today. See the <a href="#roadmap">roadmap</a>.</p>
         <div class="grid g3">
           <div class="card"><h3>Refine in place, review later</h3><p>Refine any Winner right where it appears; only refined answers become training data. Later, browse, search, edit, approve or exclude every record, and export it all as standard JSONL.</p><span class="tag">27.1</span></div>
-          <div class="card"><h3>One inventory, every model</h3><p>Frontier SaaS models through your own accounts, On Device models through Ollama, and your <em>Knowledge Cloud</em> models, in one Model Inventory. Put the ones you use in your Model Roster, and turn any of them on or off for the next prompt.</p><span class="tag">27.1</span></div>
+          <div class="card"><h3>One inventory, every model</h3><p>Frontier SaaS models through your own accounts, On Device Knowledge Cloud models through Ollama, and your <em>Knowledge Cloud</em> models, in one Model Inventory. Put the ones you use in your Model Roster, and turn any of them on or off for the next prompt.</p><span class="tag">27.1</span></div>
           <div class="card"><h3>Answers, analysis, your refinement</h3><p>A tab for each model's answer as it streams in, a <b>Consultation</b> tab where a purpose-built AI compares and analyzes them, and a <b>Refinement</b> tab where you improve the best one with your own knowledge and judgment. Use tabs, or split the screen on a wide monitor.</p><span class="tag">27.1</span></div>
           <div class="card"><h3>Keyboard-first, like VS Code</h3><p>Command palette, quick open and familiar VS Code shortcuts. Change any key, or import your VS Code keybindings.</p><span class="tag">In the preview</span></div>
           <div class="card"><h3>Continual training with a safety gate</h3><p>Automatic QLoRA fine-tuning and DPO in your Knowledge Cloud, a regression test before any new model goes live, and instant rollback.</p><span class="tag">27.2</span></div>
           <div class="card"><h3>Long-term memory</h3><p>Import your Claude and Gemini history and past consultations into your Knowledge Cloud's search index, so any model you use knows your context.</p><span class="tag">27.3</span></div>
           <div class="card"><h3>One-click re-hydration</h3><p>Replay your whole dataset onto a new base model, so upgrading never means starting over.</p><span class="tag">27.3</span></div>
-          <div class="card"><h3>Blind mode and Offline Lock</h3><p>Hide model names to judge answers fairly, and track how often your own model beats the frontier. Cut all cloud calls with one switch and keep working with On Device models.</p><span class="tag">27.4</span></div>
+          <div class="card"><h3>Blind mode and Offline Lock</h3><p>Hide model names to judge answers fairly, and track how often your own model beats the frontier. Cut all cloud calls with one switch and keep working with On Device Knowledge Cloud models.</p><span class="tag">27.4</span></div>
           <div class="card"><h3>Desktop or browser</h3><p>The same app runs on Linux, Windows and macOS, or in any modern browser as an installable web app. Tested first on Linux and Chrome.</p><span class="tag">27.1</span></div>
         </div>
       </div>
@@ -338,9 +338,9 @@
           </div>
           <div class="card product">
             <div class="stripe" style="background:var(--local)"></div>
-            <h3>On Device</h3>
+            <h3>On Device Knowledge Cloud</h3>
             <p class="who">Release 27.1</p>
-            <p>Open-weight models running on your own machine through Ollama. They keep working offline.</p>
+            <p>Models running on your own machine through Ollama, which can learn from your consultations too. They keep working offline.</p>
           </div>
           <div class="card product first">
             <div class="stripe" style="background:var(--personal)"></div>
@@ -381,7 +381,7 @@
           <div class="card">
             <h3>Knowledge Clouds</h3>
             <p style="margin-bottom:14px">A Google Cloud account with GPU compute for training and serving your model. Alembra deploys its source-available backend into it. An Alembra-hosted option is also planned, and third-party hosted Knowledge Clouds are permitted under the license.</p>
-            <h3>On Device models (optional)</h3>
+            <h3>On Device Knowledge Cloud models (optional)</h3>
             <p>A local GPU with enough memory for the models you choose, running <a href="https://ollama.com">Ollama</a>.</p>
           </div>
         </div>
@@ -398,9 +398,9 @@
           <div class="card"><h3>No telemetry</h3><p>Alembra doesn't phone home or gate features behind a paywall. All the code is public and source-available under BSL 1.1, so anyone can inspect it.</p></div>
           <div class="card"><h3>Your training data stays with you</h3><p>Your Refinements, Preference Pairs, memory and trained model are stored in your own <em>Knowledge Cloud</em>, and export as standard JSONL whenever you like.</p></div>
           <div class="card"><h3>Keys never touch the app</h3><p>Provider API keys live only in your Gateway, the small server in your Knowledge Cloud that the app talks to, never in the app or its settings.</p></div>
-          <div class="card"><h3>Cloud models see what you send them</h3><p>Prompts sent to a Frontier SaaS model go to that provider under its terms. On Device models never leave your machine, and Offline Lock blocks every cloud model.</p></div>
+          <div class="card"><h3>Cloud models see what you send them</h3><p>Prompts sent to a Frontier SaaS model go to that provider under its terms. On Device Knowledge Cloud models never leave your machine, and Offline Lock blocks every cloud model.</p></div>
           <div class="card"><h3>You decide what trains</h3><p>Per-model switches control whether a model's answers are only remembered or may also be used for training.</p></div>
-          <div class="card"><h3>Where settings live</h3><p>App settings, such as your model inventory and preferences (not your prompts or training data), are stored in Firestore. Working fully offline with On Device models is planned for 27.4.</p></div>
+          <div class="card"><h3>Where settings live</h3><p>App settings, such as your model inventory and preferences (not your prompts or training data), are stored in Firestore. Working fully offline with On Device Knowledge Cloud models is planned for 27.4.</p></div>
         </div>
       </div>
     </section>
@@ -413,7 +413,7 @@
         <p class="lede">Releases are numbered year.release; 27.1 is the first release of 2027. Today's v0.1.0 is an interactive preview of the interface with sample data, so you can try the design and tell us what you think.</p>
         <div class="timeline">
           <div class="card rel"><div><span class="num">0.1</span><span class="now">Available now</span></div><div><h3>Interface preview</h3><p>The full planned layout with sample data, in your browser or as a Linux app: roster, consultations, dataset review, training and memory screens, command palette and keyboard shortcuts.</p></div></div>
-          <div class="card rel"><div><span class="num">27.1</span></div><div><h3>Consult and capture</h3><p>Configure Frontier SaaS and On Device models, run real Roster Consultations, pick and refine Winners, and review and export your training data.</p></div></div>
+          <div class="card rel"><div><span class="num">27.1</span></div><div><h3>Consult and capture</h3><p>Configure Frontier SaaS and On Device Knowledge Cloud models, run real Roster Consultations, pick and refine Winners, and review and export your training data.</p></div></div>
           <div class="card rel"><div><span class="num">27.2</span></div><div><h3><em>Personal Knowledge Cloud</em></h3><p>Your own hosted model in your Google Cloud account, continually trained on your refinements, with a regression test before promotion and rollback.</p></div></div>
           <div class="card rel"><div><span class="num">27.3</span></div><div><h3>Long-term memory and re-hydration</h3><p>Import your Claude and Gemini history, memory search with citations, and one-click moves to new base models.</p></div></div>
           <div class="card rel"><div><span class="num">27.4</span></div><div><h3>Shared Knowledge Cloud and offline mode</h3><p>A model shared by your team or organization, continually trained on its members' refinements; Offline Lock and blind win-rate tracking.</p></div></div>
@@ -428,7 +428,7 @@
         <p class="eyebrow">A few words we use</p>
         <h2>Glossary.</h2>
         <dl class="terms">
-          <div><dt>Model Inventory</dt><dd>Every model you've set up: Frontier SaaS, On Device, and Personal and Shared Knowledge Cloud models.</dd></div>
+          <div><dt>Model Inventory</dt><dd>Every model you've set up: Frontier SaaS, On Device Knowledge Cloud, and Personal and Shared Knowledge Cloud models.</dd></div>
           <div><dt>Model Roster</dt><dd>The models you've picked from your Model Inventory, shown as a row above the prompt.</dd></div>
           <div><dt>Active Roster</dt><dd>The models in your Model Roster switched on to receive your next prompt.</dd></div>
           <div><dt>Roster Consultation</dt><dd>Sending one prompt to your Active Roster, comparing the answers, picking the Winner(s), and refining elements from them.</dd></div>
@@ -455,15 +455,15 @@
         </details>
         <details>
           <summary>Can I use it today?</summary>
-          <p>You can try the interface. v0.1.0 is a preview with sample data: it shows how Alembra will look and work, but doesn't yet connect to real models. <a href="https://alembra.org/app/">Open it in your browser</a>, or download the Linux app from <a href="https://github.com/flywheelms/alembra/releases/latest">GitHub Releases</a>. The first working release, 27.1, works with Frontier SaaS and On Device models.</p>
+          <p>You can try the interface. v0.1.0 is a preview with sample data: it shows how Alembra will look and work, but doesn't yet connect to real models. <a href="https://alembra.org/app/">Open it in your browser</a>, or download the Linux app from <a href="https://github.com/flywheelms/alembra/releases/latest">GitHub Releases</a>. The first working release, 27.1, works with Frontier SaaS and On Device Knowledge Cloud models.</p>
         </details>
         <details>
           <summary>Do I need a GPU?</summary>
-          <p>No. Your Knowledge Cloud trains and serves your model on GPU compute in your Google Cloud account. You only need a local GPU if you want to run On Device models.</p>
+          <p>No. Your Knowledge Cloud trains and serves your model on GPU compute in your Google Cloud account. You only need a local GPU if you want to run On Device Knowledge Cloud models.</p>
         </details>
         <details>
           <summary>Which models does it work with?</summary>
-          <p>Frontier SaaS models from providers such as Anthropic, Google and OpenAI through LiteLLM, using your own accounts, and open-weight On Device models through Ollama (such as the Qwen, Gemma and Llama families). Your Personal and Shared Knowledge Cloud models join the same roster.</p>
+          <p>Frontier SaaS models from providers such as Anthropic, Google and OpenAI through LiteLLM, using your own accounts, and open-weight On Device Knowledge Cloud models through Ollama (such as the Qwen, Gemma and Llama families). Your Personal and Shared Knowledge Cloud models join the same roster.</p>
         </details>
         <details>
           <summary>How is this different from a regular chat app?</summary>

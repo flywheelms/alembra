@@ -126,7 +126,7 @@ class StatusItemDialog extends StatelessWidget {
   List<Widget> _gpu(BuildContext context, AppState state) {
     final onDevice = state.consultRoster.where((m) => m.llmType == LlmType.onDevice).toList();
     return [
-      if (onDevice.isEmpty) const Text('No On Device model is in the Active Roster.'),
+      if (onDevice.isEmpty) const Text('No On Device Knowledge Cloud model is in the Active Roster.'),
       for (final m in onDevice) InfoRow(m.name, '${(m.vramGb ?? 0).toStringAsFixed(1)} GB · ${m.quantization ?? ''}'),
       _actions([
         OutlinedButton.icon(
@@ -136,7 +136,7 @@ class StatusItemDialog extends StatelessWidget {
             state.manageCategory(LlmType.onDevice);
           },
           icon: const Icon(Icons.tune, size: 16),
-          label: const Text('Manage On Device models'),
+          label: const Text('Manage On Device Knowledge Cloud models'),
         ),
       ]),
     ];
@@ -213,7 +213,7 @@ class StatusItemDialog extends StatelessWidget {
         key: const Key('offline-lock-switch'),
         contentPadding: EdgeInsets.zero,
         title: const Text('Offline Lock'),
-        subtitle: const Text('Only On Device models can be consulted while it is on'),
+        subtitle: const Text('Only On Device Knowledge Cloud models can be consulted while it is on'),
         value: state.offlineLock,
         onChanged: (_) => state.toggleOfflineLock(),
       ),
@@ -249,8 +249,8 @@ class StatusItemDialog extends StatelessWidget {
       InfoRow('This session', '\$${state.consultationCost.toStringAsFixed(3)}'),
       for (final m in paid) InfoRow(m.name, '\$${m.costPer1kTokens.toStringAsFixed(3)} / 1k tokens'),
       InfoRow('Consultation LLM', '\$${(AppState.consultationCostPerToken * 1000).toStringAsFixed(3)} / 1k tokens'),
-      const InfoRow('On Device', 'Free'),
-      const InfoRow('Knowledge Cloud', 'Billed by your cloud account'),
+      const InfoRow('On Device Knowledge Cloud', 'Free'),
+      const InfoRow('Personal and Shared Knowledge Clouds', 'Billed by your cloud account'),
     ];
   }
 

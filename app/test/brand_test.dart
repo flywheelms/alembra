@@ -12,7 +12,7 @@ void main() {
     expect(LlmType.values.map((t) => t.label), [
       'Frontier SaaS',
       'Personal Knowledge Cloud',
-      'On Device',
+      'On Device Knowledge Cloud',
       'Shared Knowledge Cloud',
     ]);
 
@@ -112,7 +112,7 @@ void chipStyleTests() {
     expect(claude.labelStyle!.color, AlembraColors.paper);
     expect((claude.avatar! as Icon).icon, Icons.cloud_outlined);
 
-    // Selected On Device: Ink foreground on Local Emerald.
+    // Selected On Device Knowledge Cloud: Ink foreground on Local Emerald.
     final qwen = _chip(tester, 'Qwen3 Coder 30B');
     expect(qwen.selectedColor, AlembraColors.local);
     expect(qwen.labelStyle!.color, AlembraColors.ink);

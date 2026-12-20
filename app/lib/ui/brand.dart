@@ -18,7 +18,7 @@ abstract final class AlembraColors {
   /// Personal Violet outline: Personal Violet lightened for outlines and icons on dark surfaces.
   static const personalOutline = Color(0xFF9B6BFF);
 
-  /// Local Emerald: On Device models.
+  /// Local Emerald: On Device Knowledge Cloud models.
   static const local = Color(0xFF1FCB95);
 
   /// Frontier Coral: Frontier models.

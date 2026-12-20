@@ -49,7 +49,7 @@ A view's glyph appears only once that view ships, and only when the user's confi
 
 ### Panel 2 — List
 
-- **Model Inventory view:** every LLM in the Model Inventory, grouped by model category (Frontier SaaS, On Device, Personal Knowledge Cloud, Shared Knowledge Cloud), with its connection status and a **Roster** column of checkboxes. The column is labeled once, in italics, on the first section header; the section rules stop short of it.
+- **Model Inventory view:** every LLM in the Model Inventory, grouped by model category (Frontier SaaS, On Device Knowledge Cloud, Personal Knowledge Cloud, Shared Knowledge Cloud), with its connection status and a **Roster** column of checkboxes. The column is labeled once, in italics, on the first section header; the section rules stop short of it.
   - **Managing a category (D33):** the panel header has no add button. Each category's section header keeps its category icon (with the color, it is how the category is recognized, here and on the Model Roster chips) and ends with a **Manage** button (a "tune" icon), which opens that category's management page in Panel 3. Every category is always shown; an empty one shows one muted line that opens its management page (for example, *Join a Shared Knowledge Cloud*). Each management page is also a command palette entry (`Model Inventory: Manage … models`). Panel 2 starts wide enough to show every category name in full beside its Manage button (at least 300 px, measured in the app's font); dragging its edge still resizes it.
 - **Consultation view:** **Prompt History as a tree of conversations.** Each conversation expands to its turns; selecting a turn shows it in Panel 3. How a turn's history carries into the next turn depends on Q4.
 
@@ -62,7 +62,7 @@ A view's glyph appears only once that view ships, and only when the user's confi
 | Category | Adding a model |
 | :--- | :--- |
 | **Frontier SaaS** | Choose a provider and enter its model name. The provider's API key stays on the Gateway, never in the app. New Frontier SaaS models start as RAG-only (Q5). |
-| **On Device** | Pull a model by its Ollama tag, with suggested tags and progress; shows the GPU memory the On Device models need. Pulling from Hugging Face is planned. How the app reaches Ollama on the user's machine is open (Q32). |
+| **On Device Knowledge Cloud** | Pull a model by its Ollama tag, with suggested tags and progress; shows the GPU memory the On Device Knowledge Cloud models need. Pulling from Hugging Face is planned. How the app reaches Ollama on the user's machine is open (Q32). |
 | **Personal Knowledge Cloud** | Connect an existing Knowledge Cloud LLM, or deploy a Knowledge Cloud into Google Cloud. |
 | **Shared Knowledge Cloud** | Join with an invite code; Data Stewards also manage members (Q35). |
 
@@ -78,7 +78,7 @@ The details of each page are open (Q41).
    **Highlighting (D31):** in any Model tab or the Consultation tab, the user literally highlights the elements they agree with. Each highlight they submit appears in the Refinement tab, where it can be moved around and edited. Alembra keeps a **Contribution Record** of every contribution to the Refinement: which tab and model it came from, the highlighted text, where it was placed, and how it was edited.
 
    How the Consultation LLM is chosen and run, and the details of highlighting and the Contribution Record, are open (Q38, Q39).
-2. **Model Roster** (the Model Roster bar): one chip per model **checked in the Roster column of the Model Inventory** (unchecked models do not appear). Selecting a chip puts that model in the **Active Roster**, which receives the next prompt, without leaving the Consultation view. So there are two levels: the Roster column decides which models are in the bar, and the bar decides which of them are consulted. Each chip shows the color and icon of the model's category (Frontier SaaS, Personal Knowledge Cloud, On Device, Shared Knowledge Cloud): a solid fill when selected, a colored outline when not (see [BrandGuidelines.md](BrandGuidelines.md#8-in-the-app)). The row is labeled **Model Roster** (the filled chips already show which models are active), with the Model Inventory glyph to its left; glyph and label are one click target that does the same as the Model Inventory glyph in Panel 1 (it opens the Model Inventory).
+2. **Model Roster** (the Model Roster bar): one chip per model **checked in the Roster column of the Model Inventory** (unchecked models do not appear). Selecting a chip puts that model in the **Active Roster**, which receives the next prompt, without leaving the Consultation view. So there are two levels: the Roster column decides which models are in the bar, and the bar decides which of them are consulted. Each chip shows the color and icon of the model's category (Frontier SaaS, Personal Knowledge Cloud, On Device Knowledge Cloud, Shared Knowledge Cloud): a solid fill when selected, a colored outline when not (see [BrandGuidelines.md](BrandGuidelines.md#8-in-the-app)). The row is labeled **Model Roster** (the filled chips already show which models are active), with the Model Inventory glyph to its left; glyph and label are one click target that does the same as the Model Inventory glyph in Panel 1 (it opens the Model Inventory).
 3. **Prompt composer:** pinned to the bottom of Panel 3, chat-style.
 
 ### Connection health
@@ -109,7 +109,7 @@ A thin bar across the bottom of the window, as in VS Code, showing at a glance:
 
 - **Alembra** (always the first item; see below)
 - Gateway connection state
-- GPU memory needed by On Device models in the Active Roster, against the local GPU's memory
+- GPU memory needed by On Device Knowledge Cloud models in the Active Roster, against the local GPU's memory
 - Knowledge Cloud training progress
 - Unreachable models (only while an Active Roster model is unreachable)
 - Offline Lock state
@@ -132,7 +132,7 @@ Every item in the Status bar dialog ends with a `>` glyph and opens that item's 
 | Item | Details and settings |
 | :--- | :--- |
 | Gateway | Connection status, URL, where API keys live; **Change in Settings**; in this preview, simulate a disconnect or reconnect. |
-| GPU memory | The GPU memory each active On Device model needs; **Manage On Device models**. |
+| GPU memory | The GPU memory each active On Device Knowledge Cloud model needs; **Manage On Device Knowledge Cloud models**. |
 | Knowledge Cloud training | Progress, the serving checkpoint, approved pairs; **Train now**; open Knowledge Cloud Training. |
 | Unreachable models | Each unreachable Active Roster model, with **Test connection** and **Remove from the Active Roster**; open the Model Inventory. |
 | Offline Lock | An on/off switch, and which Active Roster models it blocks. |

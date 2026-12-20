@@ -186,6 +186,8 @@ void main() {
 
     // Every row opens its item's details dialog, over the summary.
     expect(find.descendant(of: dialog, matching: find.byIcon(Icons.chevron_right)), findsNWidgets(10));
+    await tester.ensureVisible(find.byKey(const ValueKey('status-detail-blind-mode')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('status-detail-blind-mode')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('status-item-blind-mode')), findsOneWidget);
