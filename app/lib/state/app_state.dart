@@ -7,6 +7,17 @@ import '../domain/models.dart';
 import '../keymap/keymap.dart';
 
 /// The views selectable from Panel 1 (docs/UX_Layout.md).
+/// The vertical tabs on the right of the Consultation panel (D38).
+enum ConsultationSection {
+  models('Models'),
+  summary('Summary'),
+  refinement('Refinement');
+
+  const ConsultationSection(this.label);
+
+  final String label;
+}
+
 enum AppView { roster, consultation, dataset, training, memory, stewardship, account }
 
 extension AppViewInfo on AppView {
@@ -407,18 +418,40 @@ class AppState extends ChangeNotifier {
   }
 
   /// Tab positions in the Consultation panel (D29): a Model tab per response,
-  /// then the Summary tab, then the Refinement tab.
+  /// then the Summary tab, then the Refinement tab. The vertical tabs on the
+  /// right (D38) group them: Models holds the Model tabs.
   int get summaryTabIndex => selectedTurn?.responses.length ?? 0;
 
   int get refinementTabIndex => summaryTabIndex + 1;
 
   int get _tabCount => (selectedTurn?.responses.length ?? -2) + 2;
 
+  /// The Model tab last shown, so the Models section reopens on it.
+  int _lastModelIndex = 0;
+
+  /// The section of the Consultation panel that is showing (D38).
+  ConsultationSection get section {
+    final n = selectedTurn?.responses.length ?? 0;
+    if (activeResponseIndex < n) return ConsultationSection.models;
+    return activeResponseIndex == n ? ConsultationSection.summary : ConsultationSection.refinement;
+  }
+
+  /// Shows [s]: the Models section reopens on the Model tab last shown.
+  void selectSection(ConsultationSection s) {
+    final n = selectedTurn?.responses.length ?? 0;
+    selectResponse(switch (s) {
+      ConsultationSection.models => _lastModelIndex.clamp(0, n == 0 ? 0 : n - 1),
+      ConsultationSection.summary => n,
+      ConsultationSection.refinement => n + 1,
+    });
+  }
+
   void selectTurn(String conversationId, String turnId) {
     _touchConversation(conversationId);
     selectedConversationId = conversationId;
     selectedTurnId = turnId;
     activeResponseIndex = 0;
+    _lastModelIndex = 0;
     notifyListeners();
   }
 
@@ -434,6 +467,7 @@ class AppState extends ChangeNotifier {
     selectedConversationId = c.id;
     selectedTurnId = null;
     activeResponseIndex = 0;
+    _lastModelIndex = 0;
     view = AppView.consultation;
     notifyListeners();
   }
@@ -444,6 +478,7 @@ class AppState extends ChangeNotifier {
   void selectResponse(int index) {
     if (selectedTurn == null || index < 0 || index >= _tabCount) return;
     activeResponseIndex = index;
+    if (index < selectedTurn!.responses.length) _lastModelIndex = index;
     notifyListeners();
   }
 
@@ -505,8 +540,14 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Tabbed or Split-Grid View applies to the Models section, so choosing one
+  /// shows that section.
   void setLayout(ResponseLayout l) {
     layout = l;
+    if (section != ConsultationSection.models) {
+      selectSection(ConsultationSection.models);
+      return;
+    }
     notifyListeners();
   }
 
@@ -541,6 +582,7 @@ class AppState extends ChangeNotifier {
     c.turns.add(turn);
     selectedTurnId = turn.id;
     activeResponseIndex = 0;
+    _lastModelIndex = 0;
     notifyListeners();
 
     for (var i = 0; i < models.length; i++) {

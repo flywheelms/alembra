@@ -163,7 +163,7 @@ For now, any edit to a Winner qualifies it as a Refined Winner and makes it trai
 - Should the Training Data Review workspace show unrefined Winners as "needs refinement", so a user can turn them into training material later?
 
 ### Q38. The Summary tab and Refinement tab
-The Consultation panel has a Model tab for each Active Roster model, a Summary tab, and a Refinement tab (D29).
+The Consultation panel has a Model tab for each Active Roster model, a Summary tab, and a Refinement tab (D29), grouped by vertical tabs on the right: Models, Summary and Refinement (D38).
 
 **Consultation LLM**
 - **Which model:** a model chosen in Settings, the user's Knowledge Cloud LLM, a Frontier SaaS model, or one model shipped for the purpose? Is "purpose-built" a system prompt, or a model trained for the job?
@@ -175,8 +175,8 @@ The Consultation panel has a Model tab for each Active Roster model, a Summary t
 
 **Refinement tab**
 - **Starting text:** empty until the first highlight is submitted (D31), or seeded with a Winner or the Consultation LLM's merged draft?
-- **How many per turn:** one Refinement per turn, or one per Winner? Since a Refinement can draw on elements highlighted in several responses and the Consultation (D30, D31), should it be paired against every response it drew on, or against every response? The Contribution Record (Q39) shows exactly which responses contributed what.
-- **Keys and layout:** `Alt+1..N` show Model tabs; which keys show the Consultation and Refinement tabs? In the Split-Grid View, are those two tabs part of the grid or pinned beside it?
+- **How many per turn:** one Refinement per turn, or one per Winner? Since a Refinement can draw on elements highlighted in several responses and the Summary (D30, D31), should it be paired against every response it drew on, or against every response? The Contribution Record (Q39) shows exactly which responses contributed what.
+- **Keys and layout:** `Alt+1..N` show Model tabs, and `Ctrl+PageDown`/`Ctrl+PageUp` cycle through the Model tabs, Summary and Refinement. Should Summary and Refinement have their own keys? The Split-Grid View now shows only the models (D38); should it also offer the Refinement beside the models, so highlights can be placed while the responses are in view?
 
 ### Q39. Highlighting and the Contribution Record
 The user highlights the elements they agree with in each response or in the Summary, and submits them to the Refinement tab, where they are moved around and edited (D31).
@@ -314,3 +314,4 @@ These ideas came out of the consistency review. Each needs a yes, no, or later d
 | D35 | **On Device Knowledge Cloud.** The On Device category is renamed **On Device Knowledge Cloud** (still stored as `onDevice`). Its LLMs run on the user's own machine through Ollama and **can learn from the user's Roster Consultations**; it holds both trained On Device Knowledge Cloud LLMs and plain open-weight models used as they are. **One Roster Consultation can train more than one Knowledge Cloud**, for example the user's On Device Knowledge Cloud and their team's Shared Knowledge Cloud. Supersedes the "inference only" part of D25 and D26; open details in Q42. | 2026-12-19 |
 | D36 | **Capture is decoupled from training.** Every Roster Consultation's analytics and training data are always captured. Whether any model is trained on them, and which models, is chosen separately: the data can be kept for reporting or for training a model configured later, and several models can be trained at the same time. Each Knowledge Cloud model has a **Training Mode**: not training, **continuous**, or **batch** on a schedule, shown on the model in the Model Inventory (∞ for continuous, a repeating calendar for batch). Frontier SaaS models are never trained. Open details in Q43. | 2026-12-19 |
 | D37 | **The Summary tab.** The Consultation panel's tab that shows the Consultation LLM's analysis of the responses is called the **Summary** tab, not the Consultation tab. *Consultation* now means only the Roster Consultation, the top level in Panel 2. The tab's contents are unchanged, and the Consultation LLM keeps its name. | 2026-12-20 |
+| D38 | **Vertical tabs in the Consultation panel.** A second layer of tabs runs down the right edge of the Consultation panel: **Models**, **Summary** and **Refinement**. Models holds the Model tabs (Tabbed View) or the models side by side (Split-Grid View), so the models are kept apart from the Summary and the Refinement. A newly submitted prompt opens on Models, and Models reopens on the Model tab last shown. The Split-Grid View shows only the models; choosing Tabbed or Split-Grid View shows Models. | 2026-12-20 |
