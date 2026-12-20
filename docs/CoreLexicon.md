@@ -17,11 +17,11 @@ Every Model Inventory entry has exactly one category, stored as its `LLM_type`. 
 | Category | `LLM_type` | Definition |
 | :--- | :--- | :--- |
 | **Frontier SaaS** | `frontierSaas` | A third-party provider's hosted model (OpenAI, Anthropic, Google, and others), reached through the Gateway with the user's own account. See [FrontierModelInventory.md](FrontierModelInventory.md). |
-| **On Device** | `onDevice` | An open-weight model running on the user's own machine through Ollama. Inference only: it works offline and under Offline Lock, and Alembra never trains it. |
+| **On Device Knowledge Cloud** | `onDevice` | LLMs running on the user's own machine through Ollama, **able to learn from the user's Roster Consultations** (D35). It holds both trained On Device Knowledge Cloud LLMs and plain open-weight models used as they are. It works offline and under Offline Lock. Where its training runs is open (Q42). |
 | **Personal Knowledge Cloud** | `personalKnowledgeCloud` | A hosted LLM belonging to one user and **continually trained with the knowledge acquired during that user's Roster Consultations**. It runs in a Knowledge Cloud. |
 | **Shared Knowledge Cloud** | `sharedKnowledgeCloud` | A hosted LLM shared by a team or organization and **continually trained with the knowledge acquired during its members' Roster Consultations**. It runs in a Knowledge Cloud. Its guardrails are still to be decided (see [OutstandingQuestions.md](OutstandingQuestions.md#q35-shared-knowledge-cloud-guardrails)). |
 
-Frontier SaaS and On Device models are used as they are. Only the two Knowledge Cloud categories learn.
+Frontier SaaS models are used as they are. The three Knowledge Cloud categories can learn, and **one Roster Consultation can train more than one Knowledge Cloud**, for example the user's On Device Knowledge Cloud and their team's Shared Knowledge Cloud (D35, Q42).
 
 ## Core Workflow
 
@@ -47,9 +47,9 @@ Frontier SaaS and On Device models are used as they are. Only the two Knowledge 
 
 | Term | Definition |
 | :--- | :--- |
-| **Knowledge Cloud** | The source-available Alembra backend running in a cloud account: the Gateway, Preference Store, Long-Term Memory, Training Pipeline, and serving of its Knowledge Cloud LLM. A **Personal** Knowledge Cloud serves one user; a **Shared** one serves a team or organization. It runs either in the **user's or organization's own cloud account** (Google Cloud first) or as an **Alembra-hosted** option (see Q31). |
+| **Knowledge Cloud** | The source-available Alembra backend running in a cloud account: the Gateway, Preference Store, Long-Term Memory, Training Pipeline, and serving of its Knowledge Cloud LLM. A **Personal** Knowledge Cloud serves one user; a **Shared** one serves a team or organization. It runs either in the **user's or organization's own cloud account** (Google Cloud first) or as an **Alembra-hosted** option (see Q31). An **On Device Knowledge Cloud** runs on the user's own machine (D35). |
 | **Knowledge Cloud LLM** | The hosted open-weight model a Knowledge Cloud serves and continually trains. Its `LLM_type` is Personal Knowledge Cloud or Shared Knowledge Cloud. |
-| **Gateway** | The single configurable HTTP endpoint the Flutter client talks to (LiteLLM + FastAPI). It routes inference to Frontier SaaS providers, Knowledge Cloud LLMs, and On Device models; keeps API keys server-side; handles CORS; and exposes the Preference Store, memory, and training APIs. It runs in the Knowledge Cloud. How it reaches On Device models on the user's machine is open (Q32). |
+| **Gateway** | The single configurable HTTP endpoint the Flutter client talks to (LiteLLM + FastAPI). It routes inference to Frontier SaaS providers, Knowledge Cloud LLMs, and On Device Knowledge Cloud models; keeps API keys server-side; handles CORS; and exposes the Preference Store, memory, and training APIs. It runs in the Knowledge Cloud. How it reaches On Device Knowledge Cloud models on the user's machine is open (Q32). |
 | **Training Pipeline** | The Python (FastAPI + Unsloth) jobs that run on cloud GPU compute in the Knowledge Cloud: Continual Training with QLoRA SFT + DPO, the Eval Gate, and promotion of each new checkpoint to serving. |
 | **Configuration Store** | Firestore, which holds all configuration data (Model Inventory definitions, Model Roster and Active Roster selections, settings, governance toggles). Never holds secrets. |
 | **Long-Term Memory** | The vector index (Qdrant or Chroma) of past consultations, documents, and imported histories used for retrieval-augmented generation (RAG). It lives in the Knowledge Cloud. |
@@ -63,5 +63,5 @@ Frontier SaaS and On Device models are used as they are. Only the two Knowledge 
 | **Re-Hydration** | Replaying the accumulated, approved dataset onto a newly released base model so the Knowledge Cloud LLM's tailored behavior carries forward. |
 | **BYOM Governance** | Per-model controls marking each Model Inventory entry as *training-eligible* or *RAG-only*. |
 | **Data Steward** | A proposed Shared Knowledge Cloud role that reviews and approves Preference Pairs before shared training, to prevent weight poisoning. Part of the guardrails still to be decided (Q35). |
-| **Offline Lock** | A one-click mode that disables all external network calls, so only On Device models can be consulted. |
+| **Offline Lock** | A one-click mode that disables all external network calls, so only On Device Knowledge Cloud models can be consulted. |
 | **Blind Mode** | A Roster Consultation mode that hides model identities while the user selects Winners. |

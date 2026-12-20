@@ -15,8 +15,9 @@ enum LlmType {
   /// trained on their Refined Winners.
   personalKnowledgeCloud,
 
-  /// Open-weight models running on the user's own machine (Ollama). Inference
-  /// only: On Device models are never trained.
+  /// LLMs running on the user's own machine (Ollama), in their On Device
+  /// Knowledge Cloud: trained LLMs that learn from Consultations, and plain
+  /// open-weight models used as they are (D35, Q42). Stored as `onDevice`.
   onDevice,
 
   /// A hosted LLM shared by a team or organization in its Shared Knowledge
@@ -28,12 +29,13 @@ extension LlmTypeLabel on LlmType {
   String get label => switch (this) {
     LlmType.frontierSaas => 'Frontier SaaS',
     LlmType.personalKnowledgeCloud => 'Personal Knowledge Cloud',
-    LlmType.onDevice => 'On Device',
+    LlmType.onDevice => 'On Device Knowledge Cloud',
     LlmType.sharedKnowledgeCloud => 'Shared Knowledge Cloud',
   };
 
-  /// Whether this category is a Knowledge Cloud LLM, continually trained.
-  bool get isKnowledgeCloud => this == LlmType.personalKnowledgeCloud || this == LlmType.sharedKnowledgeCloud;
+  /// Whether this category is a Knowledge Cloud, which can learn from
+  /// Consultations: every category but Frontier SaaS (D35).
+  bool get isKnowledgeCloud => this != LlmType.frontierSaas;
 }
 
 /// BYOM Governance: whether a model's outputs may be used for weight training.

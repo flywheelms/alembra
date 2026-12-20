@@ -1,6 +1,6 @@
 # Alembra — Hugging Face Hub Integration (UX & Architecture Guide)
 
-*Version 1.0 · Status: Proposed · Scope: On Device models; base models for Personal and Shared Knowledge Clouds*
+*Version 1.0 · Status: Proposed · Scope: On Device Knowledge Cloud models; base models for Personal and Shared Knowledge Clouds*
 
 ## 1. Purpose & Architectural Role
 

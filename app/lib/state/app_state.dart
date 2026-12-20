@@ -209,7 +209,7 @@ class AppState extends ChangeNotifier {
   /// column of the Model Inventory.
   List<RosterModel> get rosterBar => roster.where((m) => m.inRosterBar).toList();
 
-  /// Whether Offline Lock blocks [m]: every model but On Device ones reaches
+  /// Whether Offline Lock blocks [m]: every model but On Device Knowledge Cloud ones reaches
   /// the network, Knowledge Cloud LLMs included.
   bool blockedByOfflineLock(RosterModel m) => offlineLock && m.llmType != LlmType.onDevice;
 
@@ -611,7 +611,7 @@ class AppState extends ChangeNotifier {
     if (!gatewayConnected) return 'The Gateway is not connected.';
     if (consultRoster.isEmpty) {
       return offlineLock
-          ? 'Offline Lock is on and no On Device models are active.'
+          ? 'Offline Lock is on and no On Device Knowledge Cloud models are active.'
           : 'Turn on at least one model in the Active Roster.';
     }
     return null;

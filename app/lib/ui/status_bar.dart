@@ -109,10 +109,10 @@ List<StatusEntry> statusEntries(AppState state) {
       name: 'GPU memory',
       text: 'GPU ${vram.toStringAsFixed(1)} GB',
       description:
-          'GPU memory on your own machine needed by the On Device models in the Active Roster. '
-          'Shown only when an On Device model is active. If it exceeds your GPU, models swap in and out of '
+          'GPU memory on your own machine needed by the On Device Knowledge Cloud models in the Active Roster. '
+          'Shown only when an On Device Knowledge Cloud model is active. If it exceeds your GPU, models swap in and out of '
           'memory and responses slow down.',
-      tooltip: 'GPU memory needed by active On Device models',
+      tooltip: 'GPU memory needed by active On Device Knowledge Cloud models',
     ),
     StatusEntry(
       id: 'training',
@@ -142,7 +142,7 @@ List<StatusEntry> statusEntries(AppState state) {
       name: 'Offline Lock',
       text: state.offlineLock ? 'Offline Lock ON' : 'Offline Lock off',
       description:
-          'Blocks all external network calls, so only On Device models can be consulted. '
+          'Blocks all external network calls, so only On Device Knowledge Cloud models can be consulted. '
           'The status bar changes color while it is on.',
       tooltip: 'Offline Lock blocks all external network calls',
     ),
@@ -162,7 +162,7 @@ List<StatusEntry> statusEntries(AppState state) {
       text: 'Session cost \$${state.consultationCost.toStringAsFixed(3)}',
       description:
           'The estimated cost of the consultations in this session: Frontier SaaS models and the Consultation LLM. '
-          'On Device models cost nothing; Knowledge Cloud compute is billed by your cloud account.',
+          'On Device Knowledge Cloud models cost nothing; Personal and Shared Knowledge Cloud compute is billed by your cloud account.',
       tooltip: 'Estimated cost of consultations in this session',
     ),
     StatusEntry(

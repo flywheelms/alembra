@@ -180,7 +180,7 @@ class _AddFrontierModelState extends State<_AddFrontierModel> {
   );
 }
 
-// ── On Device ──────────────────────────────────────────────────────────────
+// ── On Device Knowledge Cloud ──────────────────────────────────────────────────────────────
 
 class _PullOnDeviceModel extends StatefulWidget {
   const _PullOnDeviceModel();
@@ -213,7 +213,7 @@ class _PullOnDeviceModelState extends State<_PullOnDeviceModel> {
         .where((m) => m.llmType == LlmType.onDevice)
         .fold<double>(0, (sum, m) => sum + (m.vramGb ?? 0));
     return Section(
-      title: 'Pull an On Device model',
+      title: 'Pull an On Device Knowledge Cloud model',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -245,7 +245,7 @@ class _PullOnDeviceModelState extends State<_PullOnDeviceModel> {
             LinearProgressIndicator(value: e.value),
           ],
           const SizedBox(height: 12),
-          InfoRow('GPU memory', '${gpu.toStringAsFixed(1)} GB for your On Device models'),
+          InfoRow('GPU memory', '${gpu.toStringAsFixed(1)} GB for your On Device Knowledge Cloud models'),
           Text(
             'Pulling from Hugging Face is planned (see docs/HuggingFace_Integration.md).',
             style: Theme.of(context).textTheme.bodySmall,

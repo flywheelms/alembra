@@ -46,7 +46,7 @@ class RosterList extends StatelessWidget {
 String emptyCategoryAction(LlmType type) => switch (type) {
   LlmType.frontierSaas => 'Add a Frontier SaaS model',
   LlmType.personalKnowledgeCloud => 'Connect a Personal Knowledge Cloud',
-  LlmType.onDevice => 'Pull an On Device model',
+  LlmType.onDevice => 'Pull an On Device Knowledge Cloud model',
   LlmType.sharedKnowledgeCloud => 'Join a Shared Knowledge Cloud',
 };
 

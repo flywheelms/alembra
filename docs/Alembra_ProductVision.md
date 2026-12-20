@@ -21,11 +21,11 @@ There is **one version of Alembra**. Every feature is available to every user; w
 | Category | What it is | Learns from your Consultations? |
 | :--- | :--- | :--- |
 | **Frontier SaaS** | Third-party hosted models (OpenAI, Anthropic, Google, and others) through the user's own accounts. See [FrontierModelInventory.md](FrontierModelInventory.md). | No |
-| **On Device** | Open-weight models running on the user's own machine through Ollama. Works offline and under Offline Lock. | No |
+| **On Device Knowledge Cloud** | LLMs running on the user's own machine through Ollama: trained On Device Knowledge Cloud LLMs and plain open-weight models alike. Works offline and under Offline Lock. | **Yes**: on the user's own machine (where it trains is open, Q42) |
 | **Personal Knowledge Cloud** | A hosted LLM belonging to one user, continually trained with the knowledge acquired during that user's Roster Consultations. | **Yes**: from one user |
 | **Shared Knowledge Cloud** | A hosted LLM shared by a team or organization, continually trained with the knowledge acquired during its members' Roster Consultations. | **Yes**: from every member |
 
-A new user can start with Frontier SaaS models alone and add a Personal Knowledge Cloud, On Device models, or membership of a Shared Knowledge Cloud whenever they choose. All four categories sit side by side in one **Model Inventory**:
+A new user can start with Frontier SaaS models alone and add a Personal Knowledge Cloud, On Device Knowledge Cloud models, or membership of a Shared Knowledge Cloud whenever they choose. All four categories sit side by side in one **Model Inventory**:
 * **Model Inventory:** The full configured pool of models, grouped by category.
 * **Model Roster:** The models checked in the Model Inventory, shown as a row of chips above the prompt composer.
 * **Active Roster:** The models selected in the Model Roster to receive the next prompt in parallel.
@@ -46,7 +46,9 @@ A **Knowledge Cloud** is the source-available Alembra backend running in a cloud
 * **In your own cloud account.** The user or organization provides a cloud account with virtual compute, and Alembra deploys the source-available backend into it. **Google Cloud is the first, and possibly only, target.** The data, the dataset, and the trained weights stay in an account the user controls.
 * **Alembra-hosted.** For users who do not want to run a cloud account. What this option includes, and how it is paid for, is still open (Q31).
 
-Training runs on GPU compute in the Knowledge Cloud. **Nobody needs a GPU workstation to benefit from Alembra.** A capable local GPU is only needed for On Device models.
+Training runs on GPU compute in the Knowledge Cloud. **Nobody needs a GPU workstation to benefit from Alembra.** A capable local GPU is only needed for an On Device Knowledge Cloud.
+
+**On Device Knowledge Cloud.** The user's own machine can host a Knowledge Cloud too: LLMs running in Ollama that learn from the user's Roster Consultations, alongside plain open-weight models used as they are (D35). It keeps learning and working with no network at all. **One Roster Consultation can train several Knowledge Clouds at once**, for example a user's On Device Knowledge Cloud and their team's Shared Knowledge Cloud. Where on-device training runs (on the local GPU, or in a cloud Knowledge Cloud and then exported to the device), and how a Consultation chooses which Knowledge Clouds it trains, are open (Q42).
 
 ## 5. Core Architectural Pillars
 
@@ -57,7 +59,7 @@ Your intelligence is your dataset, not your current weights:
 
 ### 2. High-Velocity Roster Consultation UX
 * **Cross-Platform & Web-Ready UX:** Because Alembra's Flutter client is strictly decoupled from inference, storage, and training, the exact same codebase compiles natively for **Windows, macOS, and Linux** as well as **modern web browsers (WASM / PWA)**. The client talks to one configurable Gateway URL.
-* **Parallel Fan-Out:** Submit one prompt simultaneously to an Active Roster that mixes Frontier SaaS, On Device, and Knowledge Cloud models.
+* **Parallel Fan-Out:** Submit one prompt simultaneously to an Active Roster that mixes Frontier SaaS, On Device Knowledge Cloud, and Knowledge Cloud models.
 * **Hybrid Layout:** Defaults to a clean **Tabbed View** (`Alt+1..N`) for 3+ models, with a one-click toggle to a **Split-Grid View** on wide monitors.
 * **Three Kinds of Tab:** A **Model tab** for each Active Roster model; a **Consultation tab**, where a purpose-built **Consultation LLM** aggregates and analyzes the responses; and a **Refinement tab**, where the user writes the Refined Winner.
 * **Zero-Friction Highlighting:** Highlight the elements you agree with in any response or in the Consultation tab, and submit them. Alembra silently records each contribution in the background in a **Contribution Record**, for in-depth analysis of the Consultation, win rates, and memory.
@@ -73,7 +75,7 @@ When a superior open-weight model is released, neither individuals nor teams sta
 
 ### 5. Ownership & Zero Lock-In
 * **Source-Available (BSL 1.1):** Zero license-gating: every feature is free for individuals, organizations, and commercially hosted Knowledge Clouds. The whole backend can be deployed into an account the user or organization owns. Only a commercial competing user interface or white-labeled client needs a Commercial License (see [LicenseConsiderations.md](LicenseConsiderations.md)).
-* **Your Data in Your Accounts:** In a self-run Knowledge Cloud, prompts, Preference Pairs, memory, and weights stay in the user's own cloud account, and On Device models keep working with no network at all. The Alembra-hosted option trades some of that control for convenience, and says so plainly.
+* **Your Data in Your Accounts:** In a self-run Knowledge Cloud, prompts, Preference Pairs, memory, and weights stay in the user's own cloud account, and On Device Knowledge Cloud models keep working with no network at all. The Alembra-hosted option trades some of that control for convenience, and says so plainly.
 * **BYOM Governance:** Explicit per-model controls govern which outputs feed RAG archiving versus Continual Training.
 
 ## 6. Shared Knowledge Clouds for Teams and Organizations
@@ -89,7 +91,7 @@ A Shared Knowledge Cloud turns Alembra into an organizational intelligence platf
 3. **Membership:** Who may join, how a member's Consultations contribute (always, or opt-in), and how this relates to the member's Personal Knowledge Cloud.
 
 ## 7. Target Audience
-* **Individuals:** independent professionals, software architects, executives, and researchers who want their everyday AI use to build a model that knows their standards. No GPU required; On Device models are an option for those who have one.
+* **Individuals:** independent professionals, software architects, executives, and researchers who want their everyday AI use to build a model that knows their standards. No GPU required; On Device Knowledge Cloud models are an option for those who have one.
 * **Teams and organizations:** consultancies and companies that want their collective judgment to accumulate in a shared model instead of disappearing.
 
 Initial supported clients: **Chrome** (web) and **Linux desktop**, both thoroughly tested. Other desktop platforms and browsers are built from the same codebase on a best-effort basis.

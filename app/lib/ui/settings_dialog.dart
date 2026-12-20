@@ -140,7 +140,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                           contentPadding: EdgeInsets.zero,
                           title: const Text('Offline Lock'),
                           subtitle: const Text(
-                            'Block all external network calls: only On Device models can be consulted',
+                            'Block all external network calls: only On Device Knowledge Cloud models can be consulted',
                           ),
                           value: state.offlineLock,
                           onChanged: (_) => setState(state.toggleOfflineLock),
