@@ -194,7 +194,7 @@ Under BSL 1.1 (D32), the Licensor also offers Alembra under separate Commercial 
 ### Q41. Category management pages
 Each model category is managed from its own page (D33). Still open:
 - **Frontier SaaS:** a list of each provider's current models to choose from (see [FrontierModelInventory.md](FrontierModelInventory.md)) instead of typing a name? How does the user add a provider's API key to the Gateway?
-- **On Device Knowledge Cloud:** pulls run in the Local Model Gateway (D41). Pulling from Hugging Face and removing a model with or without its weights are planned in [OnDeviceModel_TaskList.md](../SDLC/1-ProductManagement/OnDeviceModel_TaskList.md) (steps A4, A5 and A8).
+- **On Device Knowledge Cloud:** pulls run in the Local Model Gateway (D41). Pulling from Hugging Face and removing a model with or without its weights are planned in [OnDeviceModel_TaskList.md](../SDLC/3-Construction/OnDeviceModel_TaskList.md) (steps A4, A5 and A8).
 - **Personal Knowledge Cloud:** how does connecting work (Gateway URL, Google sign-in)? Where is the serving checkpoint chosen: here or in Knowledge Cloud Training? How does this page relate to the Account view's Knowledge Cloud connections?
 - **Shared Knowledge Cloud:** how invites are issued and accepted, and how leaving works (Q35).
 - **Removing a model:** does it remove only this user's entry, or can it stop a Knowledge Cloud or leave a Shared Knowledge Cloud?

@@ -25,7 +25,7 @@ abstract interface class GatewayClient {
 /// On Device Knowledge Cloud models: this machine, its Ollama models, and the
 /// Hugging Face catalog, through the Local Model Gateway on the user's machine (G1).
 /// The same on web and desktop. Each method names the Local Model Gateway route it
-/// maps to (SDLC/1-ProductManagement/OnDeviceModel_TaskList.md, step A1).
+/// maps to (SDLC/3-Construction/OnDeviceModel_TaskList.md, step A1).
 ///
 /// Weights and runtime only: a model's Model Inventory entry (its name and
 /// settings) is configuration, saved through [RosterRepository].
