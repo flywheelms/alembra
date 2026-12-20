@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../domain/models.dart';
 import '../state/app_state.dart';
 import 'keyboard_shortcuts.dart';
+import 'status_item_dialog.dart';
 import 'widgets/common.dart';
 
 /// Panel 4: the status bar (docs/UX_Layout.md).
@@ -38,8 +39,8 @@ class StatusBar extends StatelessWidget {
                     icon: e.icon,
                     iconColor: e.iconColor,
                     text: e.text,
-                    tooltip: e.tooltip,
-                    onTap: e.onTap,
+                    tooltip: e.tooltip == null ? '${e.name} details' : '${e.tooltip} · click for details',
+                    onTap: () => showStatusItem(context, e.id),
                   ),
             ],
           ),
@@ -60,7 +61,6 @@ class StatusEntry {
     required this.description,
     this.shown = true,
     this.tooltip,
-    this.onTap,
     this.iconColor,
     this.barKey,
   });
@@ -80,8 +80,10 @@ class StatusEntry {
   /// Whether the item is in the status bar now. Some items appear only when
   /// they have something to say.
   final bool shown;
+
+  /// A short hover summary in the status bar. Clicking any item opens its
+  /// details dialog (status_item_dialog.dart).
   final String? tooltip;
-  final VoidCallback? onTap;
   final Color? iconColor;
   final Key? barKey;
 }
@@ -97,11 +99,8 @@ List<StatusEntry> statusEntries(AppState state) {
       icon: state.gatewayConnected ? Icons.link : Icons.link_off,
       name: 'Gateway',
       text: state.gatewayConnected ? 'Gateway: ${state.config.gatewayUrl}' : 'Gateway: disconnected',
-      description:
-          'The connection to the Gateway, which sends every model request to its provider and keeps API keys. '
-          'In this preview, clicking it simulates a disconnect.',
-      tooltip: 'Click to simulate a Gateway disconnect',
-      onTap: state.toggleGateway,
+      description: 'The connection to the Gateway, which sends every model request to its provider and keeps API keys.',
+      tooltip: state.gatewayConnected ? 'Connected to the Gateway' : 'Not connected to the Gateway',
     ),
     StatusEntry(
       id: 'gpu',
@@ -122,9 +121,8 @@ List<StatusEntry> statusEntries(AppState state) {
       text: state.training ? 'Training ${(state.trainingProgress * 100).round()}%' : 'Training idle',
       description:
           'Continual Training in your Knowledge Cloud: idle, or the progress of the current run on cloud GPU '
-          'compute. Click to open the Knowledge Cloud Training view.',
-      tooltip: 'Open the Knowledge Cloud Training view',
-      onTap: () => state.setView(AppView.training),
+          'compute.',
+      tooltip: 'Continual Training in your Knowledge Cloud',
     ),
     StatusEntry(
       id: 'unreachable',
@@ -135,13 +133,8 @@ List<StatusEntry> statusEntries(AppState state) {
       text: down.isEmpty
           ? 'All Active Roster models reachable'
           : '${down.length} ${down.length == 1 ? 'model' : 'models'} unreachable',
-      description:
-          'Active Roster models whose provider cannot be reached. Shown only while there is at least one. '
-          'Click to open the Model Inventory.',
-      tooltip: 'Show the Model Inventory',
-      onTap: () {
-        if (state.view != AppView.roster) state.setView(AppView.roster);
-      },
+      description: 'Active Roster models whose provider cannot be reached. Shown only while there is at least one.',
+      tooltip: 'Active Roster models that cannot be reached',
     ),
     StatusEntry(
       id: 'offline-lock',
@@ -150,9 +143,8 @@ List<StatusEntry> statusEntries(AppState state) {
       text: state.offlineLock ? 'Offline Lock ON' : 'Offline Lock off',
       description:
           'Blocks all external network calls, so only On Device models can be consulted. '
-          'The status bar changes color while it is on. Click to turn it on or off.',
-      tooltip: 'Toggle Offline Lock (blocks all external network calls)',
-      onTap: state.toggleOfflineLock,
+          'The status bar changes color while it is on.',
+      tooltip: 'Offline Lock blocks all external network calls',
     ),
     StatusEntry(
       id: 'blind-mode',
@@ -160,10 +152,8 @@ List<StatusEntry> statusEntries(AppState state) {
       name: 'Blind Mode',
       text: state.blindMode ? 'Blind Mode ON' : 'Blind Mode off',
       description:
-          'Hides model names while you pick Winners, so brand does not bias the training data. '
-          'Click to turn it on or off.',
-      tooltip: 'Toggle Blind Mode (hide model names while picking Winners)',
-      onTap: state.toggleBlindMode,
+          'Hides model names while you pick Winners and highlight elements, so brand does not bias the training data.',
+      tooltip: 'Blind Mode hides model names',
     ),
     StatusEntry(
       id: 'cost',
@@ -183,10 +173,10 @@ List<StatusEntry> statusEntries(AppState state) {
       name: 'Zoom',
       text: 'Zoom ${(state.zoomFactor * 100).round()}%',
       description:
-          'The window zoom. Shown only when it is not 100%. Click to reset it. '
-          '${state.keymap.hint('Zoom in', AppShortcut.zoomIn)}; ${state.keymap.hint('zoom out', AppShortcut.zoomOut)}.',
-      tooltip: state.keymap.hint('Reset zoom', AppShortcut.zoomReset),
-      onTap: state.resetZoom,
+          'The window zoom. Shown only when it is not 100%. '
+          '${state.keymap.hint('Zoom in', AppShortcut.zoomIn)}; ${state.keymap.hint('zoom out', AppShortcut.zoomOut)}; '
+          '${state.keymap.hint('reset', AppShortcut.zoomReset)}.',
+      tooltip: 'Window zoom',
     ),
     StatusEntry(
       id: 'chord',
@@ -206,9 +196,8 @@ List<StatusEntry> statusEntries(AppState state) {
       text: '${state.approvedPairCount} approved pairs',
       description:
           'Preference Pairs approved for training. Every pair comes from a Refined Winner: a selected answer is '
-          'never training material without your edit. Click to open the Dataset view.',
-      tooltip: 'Open the Dataset view',
-      onTap: () => state.setView(AppView.dataset),
+          'never training material without your edit.',
+      tooltip: 'Preference Pairs approved for training',
     ),
   ];
 }
@@ -258,7 +247,7 @@ class StatusDetailsDialog extends StatelessWidget {
           children: [
             PanelHeader(
               title: 'Status bar',
-              subtitle: 'What each item shows',
+              subtitle: 'Choose an item for details and settings',
               actions: [
                 IconButton(
                   tooltip: 'Close',
@@ -276,6 +265,9 @@ class StatusDetailsDialog extends StatelessWidget {
                     for (final e in entries)
                       ListTile(
                         key: ValueKey('status-detail-${e.id}'),
+                        // Every item opens its own details dialog, over this one.
+                        onTap: () => showStatusItem(context, e.id),
+                        trailing: const Icon(Icons.chevron_right),
                         leading: Icon(e.icon, size: 20, color: e.iconColor),
                         title: Text(e.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                         subtitle: Column(

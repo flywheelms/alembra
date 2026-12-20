@@ -189,6 +189,12 @@ void main() {
     expect(find.text('1 model unreachable'), findsOneWidget);
     await tester.tap(find.byKey(const Key('unreachable-status')));
     await tester.pumpAndSettle();
+    // The item's details dialog lists the unreachable model, and opens the Model Inventory.
+    expect(find.byKey(const ValueKey('status-item-unreachable')), findsOneWidget);
+    expect(find.byKey(const ValueKey('unreachable-openai-gpt')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('unreachable-open-inventory')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('status-item-unreachable')), findsNothing);
     expect(find.text('MODEL INVENTORY'), findsOneWidget);
     // Unreachable and offline entries say so instead of naming the provider.
     expect(find.text('Unreachable · just now'), findsNWidgets(2)); // GPT, Acme Shared LLM
@@ -274,7 +280,9 @@ void main() {
       tester,
     ) async {
       await pumpApp(tester);
-      await tester.tap(find.byKey(const Key('unreachable-status'))); // opens the Model Inventory
+      await tester.tap(find.byKey(const Key('unreachable-status'))); // its details dialog
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('unreachable-open-inventory')));
       await tester.pumpAndSettle();
       Checkbox box(String id) => tester.widget<Checkbox>(find.byKey(ValueKey('roster-check-$id')));
 

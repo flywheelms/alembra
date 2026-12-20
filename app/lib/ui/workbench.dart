@@ -29,7 +29,12 @@ class Workbench extends StatefulWidget {
 }
 
 class _WorkbenchState extends State<Workbench> {
-  double _sideWidth = 300;
+  /// Panel 2's width, until the user drags the splitter: wide enough for the
+  /// Model Inventory's category names (at least [_minDefaultSideWidth]).
+  double? _sideWidth;
+
+  static const _minDefaultSideWidth = 300.0;
+  static const _maxSideWidth = 520.0;
 
   static (Widget, Widget) _panelsFor(AppView v) => switch (v) {
     AppView.roster => (const RosterList(), const RosterDetail()),
@@ -191,8 +196,12 @@ class _WorkbenchState extends State<Workbench> {
                   child: LayoutBuilder(
                     builder: (context, constraints) {
                       final narrow = constraints.maxWidth < narrowBreakpoint;
+                      final defaultWidth = inventoryPanelWidth(
+                        context,
+                      ).clamp(_minDefaultSideWidth, _maxSideWidth).toDouble();
+                      final sideWidth = _sideWidth ?? defaultWidth;
                       final sidePanel = SizedBox(
-                        width: narrow ? 300 : _sideWidth,
+                        width: narrow ? defaultWidth : sideWidth,
                         child: Material(
                           color: theme.colorScheme.surfaceContainerLow,
                           child: FocusScope(
@@ -240,7 +249,9 @@ class _WorkbenchState extends State<Workbench> {
                           const ActivityBar(),
                           if (state.sidePanelVisible) ...[
                             sidePanel,
-                            _Splitter(onDrag: (dx) => setState(() => _sideWidth = (_sideWidth + dx).clamp(200, 520))),
+                            _Splitter(
+                              onDrag: (dx) => setState(() => _sideWidth = (sideWidth + dx).clamp(200, _maxSideWidth)),
+                            ),
                           ] else
                             VerticalDivider(width: 1, color: theme.dividerColor),
                           Expanded(child: detailPanel),

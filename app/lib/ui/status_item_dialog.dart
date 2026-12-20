@@ -1,0 +1,323 @@
+import 'package:flutter/material.dart';
+
+import '../domain/models.dart';
+import '../state/app_state.dart';
+import 'keyboard_shortcuts.dart';
+import 'settings_dialog.dart';
+import 'status_bar.dart';
+import 'widgets/common.dart';
+
+/// Opens the details dialog of the status bar item [id]: what it shows now,
+/// and any management or configuration it offers (docs/UX_Layout.md, D34).
+/// Clicking the item in the status bar opens it, and so does choosing the item
+/// in the Alembra status bar dialog.
+Future<void> showStatusItem(BuildContext context, String id) => showDialog<void>(
+  context: context,
+  builder: (_) => StatusItemDialog(id: id),
+);
+
+/// Closes every dialog, to show a view or a management page behind them.
+void _closeDialogs(BuildContext context) => Navigator.of(context).popUntil((r) => r is! PopupRoute);
+
+class StatusItemDialog extends StatelessWidget {
+  const StatusItemDialog({super.key, required this.id});
+
+  final String id;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final theme = Theme.of(context);
+    // Rebuilt from the same description as the status bar, so it stays live.
+    final e = statusEntries(state).firstWhere((e) => e.id == id);
+    return Dialog(
+      key: ValueKey('status-item-$id'),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560, maxHeight: 680),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            PanelHeader(
+              title: e.name,
+              subtitle: e.shown ? e.text : 'Not shown in the status bar now',
+              actions: [
+                IconButton(
+                  tooltip: 'Close',
+                  icon: const Icon(Icons.close, size: 18),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ],
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(e.icon, size: 20, color: e.iconColor),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(e.text, style: theme.textTheme.titleSmall)),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      e.description,
+                      style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    ),
+                    const SizedBox(height: 16),
+                    ..._controls(context, state),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _controls(BuildContext context, AppState state) => switch (id) {
+    'gateway' => _gateway(context, state),
+    'gpu' => _gpu(context, state),
+    'training' => _training(context, state),
+    'unreachable' => _unreachable(context, state),
+    'offline-lock' => _offlineLock(context, state),
+    'blind-mode' => _blindMode(context, state),
+    'cost' => _cost(context, state),
+    'zoom' => _zoom(context, state),
+    'chord' => _chord(context, state),
+    'pairs' => _pairs(context, state),
+    _ => const [],
+  };
+
+  static Widget _actions(List<Widget> buttons) => Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: Wrap(spacing: 8, runSpacing: 8, children: buttons),
+  );
+
+  List<Widget> _gateway(BuildContext context, AppState state) => [
+    InfoRow('Status', state.gatewayConnected ? 'Connected' : 'Disconnected'),
+    InfoRow('URL', state.config.gatewayUrl),
+    const InfoRow('API keys', 'Stored only on the Gateway, never in the app'),
+    _actions([
+      OutlinedButton.icon(
+        key: const Key('gateway-settings'),
+        onPressed: () {
+          // Opened from the navigator's context: this dialog's own context goes away.
+          final host = Navigator.of(context).context;
+          _closeDialogs(context);
+          showSettingsDialog(host);
+        },
+        icon: const Icon(Icons.settings_outlined, size: 16),
+        label: const Text('Change in Settings'),
+      ),
+      OutlinedButton.icon(
+        key: const Key('gateway-toggle'),
+        onPressed: state.toggleGateway,
+        icon: Icon(state.gatewayConnected ? Icons.link_off : Icons.link, size: 16),
+        label: Text(state.gatewayConnected ? 'Simulate a disconnect' : 'Reconnect'),
+      ),
+    ]),
+  ];
+
+  List<Widget> _gpu(BuildContext context, AppState state) {
+    final onDevice = state.consultRoster.where((m) => m.llmType == LlmType.onDevice).toList();
+    return [
+      if (onDevice.isEmpty) const Text('No On Device model is in the Active Roster.'),
+      for (final m in onDevice) InfoRow(m.name, '${(m.vramGb ?? 0).toStringAsFixed(1)} GB · ${m.quantization ?? ''}'),
+      _actions([
+        OutlinedButton.icon(
+          key: const Key('gpu-manage'),
+          onPressed: () {
+            _closeDialogs(context);
+            state.manageCategory(LlmType.onDevice);
+          },
+          icon: const Icon(Icons.tune, size: 16),
+          label: const Text('Manage On Device models'),
+        ),
+      ]),
+    ];
+  }
+
+  List<Widget> _training(BuildContext context, AppState state) => [
+    if (state.training) ...[LinearProgressIndicator(value: state.trainingProgress), const SizedBox(height: 8)],
+    InfoRow('Serving', state.activeCheckpoint?.version ?? 'No checkpoint yet'),
+    InfoRow('Approved pairs', '${state.approvedPairCount}'),
+    _actions([
+      FilledButton.icon(
+        key: const Key('training-train-now'),
+        onPressed: state.training ? null : state.trainNow,
+        icon: const Icon(Icons.play_arrow, size: 16),
+        label: const Text('Train now'),
+      ),
+      OutlinedButton.icon(
+        key: const Key('training-open'),
+        onPressed: () {
+          _closeDialogs(context);
+          state.setView(AppView.training);
+        },
+        icon: const Icon(Icons.model_training, size: 16),
+        label: const Text('Open Knowledge Cloud Training'),
+      ),
+    ]),
+  ];
+
+  List<Widget> _unreachable(BuildContext context, AppState state) {
+    final down = state.unreachableInConsultRoster;
+    return [
+      if (down.isEmpty) const Text('All Active Roster models are reachable.'),
+      for (final m in down)
+        ListTile(
+          key: ValueKey('unreachable-${m.id}'),
+          contentPadding: EdgeInsets.zero,
+          title: Text(m.name),
+          subtitle: Text(m.provider),
+          trailing: Wrap(
+            spacing: 4,
+            children: [
+              IconButton(
+                tooltip: 'Test connection',
+                icon: const Icon(Icons.monitor_heart_outlined),
+                onPressed: () => state.checkHealth(m),
+              ),
+              IconButton(
+                key: ValueKey('unreachable-remove-${m.id}'),
+                tooltip: 'Remove from the Active Roster',
+                icon: const Icon(Icons.remove_circle_outline),
+                onPressed: () => state.deactivate([m]),
+              ),
+            ],
+          ),
+        ),
+      _actions([
+        OutlinedButton.icon(
+          key: const Key('unreachable-open-inventory'),
+          onPressed: () {
+            _closeDialogs(context);
+            if (state.view != AppView.roster) state.setView(AppView.roster);
+          },
+          icon: const Icon(Icons.hub_outlined, size: 16),
+          label: const Text('Open the Model Inventory'),
+        ),
+      ]),
+    ];
+  }
+
+  List<Widget> _offlineLock(BuildContext context, AppState state) {
+    final blocked = state.activeRoster.where(state.blockedByOfflineLock).toList();
+    return [
+      SwitchListTile(
+        key: const Key('offline-lock-switch'),
+        contentPadding: EdgeInsets.zero,
+        title: const Text('Offline Lock'),
+        subtitle: const Text('Only On Device models can be consulted while it is on'),
+        value: state.offlineLock,
+        onChanged: (_) => state.toggleOfflineLock(),
+      ),
+      if (blocked.isNotEmpty)
+        Text(
+          '${state.offlineLock ? 'Blocking' : 'Would block'}: ${blocked.map((m) => m.name).join(', ')}',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+    ];
+  }
+
+  List<Widget> _blindMode(BuildContext context, AppState state) => [
+    SwitchListTile(
+      key: const Key('blind-mode-switch'),
+      contentPadding: EdgeInsets.zero,
+      title: const Text('Blind Mode'),
+      subtitle: const Text('Responses are labeled A, B, C until you reveal them'),
+      value: state.blindMode,
+      onChanged: (_) => state.toggleBlindMode(),
+    ),
+    SwitchListTile(
+      key: const Key('blind-mode-default'),
+      contentPadding: EdgeInsets.zero,
+      title: const Text('On for every new session'),
+      value: state.config.blindModeDefault,
+      onChanged: (v) => state.saveConfig(state.config.copy()..blindModeDefault = v),
+    ),
+  ];
+
+  List<Widget> _cost(BuildContext context, AppState state) {
+    final paid = state.activeRoster.where((m) => m.costPer1kTokens > 0).toList();
+    return [
+      InfoRow('This session', '\$${state.consultationCost.toStringAsFixed(3)}'),
+      for (final m in paid) InfoRow(m.name, '\$${m.costPer1kTokens.toStringAsFixed(3)} / 1k tokens'),
+      InfoRow('Consultation LLM', '\$${(AppState.consultationCostPerToken * 1000).toStringAsFixed(3)} / 1k tokens'),
+      const InfoRow('On Device', 'Free'),
+      const InfoRow('Knowledge Cloud', 'Billed by your cloud account'),
+    ];
+  }
+
+  List<Widget> _zoom(BuildContext context, AppState state) => [
+    Row(
+      children: [
+        IconButton.outlined(
+          key: const Key('zoom-out'),
+          tooltip: state.keymap.hint('Zoom out', AppShortcut.zoomOut),
+          onPressed: state.config.zoomLevel > AppState.minZoomLevel ? () => state.zoomBy(-1) : null,
+          icon: const Icon(Icons.zoom_out),
+        ),
+        SizedBox(width: 72, child: Text('${(state.zoomFactor * 100).round()}%', textAlign: TextAlign.center)),
+        IconButton.outlined(
+          key: const Key('zoom-in'),
+          tooltip: state.keymap.hint('Zoom in', AppShortcut.zoomIn),
+          onPressed: state.config.zoomLevel < AppState.maxZoomLevel ? () => state.zoomBy(1) : null,
+          icon: const Icon(Icons.zoom_in),
+        ),
+        const SizedBox(width: 12),
+        TextButton(
+          key: const Key('zoom-reset'),
+          onPressed: state.config.zoomLevel == 0 ? null : state.resetZoom,
+          child: const Text('Reset to 100%'),
+        ),
+      ],
+    ),
+  ];
+
+  List<Widget> _chord(BuildContext context, AppState state) => [
+    _actions([
+      OutlinedButton.icon(
+        key: const Key('chord-shortcuts'),
+        onPressed: () {
+          // Opened from the navigator's context: this dialog's own context goes away.
+          final host = Navigator.of(context).context;
+          _closeDialogs(context);
+          showKeyboardShortcuts(host);
+        },
+        icon: const Icon(Icons.keyboard, size: 16),
+        label: const Text('Show keyboard shortcuts'),
+      ),
+    ]),
+  ];
+
+  List<Widget> _pairs(BuildContext context, AppState state) => [
+    InfoRow('Approved', '${state.approvedPairCount}'),
+    InfoRow('All Preference Pairs', '${state.pairs.length}'),
+    _actions([
+      OutlinedButton.icon(
+        key: const Key('pairs-open'),
+        onPressed: () {
+          _closeDialogs(context);
+          state.setView(AppView.dataset);
+        },
+        icon: const Icon(Icons.dataset_outlined, size: 16),
+        label: const Text('Open the Dataset'),
+      ),
+      OutlinedButton.icon(
+        key: const Key('pairs-export'),
+        onPressed: () async {
+          final n = await state.exportApproved();
+          if (context.mounted) showMockSnack(context, 'Exported $n approved pairs as JSONL (mock).');
+        },
+        icon: const Icon(Icons.download_outlined, size: 16),
+        label: const Text('Export approved (JSONL)'),
+      ),
+    ]),
+  ];
+}
