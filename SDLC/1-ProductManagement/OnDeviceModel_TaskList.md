@@ -45,7 +45,7 @@ Settled 2026-12-20 and recorded in [OutstandingQuestions.md](../../docs/Outstand
 | **G3** (D43) | **Draft 1's third state, `enabled`.** The lexicon has two levels (Model Roster, Active Roster), and an offline model is already unselectable. | **No `enabled` field.** Loaded or not loaded is runtime state from Ollama (step A10), and *in the inventory or not* is membership. A third switch would mean the same as **Unload** plus unchecking the Roster box. | A1 |
 | **G4** (D40) | **Status shapes.** A triangle conventionally means *warning*. Today it marks an unreachable model, which is really an error, and the Doctor needs warning and error as separate states. | One meaning per shape everywhere: **solid circle** = OK, **solid triangle** = warning (usable, with a caveat), **solid square** = error (cannot be used), **empty circle** = not running, or skipped (with the reason). So **an unreachable model and a failed response change from the triangle to the square** (step A0), and the Doctor uses pass ● · warn ▲ · fail ■ · skipped ○. All shapes are in the text color. Record as D40. | A0, A2, A4 |
 | **G5** | **VRAM fit badges: monochrome or colored?** | **Monochrome**, by the rule that status never uses a status color, with G4's shapes and text: **Fits GPU** ●, **Tight fit** ▲, **Too large** ■. | A4 |
-| **G6** | **Where the Hugging Face token lives.** Draft 1 says the OS keychain, but the web app has no keychain, and secrets stay in the Gateway (D7). | In the **Device Gateway's secret store**, never in Firestore or the client, the same on web and desktop. The client sends it once and sees only *Token set · validated 2m ago*. | A2, B5 |
+| **G6** (D45) | **Where the Hugging Face token lives.** Draft 1 says the OS keychain, but the web app has no keychain, and secrets stay in the Gateway (D7). | In the **Device Gateway's secret store**, never in Firestore or the client, the same on web and desktop. The client sends it once and sees only *Token set · validated 2m ago*. | A2, B5 |
 | **G7** (D44) | **Training targets.** Draft 1's single `isTrainingTarget` conflicts with D35 (one Consultation trains several Knowledge Clouds) and D36 (several models train at once). | **Reuse Training Mode** (D36), which On Device models already have. The base-model link, training preflight and versioning wait for Q42. | Deferred |
 
 ---
@@ -109,26 +109,27 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 - [x] Docs: FirestoreSchema.md; contract table in HuggingFace_Integration.md; TechnologyStack.md and CoreLexicon.md (**Device Gateway**); record G1 (resolving Q32), G2, G3 and G7 as decisions in OutstandingQuestions.md.
 
 ### A2. Local Device Doctor
-- [ ] A **Local Device Doctor** page in Panel 3, opened from the On Device management page, from the empty On Device section in Panel 2, from the GPU memory status dialog, and from a command palette entry (`Model Inventory: Run Local Device Doctor`).
-- [ ] One row per check, with its shape (G4), label, measured value and a fix:
-  - [ ] **Device Gateway** (checked by the client itself, first, because every other check runs through it): URL set, reachable, version. When it is not reachable:
+- [x] A **Local Device Doctor** page in Panel 3, opened from the On Device management page, from the empty On Device section in Panel 2, from the GPU memory status dialog, and from a command palette entry (`Model Inventory: Run Local Device Doctor`).
+- [x] One row per check, with its shape (G4), label, measured value and a fix:
+  - [x] **Device Gateway** (checked by the client itself, first, because every other check runs through it): URL set, reachable, version. When it is not reachable:
     - desktop: **Start Device Gateway** (the app starts its bundled copy) and **Re-check**;
     - web: install instructions per OS with a download link (B7), **Re-check**, and, when Chrome's local-network permission was refused, how to allow it for alembra.org.
     - Every other row shows *Skipped: the Device Gateway is not reachable* until it is.
-  - [ ] **OS and CPU:** OS, architecture, core count, AVX2 or ARM NEON.
-  - [ ] **GPU and memory:** vendor and model, driver and CUDA, ROCm or Metal runtime, total and free VRAM (or Apple unified memory), system RAM as the fallback.
-  - [ ] **Disk:** free space where Ollama stores models (`OLLAMA_MODELS` or the OS default).
-  - [ ] **Ollama:** installed, version (new enough for `hf.co/…` pulls), running and reachable, bound to `127.0.0.1` (warn if it is exposed to the network).
-  - [ ] **Hugging Face:** Hub reachable (skipped under Offline Lock); optional token valid for gated models (G6); optional Ollama SSH key for private repos (`~/.ollama/id_ed25519.pub`).
-- [ ] Fixes, never silent shell execution:
-  - [ ] **Start Ollama** and **Re-check** (the Gateway starts `ollama serve` as the user; a system service that needs `sudo` gets a copyable command instead).
-  - [ ] Copyable install or update commands per OS, with a link to the official docs.
-  - [ ] A disk note when the model folder's partition is nearly full, explaining `OLLAMA_MODELS`.
-  - [ ] **Set token** with **Validate**, showing only whether a token is set and validated (G6).
-  - [ ] **Copy public key** with a link to `https://huggingface.co/settings/keys`.
-- [ ] Mock: a switch in the mock service makes each check pass, warn or fail, so every state can be reviewed and tested, including the web and desktop versions of the Device Gateway row.
-- [ ] Tests: each shape, each fix's action on web and on desktop, Offline Lock skipping the Hub check, re-check updating one row.
-- [ ] Docs: UX_Layout.md (the page and its entry points), CoreLexicon.md (**Local Device Doctor**), BrandGuidelines.md §8 (the square, G4), OutstandingQuestions.md (D40).
+  - [x] **OS and CPU:** OS, architecture, core count, AVX2 or ARM NEON.
+  - [x] **GPU and memory:** vendor and model, driver and CUDA, ROCm or Metal runtime, total and free VRAM (or Apple unified memory), system RAM as the fallback.
+  - [x] **Disk:** free space where Ollama stores models (`OLLAMA_MODELS` or the OS default).
+  - [x] **Ollama:** installed, version (new enough for `hf.co/…` pulls), running and reachable, bound to `127.0.0.1` (warn if it is exposed to the network).
+  - [x] **Hugging Face:** Hub reachable (skipped under Offline Lock); optional token valid for gated models (G6); optional Ollama SSH key for private repos (`~/.ollama/id_ed25519.pub`).
+- [x] Fixes, never silent shell execution:
+  - [x] **Start Ollama** and **Re-check** (the Gateway starts `ollama serve` as the user; a system service that needs `sudo` gets a copyable command instead).
+  - [x] Copyable install or update commands per OS, with a link to the official docs.
+  - [x] A disk note when the model folder's partition is nearly full, explaining `OLLAMA_MODELS`.
+  - [x] **Set token** with **Validate**, showing only whether a token is set and validated (G6).
+  - [x] **Copy public key** with a link to `https://huggingface.co/settings/keys`.
+- [x] Mock: a switch in the mock service makes each check pass, warn or fail, so every state can be reviewed and tested, including the web and desktop versions of the Device Gateway row.
+- [x] Tests: each shape, each fix's action on web and on desktop, Offline Lock skipping the Hub check, re-check updating one row.
+- [x] Contract additions: `startOllama`, `setHfToken` and `ollamaPublicKey` on `OnDeviceService`; `DeviceGatewayLauncher` for the desktop app's bundled copy; `DeviceGatewayUnreachableException` (with `localNetworkDenied` for the browser's refusal); `DoctorSimulator` for the review build's **Simulate** dialog.
+- [x] Docs: UX_Layout.md (the page and its entry points), CoreLexicon.md (**Local Device Doctor**), BrandGuidelines.md §8 (the shapes' Doctor examples), HuggingFace_Integration.md (new routes), OutstandingQuestions.md (D45, the token, G6).
 
 ### A3. Readiness gating
 - [ ] When a critical check fails (Device Gateway unreachable, or Ollama missing or stopped), the management page disables **Add model** and shows one line linking to the failing Doctor row.
@@ -237,7 +238,7 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 
 ### B7. Packaging
 - [ ] **Desktop:** the Device Gateway is bundled with the Linux build and started and stopped with the app (on a free port if 4001 is taken, reported to the client).
-- [ ] **Web:** a standalone Device Gateway download per OS (Linux first), started as a user service, with the install page the Doctor links to.
+- [ ] **Web:** a standalone Device Gateway download per OS (Linux first), started as a user service, with the install page the Doctor links to (`https://alembra.org/device-gateway/`) and the install scripts its commands name (`install.sh`, `install.ps1`); until then the Doctor marks them as sample instructions.
 - [ ] One version number for both, and the Doctor's version check warns when the client and the Device Gateway are out of step.
 
 ### B8. Real-device verification

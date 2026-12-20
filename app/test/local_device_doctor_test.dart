@@ -1,0 +1,309 @@
+import 'package:alembra/data/mock/mock_on_device.dart';
+import 'package:alembra/data/repositories.dart';
+import 'package:alembra/domain/models.dart';
+import 'package:alembra/state/app_state.dart';
+import 'package:alembra/ui/links.dart';
+import 'package:alembra/ui/widgets/common.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'workbench_test.dart' show appStateOf, pumpApp;
+
+void main() {
+  late List<String> opened;
+  String? clipboard;
+
+  setUp(() {
+    opened = [];
+    clipboard = null;
+    urlOpener = (url) async {
+      opened.add(url);
+      return true;
+    };
+  });
+
+  Future<AppState> openDoctor(WidgetTester tester, {bool web = false, void Function(AppState)? before}) async {
+    await pumpApp(tester, size: const Size(1600, 2400));
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') clipboard = (call.arguments as Map)['text'] as String;
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    final state = appStateOf(tester);
+    state.simulateWeb = web;
+    before?.call(state);
+    state.openDoctor();
+    await tester.pumpAndSettle();
+    return state;
+  }
+
+  Finder row(String id) => find.byKey(ValueKey('check-$id'));
+  Finder inRow(String id, Finder f) => find.descendant(of: row(id), matching: f);
+  Finder shape(String id, CheckStatus s) => inRow(id, find.byKey(ValueKey('shape-${s.name}')));
+  MockOnDeviceService mock(AppState s) => s.services.onDevice as MockOnDeviceService;
+
+  Future<void> tapKey(WidgetTester tester, String key) async {
+    await tester.ensureVisible(find.byKey(Key(key)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key(key)));
+    await tester.pumpAndSettle();
+  }
+
+  group('opening the Local Device Doctor', () {
+    testWidgets('from the On Device management page', (tester) async {
+      await pumpApp(tester);
+      final state = appStateOf(tester);
+      state.manageCategory(LlmType.onDevice);
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'open-doctor');
+      expect(find.text('LOCAL DEVICE DOCTOR'), findsOneWidget);
+      expect(state.doctorOpen, isTrue);
+      expect(state.managedCategory, isNull);
+    });
+
+    testWidgets('from the GPU memory status dialog', (tester) async {
+      await pumpApp(tester);
+      await tester.tap(find.textContaining('GPU '));
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'gpu-doctor');
+      expect(find.text('LOCAL DEVICE DOCTOR'), findsOneWidget);
+    });
+
+    testWidgets('from the empty On Device section of the Model Inventory', (tester) async {
+      await pumpApp(tester);
+      final state = appStateOf(tester);
+      for (final m in state.roster.where((m) => m.llmType == LlmType.onDevice).toList()) {
+        state.removeModel(m.id);
+      }
+      state.setView(AppView.roster);
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'empty-doctor');
+      expect(find.text('LOCAL DEVICE DOCTOR'), findsOneWidget);
+    });
+
+    testWidgets('from the command palette', (tester) async {
+      await pumpApp(tester);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyP);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'Local Device Doctor');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Model Inventory: Run Local Device Doctor'));
+      await tester.pumpAndSettle();
+      expect(find.text('LOCAL DEVICE DOCTOR'), findsOneWidget);
+    });
+
+    testWidgets('choosing a model or a category leaves it', (tester) async {
+      final state = await openDoctor(tester);
+      state.selectModel('claude');
+      expect(state.doctorOpen, isFalse);
+      state.openDoctor();
+      state.manageCategory(LlmType.onDevice);
+      expect(state.doctorOpen, isFalse);
+      await tester.pumpAndSettle();
+    });
+  });
+
+  testWidgets('a ready machine passes every check, Device Gateway first', (tester) async {
+    final state = await openDoctor(tester);
+    expect(state.doctorChecks.first.id, DoctorCheckIds.deviceGateway);
+    expect([for (final c in state.doctorChecks.skip(1)) c.id], DoctorCheckIds.all);
+    expect(find.text('Ready: every check passed.'), findsOneWidget);
+    expect(shape(DoctorCheckIds.deviceGateway, CheckStatus.pass), findsOneWidget);
+    expect(inRow(DoctorCheckIds.deviceGateway, find.textContaining('workstation')), findsOneWidget);
+    // The optional token is not set: skipped, with an empty circle.
+    expect(shape(DoctorCheckIds.hfToken, CheckStatus.skipped), findsOneWidget);
+    expect(find.text('This machine: workstation'), findsOneWidget);
+  });
+
+  testWidgets('each status has its own shape, in the text color (D40)', (tester) async {
+    final state = await openDoctor(tester);
+    state.simulateCheck(DoctorCheckIds.gpu, CheckStatus.warn);
+    state.simulateCheck(DoctorCheckIds.disk, CheckStatus.fail);
+    await tester.pumpAndSettle();
+    expect(shape(DoctorCheckIds.os, CheckStatus.pass), findsOneWidget);
+    expect(shape(DoctorCheckIds.gpu, CheckStatus.warn), findsOneWidget);
+    expect(shape(DoctorCheckIds.disk, CheckStatus.fail), findsOneWidget);
+    expect(shape(DoctorCheckIds.hfToken, CheckStatus.skipped), findsOneWidget);
+    expect(tester.widget<Icon>(shape(DoctorCheckIds.disk, CheckStatus.fail)).icon, Icons.square);
+    expect(tester.widget<Icon>(shape(DoctorCheckIds.disk, CheckStatus.fail)).color, isNull);
+    expect(tester.widget<SolidTriangle>(shape(DoctorCheckIds.gpu, CheckStatus.warn)).color, isNull);
+    expect(find.text('1 problem to fix, and 1 warning.'), findsOneWidget);
+  });
+
+  group('the Device Gateway check', () {
+    testWidgets('desktop: Start Device Gateway starts it and checks again', (tester) async {
+      final state = await openDoctor(
+        tester,
+        before: (s) => s.doctorSimulator!.deviceGatewayState = DeviceGatewayState.stopped,
+      );
+      expect(shape(DoctorCheckIds.deviceGateway, CheckStatus.fail), findsOneWidget);
+      expect(inRow(DoctorCheckIds.deviceGateway, find.text('The Device Gateway is not running.')), findsOneWidget);
+      expect(find.byKey(const Key('fix-install-device-gateway')), findsNothing);
+      // Every other check waits for it.
+      for (final id in DoctorCheckIds.all) {
+        expect(shape(id, CheckStatus.skipped), findsOneWidget, reason: id);
+        expect(inRow(id, find.text('Skipped: the Device Gateway is not reachable.')), findsOneWidget);
+      }
+      await tapKey(tester, 'fix-start-device-gateway');
+      expect(shape(DoctorCheckIds.deviceGateway, CheckStatus.pass), findsOneWidget);
+      expect(shape(DoctorCheckIds.ollama, CheckStatus.pass), findsOneWidget);
+      expect(state.deviceGateway?.deviceId, mockDeviceId);
+    });
+
+    testWidgets('web: the browser cannot start it, so it shows how to install it', (tester) async {
+      await openDoctor(
+        tester,
+        web: true,
+        before: (s) => s.doctorSimulator!.deviceGatewayState = DeviceGatewayState.stopped,
+      );
+      expect(find.byKey(const Key('fix-start-device-gateway')), findsNothing);
+      expect(find.byKey(const Key('fix-install-device-gateway')), findsOneWidget);
+      await tapKey(tester, 'link-https://alembra.org/device-gateway/');
+      expect(opened, ['https://alembra.org/device-gateway/']);
+      await tapKey(tester, 'copy-curl -fsSL https://alembra.org/device-gateway/install.sh | sh');
+      expect(clipboard, 'curl -fsSL https://alembra.org/device-gateway/install.sh | sh');
+    });
+
+    testWidgets('web: a refused local-network permission says how to allow it', (tester) async {
+      await openDoctor(
+        tester,
+        web: true,
+        before: (s) => s.doctorSimulator!.deviceGatewayState = DeviceGatewayState.localNetworkDenied,
+      );
+      expect(inRow(DoctorCheckIds.deviceGateway, find.text('Blocked by the browser')), findsOneWidget);
+      expect(find.byKey(const Key('fix-allow-local-network')), findsOneWidget);
+    });
+
+    testWidgets('re-checking it runs every check again', (tester) async {
+      final state = await openDoctor(
+        tester,
+        web: true,
+        before: (s) => s.doctorSimulator!.deviceGatewayState = DeviceGatewayState.stopped,
+      );
+      state.doctorSimulator!.deviceGatewayState = DeviceGatewayState.running;
+      await tapKey(tester, 'recheck-${DoctorCheckIds.deviceGateway}');
+      expect(find.text('Ready: every check passed.'), findsOneWidget);
+    });
+
+    testWidgets('with no URL set, it opens Settings', (tester) async {
+      await openDoctor(tester, before: (s) => s.config.deviceGatewayUrl = '');
+      expect(inRow(DoctorCheckIds.deviceGateway, find.text('No URL set')), findsOneWidget);
+      await tapKey(tester, 'fix-open-settings');
+      expect(find.text('ALEMBRA SETTINGS'), findsOneWidget);
+    });
+  });
+
+  testWidgets('re-checking one row updates only that row', (tester) async {
+    final state = await openDoctor(tester);
+    // Change two checks without running the Doctor again.
+    mock(state).simulateCheck(DoctorCheckIds.disk, CheckStatus.fail);
+    mock(state).simulateCheck(DoctorCheckIds.gpu, CheckStatus.fail);
+    await tapKey(tester, 'recheck-${DoctorCheckIds.disk}');
+    expect(shape(DoctorCheckIds.disk, CheckStatus.fail), findsOneWidget);
+    expect(shape(DoctorCheckIds.gpu, CheckStatus.pass), findsOneWidget);
+  });
+
+  testWidgets('Start Ollama starts it through the Device Gateway', (tester) async {
+    final state = await openDoctor(
+      tester,
+      before: (s) => mock(s).simulateCheck(DoctorCheckIds.ollama, CheckStatus.fail),
+    );
+    expect(inRow(DoctorCheckIds.ollama, find.text('Not running')), findsOneWidget);
+    // A system service needs a command the user runs; nothing runs silently.
+    expect(find.byKey(const Key('copy-sudo systemctl start ollama')), findsOneWidget);
+    await tapKey(tester, 'fix-start-ollama');
+    expect(shape(DoctorCheckIds.ollama, CheckStatus.pass), findsOneWidget);
+    expect(mock(state).checkStatus[DoctorCheckIds.ollama], CheckStatus.pass);
+  });
+
+  testWidgets('warnings and problems offer commands and links, never silent fixes', (tester) async {
+    await openDoctor(
+      tester,
+      before: (s) => s
+        ..doctorSimulator!.simulateCheck(DoctorCheckIds.ollama, CheckStatus.warn)
+        ..doctorSimulator!.simulateCheck(DoctorCheckIds.gpu, CheckStatus.fail)
+        ..doctorSimulator!.simulateCheck(DoctorCheckIds.disk, CheckStatus.warn),
+    );
+    expect(find.byKey(const Key('copy-Environment="OLLAMA_HOST=127.0.0.1"')), findsOneWidget);
+    expect(find.byKey(const Key('copy-sudo ubuntu-drivers install')), findsOneWidget);
+    expect(find.byKey(const Key('copy-Environment="OLLAMA_MODELS=/data/ollama/models"')), findsOneWidget);
+    await tapKey(tester, 'copy-sudo ubuntu-drivers install');
+    expect(clipboard, 'sudo ubuntu-drivers install');
+  });
+
+  testWidgets('Offline Lock skips the Hugging Face Hub check', (tester) async {
+    final state = await openDoctor(tester);
+    expect(shape(DoctorCheckIds.huggingFace, CheckStatus.pass), findsOneWidget);
+    state.toggleOfflineLock();
+    await tester.pumpAndSettle();
+    expect(shape(DoctorCheckIds.huggingFace, CheckStatus.skipped), findsOneWidget);
+    expect(inRow(DoctorCheckIds.huggingFace, find.text('Offline Lock is on.')), findsOneWidget);
+    // Local checks still run.
+    expect(shape(DoctorCheckIds.ollama, CheckStatus.pass), findsOneWidget);
+  });
+
+  group('Hugging Face token', () {
+    Future<void> enterToken(WidgetTester tester, String token) async {
+      await tapKey(tester, 'fix-set-token');
+      await tester.enterText(find.byKey(const Key('hf-token-field')), token);
+      await tester.tap(find.byKey(const Key('hf-token-save')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a rejected token says so and stays out of the app', (tester) async {
+      await openDoctor(tester);
+      await enterToken(tester, 'not-a-token');
+      expect(find.text('Hugging Face rejected this token.'), findsOneWidget);
+      expect(find.byKey(const Key('hf-token-dialog')), findsOneWidget);
+    });
+
+    testWidgets('a valid token is validated and kept by the Device Gateway', (tester) async {
+      final state = await openDoctor(tester);
+      await enterToken(tester, 'hf_abcdefghijklmnopqrstu');
+      expect(find.byKey(const Key('hf-token-dialog')), findsNothing);
+      expect(shape(DoctorCheckIds.hfToken, CheckStatus.pass), findsOneWidget);
+      expect(find.text('Change token'), findsOneWidget);
+      // The client keeps no copy: not in settings, not in the check.
+      expect(state.config.toString(), isNot(contains('hf_abc')));
+      expect(state.doctorChecks.any((c) => c.measured.contains('hf_abc')), isFalse);
+    });
+
+    testWidgets('under Offline Lock it cannot be validated', (tester) async {
+      final state = await openDoctor(tester);
+      state.toggleOfflineLock();
+      await tester.pumpAndSettle();
+      await enterToken(tester, 'hf_abcdefghijklmnopqrstu');
+      expect(find.textContaining('Offline Lock is on, so the token cannot be validated'), findsOneWidget);
+    });
+  });
+
+  testWidgets('Copy public key copies the Ollama key and links to Hugging Face', (tester) async {
+    await openDoctor(tester);
+    await tapKey(tester, 'fix-copy-key');
+    expect(clipboard, mockOllamaPublicKey);
+    await tapKey(tester, 'link-https://huggingface.co/settings/keys');
+    expect(opened, ['https://huggingface.co/settings/keys']);
+  });
+
+  testWidgets('the simulator switches platform and results for review', (tester) async {
+    final state = await openDoctor(tester);
+    await tapKey(tester, 'doctor-simulate');
+    expect(find.byKey(const Key('doctor-simulator')), findsOneWidget);
+    await tester.tap(find.text('Stopped'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Web'));
+    await tester.pumpAndSettle();
+    expect(state.onWeb, isTrue);
+    // A check shows what it is set to report, even while it cannot run.
+    final ollama = find.byKey(ValueKey('sim-${DoctorCheckIds.ollama}'));
+    expect(tester.widget<SegmentedButton<CheckStatus>>(ollama).selected, {CheckStatus.pass});
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('fix-install-device-gateway')), findsOneWidget);
+  });
+}

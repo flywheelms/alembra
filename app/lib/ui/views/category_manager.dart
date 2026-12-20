@@ -233,11 +233,23 @@ class _PullOnDeviceModelState extends State<_PullOnDeviceModel> {
             children: [for (final s in _suggestions) ActionChip(label: Text(s), onPressed: () => _tag.text = s)],
           ),
           const SizedBox(height: 12),
-          FilledButton.icon(
-            key: const Key('pull-on-device'),
-            onPressed: _pull,
-            icon: const Icon(Icons.download_outlined, size: 16),
-            label: const Text('Pull model'),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilledButton.icon(
+                key: const Key('pull-on-device'),
+                onPressed: _pull,
+                icon: const Icon(Icons.download_outlined, size: 16),
+                label: const Text('Pull model'),
+              ),
+              OutlinedButton.icon(
+                key: const Key('open-doctor'),
+                onPressed: state.openDoctor,
+                icon: const Icon(Icons.health_and_safety_outlined, size: 16),
+                label: const Text('Run Local Device Doctor'),
+              ),
+            ],
           ),
           for (final e in state.pullProgress.entries) ...[
             const SizedBox(height: 12),

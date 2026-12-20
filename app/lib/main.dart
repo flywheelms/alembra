@@ -10,11 +10,13 @@ import 'state/app_state.dart';
 void main() {
   // Configuration (Model Inventory, settings) lives in one mock Firestore.
   final firestore = seededMockFirestore();
+  final onDevice = MockOnDeviceService();
   runApp(
     AlembraApp(
       services: Services(
         gateway: MockGatewayClient(),
-        onDevice: MockOnDeviceService(),
+        onDevice: onDevice,
+        launcher: MockDeviceGatewayLauncher(onDevice),
         roster: MockRosterRepository(firestore: firestore),
         consultations: MockConsultationRepository(),
         preferences: MockPreferenceRepository(),

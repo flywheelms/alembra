@@ -7,9 +7,11 @@ import 'package:alembra/state/app_state.dart';
 /// configuration between app instances.
 Services fastServices({MockFirestore? firestore}) {
   final db = firestore ?? seededMockFirestore();
+  final onDevice = MockOnDeviceService(stepInterval: const Duration(milliseconds: 1));
   return Services(
     gateway: MockGatewayClient(tokenInterval: const Duration(milliseconds: 1)),
-    onDevice: MockOnDeviceService(stepInterval: const Duration(milliseconds: 1)),
+    onDevice: onDevice,
+    launcher: MockDeviceGatewayLauncher(onDevice, stepInterval: const Duration(milliseconds: 1)),
     roster: MockRosterRepository(firestore: db),
     consultations: MockConsultationRepository(),
     preferences: MockPreferenceRepository(),

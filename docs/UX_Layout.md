@@ -50,7 +50,7 @@ A view's glyph appears only once that view ships, and only when the user's confi
 ### Panel 2 — List
 
 - **Model Inventory view:** every LLM in the Model Inventory, grouped by model category (Frontier SaaS, On Device Knowledge Cloud, Personal Knowledge Cloud, Shared Knowledge Cloud), with its connection status and a **Roster** column of checkboxes. The column is labeled once, in italics, on the first section header; the section rules stop short of it.
-  - **Managing a category (D33):** the panel header has no add button. Each category's section header keeps its category icon (with the color, it is how the category is recognized, here and on the Model Roster chips) and ends with a **Manage** button (a "tune" icon), which opens that category's management page in Panel 3. Every category is always shown; an empty one shows one muted line that opens its management page (for example, *Join a Shared Knowledge Cloud*). Each management page is also a command palette entry (`Model Inventory: Manage … models`).
+  - **Managing a category (D33):** the panel header has no add button. Each category's section header keeps its category icon (with the color, it is how the category is recognized, here and on the Model Roster chips) and ends with a **Manage** button (a "tune" icon), which opens that category's management page in Panel 3. Every category is always shown; an empty one shows one muted line that opens its management page (for example, *Join a Shared Knowledge Cloud*). An empty On Device Knowledge Cloud section shows a second line, *Run the Local Device Doctor*. Each management page is also a command palette entry (`Model Inventory: Manage … models`).
   - **Training indicator (D36):** a Knowledge Cloud model being trained shows a monochrome glyph after its name: an infinity sign (∞) for **Continuous** training, a repeating calendar for **Batch** training; its tooltip names the mode and schedule. A model that is not training shows nothing. Panel 2 starts wide enough to show every category name in full beside its Manage button (at least 300 px, measured in the app's font); dragging its edge still resizes it.
 - **Consultation view:** **Prompt History as a tree of conversations.** Each conversation expands to its turns; selecting a turn shows it in Panel 3. How a turn's history carries into the next turn depends on Q4.
 
@@ -63,11 +63,22 @@ A view's glyph appears only once that view ships, and only when the user's confi
 | Category | Adding a model |
 | :--- | :--- |
 | **Frontier SaaS** | Choose a provider and enter its model name. The provider's API key stays on the Gateway, never in the app. New Frontier SaaS models start as RAG-only (Q5). |
-| **On Device Knowledge Cloud** | Pull a model by its Ollama tag, with suggested tags and progress; shows the GPU memory the On Device Knowledge Cloud models need. Pulling from Hugging Face is planned. The app reaches Ollama through the Device Gateway on the user's machine (D41). |
+| **On Device Knowledge Cloud** | Pull a model by its Ollama tag, with suggested tags and progress; shows the GPU memory the On Device Knowledge Cloud models need; **Run Local Device Doctor**. Pulling from Hugging Face is planned. The app reaches Ollama through the Device Gateway on the user's machine (D41). |
 | **Personal Knowledge Cloud** | Connect an existing Knowledge Cloud LLM, or deploy a Knowledge Cloud into Google Cloud. |
 | **Shared Knowledge Cloud** | Join with an invite code; Data Stewards also manage members (Q35). |
 
 The details of each page are open (Q41).
+
+**Local Device Doctor:** checks that this machine can run On Device Knowledge Cloud models, in Panel 3 of the Roster view. It opens from the On Device management page, from the empty On Device section, from the GPU memory status dialog, and from the command palette (`Model Inventory: Run Local Device Doctor`), and runs every check when it opens.
+
+* **Checks, in order:** the **Device Gateway** (checked by the app itself, first, because every other check runs through it), operating system and CPU, GPU and memory, disk space, Ollama, the Hugging Face Hub (skipped under Offline Lock), the optional Hugging Face token, and Ollama's key for private repositories. While the Device Gateway is not reachable, every other check is skipped and says why.
+* **Each check** shows its status shape (D40: ● pass, ▲ warning, ■ problem, ○ skipped), its name, what was measured, what it means, and **Re-check**. A summary line above them counts problems and warnings. **Run again** in the header runs them all.
+* **Fixes** appear under a check that needs one, and never run a shell command silently. The Device Gateway starts what it owns (**Start Ollama**); everything else is a command to copy, with a link to the official docs:
+  * Device Gateway not reachable: on **desktop**, **Start Device Gateway** (the app starts its bundled copy); on the **web**, which cannot start programs, how to install it once, per OS, with a download link. If Chrome refused alembra.org access to a local address, the steps to allow it. With no URL set, **Open Settings**.
+  * Ollama not running: **Start Ollama**, the command for a system service, and how to install or update Ollama. Ollama exposed to the network: how to bind it to `127.0.0.1`.
+  * An old GPU driver, or none: the driver command and Ollama's GPU guide. Little disk space: how to move the model folder (`OLLAMA_MODELS`).
+  * **Set token** (or **Change token**): the token is validated with Hugging Face and kept only by the Device Gateway (D45), and **Copy public key** with a link to Hugging Face's SSH keys.
+* In this preview, a **Simulate** button (a flask) switches between the web and desktop versions and makes each check report any result, so every state can be reviewed.
 
 **Consultation view**, from top to bottom:
 
@@ -135,7 +146,7 @@ Every item in the Status bar dialog ends with a `>` glyph and opens that item's 
 | Item | Details and settings |
 | :--- | :--- |
 | Gateway | Connection status, URL, where API keys live; **Change in Settings**; in this preview, simulate a disconnect or reconnect. |
-| GPU memory | The GPU memory each active On Device Knowledge Cloud model needs; **Manage On Device Knowledge Cloud models**. |
+| GPU memory | The GPU memory each active On Device Knowledge Cloud model needs; **Manage On Device Knowledge Cloud models**; **Run Local Device Doctor**. |
 | Knowledge Cloud training | Every model being trained, with its Training Mode (each opens its details); progress, the serving checkpoint, approved pairs; **Train now**; open Knowledge Cloud Training. The status bar shows how many models are training, or the progress of a run. |
 | Unreachable models | Each unreachable Active Roster model, with **Test connection** and **Remove from the Active Roster**; open the Model Inventory. |
 | Offline Lock | An on/off switch, and which Active Roster models it blocks. |

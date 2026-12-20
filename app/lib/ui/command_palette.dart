@@ -94,6 +94,7 @@ List<_Command> _allCommands(AppState state, String q, ShortcutRunner? run) {
           _Command(_labelFor(s), (_, _) => run(s), shortcut: s),
     for (final t in LlmType.values)
       _Command('Model Inventory: Manage ${t.label} models', (_, s) => s.manageCategory(t)),
+    _Command('Model Inventory: Run Local Device Doctor', (_, s) => s.openDoctor()),
     _Command('Toggle Blind Mode', (_, s) => s.toggleBlindMode()),
     _Command('Toggle Offline Lock', (_, s) => s.toggleOfflineLock()),
     _Command('Training: Train now', (_, s) => s.trainNow()),

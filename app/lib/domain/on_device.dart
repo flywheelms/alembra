@@ -14,6 +14,20 @@ class OfflineLockedException implements Exception {
   String toString() => 'Offline Lock blocks $what';
 }
 
+/// Thrown when the Device Gateway cannot be reached.
+class DeviceGatewayUnreachableException implements Exception {
+  const DeviceGatewayUnreachableException({this.localNetworkDenied = false});
+
+  /// In a browser: the user refused the browser's permission for alembra.org
+  /// to reach a local address (Chrome's Local Network Access), so the request
+  /// never left the page.
+  final bool localNetworkDenied;
+
+  @override
+  String toString() =>
+      localNetworkDenied ? 'The browser blocked access to the Device Gateway' : 'The Device Gateway is not reachable';
+}
+
 /// Where an On Device Knowledge Cloud model came from.
 enum ModelSource {
   /// Pulled by tag from the Ollama library (`ollama.com/library`).
@@ -115,6 +129,9 @@ enum CheckStatus { pass, warn, fail, skipped }
 /// The Local Device Doctor's checks, run by the Device Gateway. The client
 /// checks the Device Gateway itself before any of these (step A2).
 abstract final class DoctorCheckIds {
+  /// Checked by the client itself, before the others, which all run through
+  /// the Device Gateway. Not in [all].
+  static const deviceGateway = 'deviceGateway';
   static const os = 'os';
   static const gpu = 'gpu';
   static const disk = 'disk';
@@ -124,6 +141,42 @@ abstract final class DoctorCheckIds {
   static const hfSshKey = 'hfSshKey';
 
   static const all = [os, gpu, disk, ollama, huggingFace, hfToken, hfSshKey];
+
+  static String label(String id) => switch (id) {
+    deviceGateway => 'Device Gateway',
+    os => 'Operating system and CPU',
+    gpu => 'GPU and memory',
+    disk => 'Disk space',
+    ollama => 'Ollama',
+    huggingFace => 'Hugging Face Hub',
+    hfToken => 'Hugging Face token',
+    hfSshKey => 'Ollama key for private repositories',
+    _ => id,
+  };
+}
+
+/// The fixes a Doctor check can offer ([DoctorCheck.remediationId]). None runs
+/// a shell command silently: the Device Gateway starts programs it owns, and
+/// everything else is a copyable command or a link.
+abstract final class Remediations {
+  /// Desktop: the app starts its bundled Device Gateway.
+  static const startDeviceGateway = 'startDeviceGateway';
+
+  /// Web: install the Device Gateway once.
+  static const installDeviceGateway = 'installDeviceGateway';
+
+  /// Web: the browser refused alembra.org access to a local address.
+  static const allowLocalNetwork = 'allowLocalNetwork';
+
+  /// No Device Gateway URL is set.
+  static const setDeviceGatewayUrl = 'setDeviceGatewayUrl';
+  static const startOllama = 'startOllama';
+  static const installOllama = 'installOllama';
+  static const bindLoopback = 'bindLoopback';
+  static const installGpuDriver = 'installGpuDriver';
+  static const diskPath = 'diskPath';
+  static const setHfToken = 'setHfToken';
+  static const copySshKey = 'copySshKey';
 }
 
 class DoctorCheck {
