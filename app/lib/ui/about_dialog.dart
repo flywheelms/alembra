@@ -157,7 +157,7 @@ class _AboutAlembraDialogState extends State<AboutAlembraDialog> {
                     ),
                     const _Feature(
                       icon: Icons.lock_outline,
-                      title: 'Your accounts, zero lock-in',
+                      title: 'Your accounts, your training data, zero lock-in',
                       body:
                           'Runs in your own cloud account and is source-available (BSL 1.1). '
                           'Your data moves with you to each new base model.',

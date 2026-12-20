@@ -34,13 +34,19 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> tapVisible(WidgetTester tester, Key key) async {
+    await tester.ensureVisible(find.byKey(key));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(key));
+  }
+
   testWidgets('the Panel 1 logo opens About with tagline, version and features', (tester) async {
     await openAbout(tester);
     expect(find.byKey(const Key('about-dialog')), findsOneWidget);
     expect(find.text('Models change. You retain and build on what you learn.'), findsOneWidget);
     expect(find.text('Version $alembraVersion · UX preview with sample data'), findsOneWidget);
     expect(find.text('Consult every model at once'), findsOneWidget);
-    expect(find.text('Your accounts, zero lock-in'), findsOneWidget);
+    expect(find.text('Your accounts, your training data, zero lock-in'), findsOneWidget);
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('about-dialog')), findsNothing);
@@ -49,7 +55,7 @@ void main() {
   testWidgets('share buttons open email, SMS and LinkedIn links', (tester) async {
     await openAbout(tester);
     for (final key in ['share-email', 'share-sms', 'share-linkedin', 'star-on-github']) {
-      await tester.tap(find.byKey(Key(key)));
+      await tapVisible(tester, Key(key));
       await tester.pumpAndSettle();
     }
     expect(opened, hasLength(4));
@@ -69,12 +75,12 @@ void main() {
   testWidgets('when no app opens the link, the message is copied instead', (tester) async {
     await openAbout(tester);
     openerResult = false;
-    await tester.tap(find.byKey(const Key('share-sms')));
+    await tapVisible(tester, const Key('share-sms'));
     await tester.pumpAndSettle();
     expect(clipboard, shareMessage('app-sms'));
     expect(find.textContaining('the message was copied'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('copy-link')));
+    await tapVisible(tester, const Key('copy-link'));
     await tester.pumpAndSettle();
     expect(clipboard, 'https://alembra.org/?ref=app-copy');
     expect(find.text('Link copied.'), findsOneWidget);
