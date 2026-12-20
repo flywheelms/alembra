@@ -61,9 +61,11 @@ A view's glyph appears only once that view ships, and only when the user's confi
 1. **Response area (the Consultation panel):** tabs in the **Tabbed View** (the default for 3+ models), or side by side in the **Split-Grid View**. There are three kinds of tab, in this order:
    * **Model tabs:** one per Active Roster model, each showing that model's streamed response.
    * **Consultation tab:** the output of the **Consultation LLM**, a purpose-built LLM that aggregates and analyzes the Model tabs' responses: where they agree and disagree, likely errors, and which answer is strongest. Its output is model output: it is never training material unless refined (D28).
-   * **Refinement tab:** where the user writes the **Refinement**, elements they pick from the best answers, refined with their own knowledge and judgment. Only what is saved here becomes training material (D28).
+   * **Refinement tab:** where the user builds the **Refinement** from elements they highlight in the best answers, refined with their own knowledge and judgment. Only what is saved here becomes training material (D28).
 
-   How the Consultation LLM is chosen and run, and how the Refinement tab is started, are open (Q38).
+   **Highlighting (D31):** in any Model tab or the Consultation tab, the user literally highlights the elements they agree with. Each highlight they submit appears in the Refinement tab, where it can be moved around and edited. Alembra keeps a **Contribution Record** of every contribution to the Refinement: which tab and model it came from, the highlighted text, where it was placed, and how it was edited.
+
+   How the Consultation LLM is chosen and run, and the details of highlighting and the Contribution Record, are open (Q38, Q39).
 2. **Model Roster** (the Model Roster bar): one chip per model **checked in the Roster column of the Model Inventory** (unchecked models do not appear). Selecting a chip puts that model in the **Active Roster**, which receives the next prompt, without leaving the Consultation view. So there are two levels: the Roster column decides which models are in the bar, and the bar decides which of them are consulted. Each chip shows the color and icon of the model's category (Frontier SaaS, Personal Knowledge Cloud, On Device, Shared Knowledge Cloud): a solid fill when selected, a colored outline when not (see [BrandGuidelines.md](BrandGuidelines.md#8-in-the-app)). The row is labeled **Model Roster** (the filled chips already show which models are active), with the Model Inventory glyph to its left; glyph and label are one click target that does the same as the Model Inventory glyph in Panel 1 (it opens the Model Inventory).
 3. **Prompt composer:** pinned to the bottom of Panel 3, chat-style.
 
@@ -129,7 +131,7 @@ VS Code's editor area already supports tabs and side-by-side split groups, which
 | :--- | :--- |
 | One Model tab per Active Roster model | One editor tab per response |
 | **Consultation tab** (Consultation LLM analysis) | A read-only editor tab, like a diff or preview |
-| **Refinement tab** (the user's version) | An editable editor tab |
+| **Refinement tab** (the user's Refinement) | An editable editor tab |
 | **Tabbed View** (default for 3+ models) | Tabs in a single editor group |
 | **Split-Grid View** | Split editor groups |
 | Active Roster button row + prompt composer | Chat input pinned below the editor |
@@ -154,7 +156,7 @@ Alembra is built for power users, and many of them already know VS Code. Alembra
 ### Guidelines
 
 1. **VS Code first.** When an Alembra action is like a VS Code action, use VS Code's default key for it (Linux/Windows keymap) and VS Code's command id. Examples: `Ctrl+Shift+P` shows all commands, `Ctrl+P` goes to a conversation as Quick Open goes to a file, and `Ctrl+\` splits the responses as Split Editor splits editors.
-2. **Never change a VS Code key's meaning.** If no Alembra action is like the VS Code action, leave that key unused rather than giving it a different job. Alembra-only actions (such as `Alt+W`, Mark Winner) use keys that VS Code leaves free and an `alembra.*` command id.
+2. **Never change a VS Code key's meaning.** If no Alembra action is like the VS Code action, leave that key unused rather than giving it a different job. Alembra-only actions use keys that VS Code leaves free and an `alembra.*` command id.
 3. **Everything is in the command palette.** Every shortcut action is also a command palette entry, and the palette shows its current key. The palette is the fallback when a browser takes a key.
 4. **Show the key everywhere.** Every tooltip and menu item for an action with a shortcut ends with its current key, as VS Code does: `New conversation (Ctrl+N)`. Hints follow the user's own keys.
 5. **One registry.** All shortcuts are defined in one place in the code ([keymap.dart](../app/lib/keymap/keymap.dart)): the default keys, a short description, and the VS Code command id. Key handling, the command palette, tooltips, and **Settings > Keyboard Shortcuts** all read from it, so the list the user sees is always the list that is implemented.
@@ -189,7 +191,6 @@ Settings > Keyboard Shortcuts (or `Ctrl+K Ctrl+S`) shows the current list in the
 | `Alt+1` … `Alt+9` | Show response 1–9 | Open Editor at Index |
 | `Ctrl+PageDown` / `Ctrl+PageUp` | Next / previous response | Open Next / Previous Editor |
 | `Ctrl+\` | Toggle Tabbed / Split-Grid View | Split Editor |
-| `Alt+W` | Mark Winner | *(Alembra)* |
 | `Ctrl+=` / `Ctrl+-` | Zoom in / out (10% steps, 50–200%) | Zoom In / Zoom Out |
 | `Ctrl+NumPad0` | Reset zoom (the status bar also shows the zoom and resets it on click) | Reset Zoom |
 | `F11` | Toggle full screen | Toggle Full Screen |
