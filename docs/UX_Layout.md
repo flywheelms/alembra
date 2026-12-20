@@ -73,10 +73,10 @@ The details of each page are open (Q41).
 
 1. **Response area (the Consultation panel):** tabs in the **Tabbed View** (the default for 3+ models), or side by side in the **Split-Grid View**. There are three kinds of tab, in this order:
    * **Model tabs:** one per Active Roster model, each showing that model's streamed response. Its status glyph uses the same monochrome shapes as connection status: a spinner while the response streams, ● when it is complete, ▲ if it failed.
-   * **Consultation tab:** the output of the **Consultation LLM**, a purpose-built LLM that aggregates and analyzes the Model tabs' responses: where they agree and disagree, likely errors, and which answer is strongest. Its output is model output: it is never training material unless refined (D28).
+   * **Summary tab:** the output of the **Consultation LLM**, a purpose-built LLM that aggregates and analyzes the Model tabs' responses: where they agree and disagree, likely errors, and which answer is strongest. Its output is model output: it is never training material unless refined (D28).
    * **Refinement tab:** where the user builds the **Refinement** from elements they highlight in the best answers, refined with their own knowledge and judgment. Only what is saved here becomes training material (D28).
 
-   **Highlighting (D31):** in any Model tab or the Consultation tab, the user literally highlights the elements they agree with. Each highlight they submit appears in the Refinement tab, where it can be moved around and edited. Alembra keeps a **Contribution Record** of every contribution to the Refinement: which tab and model it came from, the highlighted text, where it was placed, and how it was edited.
+   **Highlighting (D31):** in any Model tab or the Summary tab, the user literally highlights the elements they agree with. Each highlight they submit appears in the Refinement tab, where it can be moved around and edited. Alembra keeps a **Contribution Record** of every contribution to the Refinement: which tab and model it came from, the highlighted text, where it was placed, and how it was edited.
 
    How the Consultation LLM is chosen and run, and the details of highlighting and the Contribution Record, are open (Q38, Q39).
 2. **Model Roster** (the Model Roster bar): one chip per model **checked in the Roster column of the Model Inventory** (unchecked models do not appear). Selecting a chip puts that model in the **Active Roster**, which receives the next prompt, without leaving the Consultation view. So there are two levels: the Roster column decides which models are in the bar, and the bar decides which of them are consulted. Each chip shows the color and icon of the model's category (Frontier SaaS, Personal Knowledge Cloud, On Device Knowledge Cloud, Shared Knowledge Cloud): a solid fill when selected, a colored outline when not (see [BrandGuidelines.md](BrandGuidelines.md#8-in-the-app)). The row is labeled **Model Roster** (the filled chips already show which models are active), with the Model Inventory glyph to its left; glyph and label are one click target that does the same as the Model Inventory glyph in Panel 1 (it opens the Model Inventory).
@@ -162,7 +162,7 @@ VS Code's editor area already supports tabs and side-by-side split groups, which
 | Alembra concept | VS Code analogue |
 | :--- | :--- |
 | One Model tab per Active Roster model | One editor tab per response |
-| **Consultation tab** (Consultation LLM analysis) | A read-only editor tab, like a diff or preview |
+| **Summary tab** (Consultation LLM analysis) | A read-only editor tab, like a diff or preview |
 | **Refinement tab** (the user's Refinement) | An editable editor tab |
 | **Tabbed View** (default for 3+ models) | Tabs in a single editor group |
 | **Split-Grid View** | Split editor groups |

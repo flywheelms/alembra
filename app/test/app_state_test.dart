@@ -61,20 +61,20 @@ void main() {
     state.newConversation();
     state.sendPrompt('Compare these');
     final turn = state.selectedTurn!;
-    expect(turn.consultationStatus, ResponseStatus.waiting);
+    expect(turn.summaryStatus, ResponseStatus.waiting);
     await waitForStreams(state);
-    expect(turn.consultationStatus, ResponseStatus.done);
-    expect(turn.consultation, contains('Response A'));
+    expect(turn.summaryStatus, ResponseStatus.done);
+    expect(turn.summary, contains('Response A'));
     // It names responses only by blind label.
     for (final r in turn.responses) {
-      expect(turn.consultation, isNot(contains(state.modelById(r.modelId)!.name)));
+      expect(turn.summary, isNot(contains(state.modelById(r.modelId)!.name)));
     }
   });
 
-  test('tabs: a Model tab per response, then Consultation, then Refinement', () async {
+  test('tabs: a Model tab per response, then Summary, then Refinement', () async {
     final state = await loadedState();
     final n = state.selectedTurn!.responses.length;
-    expect(state.consultationTabIndex, n);
+    expect(state.summaryTabIndex, n);
     expect(state.refinementTabIndex, n + 1);
     state.selectResponse(n + 1);
     expect(state.activeResponseIndex, n + 1);
@@ -193,7 +193,7 @@ void main() {
     expect(state.responseLabel(r), 'Response ${r.blindLabel}');
   });
 
-  test('cycleResponse wraps around the tabs, Consultation and Refinement included', () async {
+  test('cycleResponse wraps around the tabs, Summary and Refinement included', () async {
     final state = await loadedState();
     final n = state.selectedTurn!.responses.length;
     expect(state.activeResponseIndex, 0);

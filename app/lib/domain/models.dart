@@ -192,9 +192,9 @@ class Turn {
   bool noneAcceptable = false;
 
   /// The Consultation LLM's analysis of the responses, shown in the
-  /// Consultation tab. Model output: never training material.
-  String consultation = '';
-  ResponseStatus consultationStatus = ResponseStatus.waiting;
+  /// Summary tab. Model output: never training material.
+  String summary = '';
+  ResponseStatus summaryStatus = ResponseStatus.waiting;
 
   /// The user's saved Refinement, from the Refinement tab, or null. Only a
   /// Refined Winner is training material (D28).

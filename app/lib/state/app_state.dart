@@ -403,14 +403,14 @@ class AppState extends ChangeNotifier {
     final t = selectedTurn;
     if (t == null) return false;
     bool running(ResponseStatus s) => s == ResponseStatus.waiting || s == ResponseStatus.streaming;
-    return t.responses.any((r) => running(r.status)) || (t.responses.isNotEmpty && running(t.consultationStatus));
+    return t.responses.any((r) => running(r.status)) || (t.responses.isNotEmpty && running(t.summaryStatus));
   }
 
   /// Tab positions in the Consultation panel (D29): a Model tab per response,
-  /// then the Consultation tab, then the Refinement tab.
-  int get consultationTabIndex => selectedTurn?.responses.length ?? 0;
+  /// then the Summary tab, then the Refinement tab.
+  int get summaryTabIndex => selectedTurn?.responses.length ?? 0;
 
-  int get refinementTabIndex => consultationTabIndex + 1;
+  int get refinementTabIndex => summaryTabIndex + 1;
 
   int get _tabCount => (selectedTurn?.responses.length ?? -2) + 2;
 
@@ -439,7 +439,7 @@ class AppState extends ChangeNotifier {
   }
 
   /// Shows tab [index] of the Consultation panel: a Model tab, the
-  /// Consultation tab ([consultationTabIndex]), or the Refinement tab
+  /// Summary tab ([summaryTabIndex]), or the Refinement tab
   /// ([refinementTabIndex]).
   void selectResponse(int index) {
     if (selectedTurn == null || index < 0 || index >= _tabCount) return;
@@ -568,7 +568,7 @@ class AppState extends ChangeNotifier {
           );
       _streams.add(sub);
     }
-    if (models.isEmpty) turn.consultationStatus = ResponseStatus.done;
+    if (models.isEmpty) turn.summaryStatus = ResponseStatus.done;
     services.consultations.saveConversation(c);
     return null;
   }
@@ -579,8 +579,8 @@ class AppState extends ChangeNotifier {
   /// Runs the Consultation LLM over [turn]'s finished responses, once every
   /// response has arrived (Q38: automatic or on demand is open).
   void _runConsultation(Turn turn) {
-    if (turn.consultationStatus != ResponseStatus.waiting) return;
-    turn.consultationStatus = ResponseStatus.streaming;
+    if (turn.summaryStatus != ResponseStatus.waiting) return;
+    turn.summaryStatus = ResponseStatus.streaming;
     final inputs = {
       for (final r in turn.responses)
         if (r.status == ResponseStatus.done && r.text.isNotEmpty) r.blindLabel: r.text,
@@ -589,12 +589,12 @@ class AppState extends ChangeNotifier {
         .streamConsultation(turn.prompt, inputs)
         .listen(
           (token) {
-            turn.consultation += token;
+            turn.summary += token;
             consultationCost += consultationCostPerToken;
             notifyListeners();
           },
           onDone: () {
-            turn.consultationStatus = ResponseStatus.done;
+            turn.summaryStatus = ResponseStatus.done;
             notifyListeners();
           },
         );
@@ -612,7 +612,7 @@ class AppState extends ChangeNotifier {
         if (r.status != ResponseStatus.done) r.status = ResponseStatus.done;
       }
       // Stopping also stops the Consultation LLM, or keeps it from starting.
-      if (t.consultationStatus != ResponseStatus.done) t.consultationStatus = ResponseStatus.done;
+      if (t.summaryStatus != ResponseStatus.done) t.summaryStatus = ResponseStatus.done;
     }
     notifyListeners();
   }
