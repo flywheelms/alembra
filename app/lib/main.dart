@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app.dart';
 import 'data/mock/mock_firestore.dart';
+import 'data/mock/mock_on_device.dart';
 import 'data/mock/mock_repositories.dart';
 import 'state/app_state.dart';
 
@@ -13,6 +14,7 @@ void main() {
     AlembraApp(
       services: Services(
         gateway: MockGatewayClient(),
+        onDevice: MockOnDeviceService(),
         roster: MockRosterRepository(firestore: firestore),
         consultations: MockConsultationRepository(),
         preferences: MockPreferenceRepository(),

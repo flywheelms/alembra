@@ -3,6 +3,10 @@
 /// Vocabulary follows docs/CoreLexicon.md.
 library;
 
+import 'on_device.dart';
+
+export 'on_device.dart';
+
 /// `LLM_type`: the model category (docs/CoreLexicon.md, Model Categories).
 /// Each category has its own Roster Palette color (docs/BrandGuidelines.md,
 /// section 4).
@@ -119,7 +123,17 @@ class RosterModel {
     this.health = HealthStatus.healthy,
     this.trainingMode = TrainingMode.off,
     this.batchSchedule = BatchSchedule.nightly,
-  });
+    this.source,
+    this.providerModelId,
+    this.fileSizeBytes,
+    this.license,
+    String? keepAlive,
+    this.deviceId,
+    this.deviceName,
+  }) : keepAlive = keepAlive ?? (llmType == LlmType.onDevice ? defaultKeepAlive : null);
+
+  /// Ollama's own default: unload after five idle minutes.
+  static const defaultKeepAlive = '5m';
 
   final String id;
   final String name;
@@ -160,6 +174,30 @@ class RosterModel {
 
   /// When [health] was last checked (runtime state, not stored).
   DateTime? healthCheckedAt;
+
+  // ── On Device Knowledge Cloud only; null for other categories ──────────
+
+  /// Where the model came from.
+  final ModelSource? source;
+
+  /// The exact Ollama name, such as `gemma3:12b` or
+  /// `hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q4_K_M`.
+  final String? providerModelId;
+
+  /// Size on disk.
+  final int? fileSizeBytes;
+
+  /// As Hugging Face or Ollama reports it: an SPDX id when there is one.
+  final String? license;
+
+  /// Ollama `keep_alive`: how long the model stays loaded when idle, such as
+  /// `5m`, `30m`, `-1` (keep loaded) or `0` (unload after each answer).
+  String? keepAlive;
+
+  /// The machine whose Ollama holds the weights (G2). Null in documents
+  /// written before it was recorded, which count as this device.
+  final String? deviceId;
+  final String? deviceName;
 }
 
 enum ResponseStatus { waiting, streaming, done, error }
@@ -371,9 +409,13 @@ class AppConfig {
     this.keybindings = const {},
     this.zoomLevel = 0,
     this.voiceInputSeconds = defaultVoiceInputSeconds,
+    this.deviceGatewayUrl = defaultDeviceGatewayUrl,
   });
 
   static const defaultVoiceInputSeconds = 10;
+
+  /// Where the Device Gateway listens on the user's machine (G1).
+  static const defaultDeviceGatewayUrl = 'http://127.0.0.1:4001';
 
   /// Choices for [voiceInputSeconds] in Settings.
   static const voiceInputChoices = [5, 10, 15, 20, 30, 60];
@@ -394,6 +436,10 @@ class AppConfig {
   /// Voice input in the prompt composer turns off after this many seconds (D39).
   int voiceInputSeconds;
 
+  /// The Device Gateway on the user's machine, which serves On Device
+  /// Knowledge Cloud models (G1). Empty means none.
+  String deviceGatewayUrl;
+
   AppConfig copy() => AppConfig(
     isDataSteward: isDataSteward,
     gatewayUrl: gatewayUrl,
@@ -401,5 +447,6 @@ class AppConfig {
     keybindings: {for (final e in keybindings.entries) e.key: List.of(e.value)},
     zoomLevel: zoomLevel,
     voiceInputSeconds: voiceInputSeconds,
+    deviceGatewayUrl: deviceGatewayUrl,
   );
 }

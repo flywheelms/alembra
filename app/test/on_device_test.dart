@@ -1,0 +1,165 @@
+import 'package:alembra/data/mock/mock_data.dart';
+import 'package:alembra/data/mock/mock_on_device.dart';
+import 'package:alembra/domain/models.dart';
+import 'package:alembra/state/app_state.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'test_helpers.dart';
+import 'workbench_test.dart' show appStateOf, openView, pumpApp;
+
+MockOnDeviceService service() => MockOnDeviceService(stepInterval: const Duration(milliseconds: 1));
+
+void main() {
+  group('MockOnDeviceService (the Device Gateway contract)', () {
+    test('reports this device and its hardware', () async {
+      final s = service();
+      final info = await s.status();
+      expect(info.deviceId, mockDeviceId);
+      expect(info.deviceName, mockDeviceName);
+      final hw = await s.hardwareProfile();
+      expect(hw.gpuName, contains('4090'));
+      expect(hw.gpuMemoryGb, 24);
+      // The loaded Qwen model occupies part of the GPU.
+      expect(hw.vramFreeGb, lessThan(hw.vramTotalGb!));
+    });
+
+    test('lists every model in Ollama, including one not in the Model Inventory', () async {
+      final ids = [for (final m in await service().listInstalled()) m.providerModelId];
+      expect(ids, contains('llama4:8b'));
+      expect(ids, contains('phi4:14b'));
+      final inventory = {for (final m in mockRoster()) m.providerModelId};
+      expect(ids.where((id) => !inventory.contains(id)), ['phi4:14b']);
+    });
+
+    test('runs every Doctor check, and one again after a fix', () async {
+      final s = service();
+      final checks = await s.runDoctor();
+      expect([for (final c in checks) c.id], DoctorCheckIds.all);
+      expect(checks.firstWhere((c) => c.id == DoctorCheckIds.ollama).status, CheckStatus.pass);
+      s.checkStatus[DoctorCheckIds.ollama] = CheckStatus.fail;
+      final failed = await s.recheck(DoctorCheckIds.ollama);
+      expect(failed.status, CheckStatus.fail);
+      expect(failed.remediationId, 'startOllama');
+    });
+
+    test('recommends curated models and searches GGUF repositories by downloads', () async {
+      final s = service();
+      final recommended = await s.recommended();
+      expect(recommended, hasLength(inInclusiveRange(4, 6)));
+      expect(recommended.every((m) => m.specialty != null), isTrue);
+      final hits = await s.search('qwen3 coder');
+      expect(hits.first.repoId, 'unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF');
+      expect(hits.last.author, 'codefan42');
+      expect(await s.search('no such model'), isEmpty);
+    });
+
+    test('lists quantizations with sizes and flags split files', () async {
+      final s = service();
+      final small = await s.files('bartowski/Meta-Llama-3.1-8B-Instruct-GGUF');
+      expect([for (final f in small) f.quantization], containsAll(['Q4_K_M', 'Q8_0']));
+      expect(small.any((f) => f.split), isFalse);
+      final big = await s.files('bartowski/Llama-3.3-70B-Instruct-GGUF');
+      final q8 = big.firstWhere((f) => f.quantization == 'Q8_0');
+      expect(q8.split, isTrue);
+      expect(q8.fileName, endsWith('-00001-of-00002.gguf'));
+      expect(big.firstWhere((f) => f.quantization == 'Q4_K_M').split, isFalse);
+    });
+
+    test('Offline Lock blocks Hugging Face but not installed models', () async {
+      final s = service();
+      await s.setOfflineLock(true);
+      expect(s.search('qwen'), throwsA(isA<OfflineLockedException>()));
+      expect(s.recommended(), throwsA(isA<OfflineLockedException>()));
+      expect(s.pull('hf.co/unsloth/phi-4-GGUF:Q4_K_M').first, throwsA(isA<OfflineLockedException>()));
+      expect((await s.runDoctor()).firstWhere((c) => c.id == DoctorCheckIds.huggingFace).status, CheckStatus.skipped);
+      expect((await s.validate('llama4:8b')).passed, isTrue);
+    });
+
+    test('a pull reports progress, then installs the model', () async {
+      final s = service();
+      const id = 'hf.co/unsloth/phi-4-GGUF:Q4_K_M';
+      final progress = await s.pull(id).toList();
+      expect(progress.first.phase, PullPhase.starting);
+      expect(progress.last.phase, PullPhase.done);
+      final fractions = [for (final p in progress) p.fraction];
+      expect(fractions, orderedEquals([...fractions]..sort()));
+      final installed = (await s.listInstalled()).firstWhere((m) => m.providerModelId == id);
+      expect(installed.quantization, 'Q4_K_M');
+      expect(installed.sizeBytes, progress.last.totalBytes);
+    });
+
+    test('cancelling a pull leaves the model uninstalled', () async {
+      final s = service();
+      const id = 'gemma3:4b';
+      final sub = s.pull(id).listen(null);
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      await sub.cancel();
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      expect((await s.listInstalled()).any((m) => m.providerModelId == id), isFalse);
+    });
+
+    test('validates, loads, unloads and removes models', () async {
+      final s = service();
+      final result = await s.validate('hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q4_K_M');
+      expect(result.passed, isTrue);
+      expect(result.capabilities, contains('tools'));
+      expect(result.tokensPerSecond, greaterThan(0));
+      expect((await s.validate('not-installed:1b')).present, isFalse);
+
+      await s.load('phi4:14b');
+      expect([for (final m in await s.loaded()) m.providerModelId], contains('phi4:14b'));
+      await s.unload('phi4:14b');
+      expect([for (final m in await s.loaded()) m.providerModelId], isNot(contains('phi4:14b')));
+      expect(s.load('not-installed:1b'), throwsStateError);
+
+      await s.remove('phi4:14b');
+      expect((await s.listInstalled()).any((m) => m.providerModelId == 'phi4:14b'), isFalse);
+    });
+  });
+
+  group('AppState and the Device Gateway', () {
+    test('knows this device, and records it on a pulled model', () async {
+      final state = AppState(fastServices());
+      await state.load();
+      expect(state.deviceGateway?.deviceId, mockDeviceId);
+      state.pullModel('gemma3:4b');
+      while (state.pullProgress.isNotEmpty) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      final m = state.roster.firstWhere((m) => m.name == 'gemma3:4b');
+      expect(m.source, ModelSource.ollamaLibrary);
+      expect(m.providerModelId, 'gemma3:4b');
+      expect(m.deviceId, mockDeviceId);
+      expect(m.deviceName, mockDeviceName);
+      expect(m.fileSizeBytes, greaterThan(0));
+      expect(m.keepAlive, '5m');
+    });
+
+    test('Offline Lock is passed on to the Device Gateway', () async {
+      final services = fastServices();
+      final state = AppState(services);
+      await state.load();
+      state.toggleOfflineLock();
+      await Future<void>.delayed(Duration.zero);
+      expect((services.onDevice as MockOnDeviceService).offlineLock, isTrue);
+      state.toggleOfflineLock();
+      await Future<void>.delayed(Duration.zero);
+      expect((services.onDevice as MockOnDeviceService).offlineLock, isFalse);
+    });
+  });
+
+  testWidgets('Settings saves the Device Gateway URL', (tester) async {
+    await pumpApp(tester);
+    await openView(tester, 'Settings');
+    final field = find.byKey(const Key('device-gateway-url'));
+    await tester.ensureVisible(field);
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: field, matching: find.text('http://127.0.0.1:4001')), findsOneWidget);
+    await tester.enterText(field, 'http://127.0.0.1:4100');
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+    expect(appStateOf(tester).config.deviceGatewayUrl, 'http://127.0.0.1:4100');
+  });
+}

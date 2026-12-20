@@ -89,8 +89,9 @@ lib/
 ├── main.dart                 # Wires mock services into the app
 ├── app.dart                  # MaterialApp, dark theme (the app is dark only)
 ├── domain/models.dart        # Plain domain model (CoreLexicon vocabulary)
+├── domain/on_device.dart     # Device Gateway types: hardware, Ollama models, Doctor, Hugging Face
 ├── data/
-│   ├── repositories.dart     # Interfaces: Gateway, stores, training, memory, config
+│   ├── repositories.dart     # Interfaces: Gateway, Device Gateway, stores, training, memory, config
 │   ├── firestore_schema.dart # Firestore documents for configuration (docs/FirestoreSchema.md)
 │   └── mock/                 # Mock implementations, sample data, in-memory mock Firestore
 ├── state/app_state.dart      # ChangeNotifier holding all client state

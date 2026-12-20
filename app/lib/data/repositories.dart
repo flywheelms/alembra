@@ -20,9 +20,70 @@ abstract interface class GatewayClient {
 
   /// Checks that the model's provider is reachable.
   Future<HealthStatus> checkHealth(RosterModel model);
+}
 
-  /// Pulls a local open-weight model into Ollama; emits progress 0..1.
-  Stream<double> pullLocalModel(String name);
+/// On Device Knowledge Cloud models: this machine, its Ollama models, and the
+/// Hugging Face catalog, through the Device Gateway on the user's machine (G1).
+/// The same on web and desktop. Each method names the Device Gateway route it
+/// maps to (SDLC/1-ProductManagement/OnDeviceModel_TaskList.md, step A1).
+///
+/// Weights and runtime only: a model's Model Inventory entry (its name and
+/// settings) is configuration, saved through [RosterRepository].
+abstract interface class OnDeviceService {
+  /// The Device Gateway's version and the machine it runs on. Throws when the
+  /// Device Gateway cannot be reached. `GET /api/v1/device`
+  Future<DeviceGatewayInfo> status();
+
+  /// `GET /api/v1/device/hardware`
+  Future<HardwareProfile> hardwareProfile();
+
+  /// Every model in Ollama, including ones not in the Model Inventory.
+  /// `GET /api/v1/device/models`
+  Future<List<InstalledModel>> listInstalled();
+
+  /// Runs every Local Device Doctor check. `GET /api/v1/device/doctor`
+  Future<List<DoctorCheck>> runDoctor();
+
+  /// Runs one check again, after the user applies a fix.
+  /// `POST /api/v1/device/doctor/{checkId}`
+  Future<DoctorCheck> recheck(String checkId);
+
+  /// Curated starter models from trusted quantizers. `GET /api/v1/hf/recommended`
+  Future<List<HfModel>> recommended();
+
+  /// GGUF repositories matching [query]. Fails under Offline Lock.
+  /// `GET /api/v1/hf/search?q=&limit=`
+  Future<List<HfModel>> search(String query, {int limit = 20});
+
+  /// A repository's quantizations, with sizes and split flags.
+  /// `GET /api/v1/hf/models/{owner}/{repo}/files`
+  Future<List<GgufFile>> files(String repoId);
+
+  /// Pulls [providerModelId] into Ollama. Cancelling the subscription cancels
+  /// the pull. `POST /api/v1/device/models/pull` (SSE)
+  Stream<PullProgress> pull(String providerModelId);
+
+  /// Deletes the weights from Ollama. `DELETE /api/v1/device/models/{name}`
+  Future<void> remove(String providerModelId);
+
+  /// Tests the model end to end. `POST /api/v1/device/models/{name}/validate`
+  Future<ValidationResult> validate(String providerModelId);
+
+  /// Models loaded in memory now. `GET /api/v1/device/ps`
+  Future<List<LoadedModel>> loaded();
+
+  /// `POST /api/v1/device/models/{name}/load`
+  Future<void> load(String providerModelId);
+
+  /// `POST /api/v1/device/models/{name}/unload`
+  Future<void> unload(String providerModelId);
+
+  /// Tells the Device Gateway that Offline Lock is on or off. While it is on,
+  /// the Device Gateway refuses every request to Hugging Face ([search],
+  /// [recommended], [files], and pulls from `hf.co`) with
+  /// [OfflineLockedException]; installed models keep working.
+  /// `PUT /api/v1/device/offline-lock`
+  Future<void> setOfflineLock(bool on);
 }
 
 /// The Model Inventory: every configured model.

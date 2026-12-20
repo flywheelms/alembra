@@ -1,0 +1,443 @@
+/// A mock Device Gateway for the UX review build: a Linux workstation with an
+/// RTX 4090, Ollama holding four models (one of them not in the Model
+/// Inventory), and a small Hugging Face catalog.
+library;
+
+import '../../domain/models.dart';
+import '../repositories.dart';
+
+/// The sample machine: the device id stored on its On Device models (G2).
+const mockDeviceId = 'dev-7f3a';
+const mockDeviceName = 'workstation';
+
+const _gb = 1000 * 1000 * 1000;
+
+/// Bytes per parameter of each GGUF quantization, near what common repositories ship.
+const _bytesPerParam = {'IQ4_XS': 0.55, 'Q4_K_M': 0.60, 'Q5_K_M': 0.71, 'Q6_K': 0.82, 'Q8_0': 1.06};
+
+/// Hugging Face splits files larger than this into parts.
+const _splitAboveBytes = 50 * _gb;
+
+class _Repo {
+  const _Repo(this.model, this.billions);
+
+  final HfModel model;
+  final double billions;
+}
+
+final _catalog = [
+  _Repo(
+    HfModel(
+      repoId: 'unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF',
+      downloads: 412000,
+      lastModified: DateTime(2026, 11, 28),
+      license: 'apache-2.0',
+      specialty: 'Coding',
+    ),
+    30.5,
+  ),
+  _Repo(
+    HfModel(
+      repoId: 'bartowski/google_gemma-3-12b-it-GGUF',
+      downloads: 298000,
+      lastModified: DateTime(2026, 10, 3),
+      license: 'gemma',
+      specialty: 'General chat and images',
+    ),
+    11.8,
+  ),
+  _Repo(
+    HfModel(
+      repoId: 'unsloth/phi-4-GGUF',
+      downloads: 187000,
+      lastModified: DateTime(2026, 9, 14),
+      license: 'mit',
+      specialty: 'Reasoning',
+    ),
+    14.7,
+  ),
+  _Repo(
+    HfModel(
+      repoId: 'bartowski/Meta-Llama-3.1-8B-Instruct-GGUF',
+      downloads: 655000,
+      lastModified: DateTime(2026, 6, 20),
+      license: 'llama3.1',
+      specialty: 'Fast general chat',
+    ),
+    8.0,
+  ),
+  _Repo(
+    HfModel(
+      repoId: 'unsloth/Mistral-Small-3.2-24B-Instruct-2506-GGUF',
+      downloads: 143000,
+      lastModified: DateTime(2026, 8, 2),
+      license: 'apache-2.0',
+      specialty: 'Long documents',
+    ),
+    24.0,
+  ),
+  // Search results only.
+  _Repo(
+    HfModel(
+      repoId: 'bartowski/Llama-3.3-70B-Instruct-GGUF',
+      downloads: 221000,
+      lastModified: DateTime(2026, 5, 11),
+      license: 'llama3.3',
+    ),
+    70.6,
+  ),
+  _Repo(
+    HfModel(
+      repoId: 'unsloth/DeepSeek-R1-Distill-Qwen-14B-GGUF',
+      downloads: 176000,
+      lastModified: DateTime(2026, 4, 2),
+      license: 'mit',
+    ),
+    14.8,
+  ),
+  _Repo(
+    HfModel(
+      repoId: 'TheBloke/Mistral-7B-Instruct-v0.2-GGUF',
+      downloads: 98000,
+      lastModified: DateTime(2025, 2, 9),
+      license: 'apache-2.0',
+    ),
+    7.2,
+  ),
+  _Repo(
+    HfModel(
+      repoId: 'codefan42/Qwen3-Coder-30B-merged-GGUF',
+      downloads: 640,
+      lastModified: DateTime(2026, 12, 1),
+      license: 'other',
+    ),
+    30.5,
+  ),
+];
+
+/// The sample machine's Ollama models when the app starts.
+List<InstalledModel> mockInstalledModels() => [
+  InstalledModel(
+    providerModelId: 'hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q4_K_M',
+    sizeBytes: 18556688736,
+    modifiedAt: DateTime(2026, 12, 2),
+    quantization: 'Q4_K_M',
+    parameterSize: '30.5B',
+    family: 'qwen3moe',
+  ),
+  InstalledModel(
+    providerModelId: 'hf.co/bartowski/google_gemma-3-12b-it-GGUF:Q5_K_M',
+    sizeBytes: 8445000000,
+    modifiedAt: DateTime(2026, 11, 19),
+    quantization: 'Q5_K_M',
+    parameterSize: '11.8B',
+    family: 'gemma3',
+  ),
+  InstalledModel(
+    providerModelId: 'llama4:8b',
+    sizeBytes: 4920000000,
+    modifiedAt: DateTime(2026, 10, 30),
+    quantization: 'Q4_K_M',
+    parameterSize: '8.0B',
+    family: 'llama',
+  ),
+  // Installed outside Alembra, so not in the Model Inventory (step A6).
+  InstalledModel(
+    providerModelId: 'phi4:14b',
+    sizeBytes: 9100000000,
+    modifiedAt: DateTime(2026, 9, 25),
+    quantization: 'Q4_K_M',
+    parameterSize: '14.7B',
+    family: 'phi3',
+  ),
+];
+
+/// Simulates the Device Gateway. Change [checkStatus] to review each Local
+/// Device Doctor state.
+class MockOnDeviceService implements OnDeviceService {
+  MockOnDeviceService({this.stepInterval = const Duration(milliseconds: 140), DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now;
+
+  final Duration stepInterval;
+  final DateTime Function() _clock;
+
+  final List<InstalledModel> installed = mockInstalledModels();
+  final List<LoadedModel> _loaded = [
+    const LoadedModel(providerModelId: 'hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q4_K_M', vramGb: 19.8),
+  ];
+
+  /// The result of each Local Device Doctor check. The optional Hugging Face
+  /// token and SSH key are not set.
+  final Map<String, CheckStatus> checkStatus = {
+    for (final id in DoctorCheckIds.all) id: CheckStatus.pass,
+    DoctorCheckIds.hfToken: CheckStatus.skipped,
+    DoctorCheckIds.hfSshKey: CheckStatus.skipped,
+  };
+
+  bool offlineLock = false;
+
+  static const _hardware = HardwareProfile(
+    os: 'linux',
+    arch: 'x86_64',
+    cpuCores: 16,
+    ramGb: 64,
+    diskFreeGb: 412,
+    gpuName: 'NVIDIA GeForce RTX 4090',
+    vramTotalGb: 24,
+    vramFreeGb: 24,
+  );
+
+  Future<void> _tick([int steps = 1]) => Future<void>.delayed(stepInterval * steps);
+
+  void _requireOnline(String what) {
+    if (offlineLock) throw OfflineLockedException(what);
+  }
+
+  @override
+  Future<DeviceGatewayInfo> status() async =>
+      const DeviceGatewayInfo(version: '0.1.0', deviceId: mockDeviceId, deviceName: mockDeviceName);
+
+  @override
+  Future<HardwareProfile> hardwareProfile() async {
+    final used = _loaded.fold<double>(0, (sum, m) => sum + m.vramGb);
+    return HardwareProfile(
+      os: _hardware.os,
+      arch: _hardware.arch,
+      cpuCores: _hardware.cpuCores,
+      ramGb: _hardware.ramGb,
+      diskFreeGb: _hardware.diskFreeGb,
+      gpuName: _hardware.gpuName,
+      vramTotalGb: _hardware.vramTotalGb,
+      vramFreeGb: (_hardware.vramTotalGb! - used).clamp(0, _hardware.vramTotalGb!),
+    );
+  }
+
+  @override
+  Future<List<InstalledModel>> listInstalled() async => List.of(installed);
+
+  @override
+  Future<List<DoctorCheck>> runDoctor() async {
+    await _tick(4);
+    return [for (final id in DoctorCheckIds.all) _check(id)];
+  }
+
+  @override
+  Future<DoctorCheck> recheck(String checkId) async {
+    await _tick(2);
+    return _check(checkId);
+  }
+
+  DoctorCheck _check(String id) {
+    var status = checkStatus[id] ?? CheckStatus.pass;
+    if (id == DoctorCheckIds.huggingFace && offlineLock) status = CheckStatus.skipped;
+    final (label, measured, message, fix) = switch ((id, status)) {
+      (DoctorCheckIds.os, _) => ('Operating system and CPU', 'Linux x86_64 · 16 cores · AVX2', 'Supported.', null),
+      (DoctorCheckIds.gpu, CheckStatus.fail) => (
+        'GPU and memory',
+        'No supported GPU · 64 GB RAM',
+        'Models will run on the CPU, which is much slower.',
+        'installGpuDriver',
+      ),
+      (DoctorCheckIds.gpu, CheckStatus.warn) => (
+        'GPU and memory',
+        'NVIDIA GeForce RTX 4090 · driver 535 · 24 GB',
+        'The NVIDIA driver is older than Ollama recommends.',
+        'installGpuDriver',
+      ),
+      (DoctorCheckIds.gpu, _) => ('GPU and memory', 'NVIDIA GeForce RTX 4090 · CUDA 12.8 · 24 GB', 'Ready.', null),
+      (DoctorCheckIds.disk, CheckStatus.fail || CheckStatus.warn) => (
+        'Disk space',
+        '6 GB free in ~/.ollama/models',
+        'Not enough space for most models. Free some space or move the model folder (OLLAMA_MODELS).',
+        'diskPath',
+      ),
+      (DoctorCheckIds.disk, _) => ('Disk space', '412 GB free in ~/.ollama/models', 'Plenty of space.', null),
+      (DoctorCheckIds.ollama, CheckStatus.fail) => (
+        'Ollama',
+        'Not running',
+        'Ollama is installed but not running.',
+        'startOllama',
+      ),
+      (DoctorCheckIds.ollama, CheckStatus.warn) => (
+        'Ollama',
+        '0.12.3 · listening on 0.0.0.0:11434',
+        'Ollama accepts connections from your network. Bind it to 127.0.0.1 unless you mean to share it.',
+        'bindLoopback',
+      ),
+      (DoctorCheckIds.ollama, _) => ('Ollama', '0.12.3 · running on 127.0.0.1:11434', 'Ready.', null),
+      (DoctorCheckIds.huggingFace, CheckStatus.skipped) => (
+        'Hugging Face Hub',
+        'Not checked',
+        'Offline Lock is on.',
+        null,
+      ),
+      (DoctorCheckIds.huggingFace, CheckStatus.fail || CheckStatus.warn) => (
+        'Hugging Face Hub',
+        'Not reachable',
+        'Check your network connection. Installed models keep working.',
+        null,
+      ),
+      (DoctorCheckIds.huggingFace, _) => ('Hugging Face Hub', 'Reachable · 84 ms', 'Ready.', null),
+      (DoctorCheckIds.hfToken, CheckStatus.pass) => (
+        'Hugging Face token',
+        'Set · validated',
+        'Gated models can be downloaded.',
+        'setHfToken',
+      ),
+      (DoctorCheckIds.hfToken, CheckStatus.fail || CheckStatus.warn) => (
+        'Hugging Face token',
+        'Rejected by Hugging Face',
+        'The token is invalid or expired. Set a new one.',
+        'setHfToken',
+      ),
+      (DoctorCheckIds.hfToken, _) => (
+        'Hugging Face token',
+        'Not set (optional)',
+        'Only needed for gated models.',
+        'setHfToken',
+      ),
+      (DoctorCheckIds.hfSshKey, CheckStatus.pass) => (
+        'Ollama key for private repositories',
+        'Found ~/.ollama/id_ed25519.pub',
+        'Add it to your Hugging Face account to pull private repositories.',
+        'copySshKey',
+      ),
+      (DoctorCheckIds.hfSshKey, _) => (
+        'Ollama key for private repositories',
+        'Not checked (optional)',
+        'Only needed for private repositories.',
+        'copySshKey',
+      ),
+      _ => (id, '', '', null),
+    };
+    return DoctorCheck(id: id, label: label, status: status, measured: measured, message: message, remediationId: fix);
+  }
+
+  @override
+  Future<List<HfModel>> recommended() async {
+    _requireOnline('Hugging Face');
+    return [
+      for (final r in _catalog)
+        if (r.model.specialty != null) r.model,
+    ];
+  }
+
+  @override
+  Future<List<HfModel>> search(String query, {int limit = 20}) async {
+    _requireOnline('Hugging Face search');
+    await _tick(2);
+    final words = query.toLowerCase().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+    final hits = [
+      for (final r in _catalog)
+        if (words.every(r.model.repoId.toLowerCase().contains)) r.model,
+    ]..sort((a, b) => b.downloads.compareTo(a.downloads));
+    return hits.take(limit).toList();
+  }
+
+  @override
+  Future<List<GgufFile>> files(String repoId) async {
+    _requireOnline('Hugging Face');
+    final repo = _catalog.where((r) => r.model.repoId == repoId).firstOrNull;
+    if (repo == null) return const [];
+    final base = repo.model.name.replaceAll(RegExp(r'-GGUF$'), '');
+    return [
+      for (final e in _bytesPerParam.entries)
+        () {
+          final size = (repo.billions * e.value * _gb).round();
+          final split = size > _splitAboveBytes;
+          return GgufFile(
+            fileName: split ? '$base-${e.key}-00001-of-00002.gguf' : '$base-${e.key}.gguf',
+            quantization: e.key,
+            sizeBytes: size,
+            split: split,
+          );
+        }(),
+    ];
+  }
+
+  /// The size of [providerModelId], from the catalog when it is a Hugging Face model.
+  int _sizeOf(String providerModelId) {
+    final m = RegExp(r'^hf\.co/([^:]+):(.+)$').firstMatch(providerModelId);
+    if (m != null) {
+      final repo = _catalog.where((r) => r.model.repoId == m.group(1)).firstOrNull;
+      final perParam = _bytesPerParam[m.group(2)];
+      if (repo != null && perParam != null) return (repo.billions * perParam * _gb).round();
+    }
+    return 5 * _gb;
+  }
+
+  @override
+  Stream<PullProgress> pull(String providerModelId) async* {
+    if (providerModelId.startsWith('hf.co/')) _requireOnline('Downloads from Hugging Face');
+    final total = _sizeOf(providerModelId);
+    yield const PullProgress(phase: PullPhase.starting);
+    await _tick();
+    const steps = 20;
+    for (var i = 1; i <= steps; i++) {
+      yield PullProgress(phase: PullPhase.downloading, completedBytes: total * i ~/ steps, totalBytes: total);
+      await _tick();
+    }
+    yield PullProgress(phase: PullPhase.verifying, completedBytes: total, totalBytes: total);
+    await _tick();
+    final quant = RegExp(r':([A-Z0-9_]+)$').firstMatch(providerModelId)?.group(1);
+    installed
+      ..removeWhere((m) => m.providerModelId == providerModelId)
+      ..add(
+        InstalledModel(providerModelId: providerModelId, sizeBytes: total, modifiedAt: _clock(), quantization: quant),
+      );
+    yield PullProgress(phase: PullPhase.done, completedBytes: total, totalBytes: total);
+  }
+
+  @override
+  Future<void> remove(String providerModelId) async {
+    installed.removeWhere((m) => m.providerModelId == providerModelId);
+    _loaded.removeWhere((m) => m.providerModelId == providerModelId);
+  }
+
+  @override
+  Future<ValidationResult> validate(String providerModelId) async {
+    await _tick(6);
+    final model = installed.where((m) => m.providerModelId == providerModelId).firstOrNull;
+    if (model == null) {
+      return ValidationResult(checkedAt: _clock(), present: false, error: 'The model is not in Ollama.');
+    }
+    final gb = model.sizeBytes / _gb;
+    if (!_loaded.any((m) => m.providerModelId == providerModelId)) {
+      _loaded.add(LoadedModel(providerModelId: providerModelId, vramGb: gb * 1.07));
+    }
+    return ValidationResult(
+      checkedAt: _clock(),
+      present: true,
+      streamed: true,
+      cleanStop: true,
+      loadTime: Duration(milliseconds: (gb * 210).round()),
+      timeToFirstToken: Duration(milliseconds: 90 + (gb * 12).round()),
+      tokensPerSecond: double.parse((1400 / (gb + 4)).toStringAsFixed(1)),
+      residentVramGb: double.parse((gb * 1.07).toStringAsFixed(1)),
+      capabilities: switch (model.family) {
+        'qwen3moe' => {'completion', 'tools'},
+        'gemma3' => {'completion', 'vision'},
+        _ => {'completion'},
+      },
+    );
+  }
+
+  @override
+  Future<List<LoadedModel>> loaded() async => List.of(_loaded);
+
+  @override
+  Future<void> load(String providerModelId) async {
+    final model = installed.where((m) => m.providerModelId == providerModelId).firstOrNull;
+    if (model == null) throw StateError('$providerModelId is not in Ollama');
+    await _tick(3);
+    if (!_loaded.any((m) => m.providerModelId == providerModelId)) {
+      _loaded.add(LoadedModel(providerModelId: providerModelId, vramGb: model.sizeBytes / _gb * 1.07));
+    }
+  }
+
+  @override
+  Future<void> unload(String providerModelId) async => _loaded.removeWhere((m) => m.providerModelId == providerModelId);
+
+  @override
+  Future<void> setOfflineLock(bool on) async => offlineLock = on;
+}

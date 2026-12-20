@@ -45,14 +45,6 @@ class MockGatewayClient implements GatewayClient {
     await Future<void>.delayed(tokenInterval * 20);
     return mockHealth[model.id] ?? HealthStatus.healthy;
   }
-
-  @override
-  Stream<double> pullLocalModel(String name) async* {
-    for (var p = 0; p <= 20; p++) {
-      yield p / 20;
-      await Future<void>.delayed(tokenInterval * 4);
-    }
-  }
 }
 
 /// The Model Inventory, stored as Firestore documents (one per model).

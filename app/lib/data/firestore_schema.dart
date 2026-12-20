@@ -34,6 +34,15 @@ abstract final class RosterFields {
   static const trainingMode = 'trainingMode';
   static const batchSchedule = 'batchSchedule';
 
+  // On Device Knowledge Cloud only; null for other categories.
+  static const source = 'source';
+  static const providerModelId = 'providerModelId';
+  static const fileSizeBytes = 'fileSizeBytes';
+  static const license = 'license';
+  static const keepAlive = 'keepAlive';
+  static const deviceId = 'deviceId';
+  static const deviceName = 'deviceName';
+
   /// Sort key: the roster is read with `orderBy('order')`.
   static const order = 'order';
 }
@@ -55,28 +64,50 @@ Map<String, Object?> rosterModelToDoc(RosterModel m, {required int order}) => {
   RosterFields.costPer1kTokens: m.costPer1kTokens,
   RosterFields.trainingMode: m.trainingMode.name,
   RosterFields.batchSchedule: m.batchSchedule.name,
+  RosterFields.source: m.source?.name,
+  RosterFields.providerModelId: m.providerModelId,
+  RosterFields.fileSizeBytes: m.fileSizeBytes,
+  RosterFields.license: m.license,
+  RosterFields.keepAlive: m.keepAlive,
+  RosterFields.deviceId: m.deviceId,
+  RosterFields.deviceName: m.deviceName,
   RosterFields.order: order,
 };
 
-RosterModel rosterModelFromDoc(String id, Map<String, Object?> d) => RosterModel(
-  id: id,
-  name: d[RosterFields.name]! as String,
-  provider: d[RosterFields.provider]! as String,
-  llmType: LlmType.values.byName(d[RosterFields.llmType]! as String),
-  governance: Governance.values.byName(d[RosterFields.governance]! as String),
-  temperature: (d[RosterFields.temperature]! as num).toDouble(),
-  contextWindow: d[RosterFields.contextWindow]! as int,
-  systemPrompt: d[RosterFields.systemPrompt]! as String,
-  quantization: d[RosterFields.quantization] as String?,
-  vramGb: (d[RosterFields.vramGb] as num?)?.toDouble(),
-  inRosterBar: d[RosterFields.inRosterBar]! as bool,
-  active: d[RosterFields.active]! as bool,
-  costPer1kTokens: (d[RosterFields.costPer1kTokens]! as num).toDouble(),
-  health: HealthStatus.unknown,
-  // Documents written before training modes default to not training.
-  trainingMode: TrainingMode.values.byName(d[RosterFields.trainingMode] as String? ?? TrainingMode.off.name),
-  batchSchedule: BatchSchedule.values.byName(d[RosterFields.batchSchedule] as String? ?? BatchSchedule.nightly.name),
-);
+RosterModel rosterModelFromDoc(String id, Map<String, Object?> d) {
+  final llmType = LlmType.values.byName(d[RosterFields.llmType]! as String);
+  final onDevice = llmType == LlmType.onDevice;
+  final source = d[RosterFields.source] as String?;
+  return RosterModel(
+    id: id,
+    name: d[RosterFields.name]! as String,
+    provider: d[RosterFields.provider]! as String,
+    llmType: llmType,
+    governance: Governance.values.byName(d[RosterFields.governance]! as String),
+    temperature: (d[RosterFields.temperature]! as num).toDouble(),
+    contextWindow: d[RosterFields.contextWindow]! as int,
+    systemPrompt: d[RosterFields.systemPrompt]! as String,
+    quantization: d[RosterFields.quantization] as String?,
+    vramGb: (d[RosterFields.vramGb] as num?)?.toDouble(),
+    inRosterBar: d[RosterFields.inRosterBar]! as bool,
+    active: d[RosterFields.active]! as bool,
+    costPer1kTokens: (d[RosterFields.costPer1kTokens]! as num).toDouble(),
+    health: HealthStatus.unknown,
+    // Documents written before training modes default to not training.
+    trainingMode: TrainingMode.values.byName(d[RosterFields.trainingMode] as String? ?? TrainingMode.off.name),
+    batchSchedule: BatchSchedule.values.byName(d[RosterFields.batchSchedule] as String? ?? BatchSchedule.nightly.name),
+    // On Device fields are missing in documents written before step A1: an On
+    // Device model then reads as imported from Ollama, kept loaded for Ollama's
+    // default time, on an unrecorded device (which counts as this device).
+    source: source != null ? ModelSource.values.byName(source) : (onDevice ? ModelSource.imported : null),
+    providerModelId: d[RosterFields.providerModelId] as String?,
+    fileSizeBytes: d[RosterFields.fileSizeBytes] as int?,
+    license: d[RosterFields.license] as String?,
+    keepAlive: d[RosterFields.keepAlive] as String?,
+    deviceId: d[RosterFields.deviceId] as String?,
+    deviceName: d[RosterFields.deviceName] as String?,
+  );
+}
 
 /// App-wide settings as a Firestore document. There is one Alembra, so there
 /// is no product or edition field; a `product` field left by an older client
@@ -88,6 +119,7 @@ Map<String, Object?> appConfigToDoc(AppConfig c) => {
   'keybindings': c.keybindings,
   'zoomLevel': c.zoomLevel,
   'voiceInputSeconds': c.voiceInputSeconds,
+  'deviceGatewayUrl': c.deviceGatewayUrl,
 };
 
 AppConfig appConfigFromDoc(Map<String, Object?> d) => AppConfig(
@@ -100,4 +132,6 @@ AppConfig appConfigFromDoc(Map<String, Object?> d) => AppConfig(
   zoomLevel: d['zoomLevel']! as int,
   // Missing in documents written before voice input (D39).
   voiceInputSeconds: d['voiceInputSeconds'] as int? ?? AppConfig.defaultVoiceInputSeconds,
+  // Missing in documents written before the Device Gateway (G1).
+  deviceGatewayUrl: d['deviceGatewayUrl'] as String? ?? AppConfig.defaultDeviceGatewayUrl,
 );

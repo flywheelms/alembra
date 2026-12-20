@@ -2,6 +2,7 @@
 library;
 
 import '../../domain/models.dart';
+import 'mock_on_device.dart';
 
 final _now = DateTime(2026, 12, 17, 9, 30);
 
@@ -38,6 +39,12 @@ List<RosterModel> mockRoster() => [
     contextWindow: 32768,
     inRosterBar: true,
     active: true,
+    source: ModelSource.huggingFace,
+    providerModelId: 'hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q4_K_M',
+    fileSizeBytes: 18556688736,
+    license: 'apache-2.0',
+    deviceId: mockDeviceId,
+    deviceName: mockDeviceName,
   ),
   RosterModel(
     id: 'alembra-personal',
@@ -57,6 +64,13 @@ List<RosterModel> mockRoster() => [
     quantization: 'Q5_K_M',
     vramGb: 9.8,
     trainingMode: TrainingMode.batch,
+    source: ModelSource.huggingFace,
+    providerModelId: 'hf.co/bartowski/google_gemma-3-12b-it-GGUF:Q5_K_M',
+    fileSizeBytes: 8445000000,
+    license: 'gemma',
+    keepAlive: '30m',
+    deviceId: mockDeviceId,
+    deviceName: mockDeviceName,
   ),
   RosterModel(
     id: 'llama-8b',
@@ -65,6 +79,12 @@ List<RosterModel> mockRoster() => [
     llmType: LlmType.onDevice,
     quantization: 'Q4_K_M',
     vramGb: 5.6,
+    source: ModelSource.ollamaLibrary,
+    providerModelId: 'llama4:8b',
+    fileSizeBytes: 4920000000,
+    license: 'llama4',
+    deviceId: mockDeviceId,
+    deviceName: mockDeviceName,
   ),
   RosterModel(
     id: 'claude',

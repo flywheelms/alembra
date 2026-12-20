@@ -1,0 +1,253 @@
+# On Device Knowledge Cloud Models — Implementation Task List
+
+*Draft 3, 2026-12-20. Epic: **EP-002** (Release 27.1).*
+
+**Scope:** the full lifecycle of `LLM_type: onDevice` models: check the device, find a model, install it, configure it, test it, use it in a Roster Consultation, and remove it. Hugging Face Hub is the catalog and Ollama on the user's machine runs the models ([HuggingFace_Integration.md](../../docs/HuggingFace_Integration.md)). The client never calls Ollama or Hugging Face directly (A2), honors **Offline Lock**, and shows status as monochrome shapes ([BrandGuidelines.md §8](../../docs/BrandGuidelines.md#8-in-the-app)).
+
+**Out of scope:** collecting training data, collecting analytics, and training a model, including training preflight and versioning trained models (see [Deferred](#deferred)).
+
+---
+
+## How to use this list
+
+* **One step is one branch and one PR.** Each step leaves the app working, adds tests, passes `dart format`, `flutter analyze` and `flutter test`, and updates the docs it changes in the same PR.
+* **Two tracks, in order.**
+  * **Track A** builds the whole user experience in the Flutter client against sample data first, as every feature is built. Each Track A step deploys to alembra.org/app.
+  * **Track B** then builds the real Device Gateway and swaps the mocks for it, behind the same interface.
+* **Step A1 defines the contract.** The `OnDeviceService` interface written in A1 is the API the Device Gateway implements in Track B, so the mock and the real service stay interchangeable.
+* **Web and desktop, fully.** Every step works the same in the web app (Chrome) and the desktop app (Linux first). Where the platforms differ, the step says how each one works; neither gets a reduced version.
+* **Decisions** below were settled before implementation started. A step that depends on one names it.
+
+## What already exists
+
+| Area | Today | File |
+| :--- | :--- | :--- |
+| Management page | **Manage On Device Knowledge Cloud** page in Panel 3. It pulls by Ollama tag, with three suggested tags, a progress bar and a GPU memory total. | `app/lib/ui/views/category_manager.dart` (`_PullOnDeviceModel`) |
+| Pull | `GatewayClient.pullLocalModel(name)` emits progress from 0 to 1 (mock). `AppState.pullModel` adds the model when the pull finishes, with a fixed `Q4_K_M` quantization and 8 GB of VRAM. | `app/lib/data/repositories.dart`, `app/lib/state/app_state.dart` |
+| Inventory progress | A pull-progress tile in the On Device section of Panel 2. | `app/lib/ui/views/roster_view.dart` (`_PullProgressTile`) |
+| Model fields | `name`, `provider`, `LLM_type`, `governance`, `temperature`, `contextWindow`, `systemPrompt`, `quantization`, `vramGb`, `inRosterBar`, `active`, `trainingMode`, `batchSchedule` | `app/lib/domain/models.dart`, [FirestoreSchema.md](../../docs/FirestoreSchema.md) |
+| Health | Solid circle (online), solid triangle (unreachable), empty circle (offline); **Test connection**; offline models cannot be checked into the Model Roster. | `app/lib/ui/connection_health.dart` |
+| Offline Lock | Blocks every category but On Device Knowledge Cloud (`blockedByOfflineLock`); blocked chips show a lock. | `app/lib/state/app_state.dart` |
+| Chips | Local Emerald fill with Ink text when selected; emerald outline and icon with `#F8FAFC` text when not; computer icon. **Already done**, so draft 1's §6 styling task is dropped. | `app/lib/ui/brand.dart` (`LlmTypeBrand`) |
+| Status bar | **GPU 18.6 GB** item; its dialog lists each model's GPU memory and links to the management page. | `app/lib/ui/status_bar.dart`, `status_item_dialog.dart` |
+| Detail pane | Temperature, context window, system prompt, Training Mode, BYOM Governance, Model Roster switch, **Test connection**, **Remove from Model Inventory**. | `app/lib/ui/views/roster_view.dart` (`_ModelSettings`) |
+
+---
+
+## Decisions
+
+Settled 2026-12-20 and recorded in [OutstandingQuestions.md](../../docs/OutstandingQuestions.md).
+
+| # | Question | Decision | Used in |
+| :--- | :--- | :--- | :--- |
+| **G1** (D41) | **How the client reaches Ollama and the device (Q32).** The Gateway runs in the Knowledge Cloud, so it can neither reach Ollama on `localhost` nor read the GPU, the disk or the Ollama binary. | **A local Device Gateway:** the same FastAPI codebase, run on the user's machine in *device mode*, serving the `onDevice` API below. It works with no network under Offline Lock and keeps the Hugging Face token. The client has a second URL setting, **Device Gateway** (default `http://127.0.0.1:4001`). **Desktop** bundles it and starts it with the app. **Web** reaches it from alembra.org: the Device Gateway allows that origin (CORS), and Chrome asks the user once for permission to reach a local address (Local Network Access). The web app cannot start a local program, so web users install the Device Gateway once, guided by the Doctor (A2, B7). This also answers part of Q25 for 27.1. | A1, A2, Track B |
+| **G2** (D42) | **Per-device inventory.** Firestore configuration follows the user to every machine, but installed weights live on one machine. A model installed on the desktop would appear in the laptop's Model Inventory. | Store a `deviceId` and `deviceName` on each `onDevice` entry. On another device the model shows as **Not on this device** (offline, with an empty circle) and offers **Install here**. On both web and desktop, "this device" is the machine whose Device Gateway the app is connected to. | A1, A3 |
+| **G3** (D43) | **Draft 1's third state, `enabled`.** The lexicon has two levels (Model Roster, Active Roster), and an offline model is already unselectable. | **No `enabled` field.** Loaded or not loaded is runtime state from Ollama (step A10), and *in the inventory or not* is membership. A third switch would mean the same as **Unload** plus unchecking the Roster box. | A1 |
+| **G4** (D40) | **Status shapes.** A triangle conventionally means *warning*. Today it marks an unreachable model, which is really an error, and the Doctor needs warning and error as separate states. | One meaning per shape everywhere: **solid circle** = OK, **solid triangle** = warning (usable, with a caveat), **solid square** = error (cannot be used), **empty circle** = not running, or skipped (with the reason). So **an unreachable model and a failed response change from the triangle to the square** (step A0), and the Doctor uses pass ● · warn ▲ · fail ■ · skipped ○. All shapes are in the text color. Record as D40. | A0, A2, A4 |
+| **G5** | **VRAM fit badges: monochrome or colored?** | **Monochrome**, by the rule that status never uses a status color, with G4's shapes and text: **Fits GPU** ●, **Tight fit** ▲, **Too large** ■. | A4 |
+| **G6** | **Where the Hugging Face token lives.** Draft 1 says the OS keychain, but the web app has no keychain, and secrets stay in the Gateway (D7). | In the **Device Gateway's secret store**, never in Firestore or the client, the same on web and desktop. The client sends it once and sees only *Token set · validated 2m ago*. | A2, B5 |
+| **G7** (D44) | **Training targets.** Draft 1's single `isTrainingTarget` conflicts with D35 (one Consultation trains several Knowledge Clouds) and D36 (several models train at once). | **Reuse Training Mode** (D36), which On Device models already have. The base-model link, training preflight and versioning wait for Q42. | Deferred |
+
+---
+
+## Field mapping
+
+Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md](../../docs/FirestoreSchema.md)). Existing names stay, so old documents keep reading.
+
+| Draft 1 | Existing or new | Notes |
+| :--- | :--- | :--- |
+| `id`, `llmType`, `displayName`, `quant` | document id, `LLM_type`, `name`, `quantization` | Existing. |
+| `inRoster`, `inActiveRoster` | `inRosterBar`, `active` | Existing. |
+| `governanceMode` | `governance` | Existing (`trainingEligible`, `ragOnly`). |
+| `temperature`, `contextWindow`, `systemPrompt` | same | Existing. Sent to Ollama per request (`options.temperature`, `options.num_ctx`, `system`), so no model is re-created when they change. |
+| `isTrainingTarget` | `trainingMode` | Existing (G7). |
+| `enabled` | none | Dropped (G3). |
+| `trainingBaseRepoId` | none | Deferred (G7). |
+| `source` | **new** `source` | `ollamaLibrary`, `huggingFace` or `imported`; `trained` comes with Q42. |
+| `providerModelId` | **new** `providerModelId` | Exact Ollama name, such as `hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q4_K_M` or `gemma3:12b`. |
+| `fileSizeBytes` | **new** `fileSizeBytes` | Size on disk, from Ollama `/api/tags`. |
+| `licenseSpdx` | **new** `license` | SPDX id when there is one. Hugging Face often reports `other`, `gemma` or `llama3.1`, so store the raw value and a display name. |
+| none | **new** `keepAlive` | Ollama `keep_alive`: `5m` (Ollama's default), `30m`, `-1` (keep loaded) or `0` (unload after each answer). |
+| none | **new** `deviceId`, `deviceName` | G2. |
+| `chatTemplateVerified` | runtime | The smoke test result (A9) is runtime state, like health, and is not stored. |
+| none | `vramGb` | Existing. Becomes the *estimated* runtime need (A4 heuristic) instead of a fixed 8 GB. |
+
+---
+
+## Track A — Client UX against sample data
+
+### A0. One meaning per status shape
+- [ ] Add a `SolidSquare` beside `SolidTriangle` in `connection_health.dart`.
+- [ ] Unreachable becomes the square everywhere: the Model Inventory glyph, the chip mark after the model name, the status bar's unreachable item, and the detail pane. A failed response's Model tab mark (`response-error`) becomes the square too.
+- [ ] The triangle is kept for warnings, starting with the Doctor (A2) and **Tight fit** (A4).
+- [ ] Tests: the existing health and response-status tests check the new shape.
+- [ ] Docs: BrandGuidelines.md §8 (the shape table), UX_Layout.md, OutstandingQuestions.md (D40).
+
+### A1. Contract, domain and schema
+- [x] Add the new fields to `RosterModel`, `firestore_schema.dart` and the mock Firestore; old documents read with defaults (`source: imported`, `keepAlive: 5m`, `deviceId` of the current device).
+- [x] Define `OnDeviceService` in `repositories.dart`, the contract Track B implements. Methods, with the Gateway route each maps to:
+
+  | Method | Route |
+  | :--- | :--- |
+  | `status()`: the Device Gateway's version and this machine's id and name (G2) | `GET /api/v1/device` |
+  | `listInstalled()`: models in Ollama, including ones Alembra did not install | `GET /api/v1/device/models` |
+  | `hardwareProfile()` | `GET /api/v1/device/hardware` |
+  | `runDoctor()` / `recheck(checkId)` | `GET /api/v1/device/doctor`, `POST /api/v1/device/doctor/{checkId}` |
+  | `recommended()` | `GET /api/v1/hf/recommended` |
+  | `search(query)` | `GET /api/v1/hf/search?q=&limit=` |
+  | `files(repo)`: quantizations with sizes and split flags | `GET /api/v1/hf/models/{owner}/{repo}/files` |
+  | `pull(providerModelId)`: a stream of `PullProgress` (bytes done, total, phase); cancelling the subscription cancels the pull | `POST /api/v1/device/models/pull` (SSE) |
+  | `remove(providerModelId)` | `DELETE /api/v1/device/models/{name}` |
+  | `validate(providerModelId)` | `POST /api/v1/device/models/{name}/validate` |
+  | `loaded()`, `load(name)`, `unload(name)` | `GET /api/v1/device/ps`, `POST …/load`, `POST …/unload` |
+  | `setOfflineLock(on)`: the Device Gateway refuses Hugging Face requests while it is on | `PUT /api/v1/device/offline-lock` |
+
+- [x] Move `pullLocalModel` from `GatewayClient` into `OnDeviceService`. Write `MockOnDeviceService` with realistic sample data: an RTX 4090 with 24 GB, the three sample On Device models installed, and a fourth (`phi4:14b`) installed outside Alembra.
+- [x] Inventory edits (name, settings, removal from the inventory) stay in `RosterRepository`, since they are configuration in Firestore. Only weights and runtime go through `OnDeviceService`.
+- [x] Tests: schema round trip with the new fields, old documents, mock contract.
+- [x] Add the **Device Gateway** URL to `AppConfig`, Settings and `users/{uid}/settings/app` (G1). An empty URL means no Device Gateway; in the sample-data build the mock answers at the default URL.
+- [x] Docs: FirestoreSchema.md; contract table in HuggingFace_Integration.md; TechnologyStack.md and CoreLexicon.md (**Device Gateway**); record G1 (resolving Q32), G2, G3 and G7 as decisions in OutstandingQuestions.md.
+
+### A2. Local Device Doctor
+- [ ] A **Local Device Doctor** page in Panel 3, opened from the On Device management page, from the empty On Device section in Panel 2, from the GPU memory status dialog, and from a command palette entry (`Model Inventory: Run Local Device Doctor`).
+- [ ] One row per check, with its shape (G4), label, measured value and a fix:
+  - [ ] **Device Gateway** (checked by the client itself, first, because every other check runs through it): URL set, reachable, version. When it is not reachable:
+    - desktop: **Start Device Gateway** (the app starts its bundled copy) and **Re-check**;
+    - web: install instructions per OS with a download link (B7), **Re-check**, and, when Chrome's local-network permission was refused, how to allow it for alembra.org.
+    - Every other row shows *Skipped: the Device Gateway is not reachable* until it is.
+  - [ ] **OS and CPU:** OS, architecture, core count, AVX2 or ARM NEON.
+  - [ ] **GPU and memory:** vendor and model, driver and CUDA, ROCm or Metal runtime, total and free VRAM (or Apple unified memory), system RAM as the fallback.
+  - [ ] **Disk:** free space where Ollama stores models (`OLLAMA_MODELS` or the OS default).
+  - [ ] **Ollama:** installed, version (new enough for `hf.co/…` pulls), running and reachable, bound to `127.0.0.1` (warn if it is exposed to the network).
+  - [ ] **Hugging Face:** Hub reachable (skipped under Offline Lock); optional token valid for gated models (G6); optional Ollama SSH key for private repos (`~/.ollama/id_ed25519.pub`).
+- [ ] Fixes, never silent shell execution:
+  - [ ] **Start Ollama** and **Re-check** (the Gateway starts `ollama serve` as the user; a system service that needs `sudo` gets a copyable command instead).
+  - [ ] Copyable install or update commands per OS, with a link to the official docs.
+  - [ ] A disk note when the model folder's partition is nearly full, explaining `OLLAMA_MODELS`.
+  - [ ] **Set token** with **Validate**, showing only whether a token is set and validated (G6).
+  - [ ] **Copy public key** with a link to `https://huggingface.co/settings/keys`.
+- [ ] Mock: a switch in the mock service makes each check pass, warn or fail, so every state can be reviewed and tested, including the web and desktop versions of the Device Gateway row.
+- [ ] Tests: each shape, each fix's action on web and on desktop, Offline Lock skipping the Hub check, re-check updating one row.
+- [ ] Docs: UX_Layout.md (the page and its entry points), CoreLexicon.md (**Local Device Doctor**), BrandGuidelines.md §8 (the square, G4), OutstandingQuestions.md (D40).
+
+### A3. Readiness gating
+- [ ] When a critical check fails (Device Gateway unreachable, or Ollama missing or stopped), the management page disables **Add model** and shows one line linking to the failing Doctor row.
+- [ ] The Model Inventory's On Device section shows the same line when its models are offline because Ollama is down.
+- [ ] Models from another device show **Not on this device** with **Install here** (G2).
+- [ ] Tests for each state.
+
+### A4. Add On Device Knowledge Cloud model: browsing
+- [ ] Replace the tag field with an **Add model** button that opens an **Add On Device Knowledge Cloud model** dialog with three tabs:
+  - [ ] **Recommended** (default): 4 to 6 curated models from trusted quantizers (`unsloth`, `bartowski`, official labs), each with its specialty, license, download size and fit badge, sorted so models that fit come first.
+  - [ ] **Search Hugging Face:** GGUF-only search showing author, downloads, last updated and license; an inline Offline Lock banner replaces the results when the lock is on.
+  - [ ] **Ollama library:** today's tag field and suggestions, for models from `ollama.com/library`, which has no search API.
+- [ ] Fit badge (G5) from the heuristic `estimated VRAM = file size + KV cache`, where the KV cache is about 20% of the file size, at least 1.5 GB, at the model's context window. Compare with free VRAM: below 85% **Fits GPU**, up to 100% **Tight fit**, over 100% **Too large** (Ollama then splits it across CPU and GPU, which is slow but works).
+- [ ] Split GGUFs (`*-00001-of-0000N.gguf`) are marked **Not supported yet** and cannot be selected, unless B3 confirms that Ollama pulls them.
+- [ ] Tests: tabs, Offline Lock banner, badges at the thresholds, split files.
+- [ ] Docs: HuggingFace_Integration.md (three tabs, thresholds).
+
+### A5. Choose and install
+- [ ] Choosing a model shows its quantizations, defaulting to `Q4_K_M` when present, each with its exact size and fit badge.
+- [ ] Pre-flight before **Download and add**: enough free disk space (size plus 10%), and a warning, not a block, for **Too large**.
+- [ ] Editable display name, generated from the repository and quantization (`Qwen3 Coder 30B (Q4_K_M)`).
+- [ ] Progress keeps the Panel 2 tile and adds MB/s, ETA and **Cancel**. Cancelling stops the download; Ollama keeps the partial download and resumes it on the next pull (confirm in B1 and state it in the cancel confirmation).
+- [ ] A status bar item, **Downloading 1 model · 42%**, while a pull runs, so the user can keep consulting.
+- [ ] When the pull finishes: register the model with its real metadata, run the smoke test (A9), then offer **Add to the Model Roster** and **Add to the Active Roster**.
+- [ ] Tests: default quantization, disk pre-flight, cancel, registration with metadata, the post-install offer.
+
+### A6. Import models already in Ollama
+- [ ] The management page lists models that are in Ollama but not in the Model Inventory (`listInstalled`), each with **Add**. Many users will already have some.
+- [ ] Tests.
+
+### A7. Modify
+- [ ] The detail pane of an On Device model adds: source, `providerModelId`, quantization, size on disk, license, and device.
+- [ ] Editable display name and `keepAlive`.
+- [ ] Changing the context window updates the estimated VRAM and fit badge as the value changes.
+- [ ] Tests.
+
+### A8. Remove
+- [ ] **Remove from Model Inventory** on an On Device model asks which kind of removal, showing the disk space each frees: **Remove from Alembra only** (keeps the weights in Ollama, so it reappears under Import), or **Remove and delete the weights**.
+- [ ] Removal takes the model out of the Model Roster and the Active Roster, and warns first if its Training Mode is not **Not training**.
+- [ ] Weights another inventory entry still uses (the same `providerModelId`) are never deleted.
+- [ ] Tests.
+
+### A9. Test and smoke test
+- [ ] **Test connection** on an On Device model runs `validate`:
+  - [ ] presence in Ollama;
+  - [ ] a short deterministic prompt that checks streaming, a clean stop (chat template sanity) and a complete answer;
+  - [ ] metrics: load time, time to first token, tokens per second, resident VRAM;
+  - [ ] capabilities from Ollama `/api/show` (tools, vision, thinking), with no extra prompts.
+- [ ] Results appear in the detail pane, marked with the time of the test.
+- [ ] Tests.
+
+### A10. Loaded models and GPU memory
+- [ ] **Load now** and **Unload now** in the detail pane.
+- [ ] The status bar's GPU item shows *resident* memory from `loaded()` (for example **GPU 7.9 / 12 GB**), and its dialog lists what is loaded, each with **Unload**.
+- [ ] When the Active Roster's On Device models need more VRAM together than the GPU has, the composer shows one line: *These models will take turns on the GPU, so answers will be slower.*
+- [ ] Tests.
+
+### A11. Failures in a Roster Consultation
+- [ ] An On Device model's failure in its Model tab reads in plain words, with quick actions:
+  - out of memory: **Lower the context window**, **Choose a smaller quantization**;
+  - timeout: **Run the Local Device Doctor**;
+  - template error: **Run the smoke test**.
+- [ ] Tests.
+
+### A12. Governance and license
+- [ ] The BYOM Governance toggle on an On Device model shows the license and a reminder when the license may restrict training on outputs or derivative models. The wording is checked against [LicenseConsiderations.md](../../docs/LicenseConsiderations.md).
+- [ ] Tests.
+
+### A13. End-to-end review and docs
+- [ ] With Offline Lock on and only On Device models active, run the whole flow in the mock, in the web build and the desktop build: add, install, consult, Winner, Refinement, captured record.
+- [ ] Sync CoreLexicon.md, UX_Layout.md, HuggingFace_Integration.md, BrandGuidelines.md, FirestoreSchema.md, `app/README.md`, and EP-002 in ProductRoadmap.md.
+
+---
+
+## Track B — Device Gateway and real services *(after Track A)*
+
+### B0. Gateway scaffold
+- [ ] A `gateway/` folder: FastAPI app, `pytest`, a CI job beside the Flutter jobs, a `--device` mode, and loopback-only binding by default.
+- [ ] Web access: CORS for the alembra.org origin and `localhost` builds, and whatever Chrome's Local Network Access requires of the local server (confirm the current requirements when implementing).
+
+### B1. Ollama adapter
+- [ ] List, pull (SSE, with cancellation), delete, `ps`, load and unload (`keep_alive`), and `show`, through Ollama's HTTP API.
+- [ ] Confirm how a cancelled pull behaves (resume, pruning on restart) and update A5's wording.
+- [ ] `pytest` against a mocked Ollama.
+
+### B2. Local Device Doctor checks
+- [ ] Every A2 check, each with a measured value, a remediation id and a message; `nvidia-smi` or NVML, ROCm, Metal, disk, Ollama binary and version, and binding.
+- [ ] The minimum Ollama version for `hf.co` pulls, looked up and pinned in a constant.
+- [ ] `pytest` per check, with mocked system calls.
+
+### B3. Hugging Face proxy
+- [ ] Search (`library=gguf`), repository files with sizes, license from the model card and tags, a short-TTL cache, and the curated recommended list as a versioned file.
+- [ ] Confirm whether Ollama pulls split GGUFs, and update A4.
+- [ ] **Offline Lock in the Gateway:** every request to `huggingface.co` or `hf.co` is refused while the lock is on; installed models keep working.
+- [ ] `pytest`, including the lock.
+
+### B4. Validation endpoint
+- [ ] The A9 smoke test and metrics.
+- [ ] `pytest`.
+
+### B5. Secrets
+- [ ] The Hugging Face token in the Gateway's secret store (G6), validated against the Hub, never returned to the client.
+
+### B6. Client adapters
+- [ ] A real `OnDeviceService` over `dio` with the Fetch-based SSE adapter, so the same code streams on web and desktop; chosen when a real Device Gateway answers at the configured URL, with the mock kept for the sample-data build at alembra.org/app.
+
+### B7. Packaging
+- [ ] **Desktop:** the Device Gateway is bundled with the Linux build and started and stopped with the app (on a free port if 4001 is taken, reported to the client).
+- [ ] **Web:** a standalone Device Gateway download per OS (Linux first), started as a user service, with the install page the Doctor links to.
+- [ ] One version number for both, and the Doctor's version check warns when the client and the Device Gateway are out of step.
+
+### B8. Real-device verification
+- [ ] On Linux desktop and in Chrome, against a real Ollama: Doctor (including a first run with no Device Gateway installed, on web), install from each tab, cancel, import, modify, smoke test, load and unload, remove both ways, and a local-only Roster Consultation with Offline Lock on.
+
+---
+
+## Deferred
+
+These depend on open questions and are not part of this list:
+
+* **Training on the device (Q42):** training-readiness checks (Python, PyTorch, Unsloth, VRAM and disk headroom), a `safetensors` base-model link, training preflight, and registering trained GGUF exports as new versions with rollback.
+* **Shared or synced On Device inventories across devices,** beyond G2's *Not on this device*.

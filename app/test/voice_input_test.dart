@@ -77,7 +77,11 @@ void main() {
   testWidgets('Settings change when voice input turns off', (tester) async {
     await pumpApp(tester);
     await openView(tester, 'Settings');
-    await tester.ensureVisible(find.byKey(const Key('voice-seconds')));
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('voice-seconds')),
+      200,
+      scrollable: find.descendant(of: find.byType(Dialog), matching: find.byType(Scrollable)).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('voice-seconds')));
     await tester.pumpAndSettle();

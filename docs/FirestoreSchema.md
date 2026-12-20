@@ -29,6 +29,13 @@ Firestore holds **configuration only**. Secrets (provider API keys) stay in the 
 | `costPer1kTokens` | number | Estimated cost; 0 for self-hosted models |
 | `trainingMode` | string | Whether, and how, the model is trained (D36): `off`, `continuous`, or `batch`. Always `off` for Frontier SaaS. Missing in older documents, which read as `off`. |
 | `batchSchedule` | string | When a `batch` model is trained: `nightly`, `weekly`, or `whenEnoughData`. |
+| `source` | string or null | On Device only: where the model came from: `ollamaLibrary`, `huggingFace`, or `imported` (already in Ollama). Null for other categories. An On Device document without it reads as `imported`. |
+| `providerModelId` | string or null | On Device only: the exact Ollama name, such as `gemma3:12b` or `hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q4_K_M` |
+| `fileSizeBytes` | integer or null | On Device only: size on disk |
+| `license` | string or null | On Device only: the license as Hugging Face or Ollama reports it; an SPDX id such as `apache-2.0` when there is one, otherwise a name such as `gemma` |
+| `keepAlive` | string or null | On Device only: Ollama `keep_alive`, how long the model stays loaded when idle: `5m` (Ollama's default), `30m`, `-1` (keep loaded), or `0` (unload after each answer). Missing reads as `5m` |
+| `deviceId` | string or null | On Device only: the machine whose Ollama holds the weights (D42). Missing in older documents, which count as this device |
+| `deviceName` | string or null | On Device only: that machine's name, such as `workstation` |
 | `order` | integer | Position in the roster |
 
 Connection health is runtime state from the Gateway and is not stored.
@@ -64,6 +71,7 @@ Example:
 | `blindModeDefault` | boolean | Start new sessions in Blind Mode |
 | `keybindings` | map of string to array of strings | The user's shortcut changes, in VS Code `keybindings.json` key format |
 | `zoomLevel` | integer | Steps of 10%; 0 is 100% |
+| `deviceGatewayUrl` | string | The Device Gateway on the user's machine (D41). Default `http://127.0.0.1:4001`; a document without it reads as the default. Empty means none. |
 | `voiceInputSeconds` | integer | Voice input turns off after this many seconds (default 10; D39). A document without it reads as 10. |
 
 There is no theme setting: the app is dark only. There is no product or edition setting: there is one version of Alembra.

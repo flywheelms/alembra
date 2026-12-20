@@ -63,7 +63,7 @@ A view's glyph appears only once that view ships, and only when the user's confi
 | Category | Adding a model |
 | :--- | :--- |
 | **Frontier SaaS** | Choose a provider and enter its model name. The provider's API key stays on the Gateway, never in the app. New Frontier SaaS models start as RAG-only (Q5). |
-| **On Device Knowledge Cloud** | Pull a model by its Ollama tag, with suggested tags and progress; shows the GPU memory the On Device Knowledge Cloud models need. Pulling from Hugging Face is planned. How the app reaches Ollama on the user's machine is open (Q32). |
+| **On Device Knowledge Cloud** | Pull a model by its Ollama tag, with suggested tags and progress; shows the GPU memory the On Device Knowledge Cloud models need. Pulling from Hugging Face is planned. The app reaches Ollama through the Device Gateway on the user's machine (D41). |
 | **Personal Knowledge Cloud** | Connect an existing Knowledge Cloud LLM, or deploy a Knowledge Cloud into Google Cloud. |
 | **Shared Knowledge Cloud** | Join with an invite code; Data Stewards also manage members (Q35). |
 
@@ -149,7 +149,7 @@ An action that opens a view or another window (for example, open the Dataset) cl
 
 ### Settings
 
-Settings opens in its own modal window and does not use Panels 2 or 3. It holds **app-wide settings only**: Gateway URL, Knowledge Cloud connections, behavior, and account. There is no theme setting: the app is dark only. Per-model settings live in the Roster view (Panel 3).
+Settings opens in its own modal window and does not use Panels 2 or 3. It holds **app-wide settings only**: Gateway URL, Device Gateway URL (D41), Knowledge Cloud connections, behavior, and account. There is no theme setting: the app is dark only. Per-model settings live in the Roster view (Panel 3).
 
 **API keys** may be entered in Settings, but they are sent to the Gateway and stored only there, never in Firestore or the client.
 

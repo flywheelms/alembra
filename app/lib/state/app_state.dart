@@ -48,6 +48,7 @@ enum PairFilter { all, pending, approved, excluded }
 class Services {
   const Services({
     required this.gateway,
+    required this.onDevice,
     required this.roster,
     required this.consultations,
     required this.preferences,
@@ -58,6 +59,9 @@ class Services {
   });
 
   final GatewayClient gateway;
+
+  /// The Device Gateway on the user's machine (G1).
+  final OnDeviceService onDevice;
   final RosterRepository roster;
   final ConsultationRepository consultations;
   final PreferenceRepository preferences;
@@ -91,6 +95,10 @@ class AppState extends ChangeNotifier {
   /// Inventory view, in place of a model's details. Null shows the selected model.
   LlmType? managedCategory;
   final Map<String, double> pullProgress = {};
+
+  /// The Device Gateway and the machine it runs on, or null when it cannot be
+  /// reached. Its machine is "this device" for On Device models (G2).
+  DeviceGatewayInfo? deviceGateway;
 
   // ── Consultation ─────────────────────────────────────────────────────────
   List<Conversation> conversations = [];
@@ -134,6 +142,11 @@ class AppState extends ChangeNotifier {
     _keymap = null;
     blindMode = config.blindModeDefault;
     roster = await services.roster.loadRoster();
+    try {
+      deviceGateway = await services.onDevice.status();
+    } catch (_) {
+      deviceGateway = null;
+    }
     conversations = await services.consultations.loadConversations();
     pairs = await services.preferences.loadPairs();
     checkpoints = await services.training.loadCheckpoints();
@@ -190,6 +203,8 @@ class AppState extends ChangeNotifier {
 
   void toggleOfflineLock() {
     offlineLock = !offlineLock;
+    // The Device Gateway enforces the lock on Hugging Face requests (B3).
+    unawaited(services.onDevice.setOfflineLock(offlineLock).catchError((_) {}));
     notifyListeners();
   }
 
@@ -368,16 +383,23 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void addModel(String name, LlmType llmType, String provider) {
+  void addModel(String name, LlmType llmType, String provider, {int? fileSizeBytes}) {
+    final onDevice = llmType == LlmType.onDevice;
     final m = RosterModel(
       id: 'm${_ids++}',
       name: name,
       provider: provider,
       llmType: llmType,
       governance: llmType == LlmType.frontierSaas ? Governance.ragOnly : Governance.trainingEligible,
-      quantization: llmType == LlmType.onDevice ? 'Q4_K_M' : null,
-      vramGb: llmType == LlmType.onDevice ? 8.0 : null,
+      quantization: onDevice ? 'Q4_K_M' : null,
+      vramGb: onDevice ? 8.0 : null,
       health: HealthStatus.unknown,
+      // Pulled by tag from the Ollama library, onto this device (G2).
+      source: onDevice ? ModelSource.ollamaLibrary : null,
+      providerModelId: onDevice ? name : null,
+      fileSizeBytes: fileSizeBytes,
+      deviceId: onDevice ? deviceGateway?.deviceId : null,
+      deviceName: onDevice ? deviceGateway?.deviceName : null,
     );
     roster.add(m);
     services.roster.saveModel(m);
@@ -390,16 +412,18 @@ class AppState extends ChangeNotifier {
   void pullModel(String name) {
     pullProgress[name] = 0;
     notifyListeners();
-    services.gateway
-        .pullLocalModel(name)
+    services.onDevice
+        .pull(name)
         .listen(
           (p) {
-            pullProgress[name] = p;
+            pullProgress[name] = p.fraction;
             notifyListeners();
           },
-          onDone: () {
+          onDone: () async {
             pullProgress.remove(name);
-            addModel(name, LlmType.onDevice, 'Ollama');
+            final installed = await services.onDevice.listInstalled();
+            final size = installed.where((m) => m.providerModelId == name).firstOrNull?.sizeBytes;
+            addModel(name, LlmType.onDevice, 'Ollama', fileSizeBytes: size);
           },
         );
   }
