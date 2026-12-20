@@ -75,7 +75,6 @@ Alembra uses standard VS Code keys. The full list, with descriptions, is in the 
 | `Ctrl+Enter` | Send the prompt to the Active Roster |
 | `Alt+1` … `Alt+9`, `Ctrl+PageDown/PageUp` | Show Model tab 1–9; cycle through every tab, Consultation and Refinement included |
 | `Ctrl+\` | Toggle Tabbed / Split-Grid View |
-| `Alt+W` | Mark the current response as a Winner (save a Refinement to make it training material) |
 | `Ctrl+P`, `Ctrl+Tab`, `Ctrl+Shift+F` | Go to, switch between, and search conversations |
 | `Ctrl+0`, `Ctrl+1` | Focus Panel 2, focus Panel 3 (the composer) |
 | `Ctrl+=`, `Ctrl+-`, `F11` | Zoom, full screen |

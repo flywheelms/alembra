@@ -156,7 +156,7 @@ Earlier designs trained the model on the user's own GPU, so it kept working with
 ### Q37. Refinement UX and qualifying criteria
 For now, any edit to a Winner qualifies it as a Refined Winner and makes it training material (D28). Still open:
 - **Criteria:** what will eventually qualify an edit: a minimum amount of change, excluding whitespace and typo fixes, a substantive-change check, or a reviewer's approval? How is that shown to the user?
-- The editor is the Refinement tab (D29). Is there a key to open it, alongside `Alt+W` (Mark Winner)?
+- The editor is the Refinement tab (D29). Is there a key to open it?
 - Can the user refine after the turn, for example from the Training Data Review workspace (EP-005), and is that the same Refinement?
 - Should the original and the Refined Winner be shown as a diff?
 - In Blind Mode, is refining allowed before model identities are revealed?
@@ -174,9 +174,18 @@ The Consultation panel has a Model tab for each Active Roster model, a Consultat
 - Does it count against Frontier SaaS terms when it reads Frontier SaaS responses (Q5)?
 
 **Refinement tab**
-- **Starting text:** empty, one Winner, the Consultation LLM's merged draft, or the user's choice? How does the user bring in elements from several Winners (D30)?
-- **How many per turn:** one Refinement per turn, or one per Winner? Since a Refinement can draw on elements from several Winners (D30), should it be paired against every Winner it drew on, or against every response?
+- **Starting text:** empty until the first highlight is submitted (D31), or seeded with a Winner or the Consultation LLM's merged draft?
+- **How many per turn:** one Refinement per turn, or one per Winner? Since a Refinement can draw on elements highlighted in several responses and the Consultation (D30, D31), should it be paired against every response it drew on, or against every response? The Contribution Record (Q39) shows exactly which responses contributed what.
 - **Keys and layout:** `Alt+1..N` show Model tabs; which keys show the Consultation and Refinement tabs? In the Split-Grid View, are those two tabs part of the grid or pinned beside it?
+
+### Q39. Highlighting and the Contribution Record
+The user highlights the elements they agree with in each response or in the Consultation, and submits them to the Refinement tab, where they are moved around and edited (D31).
+- **Highlighting:** how is a highlight made and submitted (select and press a button, a key, or a context menu)? Can one highlight be submitted more than once, or removed? Are highlights shown on the response after they are submitted?
+- **Winners:** does highlighting an element make its response a Winner, or is marking Winners a separate act? Is a response with no highlights a Loser?
+- **Consultation highlights:** the Consultation LLM's output is model output, not a Roster response. How do its highlights count in the Contribution Record and in Preference Pairs?
+- **Contribution Record:** what exactly is recorded for each contribution (source tab and model, the highlighted text and its position, the order submitted, where it was placed, every edit, timestamps)? Where is it stored (the Preference Store, alongside the turn), and is it exported with the JSONL?
+- **Analysis:** what analysis of the Consultation does the Contribution Record enable (for example, per-model contribution rates instead of win rates, or how much the user added), and how does it generate more highly refined training data, such as element-level preference pairs?
+- **Blind Mode:** the record must keep the model behind each contribution without revealing it during the turn.
 ---
 
 ## UX Layout
@@ -196,7 +205,7 @@ Proposed: a ★ on Winner tabs; A/B/C tab labels in place of model names in Blin
 Proposed: Panel 2 collapses on narrow browser windows while Panel 1 stays visible. What is the minimum supported window width?
 
 ### Q22. Keyboard shortcut conflicts in Chrome
-Test each shortcut in a Chrome tab and in an installed PWA window on Linux, especially `Ctrl+N`, `Ctrl+P`, `Ctrl+Tab`, `Ctrl+1`, `F1`, `F11`, `Ctrl+=`/`Ctrl+-`, `Ctrl+PageUp/PageDown`, `Ctrl+K`, `Alt+1..9`, and `Alt+W`. Users can now change any key a browser takes. The current rule (see [UX_Layout.md](UX_Layout.md#keyboard-shortcuts)) keeps the same keys everywhere and marks the keys a browser may take. Should web get different keys for those actions instead?
+Test each shortcut in a Chrome tab and in an installed PWA window on Linux, especially `Ctrl+N`, `Ctrl+P`, `Ctrl+Tab`, `Ctrl+1`, `F1`, `F11`, `Ctrl+=`/`Ctrl+-`, `Ctrl+PageUp/PageDown`, `Ctrl+K`, and `Alt+1..9`. Users can now change any key a browser takes. The current rule (see [UX_Layout.md](UX_Layout.md#keyboard-shortcuts)) keeps the same keys everywhere and marks the keys a browser may take. Should web get different keys for those actions instead?
 
 ### Q24. Analytics for alembra.org
 Share links now carry source tags (D14), but GitHub Pages has no visitor analytics, so nothing reads them yet. Should alembra.org add a cookieless, privacy-focused analytics tool (self-hosted or hosted)? If so, the site's "no third-party requests" and "no telemetry" wording must be updated to say what is measured.
@@ -267,4 +276,5 @@ These ideas came out of the consistency review. Each needs a yes, no, or later d
 | D27 | The three product vision documents are merged into one [Alembra_ProductVision.md](Alembra_ProductVision.md); AlembraProductSuite.md, AlembraPro_ProductVision.md, and AlembraTeam_ProductVision.md are removed (was Q11). | 2026-12-19 |
 | D28 | **Refinement.** In a Roster Consultation the user picks, and edits or enhances, the best answer. **A selected answer cannot be training material without editing:** only a **Refined Winner**, the user's personal knowledge, is trained on, with DPO pairs against the original Winner and the Losers. Unrefined Winners are kept as preference records only. For now, any edit qualifies; stricter criteria will be defined and implemented later (Q37). Knowledge Cloud LLMs train on this human-in-the-loop knowledge refinement, not on raw model output (see Q5). | 2026-12-19 |
 | D29 | **Consultation panel tabs.** The Consultation panel has three kinds of tab, in order: a **Model tab** for each Active Roster model; a **Consultation tab** for the **Consultation LLM**, a purpose-built LLM that aggregates and analyzes the responses; and a **Refinement tab** for the user's Refinement (details in Q38). | 2026-12-19 |
-| D30 | **Refinement draws on elements from the best answers.** The user picks elements from the best answers (one or more Winners) and refines them with their own knowledge and judgment, rather than improving a single answer. How Preference Pairs are formed from such a Refinement is open (Q38). | 2026-12-20 |
+| D30 | **Refinement draws on elements from the best answers.** The user picks elements from the best answers (one or more Winners) and refines them with their own knowledge and judgment, rather than improving a single answer. How Preference Pairs are formed from such a Refinement is open (Q38). The elements are highlighted (D31). | 2026-12-20 |
+| D31 | **Highlighting and the Contribution Record.** The user literally highlights the elements they agree with in each response or in the Consultation tab. As highlights are submitted, they appear in the Refinement tab, where they are moved around and edited. Alembra keeps a detailed **Contribution Record** of each contribution to the Refinement, to enable later in-depth analysis of the Consultation and the generation of more highly refined training data (details in Q39). | 2026-12-20 |
