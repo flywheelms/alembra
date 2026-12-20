@@ -647,9 +647,9 @@ class _StatusIcon extends StatelessWidget {
     ResponseStatus.waiting ||
     ResponseStatus.streaming => const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2)),
     // The same monochrome shapes as connection status (D19): a solid circle
-    // when the response is complete, a solid triangle when it failed.
+    // when the response is complete, a solid square when it failed (D40).
     ResponseStatus.done => const Icon(Icons.circle, key: ValueKey('response-done'), size: 12),
-    ResponseStatus.error => const SolidTriangle(key: ValueKey('response-error'), size: 12),
+    ResponseStatus.error => const Icon(Icons.square, key: ValueKey('response-error'), size: 12),
   };
 }
 
@@ -866,7 +866,7 @@ class _RosterChip extends StatelessWidget {
             Text(model.name),
             if (unreachable) ...[
               const SizedBox(width: 6),
-              SolidTriangle(key: ValueKey('unreachable-badge-${model.id}'), size: 15, color: foreground),
+              Icon(Icons.square, key: ValueKey('unreachable-badge-${model.id}'), size: 15, color: foreground),
             ],
           ],
         ),

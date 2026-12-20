@@ -134,7 +134,7 @@ List<StatusEntry> statusEntries(AppState state) {
       id: 'unreachable',
       barKey: const Key('unreachable-status'),
       shown: down.isNotEmpty,
-      icon: Icons.warning_amber,
+      icon: Icons.square,
       name: 'Unreachable models',
       text: down.isEmpty
           ? 'All Active Roster models reachable'

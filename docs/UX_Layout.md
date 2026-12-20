@@ -72,7 +72,7 @@ The details of each page are open (Q41).
 **Consultation view**, from top to bottom:
 
 1. **Response area (the Consultation panel):** three **vertical tabs** run down its right edge, **Models**, **Summary** and **Refinement**, so the models are kept apart from the Summary and the Refinement (D38). A newly submitted prompt opens on **Models**; Models reopens on the Model tab last shown. Each vertical tab shows a spinner while its content is still arriving, and Refinement turns the Winner color once a Refinement is saved.
-   * **Models → Model tabs:** one per Active Roster model, in a row of tabs in the **Tabbed View** (the default for 3+ models), or side by side in the **Split-Grid View**, which shows only the models. Choosing either view shows Models. Each Model tab shows that model's streamed response. Its status glyph uses the same monochrome shapes as connection status: a spinner while the response streams, ● when it is complete, ▲ if it failed.
+   * **Models → Model tabs:** one per Active Roster model, in a row of tabs in the **Tabbed View** (the default for 3+ models), or side by side in the **Split-Grid View**, which shows only the models. Choosing either view shows Models. Each Model tab shows that model's streamed response. Its status glyph uses the same monochrome shapes as connection status: a spinner while the response streams, ● when it is complete, ■ if it failed.
    * **Summary:** the output of the **Consultation LLM**, a purpose-built LLM that aggregates and analyzes the Model tabs' responses: where they agree and disagree, likely errors, and which answer is strongest. Its output is model output: it is never training material unless refined (D28).
    * **Refinement:** where the user builds the **Refinement** from elements they highlight in the best answers, refined with their own knowledge and judgment. Only what is saved here becomes training material (D28).
 
@@ -89,12 +89,12 @@ The details of each page are open (Q41).
 Every model's connection to its provider is checked through the Gateway:
 
 * **When:** on startup (every model), when a model is added to the Model Inventory, when a model is checked into the Model Roster or selected in it (added to the Active Roster), and each time a prompt is submitted (the models it goes to).
-* **Status is monochrome.** Each state has its own shape, in the normal text color, never green or red (which would read as Local Emerald and Frontier Coral):
+* **Status is monochrome.** Each state has its own shape, in the normal text color, never green or red (which would read as Local Emerald and Frontier Coral). Each shape has one meaning everywhere (D40): ● OK, ▲ warning (usable, with a caveat), ■ error (cannot be used), ○ not running or skipped.
 
 | State | Glyph | Can be checked into the bar |
 | :--- | :--- | :--- |
 | Online | ● solid circle | Yes |
-| Unreachable (the provider or route fails) | ▲ solid triangle | No, but a model already in the bar stays there |
+| Unreachable (the provider or route fails) | ■ solid square | No, but a model already in the bar stays there |
 | Offline (the model is not running) | ○ empty circle | No, and it leaves the bar |
 | Checking | spinner | — |
 
@@ -103,7 +103,7 @@ Every model's connection to its provider is checked through the Gateway:
 * **Model Roster chips:** a model that becomes unreachable after it was checked stays in the bar, keeps its selection (the user's choice), and gets a ▲ badge after its name in the label's color; the tooltip says what to check. The composer hint counts reachable models: "Consult with your Active Roster (3 of 4 reachable)…".
 * **Selecting an unreachable chip** (adding it to the Active Roster) is refused with a dialog: "The ABC model is unreachable and cannot be added to the Active Roster at this time."
 * **Consult** first checks the models the prompt goes to (the button reads "Checking…"). If some are unreachable, a dialog asks "The ABC model is unreachable. Remove from the Active Roster and continue?" (or "The ABC and XYZ models are unreachable. …"). **Continue** removes them from the Active Roster and sends to the rest; **Cancel** sends nothing. If none is reachable: "No models are reachable. Consultation is not available."
-* **Status bar:** "⚠ 1 model unreachable" while an Active Roster model is unreachable; clicking it opens the Model Inventory.
+* **Status bar:** "■ 1 model unreachable" while an Active Roster model is unreachable; clicking it opens the Model Inventory.
 * A response that fails can never be a Winner and makes no Preference Pair: a failure is not a real Loser.
 
 ### Panel 4 — Status Bar

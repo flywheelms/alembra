@@ -293,9 +293,9 @@ class _HealthDot extends StatelessWidget {
   Widget build(BuildContext context) => switch (health) {
     // Status is monochrome: each state has its own shape, never a color (green
     // and red would read as Local Emerald and Frontier Coral). Online is a
-    // solid circle, unreachable a solid triangle, offline an empty circle.
+    // solid circle, unreachable a solid square, offline an empty circle (D40).
     HealthStatus.healthy => const Icon(Icons.circle, size: _size),
-    HealthStatus.unreachable => const SolidTriangle(key: ValueKey('health-unreachable'), size: _size),
+    HealthStatus.unreachable => const Icon(Icons.square, key: ValueKey('health-unreachable'), size: _size),
     HealthStatus.offline => const Icon(Icons.circle_outlined, size: _size),
     // Not checked yet: the startup check is already running.
     HealthStatus.checking || HealthStatus.unknown => const SizedBox.square(

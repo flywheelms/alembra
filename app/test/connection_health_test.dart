@@ -1,7 +1,6 @@
 import 'package:alembra/domain/models.dart';
 import 'package:alembra/state/app_state.dart';
 import 'package:alembra/ui/connection_health.dart';
-import 'package:alembra/ui/widgets/common.dart';
 import 'package:alembra/ui/workbench.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -179,6 +178,7 @@ void main() {
     testWidgets('an unreachable model has an error badge; reachable ones do not', (tester) async {
       await pumpApp(tester);
       expect(find.byKey(const ValueKey('unreachable-badge-openai-gpt')), findsOneWidget);
+      expect(tester.widget<Icon>(find.byKey(const ValueKey('unreachable-badge-openai-gpt'))).icon, Icons.square);
       expect(find.byKey(const ValueKey('unreachable-badge-claude')), findsNothing);
       expect(find.textContaining('Consult with your Active Roster (3 of 4 reachable)'), findsOneWidget);
     });
@@ -202,15 +202,16 @@ void main() {
     expect(find.text('OpenAI via LiteLLM'), findsNothing);
 
     // Status is monochrome: online a solid circle, unreachable a solid
-    // triangle, offline an empty circle, none with a color of its own.
+    // square, offline an empty circle, none with a color of its own (D40).
     Finder tile(String name) => find.ancestor(of: find.text(name), matching: find.byType(ListTile)).first;
     Icon healthIcon(String name) => tester.widget<Icon>(
       find.descendant(of: tile(name), matching: find.byWidgetPredicate((w) => w is Icon && w.size == 18)),
     );
     expect(healthIcon('Claude').icon, Icons.circle);
     expect(healthIcon('Llama 4 8B').icon, Icons.circle_outlined);
-    final triangle = find.descendant(of: tile('GPT'), matching: find.byKey(const ValueKey('health-unreachable')));
-    expect(tester.widget<SolidTriangle>(triangle).color, isNull);
+    final square = find.descendant(of: tile('GPT'), matching: find.byKey(const ValueKey('health-unreachable')));
+    expect(tester.widget<Icon>(square).icon, Icons.square);
+    expect(tester.widget<Icon>(square).color, isNull);
     for (final name in ['Claude', 'Gemma 3 12B', 'Llama 4 8B']) {
       expect(healthIcon(name).color, isNull, reason: name);
     }

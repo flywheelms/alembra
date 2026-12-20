@@ -216,7 +216,8 @@ String formatAgo(DateTime t) {
   return '${d.inDays}d ago';
 }
 
-/// A solid triangle: the monochrome "unreachable" status glyph. Like [Icon], it
+/// A solid triangle: the monochrome "warning" status glyph (usable, with a
+/// caveat; D40). Errors use a solid square, [Icons.square]. Like [Icon], it
 /// takes the ambient icon color unless [color] is given.
 class SolidTriangle extends StatelessWidget {
   const SolidTriangle({super.key, this.size = 18, this.color});
