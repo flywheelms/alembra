@@ -253,7 +253,7 @@ class _TabbedResponses extends StatelessWidget {
                 key: const ValueKey('tab-refinement'),
                 icon: Icons.edit_note,
                 label: 'Refinement',
-                tooltip: 'Your edited version of a Winner: the only training material',
+                tooltip: 'Refine a Winner with your own knowledge and judgment: the only training material',
                 marked: turn.refinedWinner != null,
                 selected: index == n + 1,
                 onTap: () => state.selectResponse(n + 1),
@@ -377,7 +377,7 @@ class _ConsultationBody extends StatelessWidget {
             border: Border(top: BorderSide(color: theme.dividerColor)),
           ),
           child: Text(
-            'Model output: never training material. Write your version in the Refinement tab.',
+            'Model output: never training material. Refine the best answer in the Refinement tab.',
             style: theme.textTheme.labelSmall,
           ),
         ),
@@ -498,7 +498,7 @@ class _RefinementBodyState extends State<_RefinementBody> {
               textAlignVertical: TextAlignVertical.top,
               style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
               decoration: const InputDecoration(
-                hintText: 'Edit the Winner here: correct it, extend it, or rewrite it in your own words.',
+                hintText: 'Refine the Winner with your own knowledge and judgment: correct it, add what only you know.',
                 border: OutlineInputBorder(),
               ),
             ),

@@ -145,8 +145,8 @@ class _AboutAlembraDialogState extends State<AboutAlembraDialog> {
                       icon: Icons.star_outline,
                       title: 'Your refinements become training data',
                       body:
-                          'Pick the best answer and edit it in the Refinement tab. Only a Refined Winner is training '
-                          'material: your knowledge, in your words.',
+                          'Pick the best answer and refine it in the Refinement tab. Only a Refined Winner is training '
+                          'material: new knowledge, created with your own knowledge and judgment.',
                     ),
                     const _Feature(
                       icon: Icons.model_training,

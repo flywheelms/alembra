@@ -120,7 +120,7 @@ void main() {
 
     // The editor starts from the Winner: unedited, it cannot be saved.
     expect(save().onPressed, isNull);
-    expect(find.textContaining('never training material without your edit'), findsOneWidget);
+    expect(find.textContaining('never training material without your Refinement'), findsOneWidget);
 
     await tester.enterText(find.byKey(const ValueKey('refinement-editor')), 'My own, better answer.');
     await tester.pump();

@@ -102,7 +102,7 @@ void main() {
 
     // A Refinement needs a Winner and an edit; for now any edit qualifies.
     expect(state.saveRefinement('Mine', turn.responses[1].modelId), contains('Mark a Winner'));
-    expect(state.saveRefinement(base.text, base.modelId), contains('Edit the Winner'));
+    expect(state.saveRefinement(base.text, base.modelId), contains('Refine the Winner first'));
     expect(state.saveRefinement('${base.text}!', base.modelId), isNull);
 
     // Paired against the original Winner and every other response.
