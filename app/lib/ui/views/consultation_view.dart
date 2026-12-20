@@ -876,7 +876,11 @@ class _RosterChip extends StatelessWidget {
         disabledColor: Colors.transparent,
         side: BorderSide(color: selected ? type.fillColor : iconColor, width: 1.5),
         onSelected: blocked ? null : (_) => toggleActiveChecked(context, model),
-        visualDensity: VisualDensity.compact,
+        // A third less space above and below the label than the compact
+        // default (5 px instead of 7.5 px); the width is unchanged.
+        visualDensity: const VisualDensity(horizontal: -2, vertical: -4),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7.5),
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
     );
   }
