@@ -88,10 +88,8 @@ class StatusEntry {
 
 /// Every status bar item after "Alembra", in status bar order.
 List<StatusEntry> statusEntries(AppState state) {
-  final isPro = state.config.product == ProductConfig.alembraPro;
-  final vram = state.activeRoster
-      .where((m) => m.llmType == LlmType.onDevice)
-      .fold<double>(0, (sum, m) => sum + (m.vramGb ?? 0));
+  final onDevice = state.consultRoster.where((m) => m.llmType == LlmType.onDevice).toList();
+  final vram = onDevice.fold<double>(0, (sum, m) => sum + (m.vramGb ?? 0));
   final down = state.unreachableInConsultRoster;
   return [
     StatusEntry(
@@ -107,25 +105,25 @@ List<StatusEntry> statusEntries(AppState state) {
     ),
     StatusEntry(
       id: 'gpu',
-      shown: isPro,
-      icon: vram > 24 ? Icons.warning_amber : Icons.memory,
-      iconColor: vram > 24 ? Colors.orangeAccent : null,
+      shown: onDevice.isNotEmpty,
+      icon: Icons.memory,
       name: 'GPU memory',
-      text: 'GPU ${vram.toStringAsFixed(1)} / 24 GB${vram > 24 ? ' — over budget, models will swap' : ''}',
+      text: 'GPU ${vram.toStringAsFixed(1)} GB',
       description:
-          'GPU memory needed by the On Device models in the Active Roster, against the 24 GB budget. '
-          'Over budget, models swap in and out of memory and responses slow down.',
-      tooltip: 'GPU memory needed by active local models',
+          'GPU memory on your own machine needed by the On Device models in the Active Roster. '
+          'Shown only when an On Device model is active. If it exceeds your GPU, models swap in and out of '
+          'memory and responses slow down.',
+      tooltip: 'GPU memory needed by active On Device models',
     ),
     StatusEntry(
       id: 'training',
-      shown: isPro,
       icon: Icons.model_training,
-      name: 'Training',
+      name: 'Knowledge Cloud training',
       text: state.training ? 'Training ${(state.trainingProgress * 100).round()}%' : 'Training idle',
       description:
-          'The Training Daemon: idle, or the progress of the current training run. Click to open the Training view.',
-      tooltip: 'Open the Training view',
+          'Continual Training in your Knowledge Cloud: idle, or the progress of the current run on cloud GPU '
+          'compute. Click to open the Knowledge Cloud Training view.',
+      tooltip: 'Open the Knowledge Cloud Training view',
       onTap: () => state.setView(AppView.training),
     ),
     StatusEntry(
@@ -173,8 +171,9 @@ List<StatusEntry> statusEntries(AppState state) {
       name: 'Session cost',
       text: 'Session cost \$${state.consultationCost.toStringAsFixed(3)}',
       description:
-          'The estimated Frontier API cost of the consultations in this session. Self-hosted models cost nothing.',
-      tooltip: 'Estimated frontier API cost of consultations in this session',
+          'The estimated cost of the consultations in this session: Frontier SaaS models and the Consultation LLM. '
+          'On Device models cost nothing; Knowledge Cloud compute is billed by your cloud account.',
+      tooltip: 'Estimated cost of consultations in this session',
     ),
     StatusEntry(
       id: 'zoom',
@@ -205,7 +204,9 @@ List<StatusEntry> statusEntries(AppState state) {
       icon: Icons.dataset_outlined,
       name: 'Approved pairs',
       text: '${state.approvedPairCount} approved pairs',
-      description: 'Preference Pairs approved for training. Click to open the Dataset view.',
+      description:
+          'Preference Pairs approved for training. Every pair comes from a Refined Winner: a selected answer is '
+          'never training material without your edit. Click to open the Dataset view.',
       tooltip: 'Open the Dataset view',
       onTap: () => state.setView(AppView.dataset),
     ),

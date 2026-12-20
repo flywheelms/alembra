@@ -81,7 +81,7 @@ String _labelFor(AppShortcut s) => switch (s.category) {
 /// commands that have no key.
 List<_Command> _allCommands(AppState state, String q, ShortcutRunner? run) {
   return [
-    for (final v in [...state.visibleViews, if (state.showAccount) AppView.account])
+    for (final v in [...state.visibleViews, AppView.account])
       if (v != AppView.consultation && v != AppView.roster)
         _Command('View: Show ${v.label}', (_, s) {
           if (s.view != v) s.setView(v);

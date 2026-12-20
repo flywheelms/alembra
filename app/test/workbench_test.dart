@@ -63,8 +63,8 @@ void main() {
     expect(find.text('BYOM Governance'), findsOneWidget);
     await openView(tester, 'Dataset');
     expect(find.text('TRAINING DATA REVIEW'), findsOneWidget);
-    await openView(tester, 'Training');
-    expect(find.text('OVERNIGHT DISTILLATION'), findsOneWidget);
+    await openView(tester, 'Knowledge Cloud Training');
+    expect(find.text('CONTINUAL TRAINING'), findsOneWidget);
     await openView(tester, 'Long-Term Memory');
     expect(find.text('BASE MODEL RE-HYDRATION'.toLowerCase()), findsNothing);
     expect(find.text('Base Model Re-Hydration'), findsOneWidget);
@@ -96,6 +96,48 @@ void main() {
     await tester.pumpAndSettle();
     final turnResponses = 2; // the preselected mock turn has 3 responses, 1 already a Winner
     expect(find.widgetWithText(OutlinedButton, 'Winner'), findsNWidgets(turnResponses));
+  });
+
+  testWidgets('the Consultation panel has Model tabs, then the Consultation and Refinement tabs', (tester) async {
+    await pumpApp(tester);
+    final consultation = tester.getTopLeft(find.byKey(const ValueKey('tab-consultation')));
+    final refinement = tester.getTopLeft(find.byKey(const ValueKey('tab-refinement')));
+    expect(refinement.dx, greaterThan(consultation.dx));
+    await tester.tap(find.byKey(const ValueKey('tab-consultation')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('consultation-body')), findsOneWidget);
+    expect(find.textContaining('Strongest: Response'), findsOneWidget);
+  });
+
+  testWidgets('a Winner becomes training material only once it is edited and saved', (tester) async {
+    await pumpApp(tester);
+    final state = AppScope.of(tester.element(find.byType(ConsultationDetail)));
+    final turn = state.selectedTurn!;
+    expect(turn.refinement, isNull); // the preselected sample turn has a Winner but no Refinement
+    await tester.tap(find.byKey(const ValueKey('tab-refinement')));
+    await tester.pumpAndSettle();
+    FilledButton save() => tester.widget<FilledButton>(find.byKey(const ValueKey('save-refinement')));
+
+    // The editor starts from the Winner: unedited, it cannot be saved.
+    expect(save().onPressed, isNull);
+    expect(find.textContaining('never training material without your Refinement'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const ValueKey('refinement-editor')), 'My own, better answer.');
+    await tester.pump();
+    expect(save().onPressed, isNotNull);
+    await tester.tap(find.byKey(const ValueKey('save-refinement')));
+    await tester.pumpAndSettle();
+    expect(turn.refinement!.text, 'My own, better answer.');
+    expect(state.pairs.where((p) => p.turnId == turn.id), hasLength(turn.responses.length));
+    expect(find.textContaining('Saved: a Refined Winner'), findsOneWidget);
+  });
+
+  testWidgets('Split-Grid View includes the Consultation and Refinement panes', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.byTooltip(r'Split-Grid View (Ctrl+\)'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('consultation-body')), findsOneWidget);
+    expect(find.byKey(const ValueKey('refinement-body')), findsOneWidget);
   });
 
   testWidgets('Alembra is the first status bar item', (tester) async {

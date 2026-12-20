@@ -9,21 +9,26 @@ import 'workbench_test.dart' show pumpApp;
 
 void main() {
   test('each LLM_type has the Roster Palette colors of docs/BrandGuidelines.md', () {
-    expect(LlmType.values.map((t) => t.label), ['Frontier', 'Personal Cloud', 'On Device', 'Shared Cloud']);
+    expect(LlmType.values.map((t) => t.label), [
+      'Frontier SaaS',
+      'Personal Knowledge Cloud',
+      'On Device',
+      'Shared Knowledge Cloud',
+    ]);
 
-    expect(LlmType.frontier.fillColor, const Color(0xFFDE3F4C));
-    expect(LlmType.personalCloud.fillColor, const Color(0xFF7C3AED));
+    expect(LlmType.frontierSaas.fillColor, const Color(0xFFDE3F4C));
+    expect(LlmType.personalKnowledgeCloud.fillColor, const Color(0xFF7C3AED));
     expect(LlmType.onDevice.fillColor, const Color(0xFF1FCB95));
-    expect(LlmType.sharedCloud.fillColor, const Color(0xFF2F62F0));
+    expect(LlmType.sharedKnowledgeCloud.fillColor, const Color(0xFF2F62F0));
 
-    expect(LlmType.frontier.outlineColor, const Color(0xFFDE3F4C));
-    expect(LlmType.personalCloud.outlineColor, const Color(0xFF9B6BFF));
+    expect(LlmType.frontierSaas.outlineColor, const Color(0xFFDE3F4C));
+    expect(LlmType.personalKnowledgeCloud.outlineColor, const Color(0xFF9B6BFF));
     expect(LlmType.onDevice.outlineColor, const Color(0xFF1FCB95));
-    expect(LlmType.sharedCloud.outlineColor, const Color(0xFF4B7BF5));
+    expect(LlmType.sharedKnowledgeCloud.outlineColor, const Color(0xFF4B7BF5));
 
     // Ink on Local Emerald for contrast; white on the other fills.
     expect(LlmType.onDevice.selectedForegroundColor, AlembraColors.ink);
-    for (final t in [LlmType.frontier, LlmType.personalCloud, LlmType.sharedCloud]) {
+    for (final t in [LlmType.frontierSaas, LlmType.personalKnowledgeCloud, LlmType.sharedKnowledgeCloud]) {
       expect(t.selectedForegroundColor, AlembraColors.paper);
     }
 
@@ -35,9 +40,9 @@ void main() {
     final types = {for (final m in mockRoster()) m.id: m.llmType};
     expect(types['qwen-coder'], LlmType.onDevice);
     expect(types['gemma-12b'], LlmType.onDevice);
-    expect(types['alembra-personal'], LlmType.personalCloud);
-    expect(types['claude'], LlmType.frontier);
-    expect(types['team-llm'], LlmType.sharedCloud);
+    expect(types['alembra-personal'], LlmType.personalKnowledgeCloud);
+    expect(types['claude'], LlmType.frontierSaas);
+    expect(types['team-llm'], LlmType.sharedKnowledgeCloud);
   });
 
   chipStyleTests();
@@ -65,9 +70,9 @@ void main() {
     final dot = find.descendant(of: claude, matching: find.byIcon(Icons.circle));
     final frontier = find.descendant(
       of: find
-          .ancestor(of: find.byKey(const ValueKey('roster-header-rule-frontier')), matching: find.byType(Column))
+          .ancestor(of: find.byKey(const ValueKey('roster-header-rule-frontierSaas')), matching: find.byType(Column))
           .first,
-      matching: find.text('Frontier'),
+      matching: find.text('Frontier SaaS'),
     );
     expect(tester.getTopLeft(dot).dx, moreOrLessEquals(tester.getTopLeft(frontier).dx, epsilon: 1));
 
@@ -112,14 +117,14 @@ void chipStyleTests() {
     expect(qwen.selectedColor, AlembraColors.local);
     expect(qwen.labelStyle!.color, AlembraColors.ink);
 
-    // Unselected Shared Cloud: Team Cobalt outline tint, off-white label.
-    final team = _chip(tester, 'Acme Team LLM 2026.12');
+    // Unselected Shared Knowledge Cloud: Team Cobalt outline tint, off-white label.
+    final team = _chip(tester, 'Acme Shared LLM 2026.12');
     expect(team.selected, isFalse);
     expect(team.side, const BorderSide(color: AlembraColors.teamOutline, width: 1.5));
     expect(team.labelStyle!.color, AlembraColors.offWhite);
     expect((team.avatar! as Icon).color, AlembraColors.teamOutline);
 
-    // Personal Cloud starts selected in Personal Violet; toggling it off shows the outline tint.
+    // Personal Knowledge Cloud starts selected in Personal Violet; toggling it off shows the outline tint.
     expect(_chip(tester, 'Alembra Personal v7').selectedColor, AlembraColors.personal);
     expect(_chip(tester, 'Alembra Personal v7').selected, isTrue);
     await tester.tap(find.byWidget(_chip(tester, 'Alembra Personal v7')));

@@ -13,6 +13,11 @@ abstract interface class GatewayClient {
   /// Streams the response tokens of [model] to [prompt].
   Stream<String> streamCompletion(RosterModel model, String prompt);
 
+  /// Streams the Consultation LLM's analysis of a turn's [responses], keyed by
+  /// blind label (A, B, C...) so the analysis never reveals which model wrote
+  /// which response. Which model is the Consultation LLM is open (Q38).
+  Stream<String> streamConsultation(String prompt, Map<String, String> responses);
+
   /// Checks that the model's provider is reachable.
   Future<HealthStatus> checkHealth(RosterModel model);
 
@@ -39,7 +44,7 @@ abstract interface class PreferenceRepository {
   Future<String> exportJsonl(List<PreferencePair> pairs);
 }
 
-/// The Training Daemon.
+/// The Training Pipeline in the Knowledge Cloud.
 abstract interface class TrainingService {
   Future<List<Checkpoint>> loadCheckpoints();
 
@@ -53,7 +58,7 @@ abstract interface class MemoryService {
   Future<List<BaseModelRelease>> loadBaseModelFeed();
 }
 
-/// Data Steward review queue (AlembraEnterprise).
+/// Data Steward review queue for a Shared Knowledge Cloud (a proposed guardrail, Q35).
 abstract interface class StewardshipRepository {
   Future<List<StewardItem>> loadQueue();
 }

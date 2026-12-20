@@ -70,7 +70,6 @@ class MemoryDetail extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final m = state.selectedMemorySource;
-    final isPro = state.config.product == ProductConfig.alembraPro;
     return Column(
       children: [
         const PanelHeader(title: 'Long-Term Memory', actions: [ReleaseBadge('27.3')]),
@@ -108,31 +107,30 @@ class MemoryDetail extends StatelessWidget {
                     ],
                   ),
                 ),
-              if (isPro)
-                Section(
-                  title: 'Base Model Re-Hydration',
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'New open-weight releases that fit your 24 GB GPU. Re-Hydration replays your approved dataset onto '
-                        'the new base model overnight.',
-                        style: Theme.of(context).textTheme.bodySmall,
+              Section(
+                title: 'Base Model Re-Hydration',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'New open-weight base models for your Knowledge Cloud. Re-Hydration replays your approved '
+                      'Refined Winners onto the new base model on cloud GPU compute.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 8),
+                    for (final r in state.baseModelFeed)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.new_releases_outlined),
+                        title: Text(r.name),
+                        subtitle: Text('${r.parameters} · ${r.vramGb} GB VRAM · released ${formatAgo(r.released)}'),
+                        trailing: state.rehydratingModel == r.name
+                            ? const Chip(label: Text('Scheduled tonight'))
+                            : OutlinedButton(onPressed: () => state.rehydrate(r), child: const Text('Re-hydrate')),
                       ),
-                      const SizedBox(height: 8),
-                      for (final r in state.baseModelFeed)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.new_releases_outlined),
-                          title: Text(r.name),
-                          subtitle: Text('${r.parameters} · ${r.vramGb} GB VRAM · released ${formatAgo(r.released)}'),
-                          trailing: state.rehydratingModel == r.name
-                              ? const Chip(label: Text('Scheduled tonight'))
-                              : OutlinedButton(onPressed: () => state.rehydrate(r), child: const Text('Re-hydrate')),
-                        ),
-                    ],
-                  ),
+                  ],
                 ),
+              ),
             ],
           ),
         ),

@@ -71,9 +71,10 @@ RosterModel rosterModelFromDoc(String id, Map<String, Object?> d) => RosterModel
   health: HealthStatus.unknown,
 );
 
-/// App-wide settings as a Firestore document.
+/// App-wide settings as a Firestore document. There is one Alembra, so there
+/// is no product or edition field; a `product` field left by an older client
+/// is ignored.
 Map<String, Object?> appConfigToDoc(AppConfig c) => {
-  'product': c.product.name,
   'isDataSteward': c.isDataSteward,
   'gatewayUrl': c.gatewayUrl,
   'blindModeDefault': c.blindModeDefault,
@@ -82,7 +83,6 @@ Map<String, Object?> appConfigToDoc(AppConfig c) => {
 };
 
 AppConfig appConfigFromDoc(Map<String, Object?> d) => AppConfig(
-  product: ProductConfig.values.byName(d['product']! as String),
   isDataSteward: d['isDataSteward']! as bool,
   gatewayUrl: d['gatewayUrl']! as String,
   blindModeDefault: d['blindModeDefault']! as bool,

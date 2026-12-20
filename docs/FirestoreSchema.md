@@ -2,8 +2,6 @@
 
 All configuration data is stored in Firestore (see [TechnologyStack.md](TechnologyStack.md)). Until the real adapter exists, the client uses an in-memory mock of Firestore holding exactly these documents, so the UX can be designed, built, and signed off against the real data model. The schema is defined in code in [`app/lib/data/firestore_schema.dart`](../app/lib/data/firestore_schema.dart); the mock is in [`app/lib/data/mock/mock_firestore.dart`](../app/lib/data/mock/mock_firestore.dart).
 
-> **Pending code change.** This document describes the agreed target. Until the code catches up, the code still uses the old `LLM_type` values (`frontier`, `personalCloud`, `onDevice`, `sharedCloud`) and still has the retired `product` setting.
-
 Firestore holds **configuration only**. Secrets (provider API keys) stay in the Gateway. Consultations and Preference Pairs live in the backend-owned Preference Store, not in Firestore.
 
 ## Paths

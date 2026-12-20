@@ -76,12 +76,11 @@ class _SettingsDialogState extends State<SettingsDialog> {
                     title: 'Gateway',
                     child: TextField(
                       controller: _gateway,
-                      decoration: InputDecoration(
+                      decoration: const InputDecoration(
                         labelText: 'Gateway URL',
-                        helperText: _draft.product == ProductConfig.alembraPro
-                            ? 'Your AlembraPro backend: localhost or a remote GPU server'
-                            : 'Your organization\'s AlembraEnterprise endpoint',
-                        border: const OutlineInputBorder(),
+                        helperText:
+                            'Your Knowledge Cloud\'s Gateway: in your own Google Cloud account, or Alembra-hosted',
+                        border: OutlineInputBorder(),
                       ),
                     ),
                   ),
@@ -140,7 +139,9 @@ class _SettingsDialogState extends State<SettingsDialog> {
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
                           title: const Text('Offline Lock'),
-                          subtitle: const Text('Block all external network calls (frontier models unavailable)'),
+                          subtitle: const Text(
+                            'Block all external network calls: only On Device models can be consulted',
+                          ),
                           value: state.offlineLock,
                           onChanged: (_) => setState(state.toggleOfflineLock),
                         ),

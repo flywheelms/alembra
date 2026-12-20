@@ -16,9 +16,16 @@ class AccountList extends StatelessWidget {
       Expanded(
         child: ListView(
           children: const [
-            ListTile(dense: true, leading: Icon(Icons.business, size: 18), title: Text('Organization')),
-            ListTile(dense: true, leading: Icon(Icons.sync, size: 18), title: Text('Sync status')),
-            ListTile(dense: true, leading: Icon(Icons.groups_outlined, size: 18), title: Text('Published Team LLMs')),
+            ListTile(
+              dense: true,
+              leading: Icon(Icons.person_outline, size: 18),
+              title: Text('Personal Knowledge Cloud'),
+            ),
+            ListTile(
+              dense: true,
+              leading: Icon(Icons.groups_outlined, size: 18),
+              title: Text('Shared Knowledge Clouds'),
+            ),
           ],
         ),
       ),
@@ -26,7 +33,7 @@ class AccountList extends StatelessWidget {
   );
 }
 
-// ── Panel 3: AlembraTeam account details ───────────────────────────────────
+// ── Panel 3: Knowledge Cloud connections and memberships ───────────────────
 
 class AccountDetail extends StatelessWidget {
   const AccountDetail({super.key});
@@ -34,48 +41,48 @@ class AccountDetail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final team = state.roster.where((m) => m.llmType == LlmType.sharedCloud);
-    final pending = state.pairs.where((p) => p.status == PairStatus.pending).length;
+    final personal = state.roster.where((m) => m.llmType == LlmType.personalKnowledgeCloud);
+    final shared = state.roster.where((m) => m.llmType == LlmType.sharedKnowledgeCloud);
     return Column(
       children: [
-        const PanelHeader(title: 'Account', subtitle: 'AlembraTeam', actions: [ReleaseBadge('27.4')]),
+        const PanelHeader(
+          title: 'Account',
+          subtitle: 'Knowledge Cloud connections and memberships',
+          actions: [ReleaseBadge('27.2')],
+        ),
         Expanded(
           child: DetailBody(
             children: [
               Section(
-                title: 'Organization',
+                title: 'Personal Knowledge Cloud',
+                trailing: const OpenQuestionBadge('Q31', tooltip: 'What the Alembra-hosted option is: Q31'),
                 child: Column(
                   children: [
-                    const InfoRow('Organization', 'Acme Consulting (sample)'),
+                    const InfoRow('Runs in', 'Your own Google Cloud account (sample project)'),
+                    InfoRow('Gateway', state.config.gatewayUrl),
                     const InfoRow('Signed in as', 'you@example.com'),
-                    InfoRow('Role', state.config.isDataSteward ? 'Data Steward' : 'Member'),
-                    InfoRow('AlembraEnterprise endpoint', state.config.gatewayUrl),
-                  ],
-                ),
-              ),
-              Section(
-                title: 'Sync status',
-                child: Column(
-                  children: [
-                    InfoRow('Preference Pairs awaiting upload', '$pending'),
-                    const InfoRow('Last sync', '2 minutes ago'),
+                    for (final m in personal) InfoRow('Knowledge Cloud LLM', m.name),
                     const SizedBox(height: 6),
                     Align(
                       alignment: Alignment.centerLeft,
                       child: OutlinedButton.icon(
-                        onPressed: () => showMockSnack(context, 'Synced with AlembraEnterprise (mock).'),
-                        icon: const Icon(Icons.sync, size: 16),
-                        label: const Text('Sync now'),
+                        onPressed: () =>
+                            showMockSnack(context, 'Deploying to Google Cloud is planned for 27.2 (mock).'),
+                        icon: const Icon(Icons.cloud_upload_outlined, size: 16),
+                        label: const Text('Deploy to Google Cloud'),
                       ),
                     ),
                   ],
                 ),
               ),
               Section(
-                title: 'Published Team LLMs',
+                title: 'Shared Knowledge Clouds',
+                trailing: const OpenQuestionBadge('Q35', tooltip: 'Membership and guardrails are open: Q35'),
                 child: Column(
                   children: [
-                    for (final m in team)
+                    const InfoRow('Organization', 'Acme Consulting (sample)'),
+                    InfoRow('Role', state.config.isDataSteward ? 'Data Steward' : 'Member'),
+                    for (final m in shared)
                       ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: const Icon(Icons.groups_outlined),

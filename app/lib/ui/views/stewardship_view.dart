@@ -55,7 +55,7 @@ class StewardDetail extends StatelessWidget {
       children: [
         PanelHeader(
           title: 'Data Steward Review',
-          subtitle: 'AlembraEnterprise',
+          subtitle: 'Shared Knowledge Cloud (proposed guardrail, Q35)',
           actions: [
             const ReleaseBadge('27.4'),
             if (s != null) ...[
@@ -63,7 +63,7 @@ class StewardDetail extends StatelessWidget {
               FilledButton.tonalIcon(
                 onPressed: () => state.decide(s, StewardDecision.approved),
                 icon: const Icon(Icons.check, size: 16),
-                label: const Text('Approve for Team LLM'),
+                label: const Text('Approve for shared training'),
               ),
               const SizedBox(width: 6),
               OutlinedButton.icon(

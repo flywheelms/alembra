@@ -66,7 +66,7 @@ void main() {
 
     test('run when a model is added to the Model Roster', () async {
       final state = await checkedState();
-      state.addModel('Mistral Large', LlmType.frontier, 'Mistral via LiteLLM');
+      state.addModel('Mistral Large', LlmType.frontierSaas, 'Mistral via LiteLLM');
       final added = state.roster.last;
       expect(added.health, HealthStatus.checking);
       await settleHealth(state);
@@ -110,8 +110,10 @@ void main() {
       state.toggleWinner(1);
       expect(turn.responses[1].winner, isFalse);
       state.toggleWinner(0);
+      expect(state.saveRefinement('${turn.responses[0].text} (edited)', turn.responses[0].modelId), isNull);
       final pairs = state.pairs.where((p) => p.turnId == turn.id);
-      expect(pairs, hasLength(turn.responses.length - 2));
+      // The original Winner and every response but the failed one.
+      expect(pairs, hasLength(turn.responses.length - 1));
       expect(pairs.map((p) => p.loserModelId), isNot(contains(turn.responses[1].modelId)));
     });
   });
@@ -189,7 +191,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('MODEL INVENTORY'), findsOneWidget);
     // Unreachable and offline entries say so instead of naming the provider.
-    expect(find.text('Unreachable · just now'), findsNWidgets(2)); // GPT, Acme Team LLM
+    expect(find.text('Unreachable · just now'), findsNWidgets(2)); // GPT, Acme Shared LLM
     expect(find.text('Offline · just now'), findsOneWidget); // Llama 4 8B
     expect(find.text('OpenAI via LiteLLM'), findsNothing);
 

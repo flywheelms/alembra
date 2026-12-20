@@ -22,8 +22,8 @@ String shareUrl(String ref) => '$websiteUrl/?ref=$ref';
 
 /// The message people share. Short enough for SMS, and it carries the link.
 String shareMessage(String ref) =>
-    "I'm trying Alembra: ask local and frontier AI models the same question, pick the best answer, "
-    'and your picks train your own local model. Free and open source: ${shareUrl(ref)}';
+    "I'm trying Alembra: ask several AI models the same question, pick the best answer and refine it, "
+    'and your refinements train your own AI model. Free and open source: ${shareUrl(ref)}';
 
 /// Opens links; tests replace it.
 @visibleForTesting
@@ -137,24 +137,29 @@ class _AboutAlembraDialogState extends State<AboutAlembraDialog> {
                     const _Feature(
                       icon: Icons.forum_outlined,
                       title: 'Consult every model at once',
-                      body: 'Ask local, frontier, and Team LLMs the same question and compare answers side by side.',
+                      body:
+                          'Ask Frontier SaaS, On Device, and Knowledge Cloud models the same question, and let the '
+                          'Consultation LLM compare their answers.',
                     ),
                     const _Feature(
                       icon: Icons.star_outline,
-                      title: 'Your picks become training data',
-                      body: 'Every Winner you choose is saved as a Preference Pair: your judgment, captured.',
+                      title: 'Your refinements become training data',
+                      body:
+                          'Pick the best answer and refine it in the Refinement tab. Only a Refined Winner is training '
+                          'material: new knowledge, created with your own knowledge and judgment.',
                     ),
                     const _Feature(
                       icon: Icons.model_training,
-                      title: 'Your own model improves overnight',
+                      title: 'Your own model keeps learning',
                       body:
-                          'Alembra fine-tunes a local model on your choices while you sleep, so it answers more like you.',
+                          'Your Knowledge Cloud continually trains your own hosted model on your Refined Winners, '
+                          'so it answers more like you.',
                     ),
                     const _Feature(
                       icon: Icons.lock_outline,
-                      title: 'Local-first, zero lock-in',
+                      title: 'Your accounts, zero lock-in',
                       body:
-                          'Runs on your hardware and is 100% open source (Apache 2.0). '
+                          'Runs in your own cloud account and is 100% open source (Apache 2.0). '
                           'Your data moves with you to each new base model.',
                     ),
                     const Divider(height: 28),

@@ -53,10 +53,10 @@ The layout follows [docs/UX_Layout.md](../docs/UX_Layout.md):
 
 | Panel | What is mocked |
 | :--- | :--- |
-| **Panel 1 — Activity Bar** | Alembra logo at the top (opens **About Alembra**, with share buttons); Roster, Consultation, Dataset, Training, Memory; Settings at the bottom. Clicking the active glyph hides Panel 2. |
+| **Panel 1 — Activity Bar** | Alembra logo at the top (opens **About Alembra**, with share buttons); Roster, Consultation, Dataset, Knowledge Cloud Training, Memory (and Data Steward Review for Data Stewards); Account and Settings at the bottom. There is one Alembra: every view is available. Clicking the active glyph hides Panel 2. |
 | **Panel 2 — List** | Model Inventory grouped by `LLM_type`, with a Roster column; Prompt History as a conversation tree; Preference Pairs with search and filters; checkpoints; memory sources; steward queue. Drag the divider to resize. |
-| **Panel 3 — Details** | Per-model settings and governance; response tabs or Split-Grid View with simulated streaming, Winner marking, and "none acceptable"; Active Roster button row; prompt composer; dataset curation; training with a simulated loss curve and Eval Gate; Long-Term Memory and Re-Hydration; redaction preview for Data Stewards. |
-| **Panel 4 — Status Bar** | **Alembra** (first item), Gateway (click to simulate a disconnect), GPU memory, training, Offline Lock, Blind Mode, session cost, approved pairs. |
+| **Panel 3 — Details** | Per-model settings and governance; the Consultation panel, in tabs or Split-Grid View: a Model tab per Active Roster model (simulated streaming, Winner marking, "none acceptable"), the **Consultation** tab (a mock Consultation LLM that analyzes the responses by blind label once they have all arrived), and the **Refinement** tab (edit a Winner and save it as a Refined Winner: only Refined Winners make Preference Pairs, and for now any edit qualifies); Active Roster button row; prompt composer; dataset curation; Knowledge Cloud training with a simulated loss curve and Eval Gate; Knowledge Cloud connections in Account; Long-Term Memory and Re-Hydration; redaction preview for Data Stewards. |
+| **Panel 4 — Status Bar** | **Alembra** (first item), Gateway (click to simulate a disconnect), GPU memory (only while an On Device model is active), Knowledge Cloud training, Offline Lock, Blind Mode, session cost, approved pairs. |
 | **Alembra** | Opens a **Status bar** dialog with the current value of every status bar item and what it does, including items hidden until needed. There is one version of Alembra, so there is no version drop-down. |
 | **Settings modal** | Alembra Settings: app-wide settings. |
 
@@ -73,9 +73,9 @@ Alembra uses standard VS Code keys. The full list, with descriptions, is in the 
 | `Ctrl+,` | Settings |
 | `Ctrl+B` | Show or hide Panel 2 |
 | `Ctrl+Enter` | Send the prompt to the Active Roster |
-| `Alt+1` … `Alt+9`, `Ctrl+PageDown/PageUp` | Switch response tab |
+| `Alt+1` … `Alt+9`, `Ctrl+PageDown/PageUp` | Show Model tab 1–9; cycle through every tab, Consultation and Refinement included |
 | `Ctrl+\` | Toggle Tabbed / Split-Grid View |
-| `Alt+W` | Mark the current response as a Winner |
+| `Alt+W` | Mark the current response as a Winner (save a Refinement to make it training material) |
 | `Ctrl+P`, `Ctrl+Tab`, `Ctrl+Shift+F` | Go to, switch between, and search conversations |
 | `Ctrl+0`, `Ctrl+1` | Focus Panel 2, focus Panel 3 (the composer) |
 | `Ctrl+=`, `Ctrl+-`, `F11` | Zoom, full screen |
