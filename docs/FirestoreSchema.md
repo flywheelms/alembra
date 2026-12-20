@@ -64,6 +64,7 @@ Example:
 | `blindModeDefault` | boolean | Start new sessions in Blind Mode |
 | `keybindings` | map of string to array of strings | The user's shortcut changes, in VS Code `keybindings.json` key format |
 | `zoomLevel` | integer | Steps of 10%; 0 is 100% |
+| `voiceInputSeconds` | integer | Voice input turns off after this many seconds (default 10; D39). A document without it reads as 10. |
 
 There is no theme setting: the app is dark only. There is no product or edition setting: there is one version of Alembra.
 

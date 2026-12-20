@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/models.dart';
+import '../../platform/speech_input.dart';
 import '../../state/app_state.dart';
 import '../brand.dart';
 import '../connection_health.dart';
 import '../keyboard_shortcuts.dart';
+import '../voice_input.dart';
 import '../workbench.dart';
 import '../widgets/common.dart';
 
@@ -895,11 +897,28 @@ class _Composer extends StatefulWidget {
 
 class _ComposerState extends State<_Composer> {
   final _controller = TextEditingController();
+  late final _voice = VoiceInput(_controller);
 
   @override
   void dispose() {
+    _voice.dispose();
     _controller.dispose();
     super.dispose();
+  }
+
+  void _toggleVoice(AppState state) {
+    if (_voice.active) {
+      _voice.stop();
+      return;
+    }
+    _voice.start(
+      Duration(seconds: state.config.voiceInputSeconds),
+      onError: (message) {
+        if (mounted) showMockSnack(context, message);
+      },
+    );
+    // Keep the cursor in the prompt, so the user can edit while dictating.
+    WorkbenchFocus.maybeOf(context)?.composer.requestFocus();
   }
 
   /// True while Consult checks the Active Roster's connections.
@@ -909,6 +928,8 @@ class _ComposerState extends State<_Composer> {
   /// that are unreachable, then sends.
   Future<void> _send(AppState state) async {
     if (_checking) return;
+    // Consult turns voice input off; what it heard stays in the prompt.
+    _voice.stop();
     final invalid = state.validatePrompt(_controller.text);
     if (invalid != null) {
       showMockSnack(context, invalid);
@@ -932,6 +953,9 @@ class _ComposerState extends State<_Composer> {
     final state = AppScope.of(context);
     final count = state.consultRoster.length;
     final reachable = count - state.unreachableInConsultRoster.length;
+    if (_voice.active && speechUsesCloud && state.offlineLock) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _voice.stop());
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
       child: Row(
@@ -958,6 +982,10 @@ class _ComposerState extends State<_Composer> {
                   ].join(),
                   border: const OutlineInputBorder(),
                   isDense: true,
+                  suffixIcon: ListenableBuilder(
+                    listenable: _voice,
+                    builder: (context, _) => _VoiceButton(voice: _voice, onPressed: () => _toggleVoice(state)),
+                  ),
                   prefixIcon: Tooltip(
                     message: state.ragEnabled
                         ? 'Long-Term Memory retrieval on (Release 27.3)'
@@ -982,6 +1010,60 @@ class _ComposerState extends State<_Composer> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The microphone at the right end of the prompt composer (D39). While voice
+/// input is on, a ring around it counts down to when it turns off.
+class _VoiceButton extends StatelessWidget {
+  const _VoiceButton({required this.voice, required this.onPressed});
+
+  final VoiceInput voice;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final blocked = speechUsesCloud && state.offlineLock;
+    final seconds = state.config.voiceInputSeconds;
+    final String tooltip;
+    if (voice.active) {
+      tooltip = 'Stop voice input (turns off in ${voice.secondsLeft} s, or when you Consult)';
+    } else if (!speechAvailable) {
+      tooltip = 'This browser has no speech recognition';
+    } else if (blocked) {
+      tooltip = 'Voice input is off under Offline Lock: the browser may send audio to its speech service';
+    } else {
+      tooltip = [
+        'Voice input: edit as you speak; it turns off after $seconds s or when you Consult',
+        if (speechSimulated) ' (simulated in the desktop preview)',
+      ].join();
+    }
+    return IconButton(
+      key: const Key('voice-input'),
+      tooltip: tooltip,
+      isSelected: voice.active,
+      onPressed: voice.active || (speechAvailable && !blocked) ? onPressed : null,
+      icon: const Icon(Icons.mic_none, size: 20),
+      selectedIcon: SizedBox.square(
+        dimension: 26,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Positioned.fill(
+              child: CircularProgressIndicator(
+                key: const Key('voice-countdown'),
+                value: voice.remaining,
+                strokeWidth: 2,
+                color: scheme.primary,
+              ),
+            ),
+            Icon(Icons.mic, size: 18, color: scheme.primary),
+          ],
+        ),
       ),
     );
   }

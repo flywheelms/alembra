@@ -41,8 +41,14 @@ void main() {
         'sendPrompt': ['ctrl+enter'],
       },
       zoomLevel: -2,
+      voiceInputSeconds: 30,
     );
     expect(appConfigToDoc(appConfigFromDoc(appConfigToDoc(config))), appConfigToDoc(config));
+  });
+
+  test('settings written before voice input read with the 10 second default', () {
+    final doc = appConfigToDoc(AppConfig())..remove('voiceInputSeconds');
+    expect(appConfigFromDoc(doc).voiceInputSeconds, 10);
   });
 
   test('settings have no product field, and one left by an older client is ignored', () {

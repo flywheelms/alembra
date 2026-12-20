@@ -370,7 +370,13 @@ class AppConfig {
     this.blindModeDefault = false,
     this.keybindings = const {},
     this.zoomLevel = 0,
+    this.voiceInputSeconds = defaultVoiceInputSeconds,
   });
+
+  static const defaultVoiceInputSeconds = 10;
+
+  /// Choices for [voiceInputSeconds] in Settings.
+  static const voiceInputChoices = [5, 10, 15, 20, 30, 60];
 
   /// The user reviews a Shared Knowledge Cloud's Preference Pairs (a proposed
   /// guardrail, Q35).
@@ -385,11 +391,15 @@ class AppConfig {
   /// Window zoom in steps of 10%: 0 is 100%, 2 is 120%, -2 is 80% (VS Code window.zoomLevel).
   int zoomLevel;
 
+  /// Voice input in the prompt composer turns off after this many seconds (D39).
+  int voiceInputSeconds;
+
   AppConfig copy() => AppConfig(
     isDataSteward: isDataSteward,
     gatewayUrl: gatewayUrl,
     blindModeDefault: blindModeDefault,
     keybindings: {for (final e in keybindings.entries) e.key: List.of(e.value)},
     zoomLevel: zoomLevel,
+    voiceInputSeconds: voiceInputSeconds,
   );
 }
