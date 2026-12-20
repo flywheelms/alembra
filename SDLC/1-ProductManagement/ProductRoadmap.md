@@ -3,7 +3,7 @@
 > **Models change. You retain and build on what you learn.**
 
 ## Release Strategy
-Alembra is **one product** delivered in four progressive phases using `YY.N` release numbering, licensed 100% under the **Apache License 2.0**. Each release adds model categories and capabilities to the same Flutter client; there are no editions.
+Alembra is **one product** delivered in four progressive phases using `YY.N` release numbering, free and source-available under the **Business Source License 1.1 (BSL 1.1)**. Each release adds model categories and capabilities to the same Flutter client; there are no editions.
 
 | Release | Adds | Model categories available |
 | :--- | :--- | :--- |
@@ -36,7 +36,7 @@ Alembra is **one product** delivered in four progressive phases using `YY.N` rel
 
 | Epic-ID | Epic | Scope & Key Deliverables |
 | :--- | :--- | :--- |
-| **EP-006** | **Personal Knowledge Cloud Deployment** | Guided deployment of the open-source backend (Gateway, Preference Store, Training Pipeline, serving) into the user's own Google Cloud account; GPU quota and cost checks; the Alembra-hosted alternative (scope in Q31); the Personal Knowledge Cloud LLM appears in the user's Model Inventory. |
+| **EP-006** | **Personal Knowledge Cloud Deployment** | Guided deployment of the source-available backend (Gateway, Preference Store, Training Pipeline, serving) into the user's own Google Cloud account; GPU quota and cost checks; the Alembra-hosted alternative (scope in Q31); the Personal Knowledge Cloud LLM appears in the user's Model Inventory. |
 | **EP-007** | **Continual Training Pipeline** | Unsloth QLoRA SFT + DPO training on cloud GPU compute, triggered on a schedule or after enough new approved Refined Winners (for example, every 250); one-click "Train Now" override; live loss curves and training progress in the Flutter UI; GPU compute released when idle to control cost. |
 | **EP-008** | **Pre-Promotion Regression Eval Gate & Rollback** | Automated benchmark suite run against every newly trained checkpoint to detect catastrophic forgetting; side-by-side score comparison against the serving model; promotion to serving only upon passing the gate; versioned checkpoints with instant rollback. |
 

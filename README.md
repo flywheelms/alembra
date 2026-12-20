@@ -7,7 +7,7 @@
 
 > **Models change. You retain and build on what you learn.**
 
-[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE.md)
+[![License](https://img.shields.io/badge/License-BSL_1.1-blue.svg)](LICENSE.md)
 [![Flutter](https://img.shields.io/badge/UI-Flutter_Desktop_%26_Web-02569B.svg)](https://flutter.dev)
 [![Python](https://img.shields.io/badge/Backend-Python_%7C_FastAPI_%7C_Unsloth-3776AB.svg)](https://github.com/unslothai/unsloth)
 [![Your Accounts](https://img.shields.io/badge/Data-Your_Own_Accounts-2EA44F.svg)](docs/Alembra_ProductVision.md#5-ownership--zero-lock-in)
@@ -35,7 +35,7 @@ There is one version of Alembra, with every feature available to everyone. What 
 | **Personal Knowledge Cloud** | A hosted LLM of your own, continually trained with the knowledge acquired during your Roster Consultations | **Yes** |
 | **Shared Knowledge Cloud** | A hosted LLM shared by your team or organization, continually trained with the knowledge acquired during its members' Roster Consultations | **Yes** |
 
-A **Knowledge Cloud** runs in your own cloud account (Google Cloud first) using the open-source Alembra backend, or as an Alembra-hosted option. No GPU workstation is required. See the [Product Vision](docs/Alembra_ProductVision.md).
+A **Knowledge Cloud** runs in your own cloud account (Google Cloud first) using the source-available Alembra backend, or as an Alembra-hosted option. No GPU workstation is required. See the [Product Vision](docs/Alembra_ProductVision.md).
 
 ## Core Lexicon
 
@@ -47,7 +47,7 @@ See [docs/CoreLexicon.md](docs/CoreLexicon.md) for the canonical vocabulary used
 * **Roster Consultation:** The core workflow: broadcasting one prompt across your **Active Roster**, reviewing competing responses in a Tabbed or Split-Grid View, highlighting the elements you agree with, and refining them. Your Refinements are the personal knowledge that trains your Knowledge Cloud LLM.
 * **Refinement:** Highlighting elements in the best answers and the Consultation, then moving them around and refining them with your own knowledge and judgment, which creates new knowledge, better than any model's answer. Only a **Refined Winner** is training material: a selected answer is never trained on without your Refinement, so your Knowledge Cloud LLM learns from human-in-the-loop knowledge refinement rather than raw model output. For now, any edit qualifies.
 
-All of Alembra is 100% open source under the Apache License 2.0.
+All of Alembra is free and source-available under the Business Source License 1.1 (BSL 1.1), for individuals, organizations, and commercially hosted Knowledge Clouds. Only a commercial competing user interface or white-labeled client needs a separate Commercial License (`licensing@alembra.org`). See [License Considerations](docs/LicenseConsiderations.md).
 
 ---
 
@@ -59,7 +59,7 @@ All of Alembra is 100% open source under the Apache License 2.0.
 * **Model Inventory, Model Roster & Active Roster:** Maintain one **Model Inventory** of Frontier SaaS models (e.g., Gemini, Claude via **LiteLLM**), On Device open-weight models (via **Ollama**), and Personal and Shared Knowledge Cloud LLMs, color-coded by category; check the ones you use into your **Model Roster**; and toggle on any subset as your **Active Roster** to receive a prompt in parallel. *(27.1)*
 * **Roster Consultation UX (Tabbed & Split-Grid):** Broadcast one prompt across your **Active Roster**: a **Model tab** for each model's response, a **Consultation tab** where a purpose-built **Consultation LLM** aggregates and analyzes them, and a **Refinement tab** for your own version. Review them in a scalable **Tabbed View** (default for 3+ models, `Alt+1..N` to switch) with a one-click toggle to a **Split-Grid View** on wide monitors. *(27.1)*
 * **Zero-Friction Preference Capture:** Highlight the elements you agree with in any response or the Consultation during a **Roster Consultation**, and refine them in place; a **Contribution Record** keeps every contribution. Each Refined Winner becomes an SFT record and DPO Preference Pairs (against the original and the other responses) in your backend-owned Preference Store; unrefined Winners are kept as preference records only. *(27.1)*
-* **Personal Knowledge Cloud with Continual Training:** Deploy the open-source backend into your own Google Cloud account. Approved Refined Winners continually train your hosted LLM with **QLoRA SFT + DPO** via **Unsloth** on cloud GPU compute. *(27.2)*
+* **Personal Knowledge Cloud with Continual Training:** Deploy the source-available backend into your own Google Cloud account. Approved Refined Winners continually train your hosted LLM with **QLoRA SFT + DPO** via **Unsloth** on cloud GPU compute. *(27.2)*
 * **Pre-Promotion Regression Gate:** Every newly trained checkpoint is evaluated against a benchmark suite before promotion, to prevent catastrophic forgetting. *(27.2)*
 * **One-Click Base Model Re-Hydration:** When a superior open-weight model drops, replay your entire accumulated preference dataset onto the new base weights. *(27.3)*
 * **History Ingestion (RAG):** Import exported histories (e.g., Gemini Takeout, Claude exports) into your Knowledge Cloud's vector store so any model immediately inherits your past context. *(27.3)*
@@ -69,7 +69,7 @@ All of Alembra is 100% open source under the Apache License 2.0.
 
 ## Contributing & Maintaining
 
-Alembra is 100% open source under the Apache License 2.0, and we actively welcome **contributors and co-maintainers** who share the vision of continuously improving AI that you own.
+Alembra is free and source-available under BSL 1.1, and we actively welcome **contributors and co-maintainers** who share the vision of continuously improving AI that you own.
 * Whether your strength is **Flutter/Dart** (cross-platform & web UX), **Python/ML** (Unsloth QLoRA/DPO pipelines, evaluation suites, vLLM/Ollama integrations), **cloud infrastructure** (Google Cloud deployment, GPU training and serving), **distributed systems** (Shared Knowledge Cloud access control, PII redaction, RAG), or **documentation and testing**, there is meaningful work to own.
 * Open an issue to discuss an architectural idea, pick up an item from the [Product Roadmap](SDLC/1-ProductManagement/ProductRoadmap.md), or submit a pull request. Open design decisions are tracked in [docs/OutstandingQuestions.md](docs/OutstandingQuestions.md).
 * If you are interested in helping steward the project long-term as a maintainer, [open an issue](https://github.com/flywheelms/alembra/issues/new) to introduce yourself.
@@ -127,7 +127,7 @@ alembra/
 ├── config/               # Sample LiteLLM, training, and cloud deployment configurations (planned)
 ├── docs/                 # Product Vision, Core Lexicon, Architecture, and schemas
 ├── SDLC/                 # Product management (roadmap) and lifecycle artifacts
-├── LICENSE.md            # Apache License 2.0
+├── LICENSE.md            # Business Source License 1.1
 └── NOTICE.md             # Attribution notice
 ```
 

@@ -6,7 +6,7 @@ The canonical vocabulary used across Alembra documentation, UI copy, and code. W
 
 | Term | Definition |
 | :--- | :--- |
-| **Alembra** | The one and only version of the product: a Flutter client (desktop or web browser) and an open-source backend. Every feature is available to every user. What a user gets depends on which **model categories** they configure, not on an edition. 100% open source under the Apache License 2.0. |
+| **Alembra** | The one and only version of the product: a Flutter client (desktop or web browser) and a source-available backend. Every feature is available to every user. What a user gets depends on which **model categories** they configure, not on an edition. Free and source-available under the Business Source License 1.1 (BSL 1.1). |
 
 There are no editions. The earlier names AlembraPro, AlembraTeam, and AlembraEnterprise are retired.
 
@@ -47,7 +47,7 @@ Frontier SaaS and On Device models are used as they are. Only the two Knowledge 
 
 | Term | Definition |
 | :--- | :--- |
-| **Knowledge Cloud** | The open-source Alembra backend running in a cloud account: the Gateway, Preference Store, Long-Term Memory, Training Pipeline, and serving of its Knowledge Cloud LLM. A **Personal** Knowledge Cloud serves one user; a **Shared** one serves a team or organization. It runs either in the **user's or organization's own cloud account** (Google Cloud first) or as an **Alembra-hosted** option (see Q31). |
+| **Knowledge Cloud** | The source-available Alembra backend running in a cloud account: the Gateway, Preference Store, Long-Term Memory, Training Pipeline, and serving of its Knowledge Cloud LLM. A **Personal** Knowledge Cloud serves one user; a **Shared** one serves a team or organization. It runs either in the **user's or organization's own cloud account** (Google Cloud first) or as an **Alembra-hosted** option (see Q31). |
 | **Knowledge Cloud LLM** | The hosted open-weight model a Knowledge Cloud serves and continually trains. Its `LLM_type` is Personal Knowledge Cloud or Shared Knowledge Cloud. |
 | **Gateway** | The single configurable HTTP endpoint the Flutter client talks to (LiteLLM + FastAPI). It routes inference to Frontier SaaS providers, Knowledge Cloud LLMs, and On Device models; keeps API keys server-side; handles CORS; and exposes the Preference Store, memory, and training APIs. It runs in the Knowledge Cloud. How it reaches On Device models on the user's machine is open (Q32). |
 | **Training Pipeline** | The Python (FastAPI + Unsloth) jobs that run on cloud GPU compute in the Knowledge Cloud: Continual Training with QLoRA SFT + DPO, the Eval Gate, and promotion of each new checkpoint to serving. |

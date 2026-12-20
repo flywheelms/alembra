@@ -23,7 +23,7 @@ String shareUrl(String ref) => '$websiteUrl/?ref=$ref';
 /// The message people share. Short enough for SMS, and it carries the link.
 String shareMessage(String ref) =>
     "I'm trying Alembra: ask several AI models the same question, pick elements from the best answers and refine them, "
-    'and your refinements train your own AI model. Free and open source: ${shareUrl(ref)}';
+    'and your refinements train your own AI model. Free and source-available: ${shareUrl(ref)}';
 
 /// Opens links; tests replace it.
 @visibleForTesting
@@ -159,7 +159,7 @@ class _AboutAlembraDialogState extends State<AboutAlembraDialog> {
                       icon: Icons.lock_outline,
                       title: 'Your accounts, zero lock-in',
                       body:
-                          'Runs in your own cloud account and is 100% open source (Apache 2.0). '
+                          'Runs in your own cloud account and is source-available (BSL 1.1). '
                           'Your data moves with you to each new base model.',
                     ),
                     const Divider(height: 28),
@@ -220,7 +220,7 @@ class _AboutAlembraDialogState extends State<AboutAlembraDialog> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'Apache 2.0 · Open source',
+                      'BSL 1.1 · Source-available',
                       textAlign: TextAlign.end,
                       overflow: TextOverflow.ellipsis,
                       style: muted,

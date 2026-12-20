@@ -9,7 +9,7 @@ Today's AI landscape forces individuals and organizations into an unsustainable 
 * **Fragmented Organizational Knowledge:** Across a company or consultancy, team members use different frontier models (Gemini, Claude, OpenAI) with no shared memory of what worked. When an employee leaves, or when a new base model drops, their accumulated prompts, reasoning standards, and institutional judgment vanish.
 
 ## 2. The Vision
-**Alembra** is a 100% open-source (Apache 2.0) AI workspace that turns everyday prompting into permanent, continuously improving intelligence, for one person or a whole organization.
+**Alembra** is a free, source-available (BSL 1.1) AI workspace that turns everyday prompting into permanent, continuously improving intelligence, for one person or a whole organization.
 
 Every **Roster Consultation** sends one prompt to several models and asks the user to pick, and optionally edit/enhance, the best answer. That choice is the user's personal knowledge. Alembra captures it and **continually trains a hosted LLM of your own, your Knowledge Cloud LLM**, so your knowledge and judgment are decoupled from any single vendor or set of model weights. When a frontier vendor changes its prices, when team members rotate, or when a superior open-weight model is released, what you have learned stays with you and keeps improving.
 
@@ -33,7 +33,7 @@ A new user can start with Frontier SaaS models alone and add a Personal Knowledg
 * **Refinement:** Elements the user picks from the best answers, refined with their own knowledge and judgment, creating new and better knowledge. The result, a **Refined Winner**, is the user's personal knowledge and the only training material; a Winner that is not refined is never trained on. For now, any edit qualifies.
 
 ## 4. Knowledge Clouds
-A **Knowledge Cloud** is the open-source Alembra backend running in a cloud account: the Gateway, the Preference Store, Long-Term Memory, the Training Pipeline, and serving of the Knowledge Cloud LLM.
+A **Knowledge Cloud** is the source-available Alembra backend running in a cloud account: the Gateway, the Preference Store, Long-Term Memory, the Training Pipeline, and serving of the Knowledge Cloud LLM.
 
 | | Personal Knowledge Cloud | Shared Knowledge Cloud |
 | :--- | :--- | :--- |
@@ -43,7 +43,7 @@ A **Knowledge Cloud** is the open-source Alembra backend running in a cloud acco
 | **Guardrails** | The user's own click is ground truth | To be decided (see [§ 6](#6-shared-knowledge-clouds-for-teams-and-organizations)) |
 
 **Where a Knowledge Cloud runs.** There are two options:
-* **In your own cloud account.** The user or organization provides a cloud account with virtual compute, and Alembra deploys the open-source backend into it. **Google Cloud is the first, and possibly only, target.** The data, the dataset, and the trained weights stay in an account the user controls.
+* **In your own cloud account.** The user or organization provides a cloud account with virtual compute, and Alembra deploys the source-available backend into it. **Google Cloud is the first, and possibly only, target.** The data, the dataset, and the trained weights stay in an account the user controls.
 * **Alembra-hosted.** For users who do not want to run a cloud account. What this option includes, and how it is paid for, is still open (Q31).
 
 Training runs on GPU compute in the Knowledge Cloud. **Nobody needs a GPU workstation to benefit from Alembra.** A capable local GPU is only needed for On Device models.
@@ -69,10 +69,10 @@ Your intelligence is your dataset, not your current weights:
 * **Shared Guardrails:** Before shared training, a Shared Knowledge Cloud may apply PII scrubbing and Data Steward review. These guardrails are still to be decided (§ 6).
 
 ### 4. One-Click Base Model Re-Hydration
-When a superior open-weight model is released, neither individuals nor teams start from scratch. The Knowledge Cloud replays the accumulated preference dataset onto the new base weights, carrying months of tailored reasoning forward onto the latest open-source architecture.
+When a superior open-weight model is released, neither individuals nor teams start from scratch. The Knowledge Cloud replays the accumulated preference dataset onto the new base weights, carrying months of tailored reasoning forward onto the latest open-weight architecture.
 
 ### 5. Ownership & Zero Lock-In
-* **100% Open Source (Apache 2.0):** Zero license-gating. The whole backend can be deployed into an account the user or organization owns.
+* **Source-Available (BSL 1.1):** Zero license-gating: every feature is free for individuals, organizations, and commercially hosted Knowledge Clouds. The whole backend can be deployed into an account the user or organization owns. Only a commercial competing user interface or white-labeled client needs a Commercial License (see [LicenseConsiderations.md](LicenseConsiderations.md)).
 * **Your Data in Your Accounts:** In a self-run Knowledge Cloud, prompts, Preference Pairs, memory, and weights stay in the user's own cloud account, and On Device models keep working with no network at all. The Alembra-hosted option trades some of that control for convenience, and says so plainly.
 * **BYOM Governance:** Explicit per-model controls govern which outputs feed RAG archiving versus Continual Training.
 
