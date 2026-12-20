@@ -1,6 +1,6 @@
 /// Domain types for On Device Knowledge Cloud models: what the Local Model Gateway
 /// reports about this machine, its Ollama models, and Hugging Face
-/// (SDLC/1-ProductManagement/OnDeviceModel_TaskList.md, step A1).
+/// (SDLC/3-Construction/OnDeviceModel_TaskList.md, step A1).
 library;
 
 /// Thrown when Offline Lock blocks a request that would leave the machine,
