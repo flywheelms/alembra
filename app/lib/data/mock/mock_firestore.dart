@@ -18,6 +18,19 @@ class MockFirestore {
 
   final _docs = SplayTreeMap<String, Map<String, Object?>>();
 
+  /// Called after every change, so the review build can save it.
+  void Function()? onChanged;
+
+  /// Every document, by path.
+  Map<String, Map<String, Object?>> get documents => {for (final e in _docs.entries) e.key: _copy(e.value)};
+
+  /// Replaces every document with [docs].
+  void replaceAll(Map<String, Map<String, Object?>> docs) {
+    _docs.clear();
+    docs.forEach((path, data) => _docs[path] = _copy(data));
+    onChanged?.call();
+  }
+
   /// The document at [path], or null if there is none.
   Map<String, Object?>? get(String path) => _docs.containsKey(path) ? _copy(_docs[path]!) : null;
 
@@ -25,10 +38,14 @@ class MockFirestore {
   void set(String path, Map<String, Object?> data) {
     if (path.split('/').length.isOdd) throw ArgumentError.value(path, 'path', 'not a document path');
     _docs[path] = _copy(data);
+    onChanged?.call();
   }
 
   /// Deletes the document at [path], if there is one.
-  void delete(String path) => _docs.remove(path);
+  void delete(String path) {
+    _docs.remove(path);
+    onChanged?.call();
+  }
 
   /// The documents directly inside the collection at [path], as (id, data).
   List<(String, Map<String, Object?>)> list(String path) => [
@@ -45,10 +62,13 @@ class MockFirestore {
 const mockUid = 'mock-user';
 
 /// A store holding the sample configuration: the Model Inventory and default settings.
-MockFirestore seededMockFirestore() {
+MockFirestore seededMockFirestore() => MockFirestore(sampleFirestoreDocuments());
+
+/// The sample configuration's documents, by path.
+Map<String, Map<String, Object?>> sampleFirestoreDocuments() {
   final roster = mockRoster();
-  return MockFirestore({
+  return {
     FirestorePaths.settings(mockUid): appConfigToDoc(AppConfig()),
     for (final (i, m) in roster.indexed) FirestorePaths.rosterModel(mockUid, m.id): rosterModelToDoc(m, order: i),
-  });
+  };
 }

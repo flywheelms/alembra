@@ -6,6 +6,7 @@ import '../domain/models.dart';
 import '../state/app_state.dart';
 import 'about_dialog.dart';
 import 'keyboard_shortcuts.dart';
+import 'widgets/common.dart';
 
 class _Command {
   const _Command(this.label, this.run, {this.shortcut, this.detail});
@@ -99,7 +100,37 @@ List<_Command> _allCommands(AppState state, String q, ShortcutRunner? run) {
     _Command('Toggle Offline Lock', (_, s) => s.toggleOfflineLock()),
     _Command('Training: Train now', (_, s) => s.trainNow()),
     _Command('Help: About Alembra', (ctx, _) => showAboutAlembra(ctx)),
+    if (state.services.sampleData != null) _Command('Reset sample data', _confirmResetSampleData),
   ].where((c) => _has(c.label, q)).toList();
+}
+
+/// Review build: forgets every change after the user confirms.
+Future<void> _confirmResetSampleData(BuildContext context, AppState state) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      key: const Key('confirm-reset-sample-data'),
+      title: const Text('Reset sample data?'),
+      content: const SizedBox(
+        width: 420,
+        child: Text(
+          'Forget every change to settings, the Model Inventory and this device (Ollama\'s models and version, '
+          'the Hugging Face token, simulated results), and start again from the sample data.',
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+        FilledButton(
+          key: const Key('reset-sample-data'),
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('Reset'),
+        ),
+      ],
+    ),
+  );
+  if (!(ok ?? false)) return;
+  await state.resetSampleData();
+  if (context.mounted) showMockSnack(context, 'Sample data reset.');
 }
 
 void _openConversation(AppState s, String id) {

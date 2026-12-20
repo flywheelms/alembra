@@ -2,7 +2,7 @@
 
 The Alembra client for **Linux desktop** and **web browsers**, built from one Flutter codebase.
 
-> **UX review build.** Every repository is a mock (`lib/data/mock/`). No Gateway, Ollama, Firestore, or training backend is needed. All data is fictional.
+> **UX review build.** Every repository is a mock (`lib/data/mock/`). No Gateway, Ollama, Firestore, or training backend is needed. All data is fictional. Changes to settings, the Model Inventory and this device are kept between launches; the command palette's **Reset sample data** starts again from the sample data.
 
 ## Run it
 
@@ -93,7 +93,7 @@ lib/
 ├── data/
 │   ├── repositories.dart     # Interfaces: Gateway, Local Model Gateway, stores, training, memory, config
 │   ├── firestore_schema.dart # Firestore documents for configuration (docs/FirestoreSchema.md)
-│   └── mock/                 # Mock implementations, sample data, in-memory mock Firestore
+│   └── mock/                 # Mock implementations, sample data, mock Firestore, the store kept between launches
 ├── state/app_state.dart      # ChangeNotifier holding all client state
 ├── keymap/                   # Shortcut registry, keys in VS Code format, keybindings.json import/export
 ├── platform/window_mode*.dart # Full screen (Linux runner channel / browser Fullscreen API)
@@ -113,4 +113,4 @@ lib/
 
 The UI depends only on the interfaces in `lib/data/repositories.dart`. Replacing the mocks with real Gateway and Firestore implementations needs no UI changes.
 
-All configuration data (the Model Inventory and settings) goes through `MockFirestore`, an in-memory store holding the same documents the real Firestore will ([docs/FirestoreSchema.md](../docs/FirestoreSchema.md)). Changes last until the page is reloaded or the app restarts.
+All configuration data (the Model Inventory and settings) goes through `MockFirestore`, an in-memory store holding the same documents the real Firestore will ([docs/FirestoreSchema.md](../docs/FirestoreSchema.md)). The review build saves it, and the sample Local Model Gateway's state (Ollama's models and version, whether a Hugging Face token is set, and simulated Doctor results), after every change, and restores them at the next launch (`ReviewSampleData`, through `shared_preferences`: the browser's local storage on web, an app data file on desktop). The Hugging Face token itself is never saved, only that one is set, as the real Local Model Gateway's secret store would report (D45). Conversations, Winners and other sample data start fresh at every launch. **Reset sample data**, in the command palette, forgets every change after a confirmation.

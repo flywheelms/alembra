@@ -1,13 +1,22 @@
 import 'package:alembra/data/mock/mock_firestore.dart';
 import 'package:alembra/data/mock/mock_on_device.dart';
 import 'package:alembra/data/mock/mock_repositories.dart';
+import 'package:alembra/data/mock/review_sample_data.dart';
+import 'package:alembra/data/mock/review_store.dart';
 import 'package:alembra/state/app_state.dart';
 
 /// Mock services with fast timings for tests. Pass [firestore] to share
-/// configuration between app instances.
-Services fastServices({MockFirestore? firestore}) {
-  final db = firestore ?? seededMockFirestore();
-  final onDevice = MockOnDeviceService(stepInterval: const Duration(milliseconds: 1));
+/// configuration between app instances, or [store] to keep the review
+/// build's sample data in it, as the review build does between launches.
+Services fastServices({MockFirestore? firestore, ReviewStore? store}) {
+  var onDevice = MockOnDeviceService(stepInterval: const Duration(milliseconds: 1));
+  var db = firestore ?? seededMockFirestore();
+  ReviewSampleData? sample;
+  if (store != null) {
+    sample = ReviewSampleData.open(store, onDevice: onDevice);
+    db = sample.firestore;
+    onDevice = sample.onDevice;
+  }
   return Services(
     gateway: MockGatewayClient(tokenInterval: const Duration(milliseconds: 1)),
     onDevice: onDevice,
@@ -19,5 +28,6 @@ Services fastServices({MockFirestore? firestore}) {
     memory: MockMemoryService(),
     stewardship: MockStewardshipRepository(),
     config: MockConfigRepository(firestore: db),
+    sampleData: sample,
   );
 }
