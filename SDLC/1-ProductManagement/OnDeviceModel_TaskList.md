@@ -13,8 +13,8 @@
 * **One step is one branch and one PR.** Each step leaves the app working, adds tests, passes `dart format`, `flutter analyze` and `flutter test`, and updates the docs it changes in the same PR.
 * **Two tracks, in order.**
   * **Track A** builds the whole user experience in the Flutter client against sample data first, as every feature is built. Each Track A step deploys to alembra.org/app.
-  * **Track B** then builds the real Device Gateway and swaps the mocks for it, behind the same interface.
-* **Step A1 defines the contract.** The `OnDeviceService` interface written in A1 is the API the Device Gateway implements in Track B, so the mock and the real service stay interchangeable.
+  * **Track B** then builds the real Local Model Gateway and swaps the mocks for it, behind the same interface.
+* **Step A1 defines the contract.** The `OnDeviceService` interface written in A1 is the API the Local Model Gateway implements in Track B, so the mock and the real service stay interchangeable.
 * **Web and desktop, fully.** Every step works the same in the web app (Chrome) and the desktop app (Linux first). Where the platforms differ, the step says how each one works; neither gets a reduced version.
 * **Decisions** below were settled before implementation started. A step that depends on one names it.
 
@@ -40,12 +40,12 @@ Settled 2026-12-20 and recorded in [OutstandingQuestions.md](../../docs/Outstand
 
 | # | Question | Decision | Used in |
 | :--- | :--- | :--- | :--- |
-| **G1** (D41) | **How the client reaches Ollama and the device (Q32).** The Gateway runs in the Knowledge Cloud, so it can neither reach Ollama on `localhost` nor read the GPU, the disk or the Ollama binary. | **A local Device Gateway:** the same FastAPI codebase, run on the user's machine in *device mode*, serving the `onDevice` API below. It works with no network under Offline Lock and keeps the Hugging Face token. The client has a second URL setting, **Device Gateway** (default `http://127.0.0.1:4001`). **Desktop** bundles it and starts it with the app. **Web** reaches it from alembra.org: the Device Gateway allows that origin (CORS), and Chrome asks the user once for permission to reach a local address (Local Network Access). The web app cannot start a local program, so web users install the Device Gateway once, guided by the Doctor (A2, B7). This also answers part of Q25 for 27.1. | A1, A2, Track B |
-| **G2** (D42) | **Per-device inventory.** Firestore configuration follows the user to every machine, but installed weights live on one machine. A model installed on the desktop would appear in the laptop's Model Inventory. | Store a `deviceId` and `deviceName` on each `onDevice` entry. On another device the model shows as **Not on this device** (offline, with an empty circle) and offers **Install here**. On both web and desktop, "this device" is the machine whose Device Gateway the app is connected to. | A1, A3 |
+| **G1** (D41) | **How the client reaches Ollama and the device (Q32).** The Gateway runs in the Knowledge Cloud, so it can neither reach Ollama on `localhost` nor read the GPU, the disk or the Ollama binary. | **A Local Model Gateway:** the same FastAPI codebase, run on the user's machine in *device mode*, serving the `onDevice` API below. It works with no network under Offline Lock and keeps the Hugging Face token. The client has a second URL setting, **Local Model Gateway** (default `http://127.0.0.1:4001`). **Desktop** bundles it and starts it with the app. **Web** reaches it from alembra.org: the Local Model Gateway allows that origin (CORS), and Chrome asks the user once for permission to reach a local address (Local Network Access). The web app cannot start a local program, so web users install the Local Model Gateway once, guided by the Doctor (A2, B7). This also answers part of Q25 for 27.1. | A1, A2, Track B |
+| **G2** (D42) | **Per-device inventory.** Firestore configuration follows the user to every machine, but installed weights live on one machine. A model installed on the desktop would appear in the laptop's Model Inventory. | Store a `deviceId` and `deviceName` on each `onDevice` entry. On another device the model shows as **Not on this device** (offline, with an empty circle) and offers **Install here**. On both web and desktop, "this device" is the machine whose Local Model Gateway the app is connected to. | A1, A3 |
 | **G3** (D43) | **Draft 1's third state, `enabled`.** The lexicon has two levels (Model Roster, Active Roster), and an offline model is already unselectable. | **No `enabled` field.** Loaded or not loaded is runtime state from Ollama (step A10), and *in the inventory or not* is membership. A third switch would mean the same as **Unload** plus unchecking the Roster box. | A1 |
 | **G4** (D40) | **Status shapes.** A triangle conventionally means *warning*. Today it marks an unreachable model, which is really an error, and the Doctor needs warning and error as separate states. | One meaning per shape everywhere: **solid circle** = OK, **solid triangle** = warning (usable, with a caveat), **solid square** = error (cannot be used), **empty circle** = not running, or skipped (with the reason). So **an unreachable model and a failed response change from the triangle to the square** (step A0), and the Doctor uses pass ● · warn ▲ · fail ■ · skipped ○. All shapes are in the text color. Record as D40. | A0, A2, A4 |
 | **G5** | **VRAM fit badges: monochrome or colored?** | **Monochrome**, by the rule that status never uses a status color, with G4's shapes and text: **Fits GPU** ●, **Tight fit** ▲, **Too large** ■. | A4 |
-| **G6** (D45) | **Where the Hugging Face token lives.** Draft 1 says the OS keychain, but the web app has no keychain, and secrets stay in the Gateway (D7). | In the **Device Gateway's secret store**, never in Firestore or the client, the same on web and desktop. The client sends it once and sees only *Token set · validated 2m ago*. | A2, B5 |
+| **G6** (D45) | **Where the Hugging Face token lives.** Draft 1 says the OS keychain, but the web app has no keychain, and secrets stay in the Gateway (D7). | In the **Local Model Gateway's secret store**, never in Firestore or the client, the same on web and desktop. The client sends it once and sees only *Token set · validated 2m ago*. | A2, B5 |
 | **G7** (D44) | **Training targets.** Draft 1's single `isTrainingTarget` conflicts with D35 (one Consultation trains several Knowledge Clouds) and D36 (several models train at once). | **Reuse Training Mode** (D36), which On Device models already have. The base-model link, training preflight and versioning wait for Q42. | Deferred |
 
 ---
@@ -89,7 +89,7 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 
   | Method | Route |
   | :--- | :--- |
-  | `status()`: the Device Gateway's version and this machine's id and name (G2) | `GET /api/v1/device` |
+  | `status()`: the Local Model Gateway's version and this machine's id and name (G2) | `GET /api/v1/device` |
   | `listInstalled()`: models in Ollama, including ones Alembra did not install | `GET /api/v1/device/models` |
   | `hardwareProfile()` | `GET /api/v1/device/hardware` |
   | `runDoctor()` / `recheck(checkId)` | `GET /api/v1/device/doctor`, `POST /api/v1/device/doctor/{checkId}` |
@@ -100,21 +100,21 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
   | `remove(providerModelId)` | `DELETE /api/v1/device/models/{name}` |
   | `validate(providerModelId)` | `POST /api/v1/device/models/{name}/validate` |
   | `loaded()`, `load(name)`, `unload(name)` | `GET /api/v1/device/ps`, `POST …/load`, `POST …/unload` |
-  | `setOfflineLock(on)`: the Device Gateway refuses Hugging Face requests while it is on | `PUT /api/v1/device/offline-lock` |
+  | `setOfflineLock(on)`: the Local Model Gateway refuses Hugging Face requests while it is on | `PUT /api/v1/device/offline-lock` |
 
 - [x] Move `pullLocalModel` from `GatewayClient` into `OnDeviceService`. Write `MockOnDeviceService` with realistic sample data: an RTX 4090 with 24 GB, the three sample On Device models installed, and a fourth (`phi4:14b`) installed outside Alembra.
 - [x] Inventory edits (name, settings, removal from the inventory) stay in `RosterRepository`, since they are configuration in Firestore. Only weights and runtime go through `OnDeviceService`.
 - [x] Tests: schema round trip with the new fields, old documents, mock contract.
-- [x] Add the **Device Gateway** URL to `AppConfig`, Settings and `users/{uid}/settings/app` (G1). An empty URL means no Device Gateway; in the sample-data build the mock answers at the default URL.
-- [x] Docs: FirestoreSchema.md; contract table in HuggingFace_Integration.md; TechnologyStack.md and CoreLexicon.md (**Device Gateway**); record G1 (resolving Q32), G2, G3 and G7 as decisions in OutstandingQuestions.md.
+- [x] Add the **Local Model Gateway** URL to `AppConfig`, Settings and `users/{uid}/settings/app` (G1). An empty URL means no Local Model Gateway; in the sample-data build the mock answers at the default URL.
+- [x] Docs: FirestoreSchema.md; contract table in HuggingFace_Integration.md; TechnologyStack.md and CoreLexicon.md (**Local Model Gateway**); record G1 (resolving Q32), G2, G3 and G7 as decisions in OutstandingQuestions.md.
 
 ### A2. Local Device Doctor
 - [x] A **Local Device Doctor** page in Panel 3, opened from the On Device management page, from the empty On Device section in Panel 2, from the GPU memory status dialog, and from a command palette entry (`Model Inventory: Run Local Device Doctor`).
 - [x] One row per check, with its shape (G4), label, measured value and a fix:
-  - [x] **Device Gateway** (checked by the client itself, first, because every other check runs through it): URL set, reachable, version. When it is not reachable:
-    - desktop: **Start Device Gateway** (the app starts its bundled copy) and **Re-check**;
+  - [x] **Local Model Gateway** (checked by the client itself, first, because every other check runs through it): URL set, reachable, version. When it is not reachable:
+    - desktop: **Start Local Model Gateway** (the app starts its bundled copy) and **Re-check**;
     - web: install instructions per OS with a download link (B7), **Re-check**, and, when Chrome's local-network permission was refused, how to allow it for alembra.org.
-    - Every other row shows *Skipped: the Device Gateway is not reachable* until it is.
+    - Every other row shows *Skipped: the Local Model Gateway is not reachable* until it is.
   - [x] **OS and CPU:** OS, architecture, core count, AVX2 or ARM NEON.
   - [x] **GPU and memory:** vendor and model, driver and CUDA, ROCm or Metal runtime, total and free VRAM (or Apple unified memory), system RAM as the fallback.
   - [x] **Disk:** free space where Ollama stores models (`OLLAMA_MODELS` or the OS default).
@@ -127,13 +127,13 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
   - [x] A disk note when the model folder's partition is nearly full, explaining `OLLAMA_MODELS`.
   - [x] **Set token** with **Validate**, showing only whether a token is set and validated (G6).
   - [x] **Copy public key** with a link to `https://huggingface.co/settings/keys`.
-- [x] Mock: a switch in the mock service makes each check pass, warn or fail, so every state can be reviewed and tested, including the web and desktop versions of the Device Gateway row.
+- [x] Mock: a switch in the mock service makes each check pass, warn or fail, so every state can be reviewed and tested, including the web and desktop versions of the Local Model Gateway row.
 - [x] Tests: each shape, each fix's action on web and on desktop, Offline Lock skipping the Hub check, re-check updating one row.
-- [x] Contract additions: `startOllama`, `setHfToken` and `ollamaPublicKey` on `OnDeviceService`; `DeviceGatewayLauncher` for the desktop app's bundled copy; `DeviceGatewayUnreachableException` (with `localNetworkDenied` for the browser's refusal); `DoctorSimulator` for the review build's **Simulate** dialog.
+- [x] Contract additions: `startOllama`, `setHfToken` and `ollamaPublicKey` on `OnDeviceService`; `LocalModelGatewayLauncher` for the desktop app's bundled copy; `LocalModelGatewayUnreachableException` (with `localNetworkDenied` for the browser's refusal); `DoctorSimulator` for the review build's **Simulate** dialog.
 - [x] Docs: UX_Layout.md (the page and its entry points), CoreLexicon.md (**Local Device Doctor**), BrandGuidelines.md §8 (the shapes' Doctor examples), HuggingFace_Integration.md (new routes), OutstandingQuestions.md (D45, the token, G6).
 
 ### A3. Readiness gating
-- [x] When a critical check fails (Device Gateway unreachable, or Ollama missing or stopped), the management page disables **Add model** and shows one line linking to the failing Doctor row. When Ollama is stopped, the line also offers **Start Ollama**, here and in the Model Inventory.
+- [x] When a critical check fails (Local Model Gateway unreachable, or Ollama missing or stopped), the management page disables **Add model** and shows one line linking to the failing Doctor row. When Ollama is stopped, the line also offers **Start Ollama**, here and in the Model Inventory.
 - [x] The Model Inventory's On Device section shows the same line when its models are offline because Ollama is down.
 - [x] Models from another device show **Not on this device** with **Install here** (G2).
 - [x] Tests for each state.
@@ -208,7 +208,7 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 
 ---
 
-## Track B — Device Gateway and real services *(after Track A)*
+## Track B — Local Model Gateway and real services *(after Track A)*
 
 ### B0. Gateway scaffold
 - [ ] A `gateway/` folder: FastAPI app, `pytest`, a CI job beside the Flutter jobs, a `--device` mode, and loopback-only binding by default.
@@ -239,15 +239,15 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 - [ ] The Hugging Face token in the Gateway's secret store (G6), validated against the Hub, never returned to the client.
 
 ### B6. Client adapters
-- [ ] A real `OnDeviceService` over `dio` with the Fetch-based SSE adapter, so the same code streams on web and desktop; chosen when a real Device Gateway answers at the configured URL, with the mock kept for the sample-data build at alembra.org/app.
+- [ ] A real `OnDeviceService` over `dio` with the Fetch-based SSE adapter, so the same code streams on web and desktop; chosen when a real Local Model Gateway answers at the configured URL, with the mock kept for the sample-data build at alembra.org/app.
 
 ### B7. Packaging
-- [ ] **Desktop:** the Device Gateway is bundled with the Linux build and started and stopped with the app (on a free port if 4001 is taken, reported to the client).
-- [ ] **Web:** a standalone Device Gateway download per OS (Linux first), started as a user service, with the install page the Doctor links to (`https://alembra.org/device-gateway/`) and the install scripts its commands name (`install.sh`, `install.ps1`); until then the Doctor marks them as sample instructions.
-- [ ] One version number for both, and the Doctor's version check warns when the client and the Device Gateway are out of step.
+- [ ] **Desktop:** the Local Model Gateway is bundled with the Linux build and started and stopped with the app (on a free port if 4001 is taken, reported to the client).
+- [ ] **Web:** a standalone Local Model Gateway download per OS (Linux first), started as a user service, with the install page the Doctor links to (`https://alembra.org/local-model-gateway/`) and the install scripts its commands name (`install.sh`, `install.ps1`); until then the Doctor marks them as sample instructions.
+- [ ] One version number for both, and the Doctor's version check warns when the client and the Local Model Gateway are out of step.
 
 ### B8. Real-device verification
-- [ ] On Linux desktop and in Chrome, against a real Ollama: Doctor (including a first run with no Device Gateway installed, on web), install from each tab, cancel, import, modify, smoke test, load and unload, remove both ways, and a local-only Roster Consultation with Offline Lock on.
+- [ ] On Linux desktop and in Chrome, against a real Ollama: Doctor (including a first run with no Local Model Gateway installed, on web), install from each tab, cancel, import, modify, smoke test, load and unload, remove both ways, and a local-only Roster Consultation with Offline Lock on.
 
 ---
 

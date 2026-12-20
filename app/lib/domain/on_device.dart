@@ -1,4 +1,4 @@
-/// Domain types for On Device Knowledge Cloud models: what the Device Gateway
+/// Domain types for On Device Knowledge Cloud models: what the Local Model Gateway
 /// reports about this machine, its Ollama models, and Hugging Face
 /// (SDLC/1-ProductManagement/OnDeviceModel_TaskList.md, step A1).
 library;
@@ -14,9 +14,9 @@ class OfflineLockedException implements Exception {
   String toString() => 'Offline Lock blocks $what';
 }
 
-/// Thrown when the Device Gateway cannot be reached.
-class DeviceGatewayUnreachableException implements Exception {
-  const DeviceGatewayUnreachableException({this.localNetworkDenied = false});
+/// Thrown when the Local Model Gateway cannot be reached.
+class LocalModelGatewayUnreachableException implements Exception {
+  const LocalModelGatewayUnreachableException({this.localNetworkDenied = false});
 
   /// In a browser: the user refused the browser's permission for alembra.org
   /// to reach a local address (Chrome's Local Network Access), so the request
@@ -24,8 +24,9 @@ class DeviceGatewayUnreachableException implements Exception {
   final bool localNetworkDenied;
 
   @override
-  String toString() =>
-      localNetworkDenied ? 'The browser blocked access to the Device Gateway' : 'The Device Gateway is not reachable';
+  String toString() => localNetworkDenied
+      ? 'The browser blocked access to the Local Model Gateway'
+      : 'The Local Model Gateway is not reachable';
 }
 
 /// Where an On Device Knowledge Cloud model came from.
@@ -48,10 +49,10 @@ extension ModelSourceLabel on ModelSource {
   };
 }
 
-/// The Device Gateway the client is connected to, and the machine it runs on.
+/// The Local Model Gateway the client is connected to, and the machine it runs on.
 /// On web and desktop alike, "this device" is that machine (G2).
-class DeviceGatewayInfo {
-  const DeviceGatewayInfo({required this.version, required this.deviceId, required this.deviceName});
+class LocalModelGatewayInfo {
+  const LocalModelGatewayInfo({required this.version, required this.deviceId, required this.deviceName});
 
   final String version;
 
@@ -62,7 +63,7 @@ class DeviceGatewayInfo {
   final String deviceName;
 }
 
-/// This machine's hardware, as the Device Gateway measures it.
+/// This machine's hardware, as the Local Model Gateway measures it.
 class HardwareProfile {
   const HardwareProfile({
     required this.os,
@@ -126,12 +127,12 @@ class InstalledModel {
 /// circle.
 enum CheckStatus { pass, warn, fail, skipped }
 
-/// The Local Device Doctor's checks, run by the Device Gateway. The client
-/// checks the Device Gateway itself before any of these (step A2).
+/// The Local Device Doctor's checks, run by the Local Model Gateway. The client
+/// checks the Local Model Gateway itself before any of these (step A2).
 abstract final class DoctorCheckIds {
   /// Checked by the client itself, before the others, which all run through
-  /// the Device Gateway. Not in [all].
-  static const deviceGateway = 'deviceGateway';
+  /// the Local Model Gateway. Not in [all].
+  static const localModelGateway = 'localModelGateway';
   static const os = 'os';
   static const gpu = 'gpu';
   static const disk = 'disk';
@@ -143,7 +144,7 @@ abstract final class DoctorCheckIds {
   static const all = [os, gpu, disk, ollama, huggingFace, hfToken, hfSshKey];
 
   static String label(String id) => switch (id) {
-    deviceGateway => 'Device Gateway',
+    localModelGateway => 'Local Model Gateway',
     os => 'Operating system and CPU',
     gpu => 'GPU and memory',
     disk => 'Disk space',
@@ -156,20 +157,20 @@ abstract final class DoctorCheckIds {
 }
 
 /// The fixes a Doctor check can offer ([DoctorCheck.remediationId]). None runs
-/// a shell command silently: the Device Gateway starts programs it owns, and
+/// a shell command silently: the Local Model Gateway starts programs it owns, and
 /// everything else is a copyable command or a link.
 abstract final class Remediations {
-  /// Desktop: the app starts its bundled Device Gateway.
-  static const startDeviceGateway = 'startDeviceGateway';
+  /// Desktop: the app starts its bundled Local Model Gateway.
+  static const startLocalModelGateway = 'startLocalModelGateway';
 
-  /// Web: install the Device Gateway once.
-  static const installDeviceGateway = 'installDeviceGateway';
+  /// Web: install the Local Model Gateway once.
+  static const installLocalModelGateway = 'installLocalModelGateway';
 
   /// Web: the browser refused alembra.org access to a local address.
   static const allowLocalNetwork = 'allowLocalNetwork';
 
-  /// No Device Gateway URL is set.
-  static const setDeviceGatewayUrl = 'setDeviceGatewayUrl';
+  /// No Local Model Gateway URL is set.
+  static const setLocalModelGatewayUrl = 'setLocalModelGatewayUrl';
   static const startOllama = 'startOllama';
   static const installOllama = 'installOllama';
   static const bindLoopback = 'bindLoopback';

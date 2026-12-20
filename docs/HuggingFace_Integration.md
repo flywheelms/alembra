@@ -12,7 +12,7 @@ This separation keeps Alembra's architecture clean and avoids reinventing model 
 
 | Layer | Responsibility | Technology |
 | :--- | :--- | :--- |
-| **Discovery & Metadata** | Search, quant discovery, exact file sizes, license metadata | Hugging Face Hub API (via the Device Gateway, D41) |
+| **Discovery & Metadata** | Search, quant discovery, exact file sizes, license metadata | Hugging Face Hub API (via the Local Model Gateway, D41) |
 | **On-Device Inference** | Pulling GGUF weights, chat templates, and serving tokens | Local **Ollama** (`hf.co/{user}/{repo}:{quant}`) |
 | **Knowledge Cloud Training** | Pulling base `safetensors` weights for Continual Training of a Knowledge Cloud LLM | **Unsloth** Training Pipeline on cloud GPU (SFT / DPO) |
 | **Presentation & Control** | Hardware-aware picker, progress UI, Roster activation | **Flutter** client (strictly decoupled from HF/Ollama) |
@@ -23,7 +23,7 @@ This separation keeps Alembra's architecture clean and avoids reinventing model 
 
 * **Primary `LLM_type`:** Models pulled from Hugging Face for local execution are registered as **`onDevice`** (`alembra-local` / Local Emerald `#1FCB95`, dark ink `#0F172A` text when selected).
 * **Knowledge Cloud base models:** Hugging Face is also where a Knowledge Cloud gets the open-weight base model it continually trains (Q34). The trained model is registered as **`personalKnowledgeCloud`** (Personal Violet `#7C3AED`) or **`sharedKnowledgeCloud`** (Team Cobalt `#2F62F0`).
-* **Offline Lock Compliance:** When **Offline Lock** is toggled ON in the Alembra status bar, the Device Gateway hard-blocks all outbound requests, including every download from `huggingface.co` / `hf.co` and from the Ollama library. Each tab of the Add model dialog shows an inline Offline Lock banner instead of its content while keeping already-downloaded `onDevice` models fully operational.
+* **Offline Lock Compliance:** When **Offline Lock** is toggled ON in the Alembra status bar, the Local Model Gateway hard-blocks all outbound requests, including every download from `huggingface.co` / `hf.co` and from the Ollama library. Each tab of the Add model dialog shows an inline Offline Lock banner instead of its content while keeping already-downloaded `onDevice` models fully operational.
 
 ---
 
@@ -52,7 +52,7 @@ Raw Hugging Face search exposes thousands of community forks and 15+ quantizatio
 
 ## 4. Hardware Profiling & VRAM Fit Heuristic
 
-Before a user downloads a multi-gigabyte GGUF, the Device Gateway (D41) probes local hardware (NVIDIA CUDA via `nvidia-smi`/NVML, Apple Silicon unified memory, AMD ROCm, or system RAM fallback) and computes a fit status for each quantization:
+Before a user downloads a multi-gigabyte GGUF, the Local Model Gateway (D41) probes local hardware (NVIDIA CUDA via `nvidia-smi`/NVML, Apple Silicon unified memory, AMD ROCm, or system RAM fallback) and computes a fit status for each quantization:
 
 ```text
 Estimated Runtime VRAM = GGUF File Size + Context KV-Cache Overhead (default ~20% buffer, min +1.5 GB)
@@ -69,13 +69,13 @@ The estimate is compared with the GPU's **total** memory, or three quarters of R
 
 ---
 
-## 5. Device Gateway API
+## 5. Local Model Gateway API
 
-The client reaches Ollama, the machine's hardware, and Hugging Face only through the Device Gateway on the user's machine (D41), the same on web and desktop. The contract is `OnDeviceService` in [`app/lib/data/repositories.dart`](../app/lib/data/repositories.dart); the UX review build uses a mock of it (`app/lib/data/mock/mock_on_device.dart`).
+The client reaches Ollama, the machine's hardware, and Hugging Face only through the Local Model Gateway on the user's machine (D41), the same on web and desktop. The contract is `OnDeviceService` in [`app/lib/data/repositories.dart`](../app/lib/data/repositories.dart); the UX review build uses a mock of it (`app/lib/data/mock/mock_on_device.dart`).
 
 | Method | Route | Returns |
 | :--- | :--- | :--- |
-| `status` | `GET /api/v1/device` | Device Gateway version, and this machine's id and name (D42) |
+| `status` | `GET /api/v1/device` | Local Model Gateway version, and this machine's id and name (D42) |
 | `hardwareProfile` | `GET /api/v1/device/hardware` | OS, CPU, RAM, GPU and VRAM (or unified memory), free disk space |
 | `listInstalled` | `GET /api/v1/device/models` | Every model in Ollama, including ones not in the Model Inventory |
 | `runDoctor` | `GET /api/v1/device/doctor` | Every Local Device Doctor check: status, measured value, message, fix |
@@ -93,4 +93,4 @@ The client reaches Ollama, the machine's hardware, and Hugging Face only through
 | `ollamaPublicKey` | `GET /api/v1/device/ollama/public-key` | The key Ollama signs private-repository pulls with |
 | `setOfflineLock` | `PUT /api/v1/device/offline-lock` | While on, every request that leaves the machine is refused, including every pull |
 
-When the Device Gateway does not answer, the desktop app starts its bundled copy (`DeviceGatewayLauncher`); the web app shows how to install it.
+When the Local Model Gateway does not answer, the desktop app starts its bundled copy (`LocalModelGatewayLauncher`); the web app shows how to install it.

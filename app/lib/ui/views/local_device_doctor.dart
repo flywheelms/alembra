@@ -11,7 +11,7 @@ import '../widgets/common.dart';
 /// Panel 3 in the Model Inventory view: the Local Device Doctor, which checks
 /// that this machine can run On Device Knowledge Cloud models and offers a fix
 /// for each problem (SDLC/1-ProductManagement/OnDeviceModel_TaskList.md, A2).
-/// The Device Gateway is checked first, by the client, because every other
+/// The Local Model Gateway is checked first, by the client, because every other
 /// check runs through it. No fix runs a shell command silently.
 class LocalDeviceDoctor extends StatelessWidget {
   const LocalDeviceDoctor({super.key});
@@ -19,7 +19,7 @@ class LocalDeviceDoctor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final device = state.deviceGateway?.deviceName;
+    final device = state.localModelGateway?.deviceName;
     return Column(
       children: [
         PanelHeader(
@@ -269,15 +269,15 @@ class _Fix extends StatelessWidget {
     final state = AppScope.of(context);
     final busy = state.doctorBusy.contains(check.id);
     return switch (check.remediationId) {
-      Remediations.startDeviceGateway when state.canStartDeviceGateway => _Actions([
+      Remediations.startLocalModelGateway when state.canStartLocalModelGateway => _Actions([
         FilledButton.icon(
-          key: const Key('fix-start-device-gateway'),
-          onPressed: busy ? null : state.startDeviceGateway,
+          key: const Key('fix-start-local-model-gateway'),
+          onPressed: busy ? null : state.startLocalModelGateway,
           icon: const Icon(Icons.play_arrow, size: 16),
-          label: const Text('Start Device Gateway'),
+          label: const Text('Start Local Model Gateway'),
         ),
       ]),
-      Remediations.startDeviceGateway || Remediations.installDeviceGateway => const _InstallDeviceGateway(),
+      Remediations.startLocalModelGateway || Remediations.installLocalModelGateway => const _InstallLocalModelGateway(),
       Remediations.allowLocalNetwork => const _Steps(
         key: Key('fix-allow-local-network'),
         intro: 'Allow alembra.org to reach this computer:',
@@ -287,7 +287,7 @@ class _Fix extends StatelessWidget {
           'Come back and choose Re-check.',
         ],
       ),
-      Remediations.setDeviceGatewayUrl => _Actions([
+      Remediations.setLocalModelGatewayUrl => _Actions([
         FilledButton.icon(
           key: const Key('fix-open-settings'),
           onPressed: () => showSettingsDialog(context),
@@ -479,7 +479,7 @@ class _Link extends StatelessWidget {
   );
 }
 
-/// Starts Ollama through the Device Gateway, in the Doctor and on the
+/// Starts Ollama through the Local Model Gateway, in the Doctor and on the
 /// device blocker line.
 class _StartOllamaButton extends StatelessWidget {
   const _StartOllamaButton({super.key});
@@ -550,24 +550,24 @@ class _InstallOllama extends StatelessWidget {
   );
 }
 
-/// Web: the Device Gateway is installed once, because a web page cannot start
+/// Web: the Local Model Gateway is installed once, because a web page cannot start
 /// programs (G1). The desktop app bundles it instead.
-class _InstallDeviceGateway extends StatelessWidget {
-  const _InstallDeviceGateway();
+class _InstallLocalModelGateway extends StatelessWidget {
+  const _InstallLocalModelGateway();
 
   @override
   Widget build(BuildContext context) => const Column(
-    key: Key('fix-install-device-gateway'),
+    key: Key('fix-install-local-model-gateway'),
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       _Note(
-        'Install the Device Gateway once on this computer; it then starts with your computer. '
+        'Install the Local Model Gateway once on this computer; it then starts with your computer. '
         'If it is installed, start it and choose Re-check.',
       ),
-      _Command(label: 'Linux and macOS', command: 'curl -fsSL https://alembra.org/device-gateway/install.sh | sh'),
-      _Command(label: 'Windows (PowerShell)', command: 'irm https://alembra.org/device-gateway/install.ps1 | iex'),
-      _Link(label: 'Device Gateway download page', url: 'https://alembra.org/device-gateway/'),
-      _Note('Sample instructions: the Device Gateway is not released yet.'),
+      _Command(label: 'Linux and macOS', command: 'curl -fsSL https://alembra.org/local-model-gateway/install.sh | sh'),
+      _Command(label: 'Windows (PowerShell)', command: 'irm https://alembra.org/local-model-gateway/install.ps1 | iex'),
+      _Link(label: 'Local Model Gateway download page', url: 'https://alembra.org/local-model-gateway/'),
+      _Note('Sample instructions: the Local Model Gateway is not released yet.'),
     ],
   );
 }
@@ -577,7 +577,7 @@ Future<void> _showTokenDialog(BuildContext context) => showDialog<void>(
   builder: (_) => AppScope(state: AppScope.of(context), child: const _TokenDialog()),
 );
 
-/// Sends a Hugging Face token to the Device Gateway, which validates and keeps
+/// Sends a Hugging Face token to the Local Model Gateway, which validates and keeps
 /// it. The client never stores it and never sees it again (G6).
 class _TokenDialog extends StatefulWidget {
   const _TokenDialog();
@@ -608,7 +608,7 @@ class _TokenDialogState extends State<_TokenDialog> {
       if (!mounted) return;
       if (valid) {
         Navigator.pop(context);
-        showMockSnack(context, 'Token validated and kept by the Device Gateway.');
+        showMockSnack(context, 'Token validated and kept by the Local Model Gateway.');
         return;
       }
       setState(() => _error = 'Hugging Face rejected this token.');
@@ -630,8 +630,8 @@ class _TokenDialogState extends State<_TokenDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'A read-only token lets the Device Gateway download gated models. It is validated with Hugging Face '
-            'and kept only by the Device Gateway, never in Firestore or this app.',
+            'A read-only token lets the Local Model Gateway download gated models. It is validated with Hugging Face '
+            'and kept only by the Local Model Gateway, never in Firestore or this app.',
           ),
           const SizedBox(height: 12),
           TextField(
@@ -708,16 +708,16 @@ class _Simulator extends StatelessWidget {
                   ),
                 ),
                 row(
-                  DoctorCheckIds.label(DoctorCheckIds.deviceGateway),
-                  SegmentedButton<DeviceGatewayState>(
+                  DoctorCheckIds.label(DoctorCheckIds.localModelGateway),
+                  SegmentedButton<LocalModelGatewayState>(
                     showSelectedIcon: false,
                     segments: const [
-                      ButtonSegment(value: DeviceGatewayState.running, label: Text('Running')),
-                      ButtonSegment(value: DeviceGatewayState.stopped, label: Text('Stopped')),
-                      ButtonSegment(value: DeviceGatewayState.localNetworkDenied, label: Text('Blocked')),
+                      ButtonSegment(value: LocalModelGatewayState.running, label: Text('Running')),
+                      ButtonSegment(value: LocalModelGatewayState.stopped, label: Text('Stopped')),
+                      ButtonSegment(value: LocalModelGatewayState.localNetworkDenied, label: Text('Blocked')),
                     ],
-                    selected: {sim.deviceGatewayState},
-                    onSelectionChanged: (v) => state.simulateDeviceGateway(v.single),
+                    selected: {sim.localModelGatewayState},
+                    onSelectionChanged: (v) => state.simulateLocalModelGateway(v.single),
                   ),
                 ),
                 row(

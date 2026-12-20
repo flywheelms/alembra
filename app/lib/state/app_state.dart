@@ -62,11 +62,11 @@ class Services {
 
   final GatewayClient gateway;
 
-  /// The Device Gateway on the user's machine (G1).
+  /// The Local Model Gateway on the user's machine (G1).
   final OnDeviceService onDevice;
 
-  /// Starts the desktop app's bundled Device Gateway.
-  final DeviceGatewayLauncher launcher;
+  /// Starts the desktop app's bundled Local Model Gateway.
+  final LocalModelGatewayLauncher launcher;
   final RosterRepository roster;
   final ConsultationRepository consultations;
   final PreferenceRepository preferences;
@@ -101,9 +101,9 @@ class AppState extends ChangeNotifier {
   LlmType? managedCategory;
   final Map<String, double> pullProgress = {};
 
-  /// The Device Gateway and the machine it runs on, or null when it cannot be
+  /// The Local Model Gateway and the machine it runs on, or null when it cannot be
   /// reached. Its machine is "this device" for On Device models (G2).
-  DeviceGatewayInfo? deviceGateway;
+  LocalModelGatewayInfo? localModelGateway;
 
   // ── Local Device Doctor ──────────────────────────────────────────────────
 
@@ -115,11 +115,11 @@ class AppState extends ChangeNotifier {
   String? doctorFocus;
 
   /// The critical problem that stops On Device models from working on this
-  /// device now: the Device Gateway unreachable, or Ollama not running. Null
+  /// device now: the Local Model Gateway unreachable, or Ollama not running. Null
   /// when they can run (or before the first check).
   DoctorCheck? deviceBlocker;
 
-  /// The Device Gateway check, made by the client, then the Device Gateway's
+  /// The Local Model Gateway check, made by the client, then the Local Model Gateway's
   /// own checks; empty before the first run.
   List<DoctorCheck> doctorChecks = [];
   bool doctorRunning = false;
@@ -135,8 +135,8 @@ class AppState extends ChangeNotifier {
   /// Whether the app runs in a browser, so it cannot start programs (G1).
   bool get onWeb => simulateWeb ?? kIsWeb;
 
-  /// Whether the user can start the Device Gateway from the app: desktop only.
-  bool get canStartDeviceGateway => !onWeb && services.launcher.canStart;
+  /// Whether the user can start the Local Model Gateway from the app: desktop only.
+  bool get canStartLocalModelGateway => !onWeb && services.launcher.canStart;
 
   // ── Consultation ─────────────────────────────────────────────────────────
   List<Conversation> conversations = [];
@@ -239,7 +239,7 @@ class AppState extends ChangeNotifier {
 
   void toggleOfflineLock() {
     offlineLock = !offlineLock;
-    // The Device Gateway enforces the lock on Hugging Face requests (B3).
+    // The Local Model Gateway enforces the lock on Hugging Face requests (B3).
     // The Doctor's Hugging Face check is skipped while the lock is on.
     unawaited(
       services.onDevice.setOfflineLock(offlineLock).then((_) => doctorOpen ? runDoctor() : null).catchError((_) {}),
@@ -320,24 +320,24 @@ class AppState extends ChangeNotifier {
   }
 
   /// Whether [m] is an On Device model whose weights are on another machine
-  /// (D42). Unknown, so false, while the Device Gateway cannot be reached; a
+  /// (D42). Unknown, so false, while the Local Model Gateway cannot be reached; a
   /// model with no recorded device counts as this device.
   bool isOnOtherDevice(RosterModel m) {
-    final here = deviceGateway?.deviceId;
+    final here = localModelGateway?.deviceId;
     return m.llmType == LlmType.onDevice && m.deviceId != null && here != null && m.deviceId != here;
   }
 
   /// Checks the two things On Device models cannot work without: the Device
   /// Gateway, then Ollama. Updates [deviceBlocker].
   Future<void> checkDeviceReadiness({bool recheckModels = true}) async {
-    final gateway = await _checkDeviceGateway();
+    final gateway = await _checkLocalModelGateway();
     DoctorCheck? blocker = gateway.status == CheckStatus.pass ? null : gateway;
     if (blocker == null) {
       try {
         final ollama = await services.onDevice.recheck(DoctorCheckIds.ollama);
         if (ollama.status == CheckStatus.fail) blocker = ollama;
-      } on DeviceGatewayUnreachableException {
-        blocker = await _checkDeviceGateway();
+      } on LocalModelGatewayUnreachableException {
+        blocker = await _checkLocalModelGateway();
       }
     }
     _setBlocker(blocker, recheckModels: recheckModels);
@@ -346,7 +346,8 @@ class AppState extends ChangeNotifier {
   /// The blocker the Doctor's latest results show.
   void _blockerFromDoctor() {
     final critical = doctorChecks.where(
-      (c) => (c.id == DoctorCheckIds.deviceGateway || c.id == DoctorCheckIds.ollama) && c.status == CheckStatus.fail,
+      (c) =>
+          (c.id == DoctorCheckIds.localModelGateway || c.id == DoctorCheckIds.ollama) && c.status == CheckStatus.fail,
     );
     _setBlocker(critical.firstOrNull);
   }
@@ -361,26 +362,26 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  /// The client's own check of the Device Gateway, which every other check
+  /// The client's own check of the Local Model Gateway, which every other check
   /// runs through.
-  Future<DoctorCheck> _checkDeviceGateway() async {
-    const id = DoctorCheckIds.deviceGateway;
+  Future<DoctorCheck> _checkLocalModelGateway() async {
+    const id = DoctorCheckIds.localModelGateway;
     final label = DoctorCheckIds.label(id);
-    final url = config.deviceGatewayUrl;
+    final url = config.localModelGatewayUrl;
     if (url.isEmpty) {
-      deviceGateway = null;
+      localModelGateway = null;
       return DoctorCheck(
         id: id,
         label: label,
         status: CheckStatus.fail,
         measured: 'No URL set',
-        message: 'Set the Device Gateway URL in Settings.',
-        remediationId: Remediations.setDeviceGatewayUrl,
+        message: 'Set the Local Model Gateway URL in Settings.',
+        remediationId: Remediations.setLocalModelGatewayUrl,
       );
     }
     try {
       final info = await services.onDevice.status();
-      deviceGateway = info;
+      localModelGateway = info;
       return DoctorCheck(
         id: id,
         label: label,
@@ -388,15 +389,15 @@ class AppState extends ChangeNotifier {
         measured: '${info.version} · ${info.deviceName} · $url',
         message: 'Ready.',
       );
-    } on DeviceGatewayUnreachableException catch (e) {
-      deviceGateway = null;
+    } on LocalModelGatewayUnreachableException catch (e) {
+      localModelGateway = null;
       if (e.localNetworkDenied && onWeb) {
         return DoctorCheck(
           id: id,
           label: label,
           status: CheckStatus.fail,
           measured: 'Blocked by the browser',
-          message: 'The browser does not allow this page to reach the Device Gateway on your computer.',
+          message: 'The browser does not allow this page to reach the Local Model Gateway on your computer.',
           remediationId: Remediations.allowLocalNetwork,
         );
       }
@@ -406,9 +407,9 @@ class AppState extends ChangeNotifier {
         status: CheckStatus.fail,
         measured: 'Not reachable at $url',
         message: onWeb
-            ? 'Install the Device Gateway on this computer, or start it if it is installed.'
-            : 'The Device Gateway is not running.',
-        remediationId: onWeb ? Remediations.installDeviceGateway : Remediations.startDeviceGateway,
+            ? 'Install the Local Model Gateway on this computer, or start it if it is installed.'
+            : 'The Local Model Gateway is not running.',
+        remediationId: onWeb ? Remediations.installLocalModelGateway : Remediations.startLocalModelGateway,
       );
     }
   }
@@ -418,21 +419,21 @@ class AppState extends ChangeNotifier {
     label: DoctorCheckIds.label(id),
     status: CheckStatus.skipped,
     measured: 'Not checked',
-    message: 'Skipped: the Device Gateway is not reachable.',
+    message: 'Skipped: the Local Model Gateway is not reachable.',
   );
 
-  /// Runs every Local Device Doctor check: the Device Gateway first, then,
+  /// Runs every Local Device Doctor check: the Local Model Gateway first, then,
   /// if it answers, its own checks; otherwise they are skipped.
   Future<void> runDoctor() async {
     if (doctorRunning) return;
     doctorRunning = true;
     notifyListeners();
-    final gateway = await _checkDeviceGateway();
+    final gateway = await _checkLocalModelGateway();
     List<DoctorCheck> rest;
     if (gateway.status == CheckStatus.pass) {
       try {
         rest = await services.onDevice.runDoctor();
-      } on DeviceGatewayUnreachableException {
+      } on LocalModelGatewayUnreachableException {
         rest = [for (final id in DoctorCheckIds.all) _skipped(id)];
       }
     } else {
@@ -444,15 +445,15 @@ class AppState extends ChangeNotifier {
     _blockerFromDoctor();
   }
 
-  /// Runs one check again. The Device Gateway check runs them all again,
+  /// Runs one check again. The Local Model Gateway check runs them all again,
   /// because every other check depends on it.
   Future<void> recheck(String id) async {
-    if (id == DoctorCheckIds.deviceGateway) return runDoctor();
+    if (id == DoctorCheckIds.localModelGateway) return runDoctor();
     await _busy(id, () async {
       try {
         _replaceCheck(await services.onDevice.recheck(id));
         _blockerFromDoctor();
-      } on DeviceGatewayUnreachableException {
+      } on LocalModelGatewayUnreachableException {
         await runDoctor();
       }
     });
@@ -474,13 +475,13 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  /// Desktop: starts the bundled Device Gateway, then checks again.
-  Future<void> startDeviceGateway() async {
-    await _busy(DoctorCheckIds.deviceGateway, services.launcher.start);
+  /// Desktop: starts the bundled Local Model Gateway, then checks again.
+  Future<void> startLocalModelGateway() async {
+    await _busy(DoctorCheckIds.localModelGateway, services.launcher.start);
     await runDoctor();
   }
 
-  /// Starts Ollama through the Device Gateway, then checks it again. Returns
+  /// Starts Ollama through the Local Model Gateway, then checks it again. Returns
   /// an error message when it could not be started.
   Future<String?> startOllama() async {
     String? error;
@@ -497,7 +498,7 @@ class AppState extends ChangeNotifier {
     return error;
   }
 
-  /// Sends a Hugging Face token to the Device Gateway, which validates and
+  /// Sends a Hugging Face token to the Local Model Gateway, which validates and
   /// keeps it (G6). Returns whether Hugging Face accepted it, or throws
   /// [OfflineLockedException] under Offline Lock.
   Future<bool> setHfToken(String token) async {
@@ -527,8 +528,8 @@ class AppState extends ChangeNotifier {
     unawaited(runDoctor());
   }
 
-  void simulateDeviceGateway(DeviceGatewayState state) {
-    doctorSimulator?.deviceGatewayState = state;
+  void simulateLocalModelGateway(LocalModelGatewayState state) {
+    doctorSimulator?.localModelGatewayState = state;
     unawaited(runDoctor());
   }
 
@@ -597,7 +598,7 @@ class AppState extends ChangeNotifier {
     m.health = HealthStatus.checking;
     notifyListeners();
     // An On Device model is offline when this device cannot run it: its
-    // weights are on another machine (D42), or Ollama or the Device Gateway
+    // weights are on another machine (D42), or Ollama or the Local Model Gateway
     // is down.
     final notHere = m.llmType == LlmType.onDevice && (deviceBlocker != null || isOnOtherDevice(m));
     m.health = notHere ? HealthStatus.offline : await services.gateway.checkHealth(m);
@@ -685,8 +686,8 @@ class AppState extends ChangeNotifier {
       providerModelId: onDevice ? providerModelId ?? name : null,
       fileSizeBytes: fileSizeBytes,
       license: onDevice ? license : null,
-      deviceId: onDevice ? deviceGateway?.deviceId : null,
-      deviceName: onDevice ? deviceGateway?.deviceName : null,
+      deviceId: onDevice ? localModelGateway?.deviceId : null,
+      deviceName: onDevice ? localModelGateway?.deviceName : null,
     );
     roster.add(m);
     services.roster.saveModel(m);
@@ -747,8 +748,8 @@ class AppState extends ChangeNotifier {
         fileSizeBytes: size ?? m.fileSizeBytes,
         license: m.license,
         keepAlive: m.keepAlive,
-        deviceId: deviceGateway?.deviceId,
-        deviceName: deviceGateway?.deviceName,
+        deviceId: localModelGateway?.deviceId,
+        deviceName: localModelGateway?.deviceName,
       );
       roster.add(copy);
       services.roster.saveModel(copy);

@@ -16,7 +16,7 @@ void main() {
       services: Services(
         gateway: MockGatewayClient(),
         onDevice: onDevice,
-        launcher: MockDeviceGatewayLauncher(onDevice),
+        launcher: MockLocalModelGatewayLauncher(onDevice),
         roster: MockRosterRepository(firestore: firestore),
         consultations: MockConsultationRepository(),
         preferences: MockPreferenceRepository(),

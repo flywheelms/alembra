@@ -90,8 +90,8 @@ void main() {
       expect(tester.widget<FilledButton>(find.byKey(const Key('add-on-device'))).onPressed, isNotNull);
     });
 
-    testWidgets('a stopped Device Gateway offers no Start Ollama on the line', (tester) async {
-      await pumpManaged(tester, before: (s) => mock(s).deviceGatewayState = DeviceGatewayState.stopped);
+    testWidgets('a stopped Local Model Gateway offers no Start Ollama on the line', (tester) async {
+      await pumpManaged(tester, before: (s) => mock(s).localModelGatewayState = LocalModelGatewayState.stopped);
       expect(find.byKey(const Key('blocker-start-ollama')), findsNothing);
     });
 
@@ -108,13 +108,16 @@ void main() {
     });
   });
 
-  testWidgets('an unreachable Device Gateway blocks pulling too', (tester) async {
-    final state = await pumpManaged(tester, before: (s) => mock(s).deviceGatewayState = DeviceGatewayState.stopped);
-    expect(state.deviceBlocker?.id, DoctorCheckIds.deviceGateway);
+  testWidgets('an unreachable Local Model Gateway blocks pulling too', (tester) async {
+    final state = await pumpManaged(
+      tester,
+      before: (s) => mock(s).localModelGatewayState = LocalModelGatewayState.stopped,
+    );
+    expect(state.deviceBlocker?.id, DoctorCheckIds.localModelGateway);
     expect(
       find.descendant(
         of: find.byKey(const Key('manage-device-blocker')),
-        matching: find.textContaining('Device Gateway'),
+        matching: find.textContaining('Local Model Gateway'),
       ),
       findsOneWidget,
     );

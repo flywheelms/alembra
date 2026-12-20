@@ -23,16 +23,16 @@ abstract interface class GatewayClient {
 }
 
 /// On Device Knowledge Cloud models: this machine, its Ollama models, and the
-/// Hugging Face catalog, through the Device Gateway on the user's machine (G1).
-/// The same on web and desktop. Each method names the Device Gateway route it
+/// Hugging Face catalog, through the Local Model Gateway on the user's machine (G1).
+/// The same on web and desktop. Each method names the Local Model Gateway route it
 /// maps to (SDLC/1-ProductManagement/OnDeviceModel_TaskList.md, step A1).
 ///
 /// Weights and runtime only: a model's Model Inventory entry (its name and
 /// settings) is configuration, saved through [RosterRepository].
 abstract interface class OnDeviceService {
-  /// The Device Gateway's version and the machine it runs on. Throws when the
-  /// Device Gateway cannot be reached. `GET /api/v1/device`
-  Future<DeviceGatewayInfo> status();
+  /// The Local Model Gateway's version and the machine it runs on. Throws when the
+  /// Local Model Gateway cannot be reached. `GET /api/v1/device`
+  Future<LocalModelGatewayInfo> status();
 
   /// `GET /api/v1/device/hardware`
   Future<HardwareProfile> hardwareProfile();
@@ -85,7 +85,7 @@ abstract interface class OnDeviceService {
   /// a command the user runs themselves. `POST /api/v1/device/ollama/start`
   Future<void> startOllama();
 
-  /// Stores a Hugging Face access token in the Device Gateway's secret store
+  /// Stores a Hugging Face access token in the Local Model Gateway's secret store
   /// and validates it against the Hub; an empty token removes it. Returns
   /// whether Hugging Face accepted it. The token is never sent back (G6).
   /// `PUT /api/v1/device/hf-token`
@@ -96,18 +96,18 @@ abstract interface class OnDeviceService {
   /// `GET /api/v1/device/ollama/public-key`
   Future<String?> ollamaPublicKey();
 
-  /// Tells the Device Gateway that Offline Lock is on or off. While it is on,
-  /// the Device Gateway refuses every request that leaves the machine
+  /// Tells the Local Model Gateway that Offline Lock is on or off. While it is on,
+  /// the Local Model Gateway refuses every request that leaves the machine
   /// ([search], [recommended], [files], and every [pull]) with
   /// [OfflineLockedException]; installed models keep working.
   /// `PUT /api/v1/device/offline-lock`
   Future<void> setOfflineLock(bool on);
 }
 
-/// Starts the Device Gateway bundled with the desktop app (G1). The web app
+/// Starts the Local Model Gateway bundled with the desktop app (G1). The web app
 /// cannot start programs, so there it is not available.
-abstract interface class DeviceGatewayLauncher {
-  /// Whether this platform can start the Device Gateway: desktop only.
+abstract interface class LocalModelGatewayLauncher {
+  /// Whether this platform can start the Local Model Gateway: desktop only.
   bool get canStart;
 
   /// Starts it and returns once it answers, or throws.
@@ -128,12 +128,12 @@ abstract interface class DoctorSimulator {
   bool get ollamaUpdateAvailable;
   set ollamaUpdateAvailable(bool available);
 
-  /// Whether the Device Gateway answers, or the browser blocks it.
-  DeviceGatewayState get deviceGatewayState;
-  set deviceGatewayState(DeviceGatewayState state);
+  /// Whether the Local Model Gateway answers, or the browser blocks it.
+  LocalModelGatewayState get localModelGatewayState;
+  set localModelGatewayState(LocalModelGatewayState state);
 }
 
-enum DeviceGatewayState { running, stopped, localNetworkDenied }
+enum LocalModelGatewayState { running, stopped, localNetworkDenied }
 
 /// The Model Inventory: every configured model.
 abstract interface class RosterRepository {
