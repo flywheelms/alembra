@@ -22,11 +22,13 @@ Firestore holds **configuration only**. Secrets (provider API keys) stay in the 
 | `temperature` | number | |
 | `contextWindow` | integer | Tokens |
 | `systemPrompt` | string | May be empty |
-| `quantization` | string or null | On Device Knowledge Cloud and Knowledge Cloud models, such as `Q4_K_M` |
+| `quantization` | string or null | Knowledge Cloud models, such as `Q4_K_M` |
 | `vramGb` | number or null | VRAM footprint |
 | `inRosterBar` | boolean | Checked in the Roster column of the Model Inventory: in the Model Roster. Only a reachable model can be checked; an offline one is unchecked |
 | `active` | boolean | Selected in the Model Roster: in the Active Roster. Only true when `inRosterBar` is true |
 | `costPer1kTokens` | number | Estimated cost; 0 for self-hosted models |
+| `trainingMode` | string | Whether, and how, the model is trained (D36): `off`, `continuous`, or `batch`. Always `off` for Frontier SaaS. Missing in older documents, which read as `off`. |
+| `batchSchedule` | string | When a `batch` model is trained: `nightly`, `weekly`, or `whenEnoughData`. |
 | `order` | integer | Position in the roster |
 
 Connection health is runtime state from the Gateway and is not stored.
@@ -47,6 +49,8 @@ Example:
   "inRosterBar": true,
   "active": true,
   "costPer1kTokens": 0.015,
+  "trainingMode": "off",
+  "batchSchedule": "nightly",
   "order": 3
 }
 ```

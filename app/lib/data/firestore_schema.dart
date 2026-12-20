@@ -31,6 +31,8 @@ abstract final class RosterFields {
   static const inRosterBar = 'inRosterBar';
   static const active = 'active';
   static const costPer1kTokens = 'costPer1kTokens';
+  static const trainingMode = 'trainingMode';
+  static const batchSchedule = 'batchSchedule';
 
   /// Sort key: the roster is read with `orderBy('order')`.
   static const order = 'order';
@@ -51,6 +53,8 @@ Map<String, Object?> rosterModelToDoc(RosterModel m, {required int order}) => {
   RosterFields.inRosterBar: m.inRosterBar,
   RosterFields.active: m.active,
   RosterFields.costPer1kTokens: m.costPer1kTokens,
+  RosterFields.trainingMode: m.trainingMode.name,
+  RosterFields.batchSchedule: m.batchSchedule.name,
   RosterFields.order: order,
 };
 
@@ -69,6 +73,9 @@ RosterModel rosterModelFromDoc(String id, Map<String, Object?> d) => RosterModel
   active: d[RosterFields.active]! as bool,
   costPer1kTokens: (d[RosterFields.costPer1kTokens]! as num).toDouble(),
   health: HealthStatus.unknown,
+  // Documents written before training modes default to not training.
+  trainingMode: TrainingMode.values.byName(d[RosterFields.trainingMode] as String? ?? TrainingMode.off.name),
+  batchSchedule: BatchSchedule.values.byName(d[RosterFields.batchSchedule] as String? ?? BatchSchedule.nightly.name),
 );
 
 /// App-wide settings as a Firestore document. There is one Alembra, so there

@@ -23,6 +23,10 @@ const mockHealth = {
 /// | Acme Shared LLM          | unreachable | yes        | no       |
 /// | Gemma 3 12B              | online      | no         | no       |
 /// | Llama 4 8B               | offline     | no (cannot be checked) | no |
+///
+/// Training (D36): Alembra Personal v7 continuous; Gemma 3 12B (On Device)
+/// batch, nightly; Acme Shared LLM batch, weekly; Qwen3 Coder and Llama 4 8B
+/// are plain On Device models, not training.
 List<RosterModel> mockRoster() => [
   RosterModel(
     id: 'qwen-coder',
@@ -43,6 +47,7 @@ List<RosterModel> mockRoster() => [
     inRosterBar: true,
     active: true,
     systemPrompt: 'You are my personal assistant, trained on my Refined Winners.',
+    trainingMode: TrainingMode.continuous,
   ),
   RosterModel(
     id: 'gemma-12b',
@@ -51,6 +56,7 @@ List<RosterModel> mockRoster() => [
     llmType: LlmType.onDevice,
     quantization: 'Q5_K_M',
     vramGb: 9.8,
+    trainingMode: TrainingMode.batch,
   ),
   RosterModel(
     id: 'llama-8b',
@@ -99,6 +105,8 @@ List<RosterModel> mockRoster() => [
     llmType: LlmType.sharedKnowledgeCloud,
     contextWindow: 32768,
     inRosterBar: true,
+    trainingMode: TrainingMode.batch,
+    batchSchedule: BatchSchedule.weekly,
   ),
 ];
 

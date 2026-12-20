@@ -208,6 +208,14 @@ The On Device category is now the **On Device Knowledge Cloud**: LLMs on the use
 - **Storage:** where the On Device Knowledge Cloud's Preference Store, memory, and checkpoints live, and how they sync with the Personal Knowledge Cloud.
 - **Eval Gate and rollback** on the device.
 
+### Q43. Training modes and decoupled capture
+Capture is always on and decoupled from training (D36). Still open:
+- **Continuous training:** what "continuous" means in practice: a micro-batch after every Refined Winner, or every N; how it fits the Eval Gate (Q8) and the cost of cloud GPU compute.
+- **Batch schedules:** nightly, weekly, and when enough new data arrives are the starting set; are custom schedules or manual-only runs needed? Does Q34's cadence question become per model?
+- **Training data selection:** with several models training at once, does each get every captured Refinement, or only those from Consultations it took part in, a date range, or tagged conversations? How does this relate to Shared Knowledge Cloud guardrails (Q35)?
+- **Training later:** how a model configured later is trained on data captured before it existed (overlapping with Re-Hydration), and how far back it goes.
+- **Reporting:** what analytics are offered from captured data when no model is trained.
+
 ---
 
 ## UX Layout
@@ -304,3 +312,4 @@ These ideas came out of the consistency review. Each needs a yes, no, or later d
 | D33 | **Each model category is managed from its own page.** The Model Inventory panel header has no add button. Each category's section header keeps its category icon and ends with a **Manage** button (a "tune" icon) that opens the category's management page in Panel 3, because adding a Frontier SaaS model, pulling an On Device Knowledge Cloud model, connecting a Personal Knowledge Cloud and joining a Shared Knowledge Cloud each need different information. All four categories are always shown. A model is removed from its details page. See [UX_Layout.md](UX_Layout.md#panel-3--details); details in Q41. | 2026-12-19 |
 | D34 | **Status item dialogs.** Every status bar item has its own details dialog with the item's current value and any management or configuration it offers (for example, the Offline Lock switch, zoom buttons, Train now). Clicking the item in the status bar opens it directly, and each row of the Alembra Status bar dialog opens it, marked with a `>` glyph. No status bar click acts on its own. See [UX_Layout.md](UX_Layout.md#status-item-dialogs-d34). | 2026-12-19 |
 | D35 | **On Device Knowledge Cloud.** The On Device category is renamed **On Device Knowledge Cloud** (still stored as `onDevice`). Its LLMs run on the user's own machine through Ollama and **can learn from the user's Roster Consultations**; it holds both trained On Device Knowledge Cloud LLMs and plain open-weight models used as they are. **One Roster Consultation can train more than one Knowledge Cloud**, for example the user's On Device Knowledge Cloud and their team's Shared Knowledge Cloud. Supersedes the "inference only" part of D25 and D26; open details in Q42. | 2026-12-19 |
+| D36 | **Capture is decoupled from training.** Every Roster Consultation's analytics and training data are always captured. Whether any model is trained on them, and which models, is chosen separately: the data can be kept for reporting or for training a model configured later, and several models can be trained at the same time. Each Knowledge Cloud model has a **Training Mode**: not training, **continuous**, or **batch** on a schedule, shown on the model in the Model Inventory (∞ for continuous, a repeating calendar for batch). Frontier SaaS models are never trained. Open details in Q43. | 2026-12-19 |

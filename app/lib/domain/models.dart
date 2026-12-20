@@ -38,6 +38,40 @@ extension LlmTypeLabel on LlmType {
   bool get isKnowledgeCloud => this != LlmType.frontierSaas;
 }
 
+/// Whether, and how, a Knowledge Cloud model is being trained (D36). Analytics
+/// and training data are always captured, whatever the mode: training is
+/// decoupled from capture, so a model can be trained later on data collected
+/// before, and several models can be trained at the same time.
+enum TrainingMode {
+  /// Not being trained. Its Consultations are still captured.
+  off,
+
+  /// Trained continually as new Refinements arrive.
+  continuous,
+
+  /// Trained in batches on a schedule ([BatchSchedule]).
+  batch,
+}
+
+extension TrainingModeLabel on TrainingMode {
+  String get label => switch (this) {
+    TrainingMode.off => 'Not training',
+    TrainingMode.continuous => 'Continuous',
+    TrainingMode.batch => 'Batch',
+  };
+}
+
+/// When a model in [TrainingMode.batch] is trained.
+enum BatchSchedule { nightly, weekly, whenEnoughData }
+
+extension BatchScheduleLabel on BatchSchedule {
+  String get label => switch (this) {
+    BatchSchedule.nightly => 'Nightly',
+    BatchSchedule.weekly => 'Weekly',
+    BatchSchedule.whenEnoughData => 'When enough new data arrives',
+  };
+}
+
 /// BYOM Governance: whether a model's outputs may be used for weight training.
 enum Governance { trainingEligible, ragOnly }
 
@@ -83,6 +117,8 @@ class RosterModel {
     this.active = false,
     this.costPer1kTokens = 0,
     this.health = HealthStatus.healthy,
+    this.trainingMode = TrainingMode.off,
+    this.batchSchedule = BatchSchedule.nightly,
   });
 
   final String id;
@@ -107,6 +143,20 @@ class RosterModel {
   bool active;
   final double costPer1kTokens;
   HealthStatus health;
+
+  /// Whether this model is being trained, and how (D36). Only a Knowledge
+  /// Cloud model can be trained; a Frontier SaaS model is always off.
+  TrainingMode trainingMode;
+  BatchSchedule batchSchedule;
+
+  /// Whether this model is being trained on captured data now.
+  bool get isTraining => llmType.isKnowledgeCloud && trainingMode != TrainingMode.off;
+
+  /// A short description of the training, such as "Batch · Nightly".
+  String get trainingLabel => switch (trainingMode) {
+    TrainingMode.batch => '${trainingMode.label} · ${batchSchedule.label}',
+    _ => trainingMode.label,
+  };
 
   /// When [health] was last checked (runtime state, not stored).
   DateTime? healthCheckedAt;
