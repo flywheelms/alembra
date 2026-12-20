@@ -103,15 +103,44 @@ void main() {
     expect(find.widgetWithText(OutlinedButton, 'Winner'), findsNWidgets(turnResponses));
   });
 
-  testWidgets('the Consultation panel has Model tabs, then the Summary and Refinement tabs', (tester) async {
+  testWidgets('vertical tabs on the right: Models, then Summary, then Refinement (D38)', (tester) async {
     await pumpApp(tester);
-    final summary = tester.getTopLeft(find.byKey(const ValueKey('tab-summary')));
-    final refinement = tester.getTopLeft(find.byKey(const ValueKey('tab-refinement')));
-    expect(refinement.dx, greaterThan(summary.dx));
-    await tester.tap(find.byKey(const ValueKey('tab-summary')));
+    final models = tester.getTopLeft(find.byKey(const ValueKey('section-models')));
+    final summary = tester.getTopLeft(find.byKey(const ValueKey('section-summary')));
+    final refinement = tester.getTopLeft(find.byKey(const ValueKey('section-refinement')));
+    expect(summary.dy, greaterThan(models.dy));
+    expect(refinement.dy, greaterThan(summary.dy));
+    expect(summary.dx, models.dx);
+    // The rail sits to the right of the responses.
+    expect(models.dx, greaterThan(tester.getTopLeft(find.byKey(const ValueKey('send'))).dx));
+
+    // Models shows only the Model tabs.
+    expect(find.byKey(const ValueKey('summary-body')), findsNothing);
+    expect(find.byKey(const ValueKey('refinement-body')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('section-summary')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('summary-body')), findsOneWidget);
     expect(find.textContaining('Strongest: Response'), findsOneWidget);
+    expect(find.byKey(const ValueKey('response-done')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('section-models')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('summary-body')), findsNothing);
+    expect(find.byKey(const ValueKey('response-done')), findsWidgets);
+  });
+
+  testWidgets('a new prompt opens on the Models tab', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.byKey(const ValueKey('section-refinement')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('composer')), 'Another question?');
+    await tester.tap(find.byKey(const Key('send')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 50));
+    expect(appStateOf(tester).section, ConsultationSection.models);
+    expect(find.byKey(const ValueKey('refinement-body')), findsNothing);
   });
 
   testWidgets('a Winner becomes training material only once it is edited and saved', (tester) async {
@@ -119,7 +148,7 @@ void main() {
     final state = AppScope.of(tester.element(find.byType(ConsultationDetail)));
     final turn = state.selectedTurn!;
     expect(turn.refinement, isNull); // the preselected sample turn has a Winner but no Refinement
-    await tester.tap(find.byKey(const ValueKey('tab-refinement')));
+    await tester.tap(find.byKey(const ValueKey('section-refinement')));
     await tester.pumpAndSettle();
     FilledButton save() => tester.widget<FilledButton>(find.byKey(const ValueKey('save-refinement')));
 
@@ -137,12 +166,15 @@ void main() {
     expect(find.textContaining('Saved: a Refined Winner'), findsOneWidget);
   });
 
-  testWidgets('Split-Grid View includes the Summary and Refinement panes', (tester) async {
+  testWidgets('Split-Grid View shows only the models; choosing it from Summary returns to Models', (tester) async {
     await pumpApp(tester);
+    await tester.tap(find.byKey(const ValueKey('section-summary')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip(r'Split-Grid View (Ctrl+\)'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('summary-body')), findsOneWidget);
-    expect(find.byKey(const ValueKey('refinement-body')), findsOneWidget);
+    expect(appStateOf(tester).section, ConsultationSection.models);
+    expect(find.byKey(const ValueKey('summary-body')), findsNothing);
+    expect(find.byKey(const ValueKey('refinement-body')), findsNothing);
   });
 
   testWidgets('Alembra is the first status bar item', (tester) async {

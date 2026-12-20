@@ -71,10 +71,10 @@ The details of each page are open (Q41).
 
 **Consultation view**, from top to bottom:
 
-1. **Response area (the Consultation panel):** tabs in the **Tabbed View** (the default for 3+ models), or side by side in the **Split-Grid View**. There are three kinds of tab, in this order:
-   * **Model tabs:** one per Active Roster model, each showing that model's streamed response. Its status glyph uses the same monochrome shapes as connection status: a spinner while the response streams, ● when it is complete, ▲ if it failed.
-   * **Summary tab:** the output of the **Consultation LLM**, a purpose-built LLM that aggregates and analyzes the Model tabs' responses: where they agree and disagree, likely errors, and which answer is strongest. Its output is model output: it is never training material unless refined (D28).
-   * **Refinement tab:** where the user builds the **Refinement** from elements they highlight in the best answers, refined with their own knowledge and judgment. Only what is saved here becomes training material (D28).
+1. **Response area (the Consultation panel):** three **vertical tabs** run down its right edge, **Models**, **Summary** and **Refinement**, so the models are kept apart from the Summary and the Refinement (D38). A newly submitted prompt opens on **Models**; Models reopens on the Model tab last shown. Each vertical tab shows a spinner while its content is still arriving, and Refinement turns the Winner color once a Refinement is saved.
+   * **Models → Model tabs:** one per Active Roster model, in a row of tabs in the **Tabbed View** (the default for 3+ models), or side by side in the **Split-Grid View**, which shows only the models. Choosing either view shows Models. Each Model tab shows that model's streamed response. Its status glyph uses the same monochrome shapes as connection status: a spinner while the response streams, ● when it is complete, ▲ if it failed.
+   * **Summary:** the output of the **Consultation LLM**, a purpose-built LLM that aggregates and analyzes the Model tabs' responses: where they agree and disagree, likely errors, and which answer is strongest. Its output is model output: it is never training material unless refined (D28).
+   * **Refinement:** where the user builds the **Refinement** from elements they highlight in the best answers, refined with their own knowledge and judgment. Only what is saved here becomes training material (D28).
 
    **Highlighting (D31):** in any Model tab or the Summary tab, the user literally highlights the elements they agree with. Each highlight they submit appears in the Refinement tab, where it can be moved around and edited. Alembra keeps a **Contribution Record** of every contribution to the Refinement: which tab and model it came from, the highlighted text, where it was placed, and how it was edited.
 
@@ -162,8 +162,9 @@ VS Code's editor area already supports tabs and side-by-side split groups, which
 | Alembra concept | VS Code analogue |
 | :--- | :--- |
 | One Model tab per Active Roster model | One editor tab per response |
-| **Summary tab** (Consultation LLM analysis) | A read-only editor tab, like a diff or preview |
-| **Refinement tab** (the user's Refinement) | An editable editor tab |
+| Vertical **Models**, **Summary** and **Refinement** tabs | Activity bar views of a secondary side bar, switching what the area shows |
+| **Summary** (Consultation LLM analysis) | A read-only editor, like a diff or preview |
+| **Refinement** (the user's Refinement) | An editable editor |
 | **Tabbed View** (default for 3+ models) | Tabs in a single editor group |
 | **Split-Grid View** | Split editor groups |
 | Active Roster button row + prompt composer | Chat input pinned below the editor |

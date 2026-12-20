@@ -86,6 +86,20 @@ void main() {
     expect(state.activeResponseIndex, n + 1);
   });
 
+  test('sections: Models reopens on the Model tab last shown (D38)', () async {
+    final state = await loadedState();
+    final n = state.selectedTurn!.responses.length;
+    expect(state.section, ConsultationSection.models);
+    state.selectResponse(n - 1);
+    state.selectSection(ConsultationSection.summary);
+    expect(state.section, ConsultationSection.summary);
+    expect(state.activeResponseIndex, n);
+    state.selectSection(ConsultationSection.refinement);
+    expect(state.activeResponseIndex, n + 1);
+    state.selectSection(ConsultationSection.models);
+    expect(state.activeResponseIndex, n - 1);
+  });
+
   test('only a Refined Winner is training material (D28)', () async {
     final state = await loadedState();
     state.newConversation();
