@@ -87,6 +87,7 @@ Map<String, Object?> appConfigToDoc(AppConfig c) => {
   'blindModeDefault': c.blindModeDefault,
   'keybindings': c.keybindings,
   'zoomLevel': c.zoomLevel,
+  'voiceInputSeconds': c.voiceInputSeconds,
 };
 
 AppConfig appConfigFromDoc(Map<String, Object?> d) => AppConfig(
@@ -97,4 +98,6 @@ AppConfig appConfigFromDoc(Map<String, Object?> d) => AppConfig(
     for (final e in (d['keybindings']! as Map).entries) e.key as String: List<String>.from(e.value as List),
   },
   zoomLevel: d['zoomLevel']! as int,
+  // Missing in documents written before voice input (D39).
+  voiceInputSeconds: d['voiceInputSeconds'] as int? ?? AppConfig.defaultVoiceInputSeconds,
 );

@@ -216,6 +216,15 @@ Capture is always on and decoupled from training (D36). Still open:
 - **Training later:** how a model configured later is trained on data captured before it existed (overlapping with Re-Hydration), and how far back it goes.
 - **Reporting:** what analytics are offered from captured data when no model is trained.
 
+### Q44. Voice input
+Voice input is in the prompt composer (D39). Still open:
+- **Desktop speech engine:** Linux has no built-in speech recognition, so the desktop preview simulates it. Options: an on-device model such as Whisper (through Ollama or a bundled runtime, so no audio leaves the machine and Offline Lock can allow it), the operating system's engine on macOS and Windows, or a Frontier SaaS speech service through the Gateway.
+- **Privacy:** browser speech recognition may send audio to the browser maker's service. Offline Lock turns it off; should it also need a one-time consent, or be off by default for Shared Knowledge Cloud users?
+- **Time limit:** turn off a fixed time after starting (now), or after that long without speech? Should speaking extend it?
+- **Language:** follow the browser or system language, or a setting?
+- **Keyboard:** a shortcut to start and stop voice input (VS Code uses `Ctrl+I` held for voice chat), and push-to-talk.
+- **Capture:** is dictation recorded in the Contribution Record or analytics, for example to tell spoken prompts from typed ones?
+
 ---
 
 ## UX Layout
@@ -315,3 +324,4 @@ These ideas came out of the consistency review. Each needs a yes, no, or later d
 | D36 | **Capture is decoupled from training.** Every Roster Consultation's analytics and training data are always captured. Whether any model is trained on them, and which models, is chosen separately: the data can be kept for reporting or for training a model configured later, and several models can be trained at the same time. Each Knowledge Cloud model has a **Training Mode**: not training, **continuous**, or **batch** on a schedule, shown on the model in the Model Inventory (∞ for continuous, a repeating calendar for batch). Frontier SaaS models are never trained. Open details in Q43. | 2026-12-19 |
 | D37 | **The Summary tab.** The Consultation panel's tab that shows the Consultation LLM's analysis of the responses is called the **Summary** tab, not the Consultation tab. *Consultation* now means only the Roster Consultation, the top level in Panel 2. The tab's contents are unchanged, and the Consultation LLM keeps its name. | 2026-12-20 |
 | D38 | **Vertical tabs in the Consultation panel.** A second layer of tabs runs down the right edge of the Consultation panel: **Models**, **Summary** and **Refinement**. Models holds the Model tabs (Tabbed View) or the models side by side (Split-Grid View), so the models are kept apart from the Summary and the Refinement. A newly submitted prompt opens on Models, and Models reopens on the Model tab last shown. The Split-Grid View shows only the models; choosing Tabbed or Split-Grid View shows Models. | 2026-12-20 |
+| D39 | **Voice input.** A microphone inside the right end of the prompt composer turns on voice input. The user can edit the prompt while it listens. It turns off after 10 seconds (configurable in Settings), when Consult sends the prompt, or when the microphone is clicked again. On the web it uses the browser's speech recognition, which Offline Lock turns off because it may send audio off the device; the desktop preview simulates it until a desktop engine is chosen (details in Q44). | 2026-12-20 |

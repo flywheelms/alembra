@@ -145,6 +145,24 @@ class _SettingsDialogState extends State<SettingsDialog> {
                           value: state.offlineLock,
                           onChanged: (_) => setState(state.toggleOfflineLock),
                         ),
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('Voice input turns off after'),
+                          subtitle: const Text('The microphone in the prompt composer; Consult also turns it off'),
+                          trailing: DropdownButton<int>(
+                            key: const Key('voice-seconds'),
+                            value: _draft.voiceInputSeconds,
+                            underline: const SizedBox(),
+                            items: [
+                              for (final s in {
+                                ...AppConfig.voiceInputChoices,
+                                _draft.voiceInputSeconds,
+                              }.toList()..sort())
+                                DropdownMenuItem(value: s, child: Text('$s seconds')),
+                            ],
+                            onChanged: (v) => setState(() => _draft.voiceInputSeconds = v!),
+                          ),
+                        ),
                       ],
                     ),
                   ),
