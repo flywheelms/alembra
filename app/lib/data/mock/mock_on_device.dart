@@ -425,7 +425,8 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
   @override
   Stream<PullProgress> pull(String providerModelId) async* {
     _requireRunning();
-    if (providerModelId.startsWith('hf.co/')) _requireOnline('Downloads from Hugging Face');
+    // Every download leaves the machine: Hugging Face and the Ollama library.
+    _requireOnline('Downloads');
     final total = _sizeOf(providerModelId);
     yield const PullProgress(phase: PullPhase.starting);
     await _tick();

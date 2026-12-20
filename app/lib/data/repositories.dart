@@ -95,8 +95,8 @@ abstract interface class OnDeviceService {
   Future<String?> ollamaPublicKey();
 
   /// Tells the Device Gateway that Offline Lock is on or off. While it is on,
-  /// the Device Gateway refuses every request to Hugging Face ([search],
-  /// [recommended], [files], and pulls from `hf.co`) with
+  /// the Device Gateway refuses every request that leaves the machine
+  /// ([search], [recommended], [files], and every [pull]) with
   /// [OfflineLockedException]; installed models keep working.
   /// `PUT /api/v1/device/offline-lock`
   Future<void> setOfflineLock(bool on);

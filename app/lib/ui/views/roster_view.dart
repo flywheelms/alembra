@@ -355,7 +355,8 @@ class _NotOnThisDevice extends StatelessWidget {
           else
             FilledButton.icon(
               key: const Key('install-here'),
-              onPressed: state.deviceBlocker == null && model.providerModelId != null
+              // A download leaves the machine, so Offline Lock blocks it too.
+              onPressed: state.deviceBlocker == null && !state.offlineLock && model.providerModelId != null
                   ? () => state.installHere(model)
                   : null,
               icon: const Icon(Icons.download_outlined, size: 16),

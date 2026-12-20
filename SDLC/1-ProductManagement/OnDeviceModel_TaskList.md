@@ -139,14 +139,16 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 - [x] Also: the readiness check runs at startup and whenever the management page opens or the Doctor runs; the blocker line opens the Doctor at the failing check and highlights it; GPU totals count only this device; a sample model on the user's laptop shows the *Not on this device* state. Open: whether models that went offline with their device return to the Model Roster (Q45).
 
 ### A4. Add On Device Knowledge Cloud model: browsing
-- [ ] Replace the tag field with an **Add model** button that opens an **Add On Device Knowledge Cloud model** dialog with three tabs:
-  - [ ] **Recommended** (default): 4 to 6 curated models from trusted quantizers (`unsloth`, `bartowski`, official labs), each with its specialty, license, download size and fit badge, sorted so models that fit come first.
-  - [ ] **Search Hugging Face:** GGUF-only search showing author, downloads, last updated and license; an inline Offline Lock banner replaces the results when the lock is on.
-  - [ ] **Ollama library:** today's tag field and suggestions, for models from `ollama.com/library`, which has no search API.
-- [ ] Fit badge (G5) from the heuristic `estimated VRAM = file size + KV cache`, where the KV cache is about 20% of the file size, at least 1.5 GB, at the model's context window. Compare with free VRAM: below 85% **Fits GPU**, up to 100% **Tight fit**, over 100% **Too large** (Ollama then splits it across CPU and GPU, which is slow but works).
-- [ ] Split GGUFs (`*-00001-of-0000N.gguf`) are marked **Not supported yet** and cannot be selected, unless B3 confirms that Ollama pulls them.
-- [ ] Tests: tabs, Offline Lock banner, badges at the thresholds, split files.
-- [ ] Docs: HuggingFace_Integration.md (three tabs, thresholds).
+- [x] Replace the tag field with an **Add model** button that opens an **Add On Device Knowledge Cloud model** dialog with three tabs:
+  - [x] **Recommended** (default): 4 to 6 curated models from trusted quantizers (`unsloth`, `bartowski`, official labs), each with its specialty, license, download size and fit badge, sorted so models that fit come first.
+  - [x] **Search Hugging Face:** GGUF-only search showing author, downloads, last updated and license; an inline Offline Lock banner replaces the results when the lock is on.
+  - [x] **Ollama library:** today's tag field and suggestions, for models from `ollama.com/library`, which has no search API.
+- [x] Fit badge (G5) from the heuristic `estimated VRAM = file size + KV cache`, where the KV cache is about 20% of the file size, at least 1.5 GB, at the model's context window. Compare with **total** GPU memory (three quarters of RAM on unified memory), not free VRAM, which changes whenever a model loads or unloads: below 85% **Fits GPU**, up to 100% **Tight fit**, over 100% **Too large** (Ollama then splits it across CPU and GPU, which is slow but works). With no usable GPU the badge reads **No GPU: runs on the CPU** (○).
+- [x] Split GGUFs (`*-00001-of-0000N.gguf`) are marked **Not supported yet** and cannot be selected, unless B3 confirms that Ollama pulls them.
+- [x] Offline Lock refuses every download, from the Ollama library too, since it also leaves the machine; each tab shows the banner instead of its content.
+- [x] Choosing a model already shows its quantizations, and **Download and add** pulls the chosen file with a generated name, its source, quantization and license. A5 adds the pre-flight, the editable name and richer progress.
+- [x] Tests: tabs, Offline Lock banner, badges at the thresholds, split files.
+- [x] Docs: HuggingFace_Integration.md (three tabs, thresholds).
 
 ### A5. Choose and install
 - [ ] Choosing a model shows its quantizations, defaulting to `Q4_K_M` when present, each with its exact size and fit badge.

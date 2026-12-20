@@ -23,24 +23,24 @@ This separation keeps Alembra's architecture clean and avoids reinventing model 
 
 * **Primary `LLM_type`:** Models pulled from Hugging Face for local execution are registered as **`onDevice`** (`alembra-local` / Local Emerald `#1FCB95`, dark ink `#0F172A` text when selected).
 * **Knowledge Cloud base models:** Hugging Face is also where a Knowledge Cloud gets the open-weight base model it continually trains (Q34). The trained model is registered as **`personalKnowledgeCloud`** (Personal Violet `#7C3AED`) or **`sharedKnowledgeCloud`** (Team Cobalt `#2F62F0`).
-* **Offline Lock Compliance:** When **Offline Lock** is toggled ON in the Alembra status bar, the Device Gateway hard-blocks all outbound requests to `huggingface.co` / `hf.co`. The Flutter UI disables live Hub search and displays an inline Offline Lock banner while keeping already-downloaded `onDevice` models fully operational.
+* **Offline Lock Compliance:** When **Offline Lock** is toggled ON in the Alembra status bar, the Device Gateway hard-blocks all outbound requests, including every download from `huggingface.co` / `hf.co` and from the Ollama library. Each tab of the Add model dialog shows an inline Offline Lock banner instead of its content while keeping already-downloaded `onDevice` models fully operational.
 
 ---
 
 ## 3. UX Design: Two-Tiered Frictionless Discovery
 
-Raw Hugging Face search exposes thousands of community forks and 15+ quantization variants per model, which creates cognitive overload for new users. The **Add On-Device Model** modal uses progressive disclosure with two tabs:
+Raw Hugging Face search exposes thousands of community forks and 15+ quantization variants per model, which creates cognitive overload for new users. The **Add model** button on the On Device Knowledge Cloud management page opens the **Add On Device Knowledge Cloud model** dialog, which uses progressive disclosure with three tabs: **Recommended**, **Search Hugging Face** and **Ollama library**. The Ollama library tab keeps the tag field and suggested tags, because `ollama.com/library` has no search API.
 
 ### Tab 1: Recommended for Your Hardware *(Default View)*
 * **Zero-Config Entry:** Displays 4–6 curated, high-signal open-weight models (coding, reasoning, general chat) backed by verified quantizers (e.g., `unsloth`, `bartowski`, official lab repos).
-* **Hardware Pre-Filtering:** Automatically highlights models that fit comfortably within the machine's detected GPU VRAM (or Apple Unified Memory).
+* **Hardware Pre-Filtering:** Sorts models that fit comfortably within the machine's GPU memory (or Apple Unified Memory) first.
 * **1-Click Action:** Each card shows the model name, specialization, license badge, download size, VRAM fit indicator, and a single **Download & Add** button.
 
 ### Tab 2: Search Hugging Face Hub *(Power-User View)*
 * **GGUF-Only Search:** Queries the Hub pre-filtered to `library=gguf` so every result is directly runnable by Ollama.
 * **Smart Quantization Picker:**
   * Defaults to **`Q4_K_M`** whenever present in the repository (optimal quality-to-VRAM balance).
-  * Exposes a dropdown of available single-file `.gguf` quantizations (e.g., `IQ4_XS`, `Q4_K_M`, `Q5_K_M`, `Q6_K`, `Q8_0`), displaying exact file size and a live **VRAM Fit Badge** next to each option.
+  * Lists the available single-file `.gguf` quantizations (e.g., `IQ4_XS`, `Q4_K_M`, `Q5_K_M`, `Q6_K`, `Q8_0`), displaying exact file size and a live **VRAM Fit Badge** next to each option. Split GGUFs (`*-00001-of-0000N.gguf`) are shown as **Not supported yet** and cannot be chosen.
 * **Trust & Governance Signals:** Surfaces repository author, download count, last updated date, and SPDX license tag (e.g., `Apache 2.0`, `MIT`, `Gemma`, `Llama`) before the user initiates a multi-gigabyte download.
 
 ### Download & Roster Activation UX
@@ -57,6 +57,15 @@ Before a user downloads a multi-gigabyte GGUF, the Device Gateway (D41) probes l
 ```text
 Estimated Runtime VRAM = GGUF File Size + Context KV-Cache Overhead (default ~20% buffer, min +1.5 GB)
 ```
+
+The estimate is compared with the GPU's **total** memory, or three quarters of RAM on unified memory. Free VRAM is not used, because it changes whenever a model loads or unloads. The badges are monochrome, with the status shapes (D40):
+
+| Estimate ÷ GPU memory | Badge |
+| :--- | :--- |
+| below 85% | ● **Fits GPU** |
+| 85% to 100% | ▲ **Tight fit**: a longer context window may not fit |
+| over 100% | ■ **Too large**: Ollama splits it across CPU and GPU, which is slow but works |
+| no usable GPU | ○ **No GPU: runs on the CPU** |
 
 ---
 
@@ -82,6 +91,6 @@ The client reaches Ollama, the machine's hardware, and Hugging Face only through
 | `startOllama` | `POST /api/v1/device/ollama/start` | Starts Ollama as the user; fails when Ollama runs as a system service |
 | `setHfToken` | `PUT /api/v1/device/hf-token` | Validates a Hugging Face token and keeps it; never returned (D45) |
 | `ollamaPublicKey` | `GET /api/v1/device/ollama/public-key` | The key Ollama signs private-repository pulls with |
-| `setOfflineLock` | `PUT /api/v1/device/offline-lock` | While on, every Hugging Face request is refused |
+| `setOfflineLock` | `PUT /api/v1/device/offline-lock` | While on, every request that leaves the machine is refused, including every pull |
 
 When the Device Gateway does not answer, the desktop app starts its bundled copy (`DeviceGatewayLauncher`); the web app shows how to install it.
