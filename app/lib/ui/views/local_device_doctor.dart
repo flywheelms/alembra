@@ -110,6 +110,7 @@ class DeviceBlockerLine extends StatelessWidget {
       children: [
         CheckShape(check.status, size: 14),
         Text('${check.label}: ${check.measured}.', style: theme.textTheme.bodyMedium),
+        if (check.remediationId == Remediations.startOllama) _StartOllamaButton(key: const Key('blocker-start-ollama')),
         TextButton(
           key: const Key('blocker-open-doctor'),
           onPressed: () => AppScope.of(context).openDoctor(focus: check.id),
@@ -243,6 +244,11 @@ class _CheckRowState extends State<_CheckRow> {
                 padding: const EdgeInsets.only(left: 30, top: 8, right: 8),
                 child: _Fix(check: check),
               ),
+            if (check.updateVersion case final version?)
+              Padding(
+                padding: const EdgeInsets.only(left: 30, top: 8, right: 8),
+                child: _UpdateOllama(version: version),
+              ),
           ],
         ),
       ),
@@ -292,22 +298,11 @@ class _Fix extends StatelessWidget {
       Remediations.startOllama => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _Actions([
-            FilledButton.icon(
-              key: const Key('fix-start-ollama'),
-              onPressed: busy
-                  ? null
-                  : () async {
-                      final error = await state.startOllama();
-                      if (error != null && context.mounted) showMockSnack(context, error);
-                    },
-              icon: const Icon(Icons.play_arrow, size: 16),
-              label: const Text('Start Ollama'),
-            ),
-          ]),
+          const _Actions([_StartOllamaButton(key: Key('fix-start-ollama'))]),
           const SizedBox(height: 8),
           const _Command(label: 'If Ollama runs as a system service', command: 'sudo systemctl start ollama'),
-          const _InstallOllama(),
+          // Updating already shows the installer.
+          if (check.updateVersion == null) const _InstallOllama(),
         ],
       ),
       Remediations.installOllama => const _InstallOllama(),
@@ -481,6 +476,64 @@ class _Link extends StatelessWidget {
     onPressed: () => urlOpener(url),
     icon: const Icon(Icons.open_in_new, size: 14),
     label: Text(label),
+  );
+}
+
+/// Starts Ollama through the Device Gateway, in the Doctor and on the
+/// device blocker line.
+class _StartOllamaButton extends StatelessWidget {
+  const _StartOllamaButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final busy = state.doctorBusy.contains(DoctorCheckIds.ollama);
+    return FilledButton.icon(
+      onPressed: busy
+          ? null
+          : () async {
+              final error = await state.startOllama();
+              if (error != null && context.mounted) showMockSnack(context, error);
+            },
+      icon: busy
+          ? const SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2))
+          : const Icon(Icons.play_arrow, size: 16),
+      label: const Text('Start Ollama'),
+    );
+  }
+}
+
+/// A newer Ollama is available. Updating needs the user: the Linux
+/// installer asks for sudo, and the macOS and Windows apps restart to update.
+class _UpdateOllama extends StatelessWidget {
+  const _UpdateOllama({required this.version});
+
+  final String version;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    key: const Key('fix-update-ollama'),
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      _Actions([
+        FilledButton.tonalIcon(
+          key: const Key('update-ollama'),
+          onPressed: () => urlOpener('https://ollama.com/download'),
+          icon: const Icon(Icons.system_update_alt, size: 16),
+          label: Text('Update to Ollama $version'),
+        ),
+        _Link(label: 'What\'s new in $version', url: 'https://github.com/ollama/ollama/releases/tag/v$version'),
+      ]),
+      const SizedBox(height: 8),
+      const _Command(
+        label: 'Linux: the installer also updates',
+        command: 'curl -fsSL https://ollama.com/install.sh | sh',
+      ),
+      const _Note(
+        'On macOS and Windows, the Ollama app can also update itself: choose Restart to update in its menu. '
+        'Then choose Re-check.',
+      ),
+    ],
   );
 }
 
@@ -665,6 +718,19 @@ class _Simulator extends StatelessWidget {
                     ],
                     selected: {sim.deviceGatewayState},
                     onSelectionChanged: (v) => state.simulateDeviceGateway(v.single),
+                  ),
+                ),
+                row(
+                  'Ollama update',
+                  SegmentedButton<bool>(
+                    key: const Key('sim-ollama-update'),
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(value: true, label: Text('Available')),
+                      ButtonSegment(value: false, label: Text('Up to date')),
+                    ],
+                    selected: {sim.ollamaUpdateAvailable},
+                    onSelectionChanged: (v) => state.simulateOllamaUpdate(v.single),
                   ),
                 ),
                 for (final id in DoctorCheckIds.all)

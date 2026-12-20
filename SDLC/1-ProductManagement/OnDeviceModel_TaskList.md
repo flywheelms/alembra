@@ -118,11 +118,12 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
   - [x] **OS and CPU:** OS, architecture, core count, AVX2 or ARM NEON.
   - [x] **GPU and memory:** vendor and model, driver and CUDA, ROCm or Metal runtime, total and free VRAM (or Apple unified memory), system RAM as the fallback.
   - [x] **Disk:** free space where Ollama stores models (`OLLAMA_MODELS` or the OS default).
-  - [x] **Ollama:** installed, version (new enough for `hf.co/…` pulls), running and reachable, bound to `127.0.0.1` (warn if it is exposed to the network).
+  - [x] **Ollama:** installed, version (new enough for `hf.co/…` pulls), running and reachable, bound to `127.0.0.1` (warn if it is exposed to the network), and whether a newer release is available (not looked for under Offline Lock).
   - [x] **Hugging Face:** Hub reachable (skipped under Offline Lock); optional token valid for gated models (G6); optional Ollama SSH key for private repos (`~/.ollama/id_ed25519.pub`).
 - [x] Fixes, never silent shell execution:
   - [x] **Start Ollama** and **Re-check** (the Gateway starts `ollama serve` as the user; a system service that needs `sudo` gets a copyable command instead).
   - [x] Copyable install or update commands per OS, with a link to the official docs.
+  - [x] **Update to Ollama {version}** when a newer release is available, whatever the check's status, with its release notes, the Linux installer command and how the macOS and Windows apps update themselves. Updating needs the user (`sudo`, or the app's restart), so it is never done silently.
   - [x] A disk note when the model folder's partition is nearly full, explaining `OLLAMA_MODELS`.
   - [x] **Set token** with **Validate**, showing only whether a token is set and validated (G6).
   - [x] **Copy public key** with a link to `https://huggingface.co/settings/keys`.
@@ -132,7 +133,7 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 - [x] Docs: UX_Layout.md (the page and its entry points), CoreLexicon.md (**Local Device Doctor**), BrandGuidelines.md §8 (the shapes' Doctor examples), HuggingFace_Integration.md (new routes), OutstandingQuestions.md (D45, the token, G6).
 
 ### A3. Readiness gating
-- [x] When a critical check fails (Device Gateway unreachable, or Ollama missing or stopped), the management page disables **Add model** and shows one line linking to the failing Doctor row.
+- [x] When a critical check fails (Device Gateway unreachable, or Ollama missing or stopped), the management page disables **Add model** and shows one line linking to the failing Doctor row. When Ollama is stopped, the line also offers **Start Ollama**, here and in the Model Inventory.
 - [x] The Model Inventory's On Device section shows the same line when its models are offline because Ollama is down.
 - [x] Models from another device show **Not on this device** with **Install here** (G2).
 - [x] Tests for each state.
@@ -221,6 +222,7 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 ### B2. Local Device Doctor checks
 - [ ] Every A2 check, each with a measured value, a remediation id and a message; `nvidia-smi` or NVML, ROCm, Metal, disk, Ollama binary and version, and binding.
 - [ ] The minimum Ollama version for `hf.co` pulls, looked up and pinned in a constant.
+- [ ] The latest Ollama release from `api.github.com/repos/ollama/ollama/releases/latest`, cached for a day and never fetched under Offline Lock, compared with `ollama --version` (which works while Ollama is stopped), and returned as `updateVersion`.
 - [ ] `pytest` per check, with mocked system calls.
 
 ### B3. Hugging Face proxy

@@ -491,7 +491,8 @@ class AppState extends ChangeNotifier {
         error = 'Ollama could not be started: $e';
       }
       _replaceCheck(await services.onDevice.recheck(DoctorCheckIds.ollama));
-      _blockerFromDoctor();
+      // Also started from the blocker line, when the Doctor has not run.
+      await checkDeviceReadiness();
     });
     return error;
   }
@@ -517,6 +518,12 @@ class AppState extends ChangeNotifier {
   /// Simulates [status] for [checkId] and runs the Doctor again.
   void simulateCheck(String checkId, CheckStatus status) {
     doctorSimulator?.simulateCheck(checkId, status);
+    unawaited(runDoctor());
+  }
+
+  /// Simulates whether a newer Ollama is available and runs the Doctor again.
+  void simulateOllamaUpdate(bool available) {
+    doctorSimulator?.ollamaUpdateAvailable = available;
     unawaited(runDoctor());
   }
 
