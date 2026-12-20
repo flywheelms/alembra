@@ -174,8 +174,8 @@ The Consultation panel has a Model tab for each Active Roster model, a Consultat
 - Does it count against Frontier SaaS terms when it reads Frontier SaaS responses (Q5)?
 
 **Refinement tab**
-- **Starting text:** empty, the Winner, the Consultation LLM's merged draft, or the user's choice?
-- **How many per turn:** one Refinement per turn, or one per Winner? With one per turn, which response is the "original Winner" in its Preference Pairs?
+- **Starting text:** empty, one Winner, the Consultation LLM's merged draft, or the user's choice? How does the user bring in elements from several Winners (D30)?
+- **How many per turn:** one Refinement per turn, or one per Winner? Since a Refinement can draw on elements from several Winners (D30), should it be paired against every Winner it drew on, or against every response?
 - **Keys and layout:** `Alt+1..N` show Model tabs; which keys show the Consultation and Refinement tabs? In the Split-Grid View, are those two tabs part of the grid or pinned beside it?
 ---
 
@@ -267,3 +267,4 @@ These ideas came out of the consistency review. Each needs a yes, no, or later d
 | D27 | The three product vision documents are merged into one [Alembra_ProductVision.md](Alembra_ProductVision.md); AlembraProductSuite.md, AlembraPro_ProductVision.md, and AlembraTeam_ProductVision.md are removed (was Q11). | 2026-12-19 |
 | D28 | **Refinement.** In a Roster Consultation the user picks, and edits or enhances, the best answer. **A selected answer cannot be training material without editing:** only a **Refined Winner**, the user's personal knowledge, is trained on, with DPO pairs against the original Winner and the Losers. Unrefined Winners are kept as preference records only. For now, any edit qualifies; stricter criteria will be defined and implemented later (Q37). Knowledge Cloud LLMs train on this human-in-the-loop knowledge refinement, not on raw model output (see Q5). | 2026-12-19 |
 | D29 | **Consultation panel tabs.** The Consultation panel has three kinds of tab, in order: a **Model tab** for each Active Roster model; a **Consultation tab** for the **Consultation LLM**, a purpose-built LLM that aggregates and analyzes the responses; and a **Refinement tab** for the user's Refinement (details in Q38). | 2026-12-19 |
+| D30 | **Refinement draws on elements from the best answers.** The user picks elements from the best answers (one or more Winners) and refines them with their own knowledge and judgment, rather than improving a single answer. How Preference Pairs are formed from such a Refinement is open (Q38). | 2026-12-20 |

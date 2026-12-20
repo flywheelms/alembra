@@ -1,1 +1,1 @@
-A Flutter workspace that runs Roster Consultations across your Active Roster of Frontier SaaS, On Device, and Knowledge Cloud LLMs, captures the answers you pick and refine, and continually trains a hosted LLM of your own, or your team's, with the knowledge you acquire.
+A Flutter workspace that runs Roster Consultations across your Active Roster of Frontier SaaS, On Device, and Knowledge Cloud LLMs, captures the elements you pick from the best answers and refine, and continually trains a hosted LLM of your own, or your team's, with the knowledge you acquire.

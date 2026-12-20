@@ -22,7 +22,7 @@ String shareUrl(String ref) => '$websiteUrl/?ref=$ref';
 
 /// The message people share. Short enough for SMS, and it carries the link.
 String shareMessage(String ref) =>
-    "I'm trying Alembra: ask several AI models the same question, pick the best answer and refine it, "
+    "I'm trying Alembra: ask several AI models the same question, pick elements from the best answers and refine them, "
     'and your refinements train your own AI model. Free and open source: ${shareUrl(ref)}';
 
 /// Opens links; tests replace it.
@@ -145,8 +145,8 @@ class _AboutAlembraDialogState extends State<AboutAlembraDialog> {
                       icon: Icons.star_outline,
                       title: 'Your refinements become training data',
                       body:
-                          'Pick the best answer and refine it in the Refinement tab. Only a Refined Winner is training '
-                          'material: new knowledge, created with your own knowledge and judgment.',
+                          'Pick elements from the best answers and refine them with your own knowledge and judgment. '
+                          'Only Refined Winners are training material.',
                     ),
                     const _Feature(
                       icon: Icons.model_training,

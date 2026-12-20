@@ -172,7 +172,8 @@ extension TurnTraining on Turn {
   }
 }
 
-/// The user's edited or enhanced version of a Winner: a Refined Winner. One
+/// Elements the user picked from the best answers, refined with their own
+/// knowledge and judgment: a Refined Winner. One
 /// per turn (Q38). For now any edit qualifies (Q37).
 class Refinement {
   Refinement({required this.text, required this.baseModelId, required this.savedAt});
