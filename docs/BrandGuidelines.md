@@ -158,8 +158,16 @@ Never let color be the only signal: pair it with an icon, a label, or a shape (a
   * **Selected** (in the Active Roster): a solid fill in the category's base color, with high-contrast text and icon. Selected **On Device Knowledge Cloud** chips use Ink (`#0F172A`), because white on Local Emerald fails WCAG contrast.
   * **Unselected**: a transparent background, a `1.5px` border and icon in the category's outline color, and an off-white `#F8FAFC` label so model names stay legible on dark surfaces.
   * **Blocked by Offline Lock:** a lock icon replaces the category icon and the chip is disabled.
-  * **Unreachable:** a solid triangle after the model name, in the label's color.
-* **Status is monochrome.** Connection health (online: solid circle, unreachable: solid triangle, offline: empty circle), the Gateway, response, Preference Pair, and Eval Gate status use a distinct shape per state in the normal text color, never a status color. Green and red would read as Local Emerald and Frontier Coral, and the four category colors must keep their one meaning.
+  * **Unreachable:** a solid square after the model name, in the label's color.
+* **Status is monochrome.** Connection health, the Gateway, response, Preference Pair, and Eval Gate status use a distinct shape per state in the normal text color, never a status color. Green and red would read as Local Emerald and Frontier Coral, and the four category colors must keep their one meaning. Each shape has one meaning everywhere (D40):
+
+  | Shape | Meaning | Examples |
+  | :--- | :--- | :--- |
+  | Solid circle | OK | Online model, complete response |
+  | Solid triangle | Warning: usable, with a caveat | Reserved for warnings |
+  | Solid square | Error: cannot be used | Unreachable model, failed response |
+  | Empty circle | Not running, or skipped | Offline model |
+
   * The selected Frontier SaaS label is white on Frontier Coral (4.3:1), slightly below the 4.5:1 that WCAG asks for normal-size text. It passes for icons and large text.
 * The mark is drawn natively by `AlembraMark` in `app/lib/ui/brand.dart` (same geometry as the SVG, no SVG package needed) and appears on the loading screen.
 * Palette constants live in `AlembraColors` in the same file; keep the mark's colors in step with `build.py`. The `LlmTypeBrand` extension on `LlmType` gives each category's `fillColor`, `selectedForegroundColor`, `outlineColor`, and `icon`.
