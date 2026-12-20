@@ -199,6 +199,7 @@ void main() {
     for (final id in [
       'gateway',
       'gpu',
+      'downloads',
       'training',
       'unreachable',
       'offline-lock',
@@ -220,7 +221,7 @@ void main() {
     );
 
     // Every row opens its item's details dialog, over the summary.
-    expect(find.descendant(of: dialog, matching: find.byIcon(Icons.chevron_right)), findsNWidgets(10));
+    expect(find.descendant(of: dialog, matching: find.byIcon(Icons.chevron_right)), findsNWidgets(11));
     await tester.ensureVisible(find.byKey(const ValueKey('status-detail-blind-mode')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('status-detail-blind-mode')));

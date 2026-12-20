@@ -9,10 +9,15 @@ import 'local_device_doctor.dart';
 
 /// Opens the **Add On Device Knowledge Cloud model** dialog: Recommended,
 /// Search Hugging Face, and Ollama library (docs/HuggingFace_Integration.md, §3).
-Future<void> showAddOnDeviceModel(BuildContext context) => showDialog<void>(
-  context: context,
-  builder: (_) => AppScope(state: AppScope.of(context), child: const AddOnDeviceModelDialog()),
-);
+/// The state is looked up once: the page that opened the dialog may be gone
+/// before the dialog finishes closing.
+Future<void> showAddOnDeviceModel(BuildContext context) {
+  final state = AppScope.of(context);
+  return showDialog<void>(
+    context: context,
+    builder: (_) => AppScope(state: state, child: const AddOnDeviceModelDialog()),
+  );
+}
 
 /// The fit badge's shape (D40): fits a circle, tight a triangle, too large a
 /// square; no GPU a triangle. In the text color, never a status color (G5).
@@ -404,6 +409,20 @@ class _ModelFilesState extends State<_ModelFiles> {
   GgufFile? _selected;
   bool _started = false;
 
+  /// The display name the model is added under; generated from the
+  /// repository and quantization until the user edits it.
+  final _name = TextEditingController();
+  bool _nameEdited = false;
+
+  /// Set once the download starts, while the dialog closes.
+  bool _submitted = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -415,18 +434,40 @@ class _ModelFilesState extends State<_ModelFiles> {
   Future<void> _load() async {
     try {
       final files = await AppScope.of(context).services.onDevice.files(widget.model.repoId);
-      if (mounted) setState(() => _files = files);
+      if (!mounted) return;
+      setState(() => _files = files);
+      if (defaultFile(files) case final f?) _select(f);
     } on OfflineLockedException {
       if (mounted) setState(() => _locked = true);
     }
   }
 
+  String _generatedName(GgufFile f) => '${repoDisplayName(widget.model.repoId)} (${f.quantization})';
+
+  void _select(GgufFile f) {
+    setState(() {
+      _selected = f;
+      if (!_nameEdited) _name.text = _generatedName(f);
+    });
+  }
+
+  /// Why the name cannot be used, or null.
+  String? _nameError(AppState state) {
+    if (_submitted) return null;
+    final name = _name.text.trim();
+    if (name.isEmpty) return 'Give the model a name.';
+    if (state.roster.any((m) => m.name == name)) return 'A model named $name is already in the Model Inventory.';
+    if (state.pulls.containsKey(name)) return '$name is already downloading.';
+    return null;
+  }
+
   void _download(GgufFile f) {
     final state = AppScope.of(context);
     final m = widget.model;
+    setState(() => _submitted = true);
     state.pullModel(
       'hf.co/${m.repoId}:${f.quantization}',
-      name: '${repoDisplayName(m.repoId)} (${f.quantization})',
+      name: _name.text.trim(),
       source: ModelSource.huggingFace,
       quantization: f.quantization,
       license: m.license,
@@ -442,6 +483,18 @@ class _ModelFilesState extends State<_ModelFiles> {
     final files = _files;
     final hw = widget.hardware;
     final selected = _selected;
+    // Pre-flight (step A5): free disk space blocks; Too large only warns.
+    final noRoom = selected != null && hw != null && !enoughDiskFor(selected.sizeBytes, hw);
+    final tooLarge = selected != null && hw != null && fitFor(selected.sizeBytes, hw) == FitStatus.tooLarge;
+    final nameError = selected == null ? null : _nameError(state);
+    final canDownload =
+        selected != null &&
+        !_submitted &&
+        !noRoom &&
+        nameError == null &&
+        state.deviceBlocker == null &&
+        !state.offlineLock;
+    final available = !(state.offlineLock || _locked) && files != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -470,7 +523,9 @@ class _ModelFilesState extends State<_ModelFiles> {
               ? const Center(child: CircularProgressIndicator())
               : RadioGroup<GgufFile>(
                   groupValue: selected,
-                  onChanged: (f) => setState(() => _selected = f),
+                  onChanged: (f) {
+                    if (f != null) _select(f);
+                  },
                   child: ListView(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                     children: [
@@ -478,6 +533,7 @@ class _ModelFilesState extends State<_ModelFiles> {
                         ListTile(
                           key: ValueKey('quant-${f.quantization}'),
                           enabled: !f.split,
+                          selected: f == selected,
                           leading: Radio<GgufFile>(value: f, enabled: !f.split),
                           title: Text(f.quantization),
                           subtitle: Text(
@@ -495,13 +551,57 @@ class _ModelFilesState extends State<_ModelFiles> {
                               : hw == null
                               ? null
                               : FitBadge(fitFor(f.sizeBytes, hw)),
-                          onTap: f.split ? null : () => setState(() => _selected = f),
+                          onTap: f.split ? null : () => _select(f),
                         ),
                     ],
                   ),
                 ),
         ),
         const Divider(height: 1),
+        if (available && selected != null) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: TextField(
+              key: const Key('install-name'),
+              controller: _name,
+              decoration: InputDecoration(
+                labelText: 'Name in the Model Inventory',
+                border: const OutlineInputBorder(),
+                isDense: true,
+                errorText: nameError,
+                suffixIcon: _nameEdited
+                    ? IconButton(
+                        key: const Key('install-name-reset'),
+                        tooltip: 'Use the generated name',
+                        icon: const Icon(Icons.undo, size: 16),
+                        onPressed: () => setState(() {
+                          _nameEdited = false;
+                          _name.text = _generatedName(selected);
+                        }),
+                      )
+                    : null,
+              ),
+              onChanged: (_) => setState(() => _nameEdited = true),
+            ),
+          ),
+          if (noRoom)
+            _PreflightLine(
+              key: const Key('preflight-disk'),
+              status: CheckStatus.fail,
+              text:
+                  'Not enough disk space: it needs ${diskNeededGb(selected.sizeBytes).toStringAsFixed(1)} GB '
+                  '(its size plus 10%), and ${hw.diskFreeGb.toStringAsFixed(1)} GB is free. Free some space, '
+                  'or choose a smaller quantization.',
+            )
+          else if (tooLarge)
+            const _PreflightLine(
+              key: Key('preflight-too-large'),
+              status: CheckStatus.warn,
+              text:
+                  'Too large for this GPU: Ollama will run part of it in system memory, so its answers will be much '
+                  'slower. You can still download it.',
+            ),
+        ],
         Padding(
           padding: const EdgeInsets.all(12),
           child: Row(
@@ -510,15 +610,14 @@ class _ModelFilesState extends State<_ModelFiles> {
                 child: Text(
                   selected == null
                       ? 'Choose a quantization.'
-                      : '${selected.quantization} · ${formatGb(selected.sizeBytes)}',
+                      : '${selected.quantization} · ${formatGb(selected.sizeBytes)}'
+                            '${hw == null ? '' : ' · ${hw.diskFreeGb.toStringAsFixed(0)} GB free on disk'}',
                   style: theme.textTheme.bodySmall,
                 ),
               ),
               FilledButton.icon(
                 key: const Key('download-and-add'),
-                onPressed: selected == null || state.deviceBlocker != null || state.offlineLock
-                    ? null
-                    : () => _download(selected),
+                onPressed: canDownload ? () => _download(selected) : null,
                 icon: const Icon(Icons.download_outlined, size: 16),
                 label: const Text('Download and add'),
               ),
@@ -528,6 +627,27 @@ class _ModelFilesState extends State<_ModelFiles> {
       ],
     );
   }
+}
+
+/// A pre-flight result above **Download and add**.
+class _PreflightLine extends StatelessWidget {
+  const _PreflightLine({super.key, required this.status, required this.text});
+
+  final CheckStatus status;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(padding: const EdgeInsets.only(top: 3), child: CheckShape(status, size: 12)),
+        const SizedBox(width: 8),
+        Expanded(child: Text(text, style: Theme.of(context).textTheme.bodySmall)),
+      ],
+    ),
+  );
 }
 
 /// Tab 3: models from the Ollama library, by tag; it has no search API.
@@ -550,7 +670,7 @@ class _OllamaLibraryState extends State<_OllamaLibrary> {
 
   void _pull() {
     final tag = _tag.text.trim();
-    if (tag.isEmpty) return;
+    if (tag.isEmpty || AppScope.of(context).pulls.containsKey(tag)) return;
     AppScope.of(context).pullModel(tag);
     Navigator.pop(context);
   }

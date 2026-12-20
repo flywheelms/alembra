@@ -6,6 +6,7 @@ import '../brand.dart';
 import '../connection_health.dart';
 import '../widgets/common.dart';
 import 'category_manager.dart';
+import 'downloads.dart';
 import 'local_device_doctor.dart';
 
 // ── Panel 2: list of LLMs ──────────────────────────────────────────────────
@@ -36,9 +37,13 @@ class RosterList extends StatelessWidget {
                   ),
                 for (final m in state.roster.where((m) => m.llmType == type)) _RosterTile(model: m),
                 if (type == LlmType.onDevice)
-                  for (final e in state.pullProgress.entries) _PullProgressTile(name: e.key, progress: e.value),
+                  for (final job in state.pulls.values)
+                    DownloadTile(
+                      job: job,
+                      padding: const EdgeInsetsDirectional.only(start: 36, end: 4, top: 4, bottom: 4),
+                    ),
                 if (!state.roster.any((m) => m.llmType == type) &&
-                    !(type == LlmType.onDevice && state.pullProgress.isNotEmpty)) ...[
+                    !(type == LlmType.onDevice && state.pulls.isNotEmpty)) ...[
                   _EmptyCategoryTile(type),
                   if (type == LlmType.onDevice) const _EmptyDoctorTile(),
                 ],
@@ -92,24 +97,6 @@ class _EmptyDoctorTile extends StatelessWidget {
       style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontStyle: FontStyle.italic),
     ),
     onTap: AppScope.of(context).openDoctor,
-  );
-}
-
-class _PullProgressTile extends StatelessWidget {
-  const _PullProgressTile({required this.name, required this.progress});
-
-  final String name;
-  final double progress;
-
-  @override
-  Widget build(BuildContext context) => ListTile(
-    dense: true,
-    contentPadding: const EdgeInsetsDirectional.only(start: 36, end: 12),
-    minLeadingWidth: 0,
-    horizontalTitleGap: 10,
-    leading: const Icon(Icons.downloading, size: 18),
-    title: Text('Pulling $name'),
-    subtitle: LinearProgressIndicator(value: progress),
   );
 }
 
@@ -332,7 +319,7 @@ class _NotOnThisDevice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final progress = state.pullProgress[model.name];
+    final progress = state.pulls[model.name]?.fraction;
     return Section(
       title: 'Not on this device',
       child: Column(
@@ -542,6 +529,7 @@ class _ModelSettingsState extends State<_ModelSettings> {
     final here = state.localModelGateway?.deviceId;
     return DetailBody(
       children: [
+        if (state.installOffers.contains(m.id)) ...[InstallOffer(model: m), const SizedBox(height: 16)],
         if (state.isOnOtherDevice(m)) _NotOnThisDevice(model: m),
         Section(
           title: 'Overview',

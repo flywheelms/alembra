@@ -5,6 +5,7 @@ import '../state/app_state.dart';
 import 'keyboard_shortcuts.dart';
 import 'settings_dialog.dart';
 import 'status_bar.dart';
+import 'views/downloads.dart';
 import 'views/roster_view.dart' show TrainingIndicator;
 import 'widgets/common.dart';
 
@@ -83,6 +84,9 @@ class StatusItemDialog extends StatelessWidget {
   List<Widget> _controls(BuildContext context, AppState state) => switch (id) {
     'gateway' => _gateway(context, state),
     'gpu' => _gpu(context, state),
+    'downloads' => [
+      for (final job in state.pulls.values) DownloadTile(job: job, padding: const EdgeInsets.only(bottom: 8)),
+    ],
     'training' => _training(context, state),
     'unreachable' => _unreachable(context, state),
     'offline-lock' => _offlineLock(context, state),

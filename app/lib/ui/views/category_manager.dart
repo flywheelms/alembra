@@ -5,6 +5,7 @@ import '../../state/app_state.dart';
 import '../brand.dart';
 import '../widgets/common.dart';
 import 'add_on_device_model.dart';
+import 'downloads.dart';
 import 'local_device_doctor.dart';
 
 /// Panel 3 in the Model Inventory view: the management page of one model
@@ -230,11 +231,7 @@ class _PullOnDeviceModel extends StatelessWidget {
               ),
             ],
           ),
-          for (final e in state.pullProgress.entries) ...[
-            const SizedBox(height: 12),
-            Text('Pulling ${e.key}'),
-            LinearProgressIndicator(value: e.value),
-          ],
+          for (final job in state.pulls.values) ...[const SizedBox(height: 12), DownloadTile(job: job)],
           const SizedBox(height: 12),
           InfoRow('GPU memory', '${gpu.toStringAsFixed(1)} GB for your On Device Knowledge Cloud models'),
         ],

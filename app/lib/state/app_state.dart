@@ -103,7 +103,19 @@ class AppState extends ChangeNotifier {
   /// The model category whose management page Panel 3 shows in the Model
   /// Inventory view, in place of a model's details. Null shows the selected model.
   LlmType? managedCategory;
-  final Map<String, double> pullProgress = {};
+
+  /// Downloads running now, by the display name each model is added under.
+  final Map<String, PullJob> pulls = {};
+  final Map<String, StreamSubscription<PullProgress>> _pullSubscriptions = {};
+
+  /// Models just downloaded whose details offer to add them to the Model
+  /// Roster or the Active Roster (step A5), until either is chosen or the
+  /// offer is dismissed.
+  final Set<String> installOffers = {};
+
+  /// The smoke test run when each model finished downloading (step A9), by
+  /// model id; absent while it runs.
+  final Map<String, ValidationResult> smokeTests = {};
 
   /// The Local Model Gateway and the machine it runs on, or null when it cannot be
   /// reached. Its machine is "this device" for On Device models (G2).
@@ -189,7 +201,13 @@ class AppState extends ChangeNotifier {
     doctorOpen = false;
     doctorFocus = null;
     doctorChecks = [];
-    pullProgress.clear();
+    for (final sub in _pullSubscriptions.values) {
+      await sub.cancel();
+    }
+    _pullSubscriptions.clear();
+    pulls.clear();
+    installOffers.clear();
+    smokeTests.clear();
     ollamaUpdateError = null;
     managedCategory = null;
     await load();
@@ -721,7 +739,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void addModel(
+  RosterModel addModel(
     String name,
     LlmType llmType,
     String provider, {
@@ -758,10 +776,13 @@ class AppState extends ChangeNotifier {
     doctorOpen = false;
     notifyListeners();
     unawaited(checkHealth(m));
+    return m;
   }
 
   /// Pulls [providerModelId] into Ollama, then adds it to the Model Inventory
-  /// as [name] (the tag itself when not given).
+  /// as [name] (the tag itself when not given) with what Ollama reports about
+  /// it, runs the smoke test, and offers to add it to the Model Roster
+  /// (step A5).
   void pullModel(
     String providerModelId, {
     String? name,
@@ -770,20 +791,62 @@ class AppState extends ChangeNotifier {
     String? license,
   }) {
     final label = name ?? providerModelId;
-    _pull(
-      label,
-      providerModelId,
-      (size) => addModel(
+    if (pulls.containsKey(label)) return;
+    _pull(label, providerModelId, (installed) {
+      final m = addModel(
         label,
         LlmType.onDevice,
         'Ollama',
-        fileSizeBytes: size,
+        fileSizeBytes: installed?.sizeBytes,
         providerModelId: providerModelId,
         source: source,
-        quantization: quantization,
+        quantization: installed?.quantization ?? quantization,
         license: license,
-      ),
-    );
+      );
+      installOffers.add(m.id);
+      notifyListeners();
+      unawaited(runSmokeTest(m));
+    });
+  }
+
+  /// Runs the smoke test on [m] (step A9 adds Test connection, which shows
+  /// the whole result).
+  Future<void> runSmokeTest(RosterModel m) async {
+    final id = m.providerModelId;
+    if (id == null) return;
+    smokeTests.remove(m.id);
+    notifyListeners();
+    ValidationResult result;
+    try {
+      result = await services.onDevice.validate(id);
+    } catch (e) {
+      result = ValidationResult(checkedAt: DateTime.now(), present: false, error: '$e');
+    }
+    smokeTests[m.id] = result;
+    notifyListeners();
+  }
+
+  /// Takes up the offer to add a just-downloaded model to the Model Roster,
+  /// and to the Active Roster when [active]. Returns false if it is not
+  /// reachable.
+  Future<bool> acceptInstallOffer(String id, {required bool active}) async {
+    final added = await addToBarIfReachable(id);
+    if (added && active) await activateIfReachable(id);
+    if (added) dismissInstallOffer(id);
+    return added;
+  }
+
+  void dismissInstallOffer(String id) {
+    if (installOffers.remove(id)) notifyListeners();
+  }
+
+  /// Stops the download shown as [label]. Ollama keeps what it has and goes on
+  /// from there the next time the same model is pulled.
+  Future<void> cancelPull(String label) async {
+    final sub = _pullSubscriptions.remove(label);
+    pulls.remove(label);
+    notifyListeners();
+    await sub?.cancel();
   }
 
   /// Installs [m], whose weights are on another device, on this device too:
@@ -791,8 +854,8 @@ class AppState extends ChangeNotifier {
   /// (D42). The other device keeps its own entry.
   void installHere(RosterModel m) {
     final id = m.providerModelId;
-    if (id == null || pullProgress.containsKey(m.name)) return;
-    _pull(m.name, id, (size) {
+    if (id == null || pulls.containsKey(m.name)) return;
+    _pull(m.name, id, (installed) {
       final copy = RosterModel(
         id: 'm${_ids++}',
         name: m.name,
@@ -807,7 +870,7 @@ class AppState extends ChangeNotifier {
         health: HealthStatus.unknown,
         source: m.source,
         providerModelId: id,
-        fileSizeBytes: size ?? m.fileSizeBytes,
+        fileSizeBytes: installed?.sizeBytes ?? m.fileSizeBytes,
         license: m.license,
         keepAlive: m.keepAlive,
         deviceId: localModelGateway?.deviceId,
@@ -824,26 +887,32 @@ class AppState extends ChangeNotifier {
   }
 
   /// Pulls [providerModelId], showing progress under [label], then calls
-  /// [onDone] with its size on disk.
-  void _pull(String label, String providerModelId, void Function(int? size) onDone) {
-    pullProgress[label] = 0;
+  /// [onDone] with what Ollama reports about it.
+  void _pull(String label, String providerModelId, void Function(InstalledModel? installed) onDone) {
+    final job = PullJob(label: label, providerModelId: providerModelId);
+    pulls[label] = job;
     notifyListeners();
-    services.onDevice
+    void finish() {
+      _pullSubscriptions.remove(label);
+      pulls.remove(label);
+    }
+
+    _pullSubscriptions[label] = services.onDevice
         .pull(providerModelId)
         .listen(
           (p) {
-            pullProgress[label] = p.fraction;
+            job.report(p, DateTime.now());
             notifyListeners();
           },
           onError: (Object _) {
-            pullProgress.remove(label);
+            finish();
             notifyListeners();
           },
           onDone: () async {
-            if (!pullProgress.containsKey(label)) return;
-            pullProgress.remove(label);
+            if (!identical(pulls[label], job)) return;
+            finish();
             final installed = await services.onDevice.listInstalled();
-            onDone(installed.where((m) => m.providerModelId == providerModelId).firstOrNull?.sizeBytes);
+            onDone(installed.where((m) => m.providerModelId == providerModelId).firstOrNull);
           },
         );
   }

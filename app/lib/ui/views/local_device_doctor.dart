@@ -540,7 +540,7 @@ class _UpdateOllama extends StatelessWidget {
         ],
       );
     }
-    final downloading = state.pullProgress.isNotEmpty;
+    final downloading = state.pulls.isNotEmpty;
     final error = state.ollamaUpdateError;
     return Column(
       key: const Key('fix-update-ollama'),

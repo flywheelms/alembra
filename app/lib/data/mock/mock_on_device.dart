@@ -320,6 +320,7 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
       ..clear()
       ..addAll(_sampleCheckStatus());
     offlineLock = false;
+    partialDownloads.clear();
     _ollamaInstalled = ollamaOlder;
     _refuseOllamaUpdate = false;
     _localModelGatewayState = LocalModelGatewayState.running;
@@ -370,7 +371,11 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
       arch: _hardware.arch,
       cpuCores: _hardware.cpuCores,
       ramGb: _hardware.ramGb,
-      diskFreeGb: _hardware.diskFreeGb,
+      // The Doctor simulator's disk results, so the download pre-flight can be reviewed.
+      diskFreeGb: switch (checkStatus[DoctorCheckIds.disk]) {
+        CheckStatus.fail || CheckStatus.warn => 6,
+        _ => _hardware.diskFreeGb,
+      },
       gpuName: _hardware.gpuName,
       vramTotalGb: _hardware.vramTotalGb,
       vramFreeGb: (_hardware.vramTotalGb! - used).clamp(0, _hardware.vramTotalGb!),
@@ -558,6 +563,10 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
     return 5 * _gb;
   }
 
+  /// What a cancelled download left, by model: Ollama keeps the partial
+  /// download and resumes it on the next pull (to be confirmed in step B1).
+  final Map<String, int> partialDownloads = {};
+
   @override
   Stream<PullProgress> pull(String providerModelId) async* {
     _requireRunning();
@@ -566,11 +575,17 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
     final total = _sizeOf(providerModelId);
     yield const PullProgress(phase: PullPhase.starting);
     await _tick();
-    const steps = 20;
-    for (var i = 1; i <= steps; i++) {
-      yield PullProgress(phase: PullPhase.downloading, completedBytes: total * i ~/ steps, totalBytes: total);
+    const steps = 80;
+    final step = total ~/ steps;
+    var done = partialDownloads[providerModelId] ?? 0;
+    while (done < total) {
+      done = (done + step).clamp(0, total);
+      // Kept before each report, so cancelling leaves it for the next pull.
+      partialDownloads[providerModelId] = done;
+      yield PullProgress(phase: PullPhase.downloading, completedBytes: done, totalBytes: total);
       await _tick();
     }
+    partialDownloads.remove(providerModelId);
     yield PullProgress(phase: PullPhase.verifying, completedBytes: total, totalBytes: total);
     await _tick();
     final quant = RegExp(r':([A-Z0-9_]+)$').firstMatch(providerModelId)?.group(1);
