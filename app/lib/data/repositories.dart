@@ -41,7 +41,9 @@ abstract interface class OnDeviceService {
   /// `GET /api/v1/device/models`
   Future<List<InstalledModel>> listInstalled();
 
-  /// Runs every Local Device Doctor check. `GET /api/v1/device/doctor`
+  /// Runs every Local Device Doctor check. The Ollama check also reports a
+  /// newer release ([DoctorCheck.updateVersion]), except under Offline Lock.
+  /// `GET /api/v1/device/doctor`
   Future<List<DoctorCheck>> runDoctor();
 
   /// Runs one check again, after the user applies a fix.
@@ -121,6 +123,10 @@ abstract interface class DoctorSimulator {
 
   /// What [checkId] is set to report, whether or not it can run now.
   CheckStatus simulatedStatus(String checkId);
+
+  /// Whether a newer Ollama release than the installed one is available.
+  bool get ollamaUpdateAvailable;
+  set ollamaUpdateAvailable(bool available);
 
   /// Whether the Device Gateway answers, or the browser blocks it.
   DeviceGatewayState get deviceGatewayState;

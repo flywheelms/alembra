@@ -74,6 +74,27 @@ void main() {
       expect((card.shape! as RoundedRectangleBorder).side.width, 2);
     });
 
+    testWidgets('Start Ollama on the line starts it without opening the Doctor', (tester) async {
+      final state = await pumpManaged(tester, before: ollamaDown);
+      final start = find.descendant(
+        of: find.byKey(const Key('manage-device-blocker')),
+        matching: find.byKey(const Key('blocker-start-ollama')),
+      );
+      expect(start, findsOneWidget);
+      await tester.tap(start);
+      await tester.pumpAndSettle();
+      expect(state.doctorOpen, isFalse);
+      expect(state.deviceBlocker, isNull);
+      expect(find.byKey(const Key('manage-device-blocker')), findsNothing);
+      expect(state.modelById('qwen-coder')!.health, HealthStatus.healthy);
+      expect(tester.widget<FilledButton>(find.byKey(const Key('add-on-device'))).onPressed, isNotNull);
+    });
+
+    testWidgets('a stopped Device Gateway offers no Start Ollama on the line', (tester) async {
+      await pumpManaged(tester, before: (s) => mock(s).deviceGatewayState = DeviceGatewayState.stopped);
+      expect(find.byKey(const Key('blocker-start-ollama')), findsNothing);
+    });
+
     testWidgets('starting Ollama in the Doctor clears it and brings the models back', (tester) async {
       final state = await pumpManaged(tester, before: ollamaDown);
       state.openDoctor(focus: DoctorCheckIds.ollama);

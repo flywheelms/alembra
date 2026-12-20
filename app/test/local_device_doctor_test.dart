@@ -221,6 +221,57 @@ void main() {
     expect(mock(state).checkStatus[DoctorCheckIds.ollama], CheckStatus.pass);
   });
 
+  group('a newer Ollama', () {
+    testWidgets('offers Update to Ollama, its release notes and the Linux command', (tester) async {
+      await openDoctor(tester);
+      expect(shape(DoctorCheckIds.ollama, CheckStatus.pass), findsOneWidget);
+      expect(inRow(DoctorCheckIds.ollama, find.text('Ready. Ollama 0.13.1 is available.')), findsOneWidget);
+      expect(inRow(DoctorCheckIds.ollama, find.text('Update to Ollama 0.13.1')), findsOneWidget);
+      expect(
+        inRow(DoctorCheckIds.ollama, find.byKey(const Key('copy-curl -fsSL https://ollama.com/install.sh | sh'))),
+        findsOneWidget,
+      );
+      await tapKey(tester, 'update-ollama');
+      expect(opened, ['https://ollama.com/download']);
+      await tester.tap(find.text("What's new in 0.13.1"));
+      await tester.pumpAndSettle();
+      expect(opened.last, 'https://github.com/ollama/ollama/releases/tag/v0.13.1');
+    });
+
+    testWidgets('is offered even while Ollama is not running', (tester) async {
+      await openDoctor(tester, before: (s) => mock(s).simulateCheck(DoctorCheckIds.ollama, CheckStatus.fail));
+      expect(find.byKey(const Key('fix-start-ollama')), findsOneWidget);
+      expect(find.byKey(const Key('update-ollama')), findsOneWidget);
+    });
+
+    testWidgets('is not offered when up to date', (tester) async {
+      await openDoctor(tester, before: (s) => mock(s).ollamaUpdateAvailable = false);
+      expect(inRow(DoctorCheckIds.ollama, find.text('Ready. Up to date.')), findsOneWidget);
+      expect(find.byKey(const Key('fix-update-ollama')), findsNothing);
+    });
+
+    testWidgets('is not looked for under Offline Lock', (tester) async {
+      final state = await openDoctor(tester);
+      state.toggleOfflineLock();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('fix-update-ollama')), findsNothing);
+      expect(
+        inRow(DoctorCheckIds.ollama, find.text('Ready. Not checked for updates: Offline Lock is on.')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the simulator switches it', (tester) async {
+      final state = await openDoctor(tester);
+      state.simulateOllamaUpdate(false);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('fix-update-ollama')), findsNothing);
+      state.simulateOllamaUpdate(true);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('fix-update-ollama')), findsOneWidget);
+    });
+  });
+
   testWidgets('warnings and problems offer commands and links, never silent fixes', (tester) async {
     await openDoctor(
       tester,

@@ -187,6 +187,7 @@ class DoctorCheck {
     required this.measured,
     required this.message,
     this.remediationId,
+    this.updateVersion,
   });
 
   /// One of [DoctorCheckIds].
@@ -202,6 +203,11 @@ class DoctorCheck {
 
   /// Which fix the client offers, such as `startOllama`; null when none is needed.
   final String? remediationId;
+
+  /// A newer release than the one installed, such as `0.13.1`, offered
+  /// whatever the status. Only the Ollama check sets it, from Ollama's latest
+  /// GitHub release; null when up to date, or not checked under Offline Lock.
+  final String? updateVersion;
 }
 
 /// A Hugging Face repository of GGUF files.

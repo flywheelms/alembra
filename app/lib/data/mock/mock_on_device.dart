@@ -209,6 +209,13 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
   @override
   CheckStatus simulatedStatus(String checkId) => checkStatus[checkId] ?? CheckStatus.pass;
 
+  /// The sample machine runs Ollama 0.12.3; 0.13.1 is the latest release.
+  @override
+  bool ollamaUpdateAvailable = true;
+
+  static const ollamaInstalled = '0.12.3';
+  static const ollamaLatest = '0.13.1';
+
   /// Every request fails while the Device Gateway is not running.
   void _requireRunning() {
     switch (deviceGatewayState) {
@@ -308,16 +315,25 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
       (DoctorCheckIds.ollama, CheckStatus.fail) => (
         'Ollama',
         'Not running',
-        'Ollama is installed but not running.',
+        'Ollama $ollamaInstalled is installed but not running.',
         Remediations.startOllama,
       ),
       (DoctorCheckIds.ollama, CheckStatus.warn) => (
         'Ollama',
-        '0.12.3 · listening on 0.0.0.0:11434',
+        '$ollamaInstalled · listening on 0.0.0.0:11434',
         'Ollama accepts connections from your network. Bind it to 127.0.0.1 unless you mean to share it.',
         Remediations.bindLoopback,
       ),
-      (DoctorCheckIds.ollama, _) => ('Ollama', '0.12.3 · running on 127.0.0.1:11434', 'Ready.', null),
+      (DoctorCheckIds.ollama, _) => (
+        'Ollama',
+        '$ollamaInstalled · running on 127.0.0.1:11434',
+        switch ((offlineLock, ollamaUpdateAvailable)) {
+          (true, _) => 'Ready. Not checked for updates: Offline Lock is on.',
+          (false, true) => 'Ready. Ollama $ollamaLatest is available.',
+          (false, false) => 'Ready. Up to date.',
+        },
+        null,
+      ),
       (DoctorCheckIds.huggingFace, CheckStatus.skipped) => (
         'Hugging Face Hub',
         'Not checked',
@@ -363,7 +379,17 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
       ),
       _ => (id, '', '', null),
     };
-    return DoctorCheck(id: id, label: label, status: status, measured: measured, message: message, remediationId: fix);
+    // Finding the latest release leaves the machine, so not under Offline Lock.
+    final update = id == DoctorCheckIds.ollama && ollamaUpdateAvailable && !offlineLock ? ollamaLatest : null;
+    return DoctorCheck(
+      id: id,
+      label: label,
+      status: status,
+      measured: measured,
+      message: message,
+      remediationId: fix,
+      updateVersion: update,
+    );
   }
 
   @override
