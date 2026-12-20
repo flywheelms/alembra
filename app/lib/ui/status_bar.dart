@@ -93,6 +93,10 @@ List<StatusEntry> statusEntries(AppState state) {
   final onDevice = state.consultRoster.where((m) => m.llmType == LlmType.onDevice).toList();
   final vram = onDevice.fold<double>(0, (sum, m) => sum + (m.vramGb ?? 0));
   final down = state.unreachableInConsultRoster;
+  final pulls = state.pulls.values;
+  final pullTotal = pulls.fold<int>(0, (sum, j) => sum + j.totalBytes);
+  final pullDone = pulls.fold<int>(0, (sum, j) => sum + j.completedBytes);
+  final pullPercent = pullTotal == 0 ? 0 : (pullDone * 100 / pullTotal).floor();
   return [
     StatusEntry(
       id: 'gateway',
@@ -113,6 +117,20 @@ List<StatusEntry> statusEntries(AppState state) {
           'Shown only when an On Device Knowledge Cloud model is active. If it exceeds your GPU, models swap in and out of '
           'memory and responses slow down.',
       tooltip: 'GPU memory needed by active On Device Knowledge Cloud models',
+    ),
+    StatusEntry(
+      id: 'downloads',
+      barKey: const Key('downloads-status'),
+      shown: pulls.isNotEmpty,
+      icon: Icons.downloading,
+      name: 'Downloads',
+      text: pulls.isEmpty
+          ? 'No downloads'
+          : 'Downloading ${pulls.length} ${pulls.length == 1 ? 'model' : 'models'} · $pullPercent%',
+      description:
+          'On Device Knowledge Cloud models being downloaded into Ollama. Shown only while a download runs, so you '
+          'can keep consulting. Each download can be cancelled here; Ollama keeps what it has and resumes the next time.',
+      tooltip: 'On Device Knowledge Cloud models being downloaded',
     ),
     StatusEntry(
       id: 'training',

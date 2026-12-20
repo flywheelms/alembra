@@ -428,3 +428,82 @@ String repoDisplayName(String repoId) => repoId
       return w[0].toUpperCase() + w.substring(1);
     })
     .join(' ');
+
+/// Free disk space a download of [sizeBytes] needs: its size plus 10%, for
+/// Ollama's temporary files (step A5).
+double diskNeededGb(int sizeBytes) => sizeBytes * 1.1 / _gb;
+
+/// Whether [hw] has room to download a file of [sizeBytes].
+bool enoughDiskFor(int sizeBytes, HardwareProfile hw) => diskNeededGb(sizeBytes) <= hw.diskFreeGb;
+
+/// A download running now, as Panel 2 and the status bar show it (step A5).
+class PullJob {
+  PullJob({required this.label, required this.providerModelId});
+
+  /// The display name the model is added under.
+  final String label;
+  final String providerModelId;
+  PullPhase phase = PullPhase.starting;
+  int completedBytes = 0;
+  int totalBytes = 0;
+
+  /// Measured from the first progress report of this download, so a resumed
+  /// download does not count the part it already had.
+  double? bytesPerSecond;
+  DateTime? _since;
+  int _sinceBytes = 0;
+
+  double get fraction => phase == PullPhase.done
+      ? 1
+      : totalBytes == 0
+      ? 0
+      : completedBytes / totalBytes;
+
+  /// Time left at the current speed; null until it is known.
+  Duration? get eta {
+    final speed = bytesPerSecond;
+    if (speed == null || speed <= 0 || totalBytes == 0) return null;
+    return Duration(seconds: ((totalBytes - completedBytes) / speed).ceil());
+  }
+
+  /// Records a progress report received at [now].
+  void report(PullProgress p, DateTime now) {
+    phase = p.phase;
+    if (p.phase != PullPhase.downloading) return;
+    totalBytes = p.totalBytes;
+    completedBytes = p.completedBytes;
+    final since = _since;
+    if (since == null) {
+      _since = now;
+      _sinceBytes = p.completedBytes;
+      return;
+    }
+    final seconds = now.difference(since).inMicroseconds / 1e6;
+    if (seconds > 0) bytesPerSecond = (p.completedBytes - _sinceBytes) / seconds;
+  }
+}
+
+/// A download speed for display, such as `112 MB/s`.
+String formatSpeed(double bytesPerSecond) {
+  final mb = bytesPerSecond / 1e6;
+  return mb >= 1000 ? '${(mb / 1000).toStringAsFixed(1)} GB/s' : '${mb.round()} MB/s';
+}
+
+/// Time left for display, such as `40 s left`, `3 min left` or `1 h 5 min left`.
+String formatEta(Duration d) {
+  if (d.inSeconds < 60) return '${d.inSeconds} s left';
+  if (d.inMinutes < 60) return '${(d.inSeconds / 60).ceil()} min left';
+  return '${d.inHours} h ${d.inMinutes % 60} min left';
+}
+
+/// A download's progress for display: percent, size, speed and time left.
+String formatPullDetails(PullJob job) {
+  if (job.phase == PullPhase.starting) return 'Starting…';
+  if (job.phase == PullPhase.verifying) return 'Verifying…';
+  return [
+    '${(job.fraction * 100).floor()}%',
+    if (job.totalBytes > 0) '${formatGb(job.completedBytes)} of ${formatGb(job.totalBytes)}',
+    if (job.bytesPerSecond case final s?) formatSpeed(s),
+    if (job.eta case final e?) formatEta(e),
+  ].join(' · ');
+}

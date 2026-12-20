@@ -96,7 +96,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('ollama-tag')), 'phi4:14b');
     await tester.tap(find.byKey(const Key('pull-on-device')));
     await tester.pump(const Duration(milliseconds: 20));
-    expect(find.text('Pulling phi4:14b'), findsWidgets);
+    expect(find.text('Downloading phi4:14b'), findsWidgets);
     await tester.pumpAndSettle();
     final added = stateOf(tester).roster.last;
     expect(added.name, 'phi4:14b');

@@ -162,7 +162,7 @@ void main() {
       await state.load();
       expect(state.localModelGateway?.deviceId, mockDeviceId);
       state.pullModel('gemma3:4b');
-      while (state.pullProgress.isNotEmpty) {
+      while (state.pulls.isNotEmpty) {
         await Future<void>.delayed(const Duration(milliseconds: 5));
       }
       await Future<void>.delayed(const Duration(milliseconds: 5));

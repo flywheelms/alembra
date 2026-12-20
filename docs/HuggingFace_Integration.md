@@ -44,9 +44,10 @@ Raw Hugging Face search exposes thousands of community forks and 15+ quantizatio
 * **Trust & Governance Signals:** Surfaces repository author, download count, last updated date, and SPDX license tag (e.g., `Apache 2.0`, `MIT`, `Gemma`, `Llama`) before the user initiates a multi-gigabyte download.
 
 ### Download & Roster Activation UX
-* **Streaming Progress:** Shows live download progress (percentage, MB/s, ETA) in a non-blocking drawer/toast so users can continue running Roster Consultations while weights download.
-* **Clean Display Aliases:** Raw Ollama URIs like `hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q4_K_M` are stored as the underlying `providerModelId`, while Alembra generates a clean human-readable display name (e.g., `Qwen3 Coder 30B (Q4_K_M)`) for Active Roster chips.
-* **Post-Download Action:** Automatically registers the model in the Model Inventory with `llmType: onDevice`, runs a quick readiness check, and offers a 1-click toggle to add it to the **Active Roster**.
+* **Pre-flight:** Before **Download and add**, the free disk space where Ollama keeps its models must be at least the file's size plus 10%; otherwise the download is blocked, with the space needed and free. A **Too large** fit badge only warns: Ollama runs part of the model in system memory, much more slowly, and the user may still download it.
+* **Editable Display Name:** Raw Ollama URIs like `hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q4_K_M` are stored as the underlying `providerModelId`, while Alembra generates a human-readable display name from the repository and quantization (e.g., `Qwen3 Coder 30B A3B Instruct (Q4_K_M)`). The name follows the chosen quantization until the user edits it, can be reset to the generated one, and must be unique in the Model Inventory.
+* **Streaming Progress:** Each download keeps its tile in Panel 2, with percent, size, speed (MB/s) and time left, and a **Cancel** button. Cancelling asks first and says that Ollama keeps the partial download and resumes it on the next pull of the same model (to be confirmed in step B1). While any download runs, the status bar shows **Downloading 1 model · 42%**, whose details list each download with **Cancel**, so users can keep consulting.
+* **Post-Download Action:** Registers the model in the Model Inventory with `llmType: onDevice` and what Ollama reports (size on disk, quantization), plus its source and license; runs the smoke test (step A9); and, in the model's details, offers **Add to the Model Roster** and **Add to the Active Roster** once the test passes, or **Test again** if it fails.
 
 ---
 

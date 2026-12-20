@@ -302,7 +302,8 @@ void main() {
 
     testWidgets('waits for model downloads, since updating stops Ollama', (tester) async {
       final state = await openDoctor(tester);
-      state.pullProgress['gemma3:4b'] = 0.3;
+      state.pulls['gemma3:4b'] = PullJob(label: 'gemma3:4b', providerModelId: 'gemma3:4b')
+        ..phase = PullPhase.downloading;
       state.notifyListeners();
       await tester.pumpAndSettle();
       expect(tester.widget<FilledButton>(find.byKey(const Key('update-ollama'))).onPressed, isNull);

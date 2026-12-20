@@ -153,13 +153,14 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 - [x] Docs: HuggingFace_Integration.md (three tabs, thresholds).
 
 ### A5. Choose and install
-- [ ] Choosing a model shows its quantizations, defaulting to `Q4_K_M` when present, each with its exact size and fit badge.
-- [ ] Pre-flight before **Download and add**: enough free disk space (size plus 10%), and a warning, not a block, for **Too large**.
-- [ ] Editable display name, generated from the repository and quantization (`Qwen3 Coder 30B (Q4_K_M)`).
-- [ ] Progress keeps the Panel 2 tile and adds MB/s, ETA and **Cancel**. Cancelling stops the download; Ollama keeps the partial download and resumes it on the next pull (confirm in B1 and state it in the cancel confirmation).
-- [ ] A status bar item, **Downloading 1 model · 42%**, while a pull runs, so the user can keep consulting.
-- [ ] When the pull finishes: register the model with its real metadata, run the smoke test (A9), then offer **Add to the Model Roster** and **Add to the Active Roster**.
-- [ ] Tests: default quantization, disk pre-flight, cancel, registration with metadata, the post-install offer.
+- [x] Choosing a model shows its quantizations, defaulting to `Q4_K_M` when present, each with its exact size and fit badge.
+- [x] Pre-flight before **Download and add**: enough free disk space (size plus 10%), and a warning, not a block, for **Too large**.
+- [x] Editable display name, generated from the repository and quantization (`Qwen3 Coder 30B (Q4_K_M)`).
+- [x] Progress keeps the Panel 2 tile and adds MB/s, ETA and **Cancel**. Cancelling stops the download; Ollama keeps the partial download and resumes it on the next pull (confirm in B1 and state it in the cancel confirmation).
+- [x] A status bar item, **Downloading 1 model · 42%**, while a pull runs, so the user can keep consulting.
+- [x] When the pull finishes: register the model with its real metadata, run the smoke test (A9), then offer **Add to the Model Roster** and **Add to the Active Roster**.
+- [x] Tests: default quantization, disk pre-flight, cancel, registration with metadata, the post-install offer.
+- [x] Docs: HuggingFace_Integration.md (pre-flight, editable name, progress and cancel, the post-install offer).
 
 ### A6. Import models already in Ollama
 - [ ] The management page lists models that are in Ollama but not in the Model Inventory (`listInstalled`), each with **Add**. Many users will already have some.

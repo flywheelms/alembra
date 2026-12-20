@@ -148,7 +148,7 @@ void main() {
       final before = state.roster.length;
       state.pullModel('llama3.2:3b');
       await tester.pumpAndSettle();
-      expect(state.pullProgress, isEmpty);
+      expect(state.pulls, isEmpty);
       expect(state.roster.length, before);
     });
   });
