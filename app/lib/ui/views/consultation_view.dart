@@ -976,8 +976,8 @@ class _ComposerState extends State<_Composer> {
                 decoration: InputDecoration(
                   hintText: [
                     count == reachable
-                        ? 'Ask your Active Roster ($count models)…'
-                        : 'Ask your Active Roster ($reachable of $count reachable)…',
+                        ? 'Consult with your Active Roster ($count models)…'
+                        : 'Consult with your Active Roster ($reachable of $count reachable)…',
                     if (state.keymap.first(AppShortcut.sendPrompt) case final k?) '   $k to send',
                   ].join(),
                   border: const OutlineInputBorder(),

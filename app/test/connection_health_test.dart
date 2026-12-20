@@ -180,7 +180,7 @@ void main() {
       await pumpApp(tester);
       expect(find.byKey(const ValueKey('unreachable-badge-openai-gpt')), findsOneWidget);
       expect(find.byKey(const ValueKey('unreachable-badge-claude')), findsNothing);
-      expect(find.textContaining('Ask your Active Roster (3 of 4 reachable)'), findsOneWidget);
+      expect(find.textContaining('Consult with your Active Roster (3 of 4 reachable)'), findsOneWidget);
     });
   });
 
