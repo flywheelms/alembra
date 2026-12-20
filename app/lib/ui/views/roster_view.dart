@@ -28,6 +28,12 @@ class RosterList extends StatelessWidget {
               for (final (i, type) in LlmType.values.indexed) ...[
                 // The first header also heads the Roster column of checkboxes.
                 _TypeHeader(type, rosterColumnLabel: i == 0),
+                // What keeps this device's On Device models offline (A3).
+                if (type == LlmType.onDevice && state.deviceBlocker != null)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 36, end: 12, bottom: 4),
+                    child: DeviceBlockerLine(key: const Key('inventory-device-blocker'), check: state.deviceBlocker!),
+                  ),
                 for (final m in state.roster.where((m) => m.llmType == type)) _RosterTile(model: m),
                 if (type == LlmType.onDevice)
                   for (final e in state.pullProgress.entries) _PullProgressTile(name: e.key, progress: e.value),
@@ -267,8 +273,18 @@ class _RosterTile extends StatelessWidget {
           if (model.isTraining) ...[const SizedBox(width: 6), TrainingIndicator(model: model)],
         ],
       ),
-      // An unreachable or offline model says so, and when it was checked.
+      // An unreachable or offline model says so, and when it was checked. A
+      // model on another device names that device (D42).
       subtitle: switch (model.health) {
+        _ when state.isOnOtherDevice(model) => Tooltip(
+          message: notOnThisDeviceMessage(model),
+          child: Text(
+            'Not on this device · ${model.deviceName ?? 'another device'}',
+            key: ValueKey('not-here-${model.id}'),
+            style: const TextStyle(fontWeight: FontWeight.w600),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
         HealthStatus.unreachable || HealthStatus.offline => Tooltip(
           message: model.health == HealthStatus.offline ? offlineTooltip(model.name) : unreachableTooltip(model.name),
           child: Text(
@@ -299,6 +315,54 @@ class _RosterTile extends StatelessWidget {
         ),
       ),
       onTap: () => state.selectModel(model.id),
+    );
+  }
+}
+
+/// Why a model on another device cannot be used here (D42).
+String notOnThisDeviceMessage(RosterModel m) =>
+    "${m.name}'s weights are on ${m.deviceName ?? 'another device'}. Install it here to use it on this machine.";
+
+/// Installs a model whose weights are on another device on this one (D42).
+class _NotOnThisDevice extends StatelessWidget {
+  const _NotOnThisDevice({required this.model});
+
+  final RosterModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final progress = state.pullProgress[model.name];
+    return Section(
+      title: 'Not on this device',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(notOnThisDeviceMessage(model)),
+          const SizedBox(height: 4),
+          Text(
+            'It gets its own entry for this device, with the same settings; the entry for '
+            '${model.deviceName ?? 'the other device'} stays.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 12),
+          if (state.deviceBlocker case final blocker?) ...[
+            DeviceBlockerLine(check: blocker),
+            const SizedBox(height: 8),
+          ],
+          if (progress != null)
+            LinearProgressIndicator(value: progress)
+          else
+            FilledButton.icon(
+              key: const Key('install-here'),
+              onPressed: state.deviceBlocker == null && model.providerModelId != null
+                  ? () => state.installHere(model)
+                  : null,
+              icon: const Icon(Icons.download_outlined, size: 16),
+              label: const Text('Install here'),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -474,14 +538,23 @@ class _ModelSettingsState extends State<_ModelSettings> {
       HealthStatus.unknown => 'Not tested',
     };
     const contextOptions = [4096, 8192, 32768, 128000, 200000, 1000000];
+    final here = state.deviceGateway?.deviceId;
     return DetailBody(
       children: [
+        if (state.isOnOtherDevice(m)) _NotOnThisDevice(model: m),
         Section(
           title: 'Overview',
           child: Column(
             children: [
               InfoRow('Provider / route', m.provider),
-              InfoRow('Connection', healthText),
+              InfoRow('Connection', state.isOnOtherDevice(m) ? 'Not on this device' : healthText),
+              if (m.llmType == LlmType.onDevice)
+                InfoRow(
+                  'Device',
+                  m.deviceId == null || m.deviceId == here
+                      ? '${state.deviceGateway?.deviceName ?? m.deviceName ?? 'Unknown'} (this device)'
+                      : m.deviceName ?? m.deviceId!,
+                ),
               if (m.quantization != null) InfoRow('Quantization', m.quantization!),
               if (m.vramGb != null) InfoRow('GPU memory', '${m.vramGb!.toStringAsFixed(1)} GB on your GPU'),
               if (m.costPer1kTokens > 0)

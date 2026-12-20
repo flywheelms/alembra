@@ -4,6 +4,7 @@ import '../../domain/models.dart';
 import '../../state/app_state.dart';
 import '../brand.dart';
 import '../widgets/common.dart';
+import 'local_device_doctor.dart';
 
 /// Panel 3 in the Model Inventory view: the management page of one model
 /// category. Each category needs different information to add a model, so
@@ -74,7 +75,10 @@ class _ManagedModelTile extends StatelessWidget {
       contentPadding: EdgeInsets.zero,
       leading: Icon(model.llmType.icon, color: model.llmType.outlineColor),
       title: Text(model.name),
-      subtitle: Text(model.provider, overflow: TextOverflow.ellipsis),
+      subtitle: Text(
+        state.isOnOtherDevice(model) ? 'Not on this device · ${model.deviceName ?? 'another device'}' : model.provider,
+        overflow: TextOverflow.ellipsis,
+      ),
       trailing: IconButton(
         key: ValueKey('remove-${model.id}'),
         tooltip: 'Remove ${model.name} from the Model Inventory',
@@ -209,17 +213,25 @@ class _PullOnDeviceModelState extends State<_PullOnDeviceModel> {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
+    // Nothing can be pulled while the Device Gateway or Ollama is down (A3).
+    final blocker = state.deviceBlocker;
+    final ready = blocker == null;
     final gpu = state.roster
-        .where((m) => m.llmType == LlmType.onDevice)
+        .where((m) => m.llmType == LlmType.onDevice && !state.isOnOtherDevice(m))
         .fold<double>(0, (sum, m) => sum + (m.vramGb ?? 0));
     return Section(
       title: 'Pull an On Device Knowledge Cloud model',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (blocker != null) ...[
+            DeviceBlockerLine(key: const Key('manage-device-blocker'), check: blocker),
+            const SizedBox(height: 8),
+          ],
           TextField(
             key: const Key('ollama-tag'),
             controller: _tag,
+            enabled: ready,
             decoration: const InputDecoration(
               labelText: 'Ollama model tag',
               helperText: 'Pulled through the Gateway onto this machine',
@@ -230,7 +242,9 @@ class _PullOnDeviceModelState extends State<_PullOnDeviceModel> {
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
-            children: [for (final s in _suggestions) ActionChip(label: Text(s), onPressed: () => _tag.text = s)],
+            children: [
+              for (final s in _suggestions) ActionChip(label: Text(s), onPressed: ready ? () => _tag.text = s : null),
+            ],
           ),
           const SizedBox(height: 12),
           Wrap(
@@ -239,7 +253,7 @@ class _PullOnDeviceModelState extends State<_PullOnDeviceModel> {
             children: [
               FilledButton.icon(
                 key: const Key('pull-on-device'),
-                onPressed: _pull,
+                onPressed: ready ? _pull : null,
                 icon: const Icon(Icons.download_outlined, size: 16),
                 label: const Text('Pull model'),
               ),

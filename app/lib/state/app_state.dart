@@ -110,6 +110,15 @@ class AppState extends ChangeNotifier {
   /// Panel 3 of the Model Inventory view shows the Local Device Doctor.
   bool doctorOpen = false;
 
+  /// The Doctor check to bring into view and highlight, when the Doctor was
+  /// opened from a problem elsewhere.
+  String? doctorFocus;
+
+  /// The critical problem that stops On Device models from working on this
+  /// device now: the Device Gateway unreachable, or Ollama not running. Null
+  /// when they can run (or before the first check).
+  DoctorCheck? deviceBlocker;
+
   /// The Device Gateway check, made by the client, then the Device Gateway's
   /// own checks; empty before the first run.
   List<DoctorCheck> doctorChecks = [];
@@ -171,11 +180,9 @@ class AppState extends ChangeNotifier {
     _keymap = null;
     blindMode = config.blindModeDefault;
     roster = await services.roster.loadRoster();
-    try {
-      deviceGateway = await services.onDevice.status();
-    } catch (_) {
-      deviceGateway = null;
-    }
+    // Before health checks, so On Device models read as offline when this
+    // device cannot run them.
+    await checkDeviceReadiness(recheckModels: false);
     conversations = await services.consultations.loadConversations();
     pairs = await services.preferences.loadPairs();
     checkpoints = await services.training.loadCheckpoints();
@@ -298,15 +305,60 @@ class AppState extends ChangeNotifier {
     managedCategory = type;
     doctorOpen = false;
     notifyListeners();
+    if (type == LlmType.onDevice) unawaited(checkDeviceReadiness());
   }
 
-  /// Opens the Local Device Doctor in Panel 3 and runs every check.
-  void openDoctor() {
+  /// Opens the Local Device Doctor in Panel 3 and runs every check. [focus]
+  /// brings one check into view and highlights it.
+  void openDoctor({String? focus}) {
     view = AppView.roster;
     managedCategory = null;
     doctorOpen = true;
+    doctorFocus = focus;
     notifyListeners();
     unawaited(runDoctor());
+  }
+
+  /// Whether [m] is an On Device model whose weights are on another machine
+  /// (D42). Unknown, so false, while the Device Gateway cannot be reached; a
+  /// model with no recorded device counts as this device.
+  bool isOnOtherDevice(RosterModel m) {
+    final here = deviceGateway?.deviceId;
+    return m.llmType == LlmType.onDevice && m.deviceId != null && here != null && m.deviceId != here;
+  }
+
+  /// Checks the two things On Device models cannot work without: the Device
+  /// Gateway, then Ollama. Updates [deviceBlocker].
+  Future<void> checkDeviceReadiness({bool recheckModels = true}) async {
+    final gateway = await _checkDeviceGateway();
+    DoctorCheck? blocker = gateway.status == CheckStatus.pass ? null : gateway;
+    if (blocker == null) {
+      try {
+        final ollama = await services.onDevice.recheck(DoctorCheckIds.ollama);
+        if (ollama.status == CheckStatus.fail) blocker = ollama;
+      } on DeviceGatewayUnreachableException {
+        blocker = await _checkDeviceGateway();
+      }
+    }
+    _setBlocker(blocker, recheckModels: recheckModels);
+  }
+
+  /// The blocker the Doctor's latest results show.
+  void _blockerFromDoctor() {
+    final critical = doctorChecks.where(
+      (c) => (c.id == DoctorCheckIds.deviceGateway || c.id == DoctorCheckIds.ollama) && c.status == CheckStatus.fail,
+    );
+    _setBlocker(critical.firstOrNull);
+  }
+
+  void _setBlocker(DoctorCheck? blocker, {bool recheckModels = true}) {
+    final changed = blocker?.id != deviceBlocker?.id;
+    deviceBlocker = blocker;
+    notifyListeners();
+    // On Device models go offline, or come back, with their device.
+    if (changed && recheckModels) {
+      unawaited(checkHealthOf(roster.where((m) => m.llmType == LlmType.onDevice).toList()));
+    }
   }
 
   /// The client's own check of the Device Gateway, which every other check
@@ -389,7 +441,7 @@ class AppState extends ChangeNotifier {
     doctorChecks = [gateway, ...rest];
     doctorRanAt = DateTime.now();
     doctorRunning = false;
-    notifyListeners();
+    _blockerFromDoctor();
   }
 
   /// Runs one check again. The Device Gateway check runs them all again,
@@ -399,6 +451,7 @@ class AppState extends ChangeNotifier {
     await _busy(id, () async {
       try {
         _replaceCheck(await services.onDevice.recheck(id));
+        _blockerFromDoctor();
       } on DeviceGatewayUnreachableException {
         await runDoctor();
       }
@@ -438,6 +491,7 @@ class AppState extends ChangeNotifier {
         error = 'Ollama could not be started: $e';
       }
       _replaceCheck(await services.onDevice.recheck(DoctorCheckIds.ollama));
+      _blockerFromDoctor();
     });
     return error;
   }
@@ -535,7 +589,11 @@ class AppState extends ChangeNotifier {
   Future<void> checkHealth(RosterModel m) async {
     m.health = HealthStatus.checking;
     notifyListeners();
-    m.health = await services.gateway.checkHealth(m);
+    // An On Device model is offline when this device cannot run it: its
+    // weights are on another machine (D42), or Ollama or the Device Gateway
+    // is down.
+    final notHere = m.llmType == LlmType.onDevice && (deviceBlocker != null || isOnOtherDevice(m));
+    m.health = notHere ? HealthStatus.offline : await services.gateway.checkHealth(m);
     m.healthCheckedAt = DateTime.now();
     // An offline model cannot be in the Model Roster. An unreachable one
     // stays: it was reachable when it was checked.
@@ -620,21 +678,67 @@ class AppState extends ChangeNotifier {
     unawaited(checkHealth(m));
   }
 
-  void pullModel(String name) {
-    pullProgress[name] = 0;
+  void pullModel(String name) =>
+      _pull(name, name, (size) => addModel(name, LlmType.onDevice, 'Ollama', fileSizeBytes: size));
+
+  /// Installs [m], whose weights are on another device, on this device too:
+  /// a new Model Inventory entry for this device with the same settings
+  /// (D42). The other device keeps its own entry.
+  void installHere(RosterModel m) {
+    final id = m.providerModelId;
+    if (id == null || pullProgress.containsKey(m.name)) return;
+    _pull(m.name, id, (size) {
+      final copy = RosterModel(
+        id: 'm${_ids++}',
+        name: m.name,
+        provider: m.provider,
+        llmType: LlmType.onDevice,
+        governance: m.governance,
+        temperature: m.temperature,
+        contextWindow: m.contextWindow,
+        systemPrompt: m.systemPrompt,
+        quantization: m.quantization,
+        vramGb: m.vramGb,
+        health: HealthStatus.unknown,
+        source: m.source,
+        providerModelId: id,
+        fileSizeBytes: size ?? m.fileSizeBytes,
+        license: m.license,
+        keepAlive: m.keepAlive,
+        deviceId: deviceGateway?.deviceId,
+        deviceName: deviceGateway?.deviceName,
+      );
+      roster.add(copy);
+      services.roster.saveModel(copy);
+      selectedModelId = copy.id;
+      managedCategory = null;
+      doctorOpen = false;
+      notifyListeners();
+      unawaited(checkHealth(copy));
+    });
+  }
+
+  /// Pulls [providerModelId], showing progress under [label], then calls
+  /// [onDone] with its size on disk.
+  void _pull(String label, String providerModelId, void Function(int? size) onDone) {
+    pullProgress[label] = 0;
     notifyListeners();
     services.onDevice
-        .pull(name)
+        .pull(providerModelId)
         .listen(
           (p) {
-            pullProgress[name] = p.fraction;
+            pullProgress[label] = p.fraction;
+            notifyListeners();
+          },
+          onError: (Object _) {
+            pullProgress.remove(label);
             notifyListeners();
           },
           onDone: () async {
-            pullProgress.remove(name);
+            if (!pullProgress.containsKey(label)) return;
+            pullProgress.remove(label);
             final installed = await services.onDevice.listInstalled();
-            final size = installed.where((m) => m.providerModelId == name).firstOrNull?.sizeBytes;
-            addModel(name, LlmType.onDevice, 'Ollama', fileSizeBytes: size);
+            onDone(installed.where((m) => m.providerModelId == providerModelId).firstOrNull?.sizeBytes);
           },
         );
   }

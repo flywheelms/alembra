@@ -132,10 +132,11 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 - [x] Docs: UX_Layout.md (the page and its entry points), CoreLexicon.md (**Local Device Doctor**), BrandGuidelines.md §8 (the shapes' Doctor examples), HuggingFace_Integration.md (new routes), OutstandingQuestions.md (D45, the token, G6).
 
 ### A3. Readiness gating
-- [ ] When a critical check fails (Device Gateway unreachable, or Ollama missing or stopped), the management page disables **Add model** and shows one line linking to the failing Doctor row.
-- [ ] The Model Inventory's On Device section shows the same line when its models are offline because Ollama is down.
-- [ ] Models from another device show **Not on this device** with **Install here** (G2).
-- [ ] Tests for each state.
+- [x] When a critical check fails (Device Gateway unreachable, or Ollama missing or stopped), the management page disables **Add model** and shows one line linking to the failing Doctor row.
+- [x] The Model Inventory's On Device section shows the same line when its models are offline because Ollama is down.
+- [x] Models from another device show **Not on this device** with **Install here** (G2).
+- [x] Tests for each state.
+- [x] Also: the readiness check runs at startup and whenever the management page opens or the Doctor runs; the blocker line opens the Doctor at the failing check and highlights it; GPU totals count only this device; a sample model on the user's laptop shows the *Not on this device* state. Open: whether models that went offline with their device return to the Model Roster (Q45).
 
 ### A4. Add On Device Knowledge Cloud model: browsing
 - [ ] Replace the tag field with an **Add model** button that opens an **Add On Device Knowledge Cloud model** dialog with three tabs:

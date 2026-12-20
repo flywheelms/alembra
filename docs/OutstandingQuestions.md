@@ -225,6 +225,12 @@ Voice input is in the prompt composer (D39). Still open:
 - **Keyboard:** a shortcut to start and stop voice input (VS Code uses `Ctrl+I` held for voice chat), and push-to-talk.
 - **Capture:** is dictation recorded in the Contribution Record or analytics, for example to tell spoken prompts from typed ones?
 
+### Q45. On Device models when Ollama stops
+When Ollama or the Device Gateway stops, this device's On Device models go offline, and under the connection rules an offline model leaves the Model Roster and the Active Roster. When Ollama comes back, they do not return on their own, so a short outage changes the user's roster. Options:
+- **(a)** Keep the current rule: the user checks them back in.
+- **(b)** Remember which models left because their device was not ready, and put them back when it is.
+- **(c)** Keep them in the Model Roster, marked offline and unselectable, while the device is not ready.
+
 ---
 
 ## UX Layout

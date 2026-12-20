@@ -10,6 +10,10 @@ import '../repositories.dart';
 const mockDeviceId = 'dev-7f3a';
 const mockDeviceName = 'workstation';
 
+/// The user's other machine, which holds one sample model (D42).
+const mockLaptopId = 'dev-2b91';
+const mockLaptopName = 'laptop';
+
 const _gb = 1000 * 1000 * 1000;
 
 /// Bytes per parameter of each GGUF quantization, near what common repositories ship.
