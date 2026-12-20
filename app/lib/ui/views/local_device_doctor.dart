@@ -94,6 +94,32 @@ class _Summary extends StatelessWidget {
   }
 }
 
+/// One line naming what stops On Device models from working on this device,
+/// with a link to its row in the Local Device Doctor (step A3).
+class DeviceBlockerLine extends StatelessWidget {
+  const DeviceBlockerLine({super.key, required this.check});
+
+  final DoctorCheck check;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      children: [
+        CheckShape(check.status, size: 14),
+        Text('${check.label}: ${check.measured}.', style: theme.textTheme.bodyMedium),
+        TextButton(
+          key: const Key('blocker-open-doctor'),
+          onPressed: () => AppScope.of(context).openDoctor(focus: check.id),
+          child: const Text('Open the Local Device Doctor'),
+        ),
+      ],
+    );
+  }
+}
+
 /// A check's status shape (D40): pass a solid circle, warn a solid triangle,
 /// fail a solid square, skipped an empty circle; all in the text color.
 class CheckShape extends StatelessWidget {
@@ -123,10 +149,28 @@ extension CheckStatusLabel on CheckStatus {
   };
 }
 
-class _CheckRow extends StatelessWidget {
+class _CheckRow extends StatefulWidget {
   const _CheckRow({super.key, required this.check});
 
   final DoctorCheck check;
+
+  @override
+  State<_CheckRow> createState() => _CheckRowState();
+}
+
+class _CheckRowState extends State<_CheckRow> {
+  DoctorCheck get check => widget.check;
+
+  @override
+  void initState() {
+    super.initState();
+    // Opened from a problem elsewhere: bring its row into view.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && AppScope.of(context).doctorFocus == check.id) {
+        Scrollable.ensureVisible(context, duration: const Duration(milliseconds: 200));
+      }
+    });
+  }
 
   /// The optional token and key keep their actions when they pass, so the
   /// user can change the token or copy the key.
@@ -141,12 +185,15 @@ class _CheckRow extends StatelessWidget {
     final state = AppScope.of(context);
     final theme = Theme.of(context);
     final busy = state.doctorBusy.contains(check.id) || state.doctorRunning;
+    final focused = state.doctorFocus == check.id;
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       elevation: 0,
       color: theme.colorScheme.surfaceContainerLow,
       shape: RoundedRectangleBorder(
-        side: BorderSide(color: theme.colorScheme.outlineVariant),
+        side: focused
+            ? BorderSide(color: theme.colorScheme.primary, width: 2)
+            : BorderSide(color: theme.colorScheme.outlineVariant),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Padding(

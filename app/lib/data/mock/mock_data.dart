@@ -86,6 +86,22 @@ List<RosterModel> mockRoster() => [
     deviceId: mockDeviceId,
     deviceName: mockDeviceName,
   ),
+  // Installed on the user's laptop: not on this device (D42).
+  RosterModel(
+    id: 'mistral-small',
+    name: 'Mistral Small 3.2 24B',
+    provider: 'Ollama',
+    llmType: LlmType.onDevice,
+    quantization: 'Q4_K_M',
+    vramGb: 14.4,
+    contextWindow: 32768,
+    source: ModelSource.huggingFace,
+    providerModelId: 'hf.co/unsloth/Mistral-Small-3.2-24B-Instruct-2506-GGUF:Q4_K_M',
+    fileSizeBytes: 14400000000,
+    license: 'apache-2.0',
+    deviceId: mockLaptopId,
+    deviceName: mockLaptopName,
+  ),
   RosterModel(
     id: 'claude',
     name: 'Claude',
