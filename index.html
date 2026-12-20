@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Alembra — Models change. You retain and build on what you learn.</title>
-  <meta name="description" content="Alembra is free, open-source software that asks frontier, on-device and your own AI models the same question, lets you highlight elements from the best answers and refine them, and continually trains your own hosted AI model on your refinements.">
+  <meta name="description" content="Alembra is free, source-available software (BSL 1.1) that asks frontier, on-device and your own AI models the same question, lets you highlight elements from the best answers and refine them, and continually trains your own hosted AI model on your refinements.">
   <meta name="theme-color" content="#0F172A">
   <link rel="icon" href="assets/branding/png/favicon.ico" sizes="any">
   <link rel="icon" href="assets/branding/alembra-mark-small.svg" type="image/svg+xml">
@@ -13,7 +13,7 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://alembra.org/">
   <meta property="og:title" content="Alembra — Models change. You retain and build on what you learn.">
-  <meta property="og:description" content="Ask frontier, on-device and your own AI models the same question, highlight elements from the best answers and refine them with your own knowledge and judgment. Your refinements continually train your own AI model. Free and open source.">
+  <meta property="og:description" content="Ask frontier, on-device and your own AI models the same question, highlight elements from the best answers and refine them with your own knowledge and judgment. Your refinements continually train your own AI model. Free and source-available (BSL 1.1).">
   <meta property="og:image" content="https://alembra.org/assets/branding/png/alembra-social-preview.png">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
@@ -210,7 +210,7 @@
               Star on GitHub
             </a>
           </div>
-          <p class="note">Free and open source (Apache 2.0). The preview shows the planned interface with sample data; it does not connect to real models yet.</p>
+          <p class="note">Free and source-available (BSL 1.1) for individuals, teams, and hosted Knowledge Clouds. The preview shows the planned interface with sample data; it does not connect to real models yet.</p>
         </div>
         <div class="art">
           <img src="assets/branding/alembra-mark.svg" alt="" width="360" height="360">
@@ -328,7 +328,7 @@
       <div class="wrap">
         <p class="eyebrow">One Alembra, four kinds of model</p>
         <h2>From one person to a whole organization.</h2>
-        <p class="lede">There is one version of Alembra, 100% open source, with every feature for everyone. You choose which kinds of model to use, and can add the others at any time.</p>
+        <p class="lede">There is one version of Alembra, source-available under BSL 1.1, with every feature for everyone. You choose which kinds of model to use, and can add the others at any time.</p>
         <div class="grid g4">
           <div class="card product">
             <div class="stripe" style="background:var(--frontier)"></div>
@@ -380,7 +380,7 @@
           </div>
           <div class="card">
             <h3>Knowledge Clouds</h3>
-            <p style="margin-bottom:14px">A Google Cloud account with GPU compute for training and serving your model. Alembra deploys its open-source backend into it. An Alembra-hosted option is also planned.</p>
+            <p style="margin-bottom:14px">A Google Cloud account with GPU compute for training and serving your model. Alembra deploys its source-available backend into it. An Alembra-hosted option is also planned, and third-party hosted Knowledge Clouds are permitted under the license.</p>
             <h3>On Device models (optional)</h3>
             <p>A local GPU with enough memory for the models you choose, running <a href="https://ollama.com">Ollama</a>.</p>
           </div>
@@ -392,10 +392,10 @@
     <section id="privacy">
       <div class="wrap">
         <p class="eyebrow">Your data, your control</p>
-        <h2>Open source, your accounts, no lock-in.</h2>
+        <h2>Source-available, your accounts, no lock-in.</h2>
         <p class="lede">Your data and your models live in accounts you own. Here is exactly where things go.</p>
         <div class="grid g3">
-          <div class="card"><h3>No telemetry</h3><p>Alembra doesn't phone home or gate features behind a license. All the code is open under Apache 2.0, so anyone can check.</p></div>
+          <div class="card"><h3>No telemetry</h3><p>Alembra doesn't phone home or gate features behind a paywall. All the code is public and source-available under BSL 1.1, so anyone can inspect it.</p></div>
           <div class="card"><h3>Your training data stays with you</h3><p>Your Refinements, Preference Pairs, memory and trained model are stored in your own Knowledge Cloud, and export as standard JSONL whenever you like.</p></div>
           <div class="card"><h3>Keys never touch the app</h3><p>Provider API keys live only in your Gateway, the small server in your Knowledge Cloud that the app talks to, never in the app or its settings.</p></div>
           <div class="card"><h3>Cloud models see what you send them</h3><p>Prompts sent to a Frontier SaaS model go to that provider under its terms. On Device models never leave your machine, and Offline Lock blocks every cloud model.</p></div>
@@ -451,7 +451,7 @@
         <h2>Frequently asked questions.</h2>
         <details>
           <summary>Is Alembra really free?</summary>
-          <p>Yes. All of Alembra is open source under the Apache License 2.0, with no license keys and every feature for everyone. You pay only your own providers: any Frontier SaaS models you choose, and the Google Cloud compute your Knowledge Cloud uses.</p>
+          <p>Yes. Alembra is free and source-available under the Business Source License 1.1 (BSL 1.1), with no license keys and every feature for everyone. You pay only your own providers: any Frontier SaaS models you choose, and the cloud compute your Knowledge Cloud uses. SaaS vendors may also host and monetize Alembra Knowledge Clouds for free; a separate Commercial License is only required to build a commercial competing UX or white-labeled client.</p>
         </details>
         <details>
           <summary>Can I use it today?</summary>
@@ -479,7 +479,7 @@
         </details>
         <details>
           <summary>Can my company use it?</summary>
-          <p>Yes, and the Apache 2.0 license allows commercial use. A Shared Knowledge Cloud, planned for release 27.4, gives your team or organization one model, hosted in your organization's own cloud account and continually trained with what its members learn.</p>
+          <p>Yes. The BSL 1.1 Additional Use Grant explicitly permits free internal production use by companies and teams, as well as commercially hosted Alembra Knowledge Clouds running the official Alembra client. A Shared Knowledge Cloud, planned for release 27.4, gives your team or organization one model, hosted in your organization's own cloud account and continually trained with what its members learn. Building a commercial competing UX or white-labeled client requires a separate <a href="mailto:licensing@alembra.org">Commercial License</a>.</p>
         </details>
         <details>
           <summary>Can I write about Alembra or use the logo?</summary>
@@ -498,7 +498,7 @@
         <h2>Know someone who'd like this?</h2>
         <p class="lede" style="margin:0 auto 28px">Alembra grows with the people who use it. Share it with a colleague who uses AI every day.</p>
         <div class="ctas">
-          <a class="btn primary" href="mailto:?subject=Try%20Alembra%3A%20your%20own%20AI%20that%20learns%20from%20your%20choices&amp;body=I'm%20trying%20Alembra%3A%20ask%20several%20AI%20models%20the%20same%20question%2C%20pick%20the%20best%20answer%20and%20refine%20it%2C%20and%20your%20refinements%20continually%20train%20your%20own%20AI%20model.%20Free%20and%20open%20source%3A%20https%3A%2F%2Falembra.org%2F%3Fref%3Dsite-email">Share by email</a>
+          <a class="btn primary" href="mailto:?subject=Try%20Alembra%3A%20your%20own%20AI%20that%20learns%20from%20your%20choices&body=I'm%20trying%20Alembra%3A%20ask%20several%20AI%20models%20the%20same%20question%2C%20pick%20the%20best%20answer%20and%20refine%20it%2C%20and%20your%20refinements%20continually%20train%20your%20own%20AI%20model.%20Free%20and%20source-available%3A%20https%3A%2F%2Falembra.org%2F%3Fref%3Dsite-email">Share by email</a>
           <a class="btn primary" href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Falembra.org%2F%3Fref%3Dsite-linkedin" target="_blank" rel="noopener">Share on LinkedIn</a>
           <a class="btn ghost" href="https://github.com/flywheelms/alembra">Star on GitHub</a>
         </div>
@@ -513,12 +513,13 @@
           <source media="(prefers-color-scheme: dark)" srcset="assets/branding/alembra-lockup-dark.svg">
           <img src="assets/branding/alembra-lockup-light.svg" alt="Alembra" width="150" height="41">
         </picture>
-        <p class="fine">Alembra is open-source software licensed under the <a href="https://github.com/flywheelms/alembra/blob/main/LICENSE.md">Apache License 2.0</a>. The Alembra name and logo are reserved by the project; see the <a href="https://github.com/flywheelms/alembra/blob/main/docs/BrandGuidelines.md#9-trademark-use">trademark guidelines</a>. Claude, Gemini, GPT, Ollama and other names belong to their owners.</p>
+        <p class="fine">Alembra is source-available software licensed under the <a href="https://github.com/flywheelms/alembra/blob/main/LICENSE.md">Business Source License 1.1 (BSL 1.1)</a>—free for individuals, internal teams, and hosted Knowledge Clouds. Building a commercial competing UX requires a <a href="mailto:licensing@alembra.org">Commercial License</a>; certain methods are patent-pending. The Alembra name and logo are reserved by the project; see the <a href="https://github.com/flywheelms/alembra/blob/main/docs/BrandGuidelines.md#9-trademark-use">trademark guidelines</a>. Claude, Gemini, GPT, Ollama and other names belong to their owners.</p>
       </div>
       <nav aria-label="Footer">
         <a href="https://github.com/flywheelms/alembra">Source code</a>
         <a href="https://github.com/flywheelms/alembra/blob/main/docs/Alembra_ProductVision.md">Product vision</a>
         <a href="https://github.com/flywheelms/alembra/blob/main/docs/BrandGuidelines.md">Brand guidelines</a>
+        <a href="mailto:licensing@alembra.org">Commercial licensing</a>
         <a href="https://github.com/flywheelms/alembra/issues">Feedback</a>
         <a href="https://github.com/flywheelms/alembra/releases">Releases</a>
       </nav>

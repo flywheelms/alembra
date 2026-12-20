@@ -16,7 +16,7 @@ Options:
 - **(b)** A configuration repository interface with a Firestore adapter as the default, plus a local adapter (for example, a JSON/SQLite store behind the Gateway) for air-gapped and self-hosted deployments.
 - **(c)** Firestore in each Knowledge Cloud's own Google Cloud project, with a local adapter only for On Device use without a network.
 
-Also decide: which Firebase project owns the data (one per user/organization, or a shared Alembra project), and whether a Firebase account becomes a prerequisite for open-source contributors running Alembra locally.
+Also decide: which Firebase project owns the data (one per user/organization, or a shared Alembra project), and whether a Firebase account becomes a prerequisite for contributors running Alembra locally.
 
 ### Q2. Confirm the backend-owned Preference Store *(applied; please confirm)*
 To let Alembra run in a browser (decision A3) with a fully decoupled UX (decision A2), the docs now say the Preference Store is owned by the backend (behind the Gateway, in the Knowledge Cloud), not by the client (the earlier `drift` / `sqlite3.wasm` plan). Browser storage can be cleared, so it must never be the only copy of the dataset.
@@ -116,7 +116,7 @@ Open items from the move to one version of Alembra with four model categories (D
 Knowledge Clouds run in the user's or organization's own cloud account, or Alembra-hosted (D26). What does the Alembra-hosted option mean in practice?
 - **(a)** A multi-tenant service that Alembra runs, with each user's or organization's data kept separate.
 - **(b)** An Alembra-managed deployment into the customer's own Google Cloud account, so the data stays theirs and Alembra only operates it.
-- Who pays for its compute, and is it a paid service? [LicenseConsiderations.md](LicenseConsiderations.md) says there is no commercial tier: the software stays 100% open source, but a paid hosting service needs that wording reviewed.
+- Who pays for its compute, and is it a paid service? The BSL 1.1 Additional Use Grant permits commercially hosted Knowledge Clouds, and every feature of the software stays free (see [LicenseConsiderations.md](LicenseConsiderations.md)).
 - How does a user move from Alembra-hosted to their own account (and back) without losing their dataset or weights?
 - In which release does it ship? It may also provide the starter Gateway (Q25).
 
@@ -188,6 +188,11 @@ The user highlights the elements they agree with in each response or in the Cons
 - **Blind Mode:** the record must keep the model behind each contribution without revealing it during the turn.
 ---
 
+### Q40. Contributions under BSL 1.1
+Under BSL 1.1 (D32), the Licensor also offers Alembra under separate Commercial Licenses, so it needs the right to offer contributors' code that way too. Require a Contributor License Agreement (CLA), a Developer Certificate of Origin (DCO), or both? How is it enforced on pull requests (for example, a CLA bot)? Contributions merged so far came only from the Licensor.
+
+---
+
 ## UX Layout
 
 Open items from the VS Code–style layout review. See [UX_Layout.md](UX_Layout.md) for context.
@@ -230,7 +235,7 @@ These ideas came out of the consistency review. Each needs a yes, no, or later d
 
 ## Housekeeping
 
-- **H1.** Rename `LICENSE.md` and `NOTICE.md` to `LICENSE` and `NOTICE`? Apache 2.0 conventions (and section 4(d)'s "NOTICE text file") expect the plain names; links currently point to the `.md` files.
+- **H1.** Rename `LICENSE.md` and `NOTICE.md` to `LICENSE` and `NOTICE`? The plain names are the convention, and they help GitHub detect the license; links currently point to the `.md` files.
 - **H2.** Verify that the chosen Flutter HTTP client (`dio` or `package:http` with a Fetch-based client) streams SSE token-by-token in Chrome; some web adapters buffer the whole response.
 
 ---
@@ -239,7 +244,7 @@ These ideas came out of the consistency review. Each needs a yes, no, or later d
 
 | # | Decision | Date |
 | :--- | :--- | :--- |
-| A1 | Alembra is **100% open source** (Apache 2.0); no open-core tier. (Written when there were three products; see D24.) Adoption and developer community are the priority. | 2026-12-16 |
+| A1 | *(Superseded by D32.)* Alembra is **100% open source** (Apache 2.0); no open-core tier. (Written when there were three products; see D24.) Adoption and developer community are the priority. | 2026-12-16 |
 | A2 | The UX stays fully decoupled and configurable so it can run in a modern web browser; all backend access goes through the Gateway. | 2026-12-16 |
 | A3 | Alembra runs in a web browser or on the desktop; **Chrome** and **Linux desktop** are the initial thoroughly tested targets. | 2026-12-16 |
 | A4 | *(Superseded by D26.)* AlembraPro requires a **24 GB NVIDIA GPU**, either local or on a remote/cloud server. | 2026-12-16 |
@@ -276,5 +281,6 @@ These ideas came out of the consistency review. Each needs a yes, no, or later d
 | D27 | The three product vision documents are merged into one [Alembra_ProductVision.md](Alembra_ProductVision.md); AlembraProductSuite.md, AlembraPro_ProductVision.md, and AlembraTeam_ProductVision.md are removed (was Q11). | 2026-12-19 |
 | D28 | **Refinement.** In a Roster Consultation the user picks, and edits or enhances, the best answer. **A selected answer cannot be training material without editing:** only a **Refined Winner**, the user's personal knowledge, is trained on, with DPO pairs against the original Winner and the Losers. Unrefined Winners are kept as preference records only. For now, any edit qualifies; stricter criteria will be defined and implemented later (Q37). Knowledge Cloud LLMs train on this human-in-the-loop knowledge refinement, not on raw model output (see Q5). | 2026-12-19 |
 | D29 | **Consultation panel tabs.** The Consultation panel has three kinds of tab, in order: a **Model tab** for each Active Roster model; a **Consultation tab** for the **Consultation LLM**, a purpose-built LLM that aggregates and analyzes the responses; and a **Refinement tab** for the user's Refinement (details in Q38). | 2026-12-19 |
-| D30 | **Refinement draws on elements from the best answers.** The user picks elements from the best answers (one or more Winners) and refines them with their own knowledge and judgment, rather than improving a single answer. How Preference Pairs are formed from such a Refinement is open (Q38). The elements are highlighted (D31). | 2026-12-20 |
-| D31 | **Highlighting and the Contribution Record.** The user literally highlights the elements they agree with in each response or in the Consultation tab. As highlights are submitted, they appear in the Refinement tab, where they are moved around and edited. Alembra keeps a detailed **Contribution Record** of each contribution to the Refinement, to enable later in-depth analysis of the Consultation and the generation of more highly refined training data (details in Q39). | 2026-12-20 |
+| D30 | **Refinement draws on elements from the best answers.** The user picks elements from the best answers (one or more Winners) and refines them with their own knowledge and judgment, rather than improving a single answer. How Preference Pairs are formed from such a Refinement is open (Q38). The elements are highlighted (D31). | 2026-12-19 |
+| D31 | **Highlighting and the Contribution Record.** The user literally highlights the elements they agree with in each response or in the Consultation tab. As highlights are submitted, they appear in the Refinement tab, where they are moved around and edited. Alembra keeps a detailed **Contribution Record** of each contribution to the Refinement, to enable later in-depth analysis of the Consultation and the generation of more highly refined training data (details in Q39). | 2026-12-19 |
+| D32 | **Business Source License 1.1** (supersedes A1). Alembra is free and source-available under BSL 1.1, with an Additional Use Grant permitting production use by individuals and organizations and commercially hosted Alembra Knowledge Clouds. A commercial competing user interface, a white-labeled client, or a commercial patent license needs a separate Commercial License (`licensing@alembra.org`). The Change Date and Change License are still to be chosen. See [LicenseConsiderations.md](LicenseConsiderations.md). | 2026-12-19 |

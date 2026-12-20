@@ -2,7 +2,7 @@
 
 > **Models change. You retain and build on what you learn.**
 
-*Version 1.1, 2026-12-18 (adds the four `LLM_type` colors and Active Roster chip rules). Maintained by the Alembra project maintainers; questions go to [GitHub issues](https://github.com/flywheelms/alembra/issues).*
+*Version 1.2, 2026-12-19 (updates licensing and trademark guidance to BSL 1.1). Maintained by the Alembra project maintainers; questions go to [GitHub issues](https://github.com/flywheelms/alembra/issues).*
 
 These guidelines are short on purpose: the brand should be easy to use correctly. If you only read one section, read [Quick start](#1-quick-start).
 
@@ -166,20 +166,21 @@ Never let color be the only signal: pair it with an icon, a label, or a shape (a
 
 ## 9. Trademark use
 
-Alembra's code and these asset files are licensed under the [Apache License 2.0](../LICENSE.md). The license covers copyright, not trademarks: Section 6 reserves the **Alembra** name and logo (see [LicenseConsiderations.md](LicenseConsiderations.md)). We want the community to use them freely and to grow Alembra, while keeping the name a reliable signal of the official project.
+Alembra's code and these asset files are source-available under the [Business Source License 1.1 (BSL 1.1)](../LICENSE.md), with an Additional Use Grant permitting free production use for individuals, internal teams, and commercially hosted **Alembra Knowledge Clouds** running the official Alembra client. Building a commercial competing UX or white-labeled client requires a separate Commercial License (`licensing@alembra.org`). Trademarks are reserved separately (see [LicenseConsiderations.md](LicenseConsiderations.md)): we want the community and Knowledge Cloud hosts to use the Alembra name freely while keeping it a reliable signal of the official project.
 
 **No permission needed:**
 
-* Saying truthfully that your project works with, integrates with, or is built on Alembra ("works with Alembra", "an Alembra plugin").
+* Saying truthfully that your project works with, integrates with, or is built on Alembra ("works with Alembra", "an Alembra plugin", or "Alembra Knowledge Cloud hosting").
 * Using the unmodified logo to link to the project, or in articles, tutorials, talks, videos, and courses about Alembra.
 * Distributing unmodified official releases, including in package managers and Linux distributions, under the Alembra name.
 * Naming a non-commercial community group or event after Alembra ("Alembra Meetup Berlin"), as long as it is clear it is not run by the project.
 
-**Ask first** (open a GitHub issue):
+**Ask first** (open a GitHub issue, or email `licensing@alembra.org` for commercial requests):
 
 * Product, service, company, or domain names that contain "Alembra".
 * Merchandise for sale.
 * Distributing a modified version under the Alembra name.
+* Commercial competing user interfaces or white-labeled clients (requires a Commercial License).
 
 **Not allowed:**
 
