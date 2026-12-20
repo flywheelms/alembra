@@ -45,7 +45,7 @@ See [docs/CoreLexicon.md](docs/CoreLexicon.md) for the canonical vocabulary used
 * **Model Roster:** The models you check in the Model Inventory, shown as a row of chips above the prompt.
 * **Active Roster:** The models selected in the Model Roster to receive the next prompt in parallel.
 * **Roster Consultation:** The core workflow: broadcasting one prompt across your **Active Roster**, reviewing competing responses in a Tabbed or Split-Grid View, selecting the Winner(s), and refining them. Your Refinements are the personal knowledge that trains your Knowledge Cloud LLM.
-* **Refinement:** Editing or enhancing a Winner. Only a **Refined Winner** is training material: a selected answer is never trained on without your edit, so your Knowledge Cloud LLM learns from human-in-the-loop knowledge refinement rather than raw model output. For now, any edit qualifies.
+* **Refinement:** Improving a Winner with your own knowledge and judgment, which creates new knowledge, better than any model's answer. Only a **Refined Winner** is training material: a selected answer is never trained on without your Refinement, so your Knowledge Cloud LLM learns from human-in-the-loop knowledge refinement rather than raw model output. For now, any edit qualifies.
 
 All of Alembra is 100% open source under the Apache License 2.0.
 
