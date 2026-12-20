@@ -50,7 +50,7 @@ A view's glyph appears only once that view ships, and only when the user's confi
 ### Panel 2 — List
 
 - **Model Inventory view:** every LLM in the Model Inventory, grouped by model category (Frontier SaaS, On Device, Personal Knowledge Cloud, Shared Knowledge Cloud), with its connection status and a **Roster** column of checkboxes. The column is labeled once, in italics, on the first section header; the section rules stop short of it.
-  - **Managing a category (D33):** the panel header has no add button. Each category's section header keeps its category icon (with the color, it is how the category is recognized, here and on the Model Roster chips) and ends with a **Manage** button (a "tune" icon), which opens that category's management page in Panel 3. Every category is always shown; an empty one shows one muted line that opens its management page (for example, *Join a Shared Knowledge Cloud*). Each management page is also a command palette entry (`Model Inventory: Manage … models`).
+  - **Managing a category (D33):** the panel header has no add button. Each category's section header keeps its category icon (with the color, it is how the category is recognized, here and on the Model Roster chips) and ends with a **Manage** button (a "tune" icon), which opens that category's management page in Panel 3. Every category is always shown; an empty one shows one muted line that opens its management page (for example, *Join a Shared Knowledge Cloud*). Each management page is also a command palette entry (`Model Inventory: Manage … models`). Panel 2 starts wide enough to show every category name in full beside its Manage button (at least 300 px, measured in the app's font); dragging its edge still resizes it.
 - **Consultation view:** **Prompt History as a tree of conversations.** Each conversation expands to its turns; selecting a turn shows it in Panel 3. How a turn's history carries into the next turn depends on Q4.
 
 ### Panel 3 — Details
@@ -123,7 +123,26 @@ A thin bar across the bottom of the window, as in VS Code, showing at a glance:
 
 There is one version of Alembra. Every feature is available to every user, and what a user sees depends on the model categories they configure (see [CoreLexicon.md](CoreLexicon.md#model-categories)). The first status bar item is the plain text **Alembra**. It is not a drop-down.
 
-Clicking **Alembra** opens a **Status bar** dialog that lists every status bar item, including those hidden until needed. For each item it shows its current value (or "Not shown now") and explains what the item shows and what clicking it does. The bar and the dialog are built from the same list of items, so they always agree.
+Clicking **Alembra** opens a **Status bar** dialog that lists every status bar item, including those hidden until needed. For each item it shows its current value (or "Not shown now") and explains what the item shows. The bar and the dialogs are built from the same list of items, so they always agree.
+
+#### Status item dialogs (D34)
+
+Every item in the Status bar dialog ends with a `>` glyph and opens that item's own **details dialog**, over the Status bar dialog. **Clicking an item in the status bar opens the same details dialog directly**; no status bar click acts on its own, so nothing changes by accident. Each details dialog shows the item's current value and description, plus whatever management or configuration the item offers:
+
+| Item | Details and settings |
+| :--- | :--- |
+| Gateway | Connection status, URL, where API keys live; **Change in Settings**; in this preview, simulate a disconnect or reconnect. |
+| GPU memory | The GPU memory each active On Device model needs; **Manage On Device models**. |
+| Knowledge Cloud training | Progress, the serving checkpoint, approved pairs; **Train now**; open Knowledge Cloud Training. |
+| Unreachable models | Each unreachable Active Roster model, with **Test connection** and **Remove from the Active Roster**; open the Model Inventory. |
+| Offline Lock | An on/off switch, and which Active Roster models it blocks. |
+| Blind Mode | An on/off switch for this session, and whether it is on for every new session. |
+| Session cost | This session's cost, and the rate of each paid Active Roster model and of the Consultation LLM. |
+| Zoom | Zoom out, zoom in, and reset to 100%. |
+| Keyboard chord | Show keyboard shortcuts. |
+| Approved pairs | Approved and total Preference Pairs; open the Dataset; export approved pairs as JSONL. |
+
+An action that opens a view or another window (for example, open the Dataset) closes the dialogs first.
 
 ### Settings
 

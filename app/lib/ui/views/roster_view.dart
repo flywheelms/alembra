@@ -86,6 +86,35 @@ class _PullProgressTile extends StatelessWidget {
   );
 }
 
+TextStyle? _headerLabelStyle(BuildContext context) =>
+    Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700, color: AlembraColors.offWhite);
+
+/// The narrowest Panel 2 that shows every category name in full beside its
+/// Manage button and the Roster column, measured in the app's own font.
+double inventoryPanelWidth(BuildContext context) {
+  final style = _headerLabelStyle(context);
+  final scaler = MediaQuery.textScalerOf(context);
+  final label = LlmType.values
+      .map((t) {
+        final painter = TextPainter(
+          text: TextSpan(text: t.label, style: style),
+          textDirection: TextDirection.ltr,
+          textScaler: scaler,
+          maxLines: 1,
+        )..layout();
+        final width = painter.width;
+        painter.dispose();
+        return width;
+      })
+      .reduce((a, b) => a > b ? a : b);
+  // Header padding (12 + 12), icon and gap (16 + 8), Manage button, gap (8),
+  // Roster column, and a little slack.
+  return (label + 12 + 12 + 16 + 8 + _manageButtonWidth + 8 + _rosterColumnWidth + 4).ceilToDouble();
+}
+
+/// Width of a category header's Manage button.
+const _manageButtonWidth = 40.0;
+
 /// Width of the Roster column: the checkboxes, and its label above them.
 const _rosterColumnWidth = 64.0;
 
@@ -119,10 +148,9 @@ class _TypeHeader extends StatelessWidget {
                     Expanded(
                       child: Text(
                         type.label,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(
-                          context,
-                        ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700, color: AlembraColors.offWhite),
+                        style: _headerLabelStyle(context),
                       ),
                     ),
                     _ManageButton(type),
@@ -176,18 +204,20 @@ class _ManageButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final managing = state.managedCategory == type;
-    return IconButton(
-      key: ValueKey('manage-${type.name}'),
-      tooltip: 'Manage ${type.label} models',
-      visualDensity: VisualDensity.compact,
-      padding: EdgeInsets.zero,
-      constraints: const BoxConstraints.tightFor(width: 28, height: 24),
-      iconSize: 18,
-      isSelected: managing,
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-      selectedIcon: Icon(Icons.tune, color: Theme.of(context).colorScheme.primary),
-      icon: const Icon(Icons.tune),
-      onPressed: () => state.manageCategory(type),
+    return SizedBox(
+      width: _manageButtonWidth,
+      child: IconButton(
+        key: ValueKey('manage-${type.name}'),
+        tooltip: 'Manage ${type.label} models',
+        visualDensity: VisualDensity.compact,
+        padding: EdgeInsets.zero,
+        iconSize: 18,
+        isSelected: managing,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        selectedIcon: Icon(Icons.tune, color: Theme.of(context).colorScheme.primary),
+        icon: const Icon(Icons.tune),
+        onPressed: () => state.manageCategory(type),
+      ),
     );
   }
 }

@@ -457,8 +457,8 @@ class _RefinementBodyState extends State<_RefinementBody> {
                   child: Text('Refinement: mark the best answers as Winners, then highlight elements in them'),
                 )
               else ...[
-                const Text('Starting from'),
-                const SizedBox(width: 8),
+                // A narrow Split-Grid pane drops the label, so the header still fits.
+                if (!widget.compact) ...[const Text('Starting from'), const SizedBox(width: 8)],
                 Flexible(
                   child: DropdownButton<String>(
                     key: const ValueKey('refinement-base'),

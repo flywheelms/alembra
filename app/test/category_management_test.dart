@@ -6,6 +6,7 @@ import 'package:alembra/ui/brand.dart';
 import 'package:alembra/ui/views/category_manager.dart';
 import 'package:alembra/ui/views/roster_view.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'test_helpers.dart';
@@ -24,6 +25,20 @@ void main() {
       expect(find.byTooltip('Manage ${type.label} models'), findsOneWidget);
       // The category icon stays beside the label.
       expect(find.byIcon(type.icon), findsWidgets);
+    }
+  });
+
+  testWidgets('Panel 2 starts wide enough to show every category name in full', (tester) async {
+    await pumpApp(tester);
+    await openView(tester, 'Model Inventory');
+    for (final type in LlmType.values) {
+      final header = find.ancestor(
+        of: find.byKey(ValueKey('roster-header-rule-${type.name}')),
+        matching: find.byType(Column),
+      );
+      final label = find.descendant(of: header.first, matching: find.text(type.label));
+      final paragraph = tester.renderObject<RenderParagraph>(label);
+      expect(paragraph.didExceedMaxLines, isFalse, reason: type.label);
     }
   });
 

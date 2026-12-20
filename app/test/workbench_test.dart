@@ -18,6 +18,8 @@ Future<void> pumpApp(WidgetTester tester, {Size size = const Size(1600, 1000)}) 
   await tester.pumpAndSettle();
 }
 
+AppState appStateOf(WidgetTester tester) => AppScope.of(tester.element(find.byType(Workbench)));
+
 Future<void> openView(WidgetTester tester, String tooltipPrefix) async {
   await tester.tap(
     find.descendant(
@@ -182,9 +184,51 @@ void main() {
       findsOneWidget,
     );
 
+    // Every row opens its item's details dialog, over the summary.
+    expect(find.descendant(of: dialog, matching: find.byIcon(Icons.chevron_right)), findsNWidgets(10));
+    await tester.tap(find.byKey(const ValueKey('status-detail-blind-mode')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('status-item-blind-mode')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('blind-mode-switch')));
+    await tester.pumpAndSettle();
+    expect(appStateOf(tester).blindMode, isTrue);
+    await tester.tap(find.byTooltip('Close').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('status-item-blind-mode')), findsNothing);
+
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
     expect(dialog, findsNothing);
+  });
+
+  testWidgets('clicking a status bar item opens its details dialog instead of acting at once', (tester) async {
+    await pumpApp(tester);
+    final state = appStateOf(tester);
+    await tester.tap(find.text('Offline Lock off'));
+    await tester.pumpAndSettle();
+    expect(state.offlineLock, isFalse);
+    expect(find.byKey(const ValueKey('status-item-offline-lock')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('offline-lock-switch')));
+    await tester.pumpAndSettle();
+    expect(state.offlineLock, isTrue);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.textContaining('Gateway: '));
+    await tester.pumpAndSettle();
+    expect(state.gatewayConnected, isTrue);
+    await tester.tap(find.byKey(const Key('gateway-toggle')));
+    await tester.pumpAndSettle();
+    expect(state.gatewayConnected, isFalse);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.textContaining('approved pairs'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('pairs-open')));
+    await tester.pumpAndSettle();
+    expect(state.view, AppView.dataset);
+    expect(find.byKey(const ValueKey('status-item-pairs')), findsNothing);
   });
 
   testWidgets('Settings belong to Alembra', (tester) async {
@@ -416,6 +460,12 @@ void main() {
       expect(find.text('Zoom 110%'), findsOneWidget);
       await tester.ensureVisible(find.byKey(const Key('zoom-indicator')));
       await tester.tap(find.byKey(const Key('zoom-indicator')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('status-item-zoom')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('zoom-reset')));
+      await tester.pumpAndSettle();
+      expect(stateOf(tester).config.zoomLevel, 0);
+      await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('zoom-indicator')), findsNothing);
       await press(tester, LogicalKeyboardKey.minus, control: true);
