@@ -348,7 +348,12 @@ class _Fix extends StatelessWidget {
           icon: const Icon(Icons.key_outlined, size: 16),
           label: Text(check.status == CheckStatus.pass ? 'Change token' : 'Set token'),
         ),
-        const _Link(label: 'Create a token', url: 'https://huggingface.co/settings/tokens'),
+        TextButton.icon(
+          key: const Key('fix-create-token'),
+          onPressed: () => _showCreateTokenGuide(context),
+          icon: const Icon(Icons.help_outline, size: 16),
+          label: const Text('Create a token'),
+        ),
       ]),
       Remediations.copySshKey => _Actions([
         FilledButton.tonalIcon(
@@ -637,6 +642,105 @@ class _InstallLocalModelGateway extends StatelessWidget {
       _Note('Sample instructions: the Local Model Gateway is not released yet.'),
     ],
   );
+}
+
+/// Hugging Face's new-token page, with Read chosen.
+const _hfNewTokenUrl = 'https://huggingface.co/settings/tokens/new?tokenType=read';
+
+/// Walks the user through creating a read-only token on Hugging Face, then
+/// hands over to the token dialog.
+Future<void> _showCreateTokenGuide(BuildContext context) async {
+  final setToken = await showDialog<bool>(context: context, builder: (_) => const _CreateTokenGuide());
+  if ((setToken ?? false) && context.mounted) await _showTokenDialog(context);
+}
+
+class _CreateTokenGuide extends StatelessWidget {
+  const _CreateTokenGuide();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    Widget step(int n, String title, {String? detail, Widget? action}) => Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            radius: 11,
+            backgroundColor: theme.colorScheme.surfaceContainerHighest,
+            child: Text('$n', style: theme.textTheme.labelMedium),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(title, style: theme.textTheme.bodyMedium),
+                ),
+                if (detail != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      detail,
+                      style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    ),
+                  ),
+                if (action != null) Padding(padding: const EdgeInsets.only(top: 8), child: action),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    return AlertDialog(
+      key: const Key('create-token-guide'),
+      title: const Text('Create a Hugging Face token'),
+      content: SizedBox(
+        width: 480,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'A read-only token lets the Local Model Gateway download gated models, such as Llama and Gemma. '
+              'It cannot change anything in your Hugging Face account.',
+              style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 16),
+            step(
+              1,
+              'Open Hugging Face in your browser and sign in.',
+              detail: 'No account yet? Sign up there; it is free.',
+              action: FilledButton.tonalIcon(
+                key: const Key('guide-open-hf'),
+                onPressed: () => urlOpener(_hfNewTokenUrl),
+                icon: const Icon(Icons.open_in_new, size: 16),
+                label: const Text('Open Hugging Face'),
+              ),
+            ),
+            step(2, 'Choose Read as the token type, and name it Alembra.', detail: 'Read is all Alembra needs.'),
+            step(
+              3,
+              'Choose Create token, then copy the token.',
+              detail: 'It starts with hf_. Hugging Face shows it only once.',
+            ),
+            step(4, 'Come back here and choose Set token, then paste it.'),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+        FilledButton.icon(
+          key: const Key('guide-set-token'),
+          onPressed: () => Navigator.pop(context, true),
+          icon: const Icon(Icons.key_outlined, size: 16),
+          label: const Text('Set token'),
+        ),
+      ],
+    );
+  }
 }
 
 Future<void> _showTokenDialog(BuildContext context) => showDialog<void>(

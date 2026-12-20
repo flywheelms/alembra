@@ -126,6 +126,7 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
   - [x] **Update to Ollama {version}** when a newer release is available, whatever the check's status, with its release notes. After the user confirms, the Local Model Gateway stops Ollama, downloads and installs the release, and starts it again, showing each step (`updateOllama`). The system's own password prompt covers the install, so nothing runs silently. It waits while model downloads run. If it does not finish, Ollama is back on its old version and running, and the row offers **Try again** and the manual way.
   - [x] A disk note when the model folder's partition is nearly full, explaining `OLLAMA_MODELS`.
   - [x] **Set token** with **Validate**, showing only whether a token is set and validated (G6).
+  - [x] **Create a token**: a guide to sign in to Hugging Face in the browser, create a Read token named *Alembra* and copy it, ending in **Set token**.
   - [x] **Copy public key** with a link to `https://huggingface.co/settings/keys`.
 - [x] Mock: a switch in the mock service makes each check pass, warn or fail, so every state can be reviewed and tested, including the web and desktop versions of the Local Model Gateway row.
 - [x] Tests: each shape, each fix's action on web and on desktop, Offline Lock skipping the Hub check, re-check updating one row.
