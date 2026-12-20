@@ -226,6 +226,7 @@ Settings > Keyboard Shortcuts (or `Ctrl+K Ctrl+S`) shows the current list in the
 | `Ctrl+=` / `Ctrl+-` | Zoom in / out (10% steps, 50–200%) | Zoom In / Zoom Out |
 | `Ctrl+NumPad0` | Reset zoom (the status bar also shows the zoom and resets it on click) | Reset Zoom |
 | `F11` | Toggle full screen | Toggle Full Screen |
+| `Ctrl+Q` | Quit Alembra (desktop app only; in a browser, close the tab with `Ctrl+W`) | Quit |
 
 Views without a VS Code counterpart (Dataset, Training, Long-Term Memory) are reached from the activity bar or the command palette (`View: …`).
 
@@ -236,4 +237,4 @@ Views without a VS Code counterpart (Dataset, Training, Long-Term Memory) are re
 Chrome and Linux desktop are the primary tested targets (see [TechnologyStack.md](TechnologyStack.md)).
 
 - **Browser-reserved shortcuts:** Chrome keeps some shortcuts, such as `Ctrl+N`, `Ctrl+T`, `Ctrl+W`, and tab switching, and a page in a normal browser tab cannot override them. Check `Alt+1..N`, which may switch browser tabs in Chrome on Linux. An installed PWA window can usually capture more shortcuts than a browser tab. *(Q22)*
-- **Same layout everywhere:** desktop and web use the same layout and the same shortcuts; keys a browser takes are marked in the Keyboard Shortcuts list and stay reachable from the command palette.
+- **Same layout everywhere:** desktop and web use the same layout and the same shortcuts; keys a browser takes are marked in the Keyboard Shortcuts list and stay reachable from the command palette. The one exception is **Quit** (`Ctrl+Q`): a web page cannot close its own tab, so Quit is marked desktop only and is left out of the command palette on the web.

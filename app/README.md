@@ -78,6 +78,7 @@ Alembra uses standard VS Code keys. The full list, with descriptions, is in the 
 | `Ctrl+P`, `Ctrl+Tab`, `Ctrl+Shift+F` | Go to, switch between, and search conversations |
 | `Ctrl+0`, `Ctrl+1` | Focus Panel 2, focus Panel 3 (the composer) |
 | `Ctrl+=`, `Ctrl+-`, `F11` | Zoom, full screen |
+| `Ctrl+Q` | Quit (desktop app; in a browser, close the tab) |
 
 Change any key in **Settings > Keyboard Shortcuts**, or paste your VS Code `keybindings.json` there. New shortcuts go in `lib/keymap/keymap.dart`; see the guidelines in UX_Layout.md. In a Chrome tab, some keys may be taken by the browser (Q22); the command palette always works.
 

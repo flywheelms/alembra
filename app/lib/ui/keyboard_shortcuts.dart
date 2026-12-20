@@ -291,6 +291,14 @@ class _ShortcutRow extends StatelessWidget {
                         child: Icon(Icons.public, size: 16, color: theme.colorScheme.tertiary),
                       ),
                     ),
+                  if (shortcut.desktopOnly)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 6),
+                      child: Tooltip(
+                        message: 'Desktop app only. In a browser, close the tab instead (Ctrl+W).',
+                        child: Icon(Icons.desktop_windows_outlined, size: 16, color: theme.colorScheme.tertiary),
+                      ),
+                    ),
                   PopupMenuButton<_RowAction>(
                     key: Key('shortcut-menu-${shortcut.name}'),
                     tooltip: 'Change this shortcut',

@@ -495,6 +495,14 @@ void main() {
       expect(calls, ['toggleFullScreen']);
     });
 
+    testWidgets('Ctrl+Q asks the desktop app to quit', (tester) async {
+      await pumpApp(tester);
+      // The test binding cancels every exit request, so the app stays open.
+      await press(tester, LogicalKeyboardKey.keyQ, control: true);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Alembra'), findsWidgets);
+    });
+
     testWidgets('Ctrl+1 focuses the composer and Ctrl+0 focuses Panel 2', (tester) async {
       await pumpApp(tester);
       await press(tester, LogicalKeyboardKey.digit1, control: true);

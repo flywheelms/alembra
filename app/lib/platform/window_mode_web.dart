@@ -25,3 +25,7 @@ Future<void> toggleFullScreen() async {
     // The browser refused, for example without a user gesture.
   }
 }
+
+/// Does nothing: a web page cannot close its own browser tab. The user closes
+/// the tab instead (Ctrl+W), so Quit is listed as desktop only.
+Future<void> quitApp() async {}

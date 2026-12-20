@@ -219,6 +219,15 @@ enum AppShortcut {
     command: 'workbench.action.toggleFullScreen',
     vsCodeAction: 'View: Toggle Full Screen',
     browserMayCapture: true,
+  ),
+  quit(
+    category: ShortcutCategory.window,
+    action: 'Quit Alembra',
+    description: 'Close Alembra. In the desktop app only: in a browser, close the tab instead (Ctrl+W).',
+    defaultKeys: ['ctrl+q'],
+    command: 'workbench.action.quit',
+    vsCodeAction: 'Quit',
+    desktopOnly: true,
   );
 
   const AppShortcut({
@@ -230,6 +239,7 @@ enum AppShortcut {
     this.aliases = const [],
     this.vsCodeAction,
     this.browserMayCapture = false,
+    this.desktopOnly = false,
     this.handledByComposer = false,
     this.indexed = false,
   });
@@ -253,6 +263,10 @@ enum AppShortcut {
 
   /// True when Chrome may keep the key for itself in a browser tab (Q22).
   final bool browserMayCapture;
+
+  /// True when the shortcut works only in the desktop app, such as Quit: a web
+  /// page cannot close its own browser tab.
+  final bool desktopOnly;
 
   /// True when the prompt composer binds the key instead of the workbench.
   final bool handledByComposer;
