@@ -33,6 +33,7 @@ class CategoryManager extends StatelessWidget {
                 LlmType.personalKnowledgeCloud => const _ConnectPersonalCloud(),
                 LlmType.sharedKnowledgeCloud => const _JoinSharedCloud(),
               },
+              if (type == LlmType.onDevice && state.notInInventory.isNotEmpty) const _ImportFromOllama(),
               Section(
                 title: 'Your ${type.label} models',
                 child: models.isEmpty
@@ -234,6 +235,58 @@ class _PullOnDeviceModel extends StatelessWidget {
           for (final job in state.pulls.values) ...[const SizedBox(height: 12), DownloadTile(job: job)],
           const SizedBox(height: 12),
           InfoRow('GPU memory', '${gpu.toStringAsFixed(1)} GB for your On Device Knowledge Cloud models'),
+        ],
+      ),
+    );
+  }
+}
+
+/// Models already in this device's Ollama but not in the Model Inventory,
+/// such as models pulled outside Alembra, each with **Add** (step A6).
+class _ImportFromOllama extends StatelessWidget {
+  const _ImportFromOllama();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final theme = Theme.of(context);
+    final models = state.notInInventory;
+    return Section(
+      key: const Key('import-from-ollama'),
+      title: 'Already in Ollama',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            models.length == 1
+                ? 'This model is in Ollama on this device but not in the Model Inventory. Add it to consult it; '
+                      'nothing is downloaded.'
+                : 'These models are in Ollama on this device but not in the Model Inventory. Add them to consult '
+                      'them; nothing is downloaded.',
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 4),
+          for (final i in models)
+            ListTile(
+              key: ValueKey('importable-${i.providerModelId}'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.inventory_2_outlined, size: 20),
+              title: Text(i.providerModelId),
+              subtitle: Text(
+                [
+                  formatGb(i.sizeBytes),
+                  ?i.quantization,
+                  if (i.parameterSize case final p?) '$p parameters',
+                  'added to Ollama ${formatAgo(i.modifiedAt)}',
+                ].join(' · '),
+              ),
+              trailing: FilledButton.tonalIcon(
+                key: ValueKey('import-${i.providerModelId}'),
+                onPressed: state.deviceBlocker == null ? () => state.importInstalled(i) : null,
+                icon: const Icon(Icons.add, size: 16),
+                label: const Text('Add'),
+              ),
+            ),
         ],
       ),
     );

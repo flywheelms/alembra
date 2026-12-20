@@ -208,6 +208,7 @@ class AppState extends ChangeNotifier {
     pulls.clear();
     installOffers.clear();
     smokeTests.clear();
+    installedHere = null;
     ollamaUpdateError = null;
     managedCategory = null;
     await load();
@@ -393,6 +394,12 @@ class AppState extends ChangeNotifier {
   void _setBlocker(DoctorCheck? blocker, {bool recheckModels = true}) {
     final changed = blocker?.id != deviceBlocker?.id;
     deviceBlocker = blocker;
+    // What Ollama holds can be listed only while it and the Local Model Gateway run.
+    if (blocker == null) {
+      unawaited(refreshInstalled());
+    } else {
+      installedHere = null;
+    }
     notifyListeners();
     // On Device models go offline, or come back, with their device.
     if (changed && recheckModels) {
@@ -840,6 +847,61 @@ class AppState extends ChangeNotifier {
     if (installOffers.remove(id)) notifyListeners();
   }
 
+  /// The models in this device's Ollama, as last listed; null when they
+  /// cannot be listed (step A6).
+  List<InstalledModel>? installedHere;
+
+  /// Lists the models in this device's Ollama again.
+  Future<void> refreshInstalled() async {
+    try {
+      installedHere = await services.onDevice.listInstalled();
+    } catch (_) {
+      installedHere = null;
+    }
+    notifyListeners();
+  }
+
+  /// Models in this device's Ollama that are not in the Model Inventory for
+  /// this device and are not downloading now, such as models pulled outside
+  /// Alembra (step A6).
+  List<InstalledModel> get notInInventory {
+    final installed = installedHere;
+    if (installed == null) return const [];
+    final known = {
+      for (final m in roster)
+        if (m.llmType == LlmType.onDevice && !isOnOtherDevice(m)) m.providerModelId,
+      for (final job in pulls.values) job.providerModelId,
+    };
+    return installed.where((i) => !known.contains(i.providerModelId)).toList();
+  }
+
+  /// Adds [installed], already in this device's Ollama, to the Model Inventory
+  /// with what Ollama reports about it, then smoke tests it and offers to add
+  /// it to the Model Roster, as after a download (step A5).
+  RosterModel importInstalled(InstalledModel installed) {
+    final id = installed.providerModelId;
+    final hf = RegExp(r'^hf\.co/([^:]+)(?::(.+))?$').firstMatch(id);
+    final base = hf == null ? id : '${repoDisplayName(hf.group(1)!)}${hf.group(2) == null ? '' : ' (${hf.group(2)})'}';
+    final names = roster.map((m) => m.name).toSet();
+    var name = base;
+    for (var n = 2; names.contains(name); n++) {
+      name = '$base $n';
+    }
+    final m = addModel(
+      name,
+      LlmType.onDevice,
+      'Ollama',
+      fileSizeBytes: installed.sizeBytes,
+      providerModelId: id,
+      source: ModelSource.imported,
+      quantization: installed.quantization,
+    );
+    installOffers.add(m.id);
+    notifyListeners();
+    unawaited(runSmokeTest(m));
+    return m;
+  }
+
   /// Stops the download shown as [label]. Ollama keeps what it has and goes on
   /// from there the next time the same model is pulled.
   Future<void> cancelPull(String label) async {
@@ -912,6 +974,7 @@ class AppState extends ChangeNotifier {
             if (!identical(pulls[label], job)) return;
             finish();
             final installed = await services.onDevice.listInstalled();
+            installedHere = installed;
             onDone(installed.where((m) => m.providerModelId == providerModelId).firstOrNull);
           },
         );
