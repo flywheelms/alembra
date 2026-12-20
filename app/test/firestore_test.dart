@@ -75,7 +75,7 @@ void main() {
       },
       zoomLevel: -2,
       voiceInputSeconds: 30,
-      deviceGatewayUrl: 'http://127.0.0.1:4100',
+      localModelGatewayUrl: 'http://127.0.0.1:4100',
     );
     expect(appConfigToDoc(appConfigFromDoc(appConfigToDoc(config))), appConfigToDoc(config));
   });
@@ -85,9 +85,16 @@ void main() {
     expect(appConfigFromDoc(doc).voiceInputSeconds, 10);
   });
 
-  test('settings written before the Device Gateway read with its default URL', () {
-    final doc = appConfigToDoc(AppConfig())..remove('deviceGatewayUrl');
-    expect(appConfigFromDoc(doc).deviceGatewayUrl, 'http://127.0.0.1:4001');
+  test('settings written before the Local Model Gateway read with its default URL', () {
+    final doc = appConfigToDoc(AppConfig())..remove('localModelGatewayUrl');
+    expect(appConfigFromDoc(doc).localModelGatewayUrl, 'http://127.0.0.1:4001');
+  });
+
+  test('settings written under the earlier name, deviceGatewayUrl, keep their URL', () {
+    final doc = appConfigToDoc(AppConfig())
+      ..remove('localModelGatewayUrl')
+      ..['deviceGatewayUrl'] = 'http://127.0.0.1:4100';
+    expect(appConfigFromDoc(doc).localModelGatewayUrl, 'http://127.0.0.1:4100');
   });
 
   test('settings have no product field, and one left by an older client is ignored', () {

@@ -11,7 +11,7 @@ Services fastServices({MockFirestore? firestore}) {
   return Services(
     gateway: MockGatewayClient(tokenInterval: const Duration(milliseconds: 1)),
     onDevice: onDevice,
-    launcher: MockDeviceGatewayLauncher(onDevice, stepInterval: const Duration(milliseconds: 1)),
+    launcher: MockLocalModelGatewayLauncher(onDevice, stepInterval: const Duration(milliseconds: 1)),
     roster: MockRosterRepository(firestore: db),
     consultations: MockConsultationRepository(),
     preferences: MockPreferenceRepository(),

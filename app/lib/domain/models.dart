@@ -409,13 +409,13 @@ class AppConfig {
     this.keybindings = const {},
     this.zoomLevel = 0,
     this.voiceInputSeconds = defaultVoiceInputSeconds,
-    this.deviceGatewayUrl = defaultDeviceGatewayUrl,
+    this.localModelGatewayUrl = defaultLocalModelGatewayUrl,
   });
 
   static const defaultVoiceInputSeconds = 10;
 
-  /// Where the Device Gateway listens on the user's machine (G1).
-  static const defaultDeviceGatewayUrl = 'http://127.0.0.1:4001';
+  /// Where the Local Model Gateway listens on the user's machine (G1).
+  static const defaultLocalModelGatewayUrl = 'http://127.0.0.1:4001';
 
   /// Choices for [voiceInputSeconds] in Settings.
   static const voiceInputChoices = [5, 10, 15, 20, 30, 60];
@@ -436,9 +436,9 @@ class AppConfig {
   /// Voice input in the prompt composer turns off after this many seconds (D39).
   int voiceInputSeconds;
 
-  /// The Device Gateway on the user's machine, which serves On Device
+  /// The Local Model Gateway on the user's machine, which serves On Device
   /// Knowledge Cloud models (G1). Empty means none.
-  String deviceGatewayUrl;
+  String localModelGatewayUrl;
 
   AppConfig copy() => AppConfig(
     isDataSteward: isDataSteward,
@@ -447,6 +447,6 @@ class AppConfig {
     keybindings: {for (final e in keybindings.entries) e.key: List.of(e.value)},
     zoomLevel: zoomLevel,
     voiceInputSeconds: voiceInputSeconds,
-    deviceGatewayUrl: deviceGatewayUrl,
+    localModelGatewayUrl: localModelGatewayUrl,
   );
 }

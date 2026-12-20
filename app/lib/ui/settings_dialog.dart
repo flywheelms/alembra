@@ -22,7 +22,7 @@ class SettingsDialog extends StatefulWidget {
 class _SettingsDialogState extends State<SettingsDialog> {
   late AppConfig _draft;
   late final TextEditingController _gateway;
-  late final TextEditingController _deviceGateway;
+  late final TextEditingController _localModelGateway;
   final _keys = <String, TextEditingController>{
     'Anthropic': TextEditingController(),
     'Google': TextEditingController(),
@@ -36,14 +36,14 @@ class _SettingsDialogState extends State<SettingsDialog> {
     if (_initialized) return;
     _draft = AppScope.of(context).config.copy();
     _gateway = TextEditingController(text: _draft.gatewayUrl);
-    _deviceGateway = TextEditingController(text: _draft.deviceGatewayUrl);
+    _localModelGateway = TextEditingController(text: _draft.localModelGatewayUrl);
     _initialized = true;
   }
 
   @override
   void dispose() {
     _gateway.dispose();
-    _deviceGateway.dispose();
+    _localModelGateway.dispose();
     for (final c in _keys.values) {
       c.dispose();
     }
@@ -88,12 +88,12 @@ class _SettingsDialogState extends State<SettingsDialog> {
                     ),
                   ),
                   Section(
-                    title: 'Device Gateway',
+                    title: 'Local Model Gateway',
                     child: TextField(
-                      key: const Key('device-gateway-url'),
-                      controller: _deviceGateway,
+                      key: const Key('local-model-gateway-url'),
+                      controller: _localModelGateway,
                       decoration: const InputDecoration(
-                        labelText: 'Device Gateway URL',
+                        labelText: 'Local Model Gateway URL',
                         helperText:
                             'Runs On Device Knowledge Cloud models on this machine. The desktop app starts it; '
                             'on the web, install it once',
@@ -198,7 +198,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                   FilledButton(
                     onPressed: () {
                       _draft.gatewayUrl = _gateway.text.trim();
-                      _draft.deviceGatewayUrl = _deviceGateway.text.trim();
+                      _draft.localModelGatewayUrl = _localModelGateway.text.trim();
                       // Shortcuts and zoom save as they change; keep changes made while Settings was open.
                       _draft.keybindings = state.config.keybindings;
                       _draft.zoomLevel = state.config.zoomLevel;

@@ -12,7 +12,7 @@ import 'workbench_test.dart' show appStateOf, openView, pumpApp;
 MockOnDeviceService service() => MockOnDeviceService(stepInterval: const Duration(milliseconds: 1));
 
 void main() {
-  group('MockOnDeviceService (the Device Gateway contract)', () {
+  group('MockOnDeviceService (the Local Model Gateway contract)', () {
     test('reports this device and its hardware', () async {
       final s = service();
       final info = await s.status();
@@ -119,22 +119,22 @@ void main() {
     });
   });
 
-  group('Device Gateway availability and fixes', () {
-    test('every request fails while the Device Gateway is stopped or blocked', () async {
-      final s = service()..deviceGatewayState = DeviceGatewayState.stopped;
-      expect(s.status(), throwsA(isA<DeviceGatewayUnreachableException>()));
-      expect(s.listInstalled(), throwsA(isA<DeviceGatewayUnreachableException>()));
-      expect(s.pull('gemma3:4b').first, throwsA(isA<DeviceGatewayUnreachableException>()));
-      s.deviceGatewayState = DeviceGatewayState.localNetworkDenied;
+  group('Local Model Gateway availability and fixes', () {
+    test('every request fails while the Local Model Gateway is stopped or blocked', () async {
+      final s = service()..localModelGatewayState = LocalModelGatewayState.stopped;
+      expect(s.status(), throwsA(isA<LocalModelGatewayUnreachableException>()));
+      expect(s.listInstalled(), throwsA(isA<LocalModelGatewayUnreachableException>()));
+      expect(s.pull('gemma3:4b').first, throwsA(isA<LocalModelGatewayUnreachableException>()));
+      s.localModelGatewayState = LocalModelGatewayState.localNetworkDenied;
       expect(
         s.status(),
-        throwsA(isA<DeviceGatewayUnreachableException>().having((e) => e.localNetworkDenied, 'denied', isTrue)),
+        throwsA(isA<LocalModelGatewayUnreachableException>().having((e) => e.localNetworkDenied, 'denied', isTrue)),
       );
     });
 
     test('the launcher starts it', () async {
-      final s = service()..deviceGatewayState = DeviceGatewayState.stopped;
-      final launcher = MockDeviceGatewayLauncher(s, stepInterval: Duration.zero);
+      final s = service()..localModelGatewayState = LocalModelGatewayState.stopped;
+      final launcher = MockLocalModelGatewayLauncher(s, stepInterval: Duration.zero);
       expect(launcher.canStart, isTrue);
       await launcher.start();
       expect((await s.status()).deviceId, mockDeviceId);
@@ -156,11 +156,11 @@ void main() {
     });
   });
 
-  group('AppState and the Device Gateway', () {
+  group('AppState and the Local Model Gateway', () {
     test('knows this device, and records it on a pulled model', () async {
       final state = AppState(fastServices());
       await state.load();
-      expect(state.deviceGateway?.deviceId, mockDeviceId);
+      expect(state.localModelGateway?.deviceId, mockDeviceId);
       state.pullModel('gemma3:4b');
       while (state.pullProgress.isNotEmpty) {
         await Future<void>.delayed(const Duration(milliseconds: 5));
@@ -175,7 +175,7 @@ void main() {
       expect(m.keepAlive, '5m');
     });
 
-    test('Offline Lock is passed on to the Device Gateway', () async {
+    test('Offline Lock is passed on to the Local Model Gateway', () async {
       final services = fastServices();
       final state = AppState(services);
       await state.load();
@@ -188,16 +188,16 @@ void main() {
     });
   });
 
-  testWidgets('Settings saves the Device Gateway URL', (tester) async {
+  testWidgets('Settings saves the Local Model Gateway URL', (tester) async {
     await pumpApp(tester);
     await openView(tester, 'Settings');
-    final field = find.byKey(const Key('device-gateway-url'));
+    final field = find.byKey(const Key('local-model-gateway-url'));
     await tester.ensureVisible(field);
     await tester.pumpAndSettle();
     expect(find.descendant(of: field, matching: find.text('http://127.0.0.1:4001')), findsOneWidget);
     await tester.enterText(field, 'http://127.0.0.1:4100');
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pumpAndSettle();
-    expect(appStateOf(tester).config.deviceGatewayUrl, 'http://127.0.0.1:4100');
+    expect(appStateOf(tester).config.localModelGatewayUrl, 'http://127.0.0.1:4100');
   });
 }

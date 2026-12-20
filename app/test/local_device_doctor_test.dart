@@ -108,13 +108,13 @@ void main() {
     });
   });
 
-  testWidgets('a ready machine passes every check, Device Gateway first', (tester) async {
+  testWidgets('a ready machine passes every check, Local Model Gateway first', (tester) async {
     final state = await openDoctor(tester);
-    expect(state.doctorChecks.first.id, DoctorCheckIds.deviceGateway);
+    expect(state.doctorChecks.first.id, DoctorCheckIds.localModelGateway);
     expect([for (final c in state.doctorChecks.skip(1)) c.id], DoctorCheckIds.all);
     expect(find.text('Ready: every check passed.'), findsOneWidget);
-    expect(shape(DoctorCheckIds.deviceGateway, CheckStatus.pass), findsOneWidget);
-    expect(inRow(DoctorCheckIds.deviceGateway, find.textContaining('workstation')), findsOneWidget);
+    expect(shape(DoctorCheckIds.localModelGateway, CheckStatus.pass), findsOneWidget);
+    expect(inRow(DoctorCheckIds.localModelGateway, find.textContaining('workstation')), findsOneWidget);
     // The optional token is not set: skipped, with an empty circle.
     expect(shape(DoctorCheckIds.hfToken, CheckStatus.skipped), findsOneWidget);
     expect(find.text('This machine: workstation'), findsOneWidget);
@@ -135,47 +135,50 @@ void main() {
     expect(find.text('1 problem to fix, and 1 warning.'), findsOneWidget);
   });
 
-  group('the Device Gateway check', () {
-    testWidgets('desktop: Start Device Gateway starts it and checks again', (tester) async {
+  group('the Local Model Gateway check', () {
+    testWidgets('desktop: Start Local Model Gateway starts it and checks again', (tester) async {
       final state = await openDoctor(
         tester,
-        before: (s) => s.doctorSimulator!.deviceGatewayState = DeviceGatewayState.stopped,
+        before: (s) => s.doctorSimulator!.localModelGatewayState = LocalModelGatewayState.stopped,
       );
-      expect(shape(DoctorCheckIds.deviceGateway, CheckStatus.fail), findsOneWidget);
-      expect(inRow(DoctorCheckIds.deviceGateway, find.text('The Device Gateway is not running.')), findsOneWidget);
-      expect(find.byKey(const Key('fix-install-device-gateway')), findsNothing);
+      expect(shape(DoctorCheckIds.localModelGateway, CheckStatus.fail), findsOneWidget);
+      expect(
+        inRow(DoctorCheckIds.localModelGateway, find.text('The Local Model Gateway is not running.')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('fix-install-local-model-gateway')), findsNothing);
       // Every other check waits for it.
       for (final id in DoctorCheckIds.all) {
         expect(shape(id, CheckStatus.skipped), findsOneWidget, reason: id);
-        expect(inRow(id, find.text('Skipped: the Device Gateway is not reachable.')), findsOneWidget);
+        expect(inRow(id, find.text('Skipped: the Local Model Gateway is not reachable.')), findsOneWidget);
       }
-      await tapKey(tester, 'fix-start-device-gateway');
-      expect(shape(DoctorCheckIds.deviceGateway, CheckStatus.pass), findsOneWidget);
+      await tapKey(tester, 'fix-start-local-model-gateway');
+      expect(shape(DoctorCheckIds.localModelGateway, CheckStatus.pass), findsOneWidget);
       expect(shape(DoctorCheckIds.ollama, CheckStatus.pass), findsOneWidget);
-      expect(state.deviceGateway?.deviceId, mockDeviceId);
+      expect(state.localModelGateway?.deviceId, mockDeviceId);
     });
 
     testWidgets('web: the browser cannot start it, so it shows how to install it', (tester) async {
       await openDoctor(
         tester,
         web: true,
-        before: (s) => s.doctorSimulator!.deviceGatewayState = DeviceGatewayState.stopped,
+        before: (s) => s.doctorSimulator!.localModelGatewayState = LocalModelGatewayState.stopped,
       );
-      expect(find.byKey(const Key('fix-start-device-gateway')), findsNothing);
-      expect(find.byKey(const Key('fix-install-device-gateway')), findsOneWidget);
-      await tapKey(tester, 'link-https://alembra.org/device-gateway/');
-      expect(opened, ['https://alembra.org/device-gateway/']);
-      await tapKey(tester, 'copy-curl -fsSL https://alembra.org/device-gateway/install.sh | sh');
-      expect(clipboard, 'curl -fsSL https://alembra.org/device-gateway/install.sh | sh');
+      expect(find.byKey(const Key('fix-start-local-model-gateway')), findsNothing);
+      expect(find.byKey(const Key('fix-install-local-model-gateway')), findsOneWidget);
+      await tapKey(tester, 'link-https://alembra.org/local-model-gateway/');
+      expect(opened, ['https://alembra.org/local-model-gateway/']);
+      await tapKey(tester, 'copy-curl -fsSL https://alembra.org/local-model-gateway/install.sh | sh');
+      expect(clipboard, 'curl -fsSL https://alembra.org/local-model-gateway/install.sh | sh');
     });
 
     testWidgets('web: a refused local-network permission says how to allow it', (tester) async {
       await openDoctor(
         tester,
         web: true,
-        before: (s) => s.doctorSimulator!.deviceGatewayState = DeviceGatewayState.localNetworkDenied,
+        before: (s) => s.doctorSimulator!.localModelGatewayState = LocalModelGatewayState.localNetworkDenied,
       );
-      expect(inRow(DoctorCheckIds.deviceGateway, find.text('Blocked by the browser')), findsOneWidget);
+      expect(inRow(DoctorCheckIds.localModelGateway, find.text('Blocked by the browser')), findsOneWidget);
       expect(find.byKey(const Key('fix-allow-local-network')), findsOneWidget);
     });
 
@@ -183,16 +186,16 @@ void main() {
       final state = await openDoctor(
         tester,
         web: true,
-        before: (s) => s.doctorSimulator!.deviceGatewayState = DeviceGatewayState.stopped,
+        before: (s) => s.doctorSimulator!.localModelGatewayState = LocalModelGatewayState.stopped,
       );
-      state.doctorSimulator!.deviceGatewayState = DeviceGatewayState.running;
-      await tapKey(tester, 'recheck-${DoctorCheckIds.deviceGateway}');
+      state.doctorSimulator!.localModelGatewayState = LocalModelGatewayState.running;
+      await tapKey(tester, 'recheck-${DoctorCheckIds.localModelGateway}');
       expect(find.text('Ready: every check passed.'), findsOneWidget);
     });
 
     testWidgets('with no URL set, it opens Settings', (tester) async {
-      await openDoctor(tester, before: (s) => s.config.deviceGatewayUrl = '');
-      expect(inRow(DoctorCheckIds.deviceGateway, find.text('No URL set')), findsOneWidget);
+      await openDoctor(tester, before: (s) => s.config.localModelGatewayUrl = '');
+      expect(inRow(DoctorCheckIds.localModelGateway, find.text('No URL set')), findsOneWidget);
       await tapKey(tester, 'fix-open-settings');
       expect(find.text('ALEMBRA SETTINGS'), findsOneWidget);
     });
@@ -208,7 +211,7 @@ void main() {
     expect(shape(DoctorCheckIds.gpu, CheckStatus.pass), findsOneWidget);
   });
 
-  testWidgets('Start Ollama starts it through the Device Gateway', (tester) async {
+  testWidgets('Start Ollama starts it through the Local Model Gateway', (tester) async {
     final state = await openDoctor(
       tester,
       before: (s) => mock(s).simulateCheck(DoctorCheckIds.ollama, CheckStatus.fail),
@@ -313,7 +316,7 @@ void main() {
       expect(find.byKey(const Key('hf-token-dialog')), findsOneWidget);
     });
 
-    testWidgets('a valid token is validated and kept by the Device Gateway', (tester) async {
+    testWidgets('a valid token is validated and kept by the Local Model Gateway', (tester) async {
       final state = await openDoctor(tester);
       await enterToken(tester, 'hf_abcdefghijklmnopqrstu');
       expect(find.byKey(const Key('hf-token-dialog')), findsNothing);
@@ -355,6 +358,6 @@ void main() {
     expect(tester.widget<SegmentedButton<CheckStatus>>(ollama).selected, {CheckStatus.pass});
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('fix-install-device-gateway')), findsOneWidget);
+    expect(find.byKey(const Key('fix-install-local-model-gateway')), findsOneWidget);
   });
 }

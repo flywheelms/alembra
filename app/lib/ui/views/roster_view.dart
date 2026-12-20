@@ -539,7 +539,7 @@ class _ModelSettingsState extends State<_ModelSettings> {
       HealthStatus.unknown => 'Not tested',
     };
     const contextOptions = [4096, 8192, 32768, 128000, 200000, 1000000];
-    final here = state.deviceGateway?.deviceId;
+    final here = state.localModelGateway?.deviceId;
     return DetailBody(
       children: [
         if (state.isOnOtherDevice(m)) _NotOnThisDevice(model: m),
@@ -553,7 +553,7 @@ class _ModelSettingsState extends State<_ModelSettings> {
                 InfoRow(
                   'Device',
                   m.deviceId == null || m.deviceId == here
-                      ? '${state.deviceGateway?.deviceName ?? m.deviceName ?? 'Unknown'} (this device)'
+                      ? '${state.localModelGateway?.deviceName ?? m.deviceName ?? 'Unknown'} (this device)'
                       : m.deviceName ?? m.deviceId!,
                 ),
               if (m.quantization != null) InfoRow('Quantization', m.quantization!),

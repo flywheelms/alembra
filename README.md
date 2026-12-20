@@ -95,7 +95,7 @@ flowchart LR
         Eval -->|Pass: promote| Serve
     end
     Gateway --> Frontier["Frontier SaaS APIs<br/>(keys server-side)"]
-    User -->|Fetch SSE + REST| DGW["Device Gateway<br/>(on your machine)"]
+    User -->|Fetch SSE + REST| DGW["Local Model Gateway<br/>(on your machine)"]
     DGW --> Ollama["Ollama<br/>(On Device Knowledge Cloud models)"]
 ```
 

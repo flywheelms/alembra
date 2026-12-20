@@ -1,4 +1,4 @@
-/// A mock Device Gateway for the UX review build: a Linux workstation with an
+/// A mock Local Model Gateway for the UX review build: a Linux workstation with an
 /// RTX 4090, Ollama holding four models (one of them not in the Model
 /// Inventory), and a small Hugging Face catalog.
 library;
@@ -122,9 +122,9 @@ final _catalog = [
 /// The sample machine's Ollama public key.
 const mockOllamaPublicKey = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMockKeyForTheAlembraUxPreviewOnly0123456789';
 
-/// Starts the mock Device Gateway, as the desktop app would start its bundled copy.
-class MockDeviceGatewayLauncher implements DeviceGatewayLauncher {
-  MockDeviceGatewayLauncher(this.service, {this.stepInterval = const Duration(milliseconds: 400)});
+/// Starts the mock Local Model Gateway, as the desktop app would start its bundled copy.
+class MockLocalModelGatewayLauncher implements LocalModelGatewayLauncher {
+  MockLocalModelGatewayLauncher(this.service, {this.stepInterval = const Duration(milliseconds: 400)});
 
   final MockOnDeviceService service;
   final Duration stepInterval;
@@ -136,7 +136,7 @@ class MockDeviceGatewayLauncher implements DeviceGatewayLauncher {
   @override
   Future<void> start() async {
     await Future<void>.delayed(stepInterval);
-    service.deviceGatewayState = DeviceGatewayState.running;
+    service.localModelGatewayState = LocalModelGatewayState.running;
   }
 }
 
@@ -177,7 +177,7 @@ List<InstalledModel> mockInstalledModels() => [
   ),
 ];
 
-/// Simulates the Device Gateway. Change [checkStatus] to review each Local
+/// Simulates the Local Model Gateway. Change [checkStatus] to review each Local
 /// Device Doctor state.
 class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
   MockOnDeviceService({this.stepInterval = const Duration(milliseconds: 140), DateTime Function()? clock})
@@ -201,7 +201,7 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
   bool offlineLock = false;
 
   @override
-  DeviceGatewayState deviceGatewayState = DeviceGatewayState.running;
+  LocalModelGatewayState localModelGatewayState = LocalModelGatewayState.running;
 
   @override
   void simulateCheck(String checkId, CheckStatus status) => checkStatus[checkId] = status;
@@ -216,15 +216,15 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
   static const ollamaInstalled = '0.12.3';
   static const ollamaLatest = '0.13.1';
 
-  /// Every request fails while the Device Gateway is not running.
+  /// Every request fails while the Local Model Gateway is not running.
   void _requireRunning() {
-    switch (deviceGatewayState) {
-      case DeviceGatewayState.running:
+    switch (localModelGatewayState) {
+      case LocalModelGatewayState.running:
         return;
-      case DeviceGatewayState.stopped:
-        throw const DeviceGatewayUnreachableException();
-      case DeviceGatewayState.localNetworkDenied:
-        throw const DeviceGatewayUnreachableException(localNetworkDenied: true);
+      case LocalModelGatewayState.stopped:
+        throw const LocalModelGatewayUnreachableException();
+      case LocalModelGatewayState.localNetworkDenied:
+        throw const LocalModelGatewayUnreachableException(localNetworkDenied: true);
     }
   }
 
@@ -246,9 +246,9 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
   }
 
   @override
-  Future<DeviceGatewayInfo> status() async {
+  Future<LocalModelGatewayInfo> status() async {
     _requireRunning();
-    return const DeviceGatewayInfo(version: '0.1.0', deviceId: mockDeviceId, deviceName: mockDeviceName);
+    return const LocalModelGatewayInfo(version: '0.1.0', deviceId: mockDeviceId, deviceName: mockDeviceName);
   }
 
   @override
@@ -561,7 +561,7 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
 
   @override
   Future<void> setOfflineLock(bool on) async {
-    // Kept even while the Device Gateway is down, so it starts locked.
+    // Kept even while the Local Model Gateway is down, so it starts locked.
     offlineLock = on;
   }
 }

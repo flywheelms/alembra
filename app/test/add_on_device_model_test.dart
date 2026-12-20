@@ -127,7 +127,7 @@ void main() {
       expect(m.providerModelId, 'hf.co/unsloth/phi-4-GGUF:Q4_K_M');
       expect(m.quantization, 'Q4_K_M');
       expect(m.license, 'mit');
-      expect(m.deviceId, state.deviceGateway?.deviceId);
+      expect(m.deviceId, state.localModelGateway?.deviceId);
     });
 
     testWidgets('Offline Lock replaces every tab with a banner', (tester) async {

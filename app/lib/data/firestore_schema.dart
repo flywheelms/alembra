@@ -119,7 +119,7 @@ Map<String, Object?> appConfigToDoc(AppConfig c) => {
   'keybindings': c.keybindings,
   'zoomLevel': c.zoomLevel,
   'voiceInputSeconds': c.voiceInputSeconds,
-  'deviceGatewayUrl': c.deviceGatewayUrl,
+  'localModelGatewayUrl': c.localModelGatewayUrl,
 };
 
 AppConfig appConfigFromDoc(Map<String, Object?> d) => AppConfig(
@@ -132,6 +132,8 @@ AppConfig appConfigFromDoc(Map<String, Object?> d) => AppConfig(
   zoomLevel: d['zoomLevel']! as int,
   // Missing in documents written before voice input (D39).
   voiceInputSeconds: d['voiceInputSeconds'] as int? ?? AppConfig.defaultVoiceInputSeconds,
-  // Missing in documents written before the Device Gateway (G1).
-  deviceGatewayUrl: d['deviceGatewayUrl'] as String? ?? AppConfig.defaultDeviceGatewayUrl,
+  // Missing in documents written before the Local Model Gateway (G1);
+  // named deviceGatewayUrl before it was renamed.
+  localModelGatewayUrl:
+      d['localModelGatewayUrl'] as String? ?? d['deviceGatewayUrl'] as String? ?? AppConfig.defaultLocalModelGatewayUrl,
 );

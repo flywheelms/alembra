@@ -193,7 +193,7 @@ class _PullOnDeviceModel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    // Nothing can be added while the Device Gateway or Ollama is down (A3).
+    // Nothing can be added while the Local Model Gateway or Ollama is down (A3).
     final blocker = state.deviceBlocker;
     final gpu = state.roster
         .where((m) => m.llmType == LlmType.onDevice && !state.isOnOtherDevice(m))
