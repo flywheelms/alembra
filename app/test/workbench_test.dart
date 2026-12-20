@@ -324,6 +324,8 @@ void main() {
       await pumpApp(tester, size: const Size(1600, 1400));
       await press(tester, LogicalKeyboardKey.comma, control: true);
       expect(find.text('ALEMBRA SETTINGS'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('open-shortcuts')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('open-shortcuts')));
       await tester.pumpAndSettle();
       final dialog = find.byKey(const Key('shortcuts-dialog'));

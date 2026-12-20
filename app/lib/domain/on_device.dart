@@ -1,0 +1,260 @@
+/// Domain types for On Device Knowledge Cloud models: what the Device Gateway
+/// reports about this machine, its Ollama models, and Hugging Face
+/// (SDLC/1-ProductManagement/OnDeviceModel_TaskList.md, step A1).
+library;
+
+/// Thrown when Offline Lock blocks a request that would leave the machine,
+/// such as a Hugging Face search.
+class OfflineLockedException implements Exception {
+  const OfflineLockedException(this.what);
+
+  final String what;
+
+  @override
+  String toString() => 'Offline Lock blocks $what';
+}
+
+/// Where an On Device Knowledge Cloud model came from.
+enum ModelSource {
+  /// Pulled by tag from the Ollama library (`ollama.com/library`).
+  ollamaLibrary,
+
+  /// Pulled from a Hugging Face GGUF repository (`hf.co/{owner}/{repo}:{quant}`).
+  huggingFace,
+
+  /// Already in Ollama, added to the Model Inventory without a pull.
+  imported,
+}
+
+extension ModelSourceLabel on ModelSource {
+  String get label => switch (this) {
+    ModelSource.ollamaLibrary => 'Ollama library',
+    ModelSource.huggingFace => 'Hugging Face',
+    ModelSource.imported => 'Imported from Ollama',
+  };
+}
+
+/// The Device Gateway the client is connected to, and the machine it runs on.
+/// On web and desktop alike, "this device" is that machine (G2).
+class DeviceGatewayInfo {
+  const DeviceGatewayInfo({required this.version, required this.deviceId, required this.deviceName});
+
+  final String version;
+
+  /// A stable id for the machine, stored on each On Device model it installs.
+  final String deviceId;
+
+  /// The machine's name, shown to the user, such as `workstation`.
+  final String deviceName;
+}
+
+/// This machine's hardware, as the Device Gateway measures it.
+class HardwareProfile {
+  const HardwareProfile({
+    required this.os,
+    required this.arch,
+    required this.cpuCores,
+    required this.ramGb,
+    required this.diskFreeGb,
+    this.gpuName,
+    this.vramTotalGb,
+    this.vramFreeGb,
+    this.unifiedMemory = false,
+  });
+
+  /// `linux`, `macos` or `windows`.
+  final String os;
+
+  /// `x86_64` or `arm64`.
+  final String arch;
+  final int cpuCores;
+  final double ramGb;
+
+  /// Free space where Ollama stores its models.
+  final double diskFreeGb;
+
+  /// Null when there is no usable GPU; models then run in system RAM.
+  final String? gpuName;
+  final double? vramTotalGb;
+  final double? vramFreeGb;
+
+  /// Apple silicon: the GPU shares system memory.
+  final bool unifiedMemory;
+
+  /// Memory a model can use on the GPU: VRAM, or unified memory, or none.
+  double get gpuMemoryGb => unifiedMemory ? ramGb : (vramTotalGb ?? 0);
+}
+
+/// A model in Ollama on this machine, whether or not it is in the Model Inventory.
+class InstalledModel {
+  const InstalledModel({
+    required this.providerModelId,
+    required this.sizeBytes,
+    required this.modifiedAt,
+    this.quantization,
+    this.parameterSize,
+    this.family,
+  });
+
+  /// The exact Ollama name, such as `gemma3:12b` or `hf.co/unsloth/…:Q4_K_M`.
+  final String providerModelId;
+  final int sizeBytes;
+  final DateTime modifiedAt;
+  final String? quantization;
+
+  /// Such as `30.5B`.
+  final String? parameterSize;
+  final String? family;
+}
+
+/// The result of one Local Device Doctor check. Shapes follow D40: pass is a
+/// solid circle, warn a solid triangle, fail a solid square, skipped an empty
+/// circle.
+enum CheckStatus { pass, warn, fail, skipped }
+
+/// The Local Device Doctor's checks, run by the Device Gateway. The client
+/// checks the Device Gateway itself before any of these (step A2).
+abstract final class DoctorCheckIds {
+  static const os = 'os';
+  static const gpu = 'gpu';
+  static const disk = 'disk';
+  static const ollama = 'ollama';
+  static const huggingFace = 'huggingFace';
+  static const hfToken = 'hfToken';
+  static const hfSshKey = 'hfSshKey';
+
+  static const all = [os, gpu, disk, ollama, huggingFace, hfToken, hfSshKey];
+}
+
+class DoctorCheck {
+  const DoctorCheck({
+    required this.id,
+    required this.label,
+    required this.status,
+    required this.measured,
+    required this.message,
+    this.remediationId,
+  });
+
+  /// One of [DoctorCheckIds].
+  final String id;
+  final String label;
+  final CheckStatus status;
+
+  /// What was measured, such as `NVIDIA GeForce RTX 4090 · 24 GB`.
+  final String measured;
+
+  /// What the result means, or what to do about it.
+  final String message;
+
+  /// Which fix the client offers, such as `startOllama`; null when none is needed.
+  final String? remediationId;
+}
+
+/// A Hugging Face repository of GGUF files.
+class HfModel {
+  const HfModel({
+    required this.repoId,
+    required this.downloads,
+    required this.lastModified,
+    required this.license,
+    this.specialty,
+  });
+
+  /// `{owner}/{repo}`.
+  final String repoId;
+  final int downloads;
+  final DateTime lastModified;
+
+  /// The license as Hugging Face reports it: an SPDX id such as `apache-2.0`,
+  /// or a name such as `gemma`, `llama3.1` or `other`.
+  final String license;
+
+  /// What a recommended model is good at, such as `Coding`; null in search results.
+  final String? specialty;
+
+  String get author => repoId.split('/').first;
+  String get name => repoId.split('/').last;
+}
+
+/// One quantization of a GGUF repository.
+class GgufFile {
+  const GgufFile({required this.fileName, required this.quantization, required this.sizeBytes, this.split = false});
+
+  final String fileName;
+
+  /// Such as `Q4_K_M`.
+  final String quantization;
+
+  /// For a split file, the size of all its parts.
+  final int sizeBytes;
+
+  /// Split into parts (`*-00001-of-0000N.gguf`), which Ollama may not pull (step A4).
+  final bool split;
+}
+
+enum PullPhase { starting, downloading, verifying, done }
+
+/// Progress of a pull. Cancelling the stream's subscription cancels the pull.
+class PullProgress {
+  const PullProgress({required this.phase, this.completedBytes = 0, this.totalBytes = 0});
+
+  final PullPhase phase;
+  final int completedBytes;
+  final int totalBytes;
+
+  /// From 0 to 1; 0 until the size is known.
+  double get fraction => phase == PullPhase.done
+      ? 1
+      : totalBytes == 0
+      ? 0
+      : completedBytes / totalBytes;
+}
+
+/// The result of testing a model end to end (step A9).
+class ValidationResult {
+  const ValidationResult({
+    required this.checkedAt,
+    required this.present,
+    this.streamed = false,
+    this.cleanStop = false,
+    this.loadTime,
+    this.timeToFirstToken,
+    this.tokensPerSecond,
+    this.residentVramGb,
+    this.capabilities = const {},
+    this.error,
+  });
+
+  final DateTime checkedAt;
+
+  /// The model is in Ollama.
+  final bool present;
+
+  /// The test prompt's answer streamed.
+  final bool streamed;
+
+  /// The answer ended cleanly, so the chat template works.
+  final bool cleanStop;
+  final Duration? loadTime;
+  final Duration? timeToFirstToken;
+  final double? tokensPerSecond;
+  final double? residentVramGb;
+
+  /// From Ollama: `completion`, `tools`, `vision`, `thinking`.
+  final Set<String> capabilities;
+  final String? error;
+
+  bool get passed => present && streamed && cleanStop && error == null;
+}
+
+/// A model loaded in memory now.
+class LoadedModel {
+  const LoadedModel({required this.providerModelId, required this.vramGb, this.expiresAt});
+
+  final String providerModelId;
+  final double vramGb;
+
+  /// When Ollama unloads it if idle; null when kept loaded.
+  final DateTime? expiresAt;
+}

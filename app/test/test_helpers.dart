@@ -1,4 +1,5 @@
 import 'package:alembra/data/mock/mock_firestore.dart';
+import 'package:alembra/data/mock/mock_on_device.dart';
 import 'package:alembra/data/mock/mock_repositories.dart';
 import 'package:alembra/state/app_state.dart';
 
@@ -8,6 +9,7 @@ Services fastServices({MockFirestore? firestore}) {
   final db = firestore ?? seededMockFirestore();
   return Services(
     gateway: MockGatewayClient(tokenInterval: const Duration(milliseconds: 1)),
+    onDevice: MockOnDeviceService(stepInterval: const Duration(milliseconds: 1)),
     roster: MockRosterRepository(firestore: db),
     consultations: MockConsultationRepository(),
     preferences: MockPreferenceRepository(),

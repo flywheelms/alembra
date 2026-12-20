@@ -1,6 +1,7 @@
 import 'package:alembra/data/firestore_schema.dart';
 import 'package:alembra/data/mock/mock_data.dart';
 import 'package:alembra/data/mock/mock_firestore.dart';
+import 'package:alembra/data/mock/mock_on_device.dart';
 import 'package:alembra/domain/models.dart';
 import 'package:alembra/state/app_state.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,6 +33,38 @@ void main() {
     expect(type('team-llm'), 'sharedKnowledgeCloud');
   });
 
+  test('On Device models store where they came from and which device holds them', () {
+    final doc = seededMockFirestore().get(FirestorePaths.rosterModel(mockUid, 'qwen-coder'))!;
+    expect(doc['source'], 'huggingFace');
+    expect(doc['providerModelId'], 'hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q4_K_M');
+    expect(doc['fileSizeBytes'], 18556688736);
+    expect(doc['license'], 'apache-2.0');
+    expect(doc['keepAlive'], '5m');
+    expect(doc['deviceId'], mockDeviceId);
+    expect(doc['deviceName'], mockDeviceName);
+  });
+
+  test('other categories leave the On Device fields empty', () {
+    final doc = seededMockFirestore().get(FirestorePaths.rosterModel(mockUid, 'claude'))!;
+    for (final f in ['source', 'providerModelId', 'fileSizeBytes', 'license', 'keepAlive', 'deviceId', 'deviceName']) {
+      expect(doc[f], isNull, reason: f);
+    }
+  });
+
+  test('On Device models written before step A1 read as imported, on this device', () {
+    final doc = seededMockFirestore().get(FirestorePaths.rosterModel(mockUid, 'llama-8b'))!;
+    for (final f in ['source', 'providerModelId', 'fileSizeBytes', 'license', 'keepAlive', 'deviceId', 'deviceName']) {
+      doc.remove(f);
+    }
+    final m = rosterModelFromDoc('llama-8b', doc);
+    expect(m.source, ModelSource.imported);
+    expect(m.keepAlive, RosterModel.defaultKeepAlive);
+    expect(m.providerModelId, isNull);
+    expect(m.deviceId, isNull);
+    final claude = seededMockFirestore().get(FirestorePaths.rosterModel(mockUid, 'claude'))!..remove('source');
+    expect(rosterModelFromDoc('claude', claude).source, isNull);
+  });
+
   test('settings round-trip through their Firestore document', () {
     final config = AppConfig(
       isDataSteward: true,
@@ -42,6 +75,7 @@ void main() {
       },
       zoomLevel: -2,
       voiceInputSeconds: 30,
+      deviceGatewayUrl: 'http://127.0.0.1:4100',
     );
     expect(appConfigToDoc(appConfigFromDoc(appConfigToDoc(config))), appConfigToDoc(config));
   });
@@ -49,6 +83,11 @@ void main() {
   test('settings written before voice input read with the 10 second default', () {
     final doc = appConfigToDoc(AppConfig())..remove('voiceInputSeconds');
     expect(appConfigFromDoc(doc).voiceInputSeconds, 10);
+  });
+
+  test('settings written before the Device Gateway read with its default URL', () {
+    final doc = appConfigToDoc(AppConfig())..remove('deviceGatewayUrl');
+    expect(appConfigFromDoc(doc).deviceGatewayUrl, 'http://127.0.0.1:4001');
   });
 
   test('settings have no product field, and one left by an older client is ignored', () {
