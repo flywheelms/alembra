@@ -72,7 +72,7 @@ The details of each page are open (Q41).
 **Consultation view**, from top to bottom:
 
 1. **Response area (the Consultation panel):** tabs in the **Tabbed View** (the default for 3+ models), or side by side in the **Split-Grid View**. There are three kinds of tab, in this order:
-   * **Model tabs:** one per Active Roster model, each showing that model's streamed response.
+   * **Model tabs:** one per Active Roster model, each showing that model's streamed response. Its status glyph uses the same monochrome shapes as connection status: a spinner while the response streams, ● when it is complete, ▲ if it failed.
    * **Consultation tab:** the output of the **Consultation LLM**, a purpose-built LLM that aggregates and analyzes the Model tabs' responses: where they agree and disagree, likely errors, and which answer is strongest. Its output is model output: it is never training material unless refined (D28).
    * **Refinement tab:** where the user builds the **Refinement** from elements they highlight in the best answers, refined with their own knowledge and judgment. Only what is saved here becomes training material (D28).
 
