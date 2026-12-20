@@ -85,6 +85,22 @@ abstract interface class OnDeviceService {
   /// a command the user runs themselves. `POST /api/v1/device/ollama/start`
   Future<void> startOllama();
 
+  /// Updates Ollama to the latest release ([DoctorCheck.updateVersion]):
+  /// stops it, downloads the release and checks its SHA-256 against the
+  /// release's checksums, installs it, and starts it again, even if it was
+  /// stopped. Models and settings are kept.
+  ///
+  /// - Linux: the release archive, installed by `pkexec`, so the system asks
+  ///   for the user's password; a systemd service is restarted.
+  /// - macOS: quits the Ollama app, replaces `Ollama.app`, and opens it.
+  /// - Windows: quits the Ollama app and runs `OllamaSetup.exe` silently.
+  ///
+  /// Throws [OllamaUpdateException] when it cannot finish, for example when
+  /// the user declines the password prompt; Ollama is then back on the
+  /// version it had and running. Refused under Offline Lock.
+  /// `POST /api/v1/device/ollama/update`
+  Stream<OllamaUpdateProgress> updateOllama();
+
   /// Stores a Hugging Face access token in the Local Model Gateway's secret store
   /// and validates it against the Hub; an empty token removes it. Returns
   /// whether Hugging Face accepted it. The token is never sent back (G6).
@@ -127,6 +143,10 @@ abstract interface class DoctorSimulator {
   /// Whether a newer Ollama release than the installed one is available.
   bool get ollamaUpdateAvailable;
   set ollamaUpdateAvailable(bool available);
+
+  /// Whether updating Ollama fails because the user declines the password prompt.
+  bool get refuseOllamaUpdate;
+  set refuseOllamaUpdate(bool refuse);
 
   /// Whether the Local Model Gateway answers, or the browser blocks it.
   LocalModelGatewayState get localModelGatewayState;

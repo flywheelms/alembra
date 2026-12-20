@@ -271,6 +271,31 @@ class PullProgress {
       : completedBytes / totalBytes;
 }
 
+/// The steps of updating Ollama, in order.
+enum OllamaUpdatePhase { stopping, downloading, installing, starting, done }
+
+/// Progress of an Ollama update by the Local Model Gateway.
+class OllamaUpdateProgress {
+  const OllamaUpdateProgress({required this.phase, this.completedBytes = 0, this.totalBytes = 0});
+
+  final OllamaUpdatePhase phase;
+  final int completedBytes;
+  final int totalBytes;
+
+  /// From 0 to 1 while downloading; null when the step's length is unknown.
+  double? get fraction => phase == OllamaUpdatePhase.downloading && totalBytes > 0 ? completedBytes / totalBytes : null;
+}
+
+/// An Ollama update that did not finish. Ollama is back on the version it had.
+class OllamaUpdateException implements Exception {
+  const OllamaUpdateException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
 /// The result of testing a model end to end (step A9).
 class ValidationResult {
   const ValidationResult({

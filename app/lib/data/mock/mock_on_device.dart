@@ -210,11 +210,18 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
   CheckStatus simulatedStatus(String checkId) => checkStatus[checkId] ?? CheckStatus.pass;
 
   /// The sample machine runs Ollama 0.12.3; 0.13.1 is the latest release.
-  @override
-  bool ollamaUpdateAvailable = true;
-
-  static const ollamaInstalled = '0.12.3';
+  String ollamaInstalled = ollamaOlder;
+  static const ollamaOlder = '0.12.3';
   static const ollamaLatest = '0.13.1';
+
+  @override
+  bool get ollamaUpdateAvailable => ollamaInstalled != ollamaLatest;
+
+  @override
+  set ollamaUpdateAvailable(bool available) => ollamaInstalled = available ? ollamaOlder : ollamaLatest;
+
+  @override
+  bool refuseOllamaUpdate = false;
 
   /// Every request fails while the Local Model Gateway is not running.
   void _requireRunning() {
@@ -536,6 +543,39 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
     _requireRunning();
     await _tick(3);
     if (checkStatus[DoctorCheckIds.ollama] == CheckStatus.fail) checkStatus[DoctorCheckIds.ollama] = CheckStatus.pass;
+  }
+
+  @override
+  Stream<OllamaUpdateProgress> updateOllama() async* {
+    _requireRunning();
+    _requireOnline('Updating Ollama');
+    if (!ollamaUpdateAvailable) return;
+    yield const OllamaUpdateProgress(phase: OllamaUpdatePhase.stopping);
+    await _tick(2);
+    const total = 1650000000;
+    const steps = 10;
+    for (var i = 0; i <= steps; i++) {
+      yield OllamaUpdateProgress(
+        phase: OllamaUpdatePhase.downloading,
+        completedBytes: total * i ~/ steps,
+        totalBytes: total,
+      );
+      await _tick();
+    }
+    yield const OllamaUpdateProgress(phase: OllamaUpdatePhase.installing);
+    await _tick(3);
+    if (refuseOllamaUpdate) {
+      checkStatus[DoctorCheckIds.ollama] = CheckStatus.pass;
+      throw OllamaUpdateException(
+        'Permission to install was not given, so Ollama is still $ollamaInstalled. It is running again.',
+      );
+    }
+    yield const OllamaUpdateProgress(phase: OllamaUpdatePhase.starting);
+    await _tick(2);
+    ollamaInstalled = ollamaLatest;
+    // Started again, even if it was stopped before.
+    checkStatus[DoctorCheckIds.ollama] = CheckStatus.pass;
+    yield const OllamaUpdateProgress(phase: OllamaUpdatePhase.done);
   }
 
   @override
