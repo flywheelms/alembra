@@ -89,6 +89,10 @@ void main() {
     await openView(tester, 'Model Inventory');
     await tester.tap(find.byKey(const ValueKey('manage-onDevice')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('add-on-device')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('tab-ollama')));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('ollama-tag')), 'phi4:14b');
     await tester.tap(find.byKey(const Key('pull-on-device')));
     await tester.pump(const Duration(milliseconds: 20));

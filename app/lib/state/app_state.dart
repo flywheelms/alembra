@@ -651,7 +651,16 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void addModel(String name, LlmType llmType, String provider, {int? fileSizeBytes}) {
+  void addModel(
+    String name,
+    LlmType llmType,
+    String provider, {
+    int? fileSizeBytes,
+    String? providerModelId,
+    ModelSource source = ModelSource.ollamaLibrary,
+    String? quantization,
+    String? license,
+  }) {
     final onDevice = llmType == LlmType.onDevice;
     final m = RosterModel(
       id: 'm${_ids++}',
@@ -659,13 +668,16 @@ class AppState extends ChangeNotifier {
       provider: provider,
       llmType: llmType,
       governance: llmType == LlmType.frontierSaas ? Governance.ragOnly : Governance.trainingEligible,
-      quantization: onDevice ? 'Q4_K_M' : null,
-      vramGb: onDevice ? 8.0 : null,
+      quantization: onDevice ? quantization ?? 'Q4_K_M' : null,
+      vramGb: onDevice
+          ? (fileSizeBytes == null ? 8.0 : double.parse(estimatedVramGb(fileSizeBytes).toStringAsFixed(1)))
+          : null,
       health: HealthStatus.unknown,
-      // Pulled by tag from the Ollama library, onto this device (G2).
-      source: onDevice ? ModelSource.ollamaLibrary : null,
-      providerModelId: onDevice ? name : null,
+      // Pulled onto this device (G2).
+      source: onDevice ? source : null,
+      providerModelId: onDevice ? providerModelId ?? name : null,
       fileSizeBytes: fileSizeBytes,
+      license: onDevice ? license : null,
       deviceId: onDevice ? deviceGateway?.deviceId : null,
       deviceName: onDevice ? deviceGateway?.deviceName : null,
     );
@@ -678,8 +690,31 @@ class AppState extends ChangeNotifier {
     unawaited(checkHealth(m));
   }
 
-  void pullModel(String name) =>
-      _pull(name, name, (size) => addModel(name, LlmType.onDevice, 'Ollama', fileSizeBytes: size));
+  /// Pulls [providerModelId] into Ollama, then adds it to the Model Inventory
+  /// as [name] (the tag itself when not given).
+  void pullModel(
+    String providerModelId, {
+    String? name,
+    ModelSource source = ModelSource.ollamaLibrary,
+    String? quantization,
+    String? license,
+  }) {
+    final label = name ?? providerModelId;
+    _pull(
+      label,
+      providerModelId,
+      (size) => addModel(
+        label,
+        LlmType.onDevice,
+        'Ollama',
+        fileSizeBytes: size,
+        providerModelId: providerModelId,
+        source: source,
+        quantization: quantization,
+        license: license,
+      ),
+    );
+  }
 
   /// Installs [m], whose weights are on another device, on this device too:
   /// a new Model Inventory entry for this device with the same settings

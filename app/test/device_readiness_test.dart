@@ -29,7 +29,7 @@ void main() {
       expect(state.deviceBlocker, isNull);
       expect(find.byKey(const Key('manage-device-blocker')), findsNothing);
       expect(find.byKey(const Key('inventory-device-blocker')), findsNothing);
-      expect(tester.widget<FilledButton>(find.byKey(const Key('pull-on-device'))).onPressed, isNotNull);
+      expect(tester.widget<FilledButton>(find.byKey(const Key('add-on-device'))).onPressed, isNotNull);
       expect(state.modelById('qwen-coder')!.health, HealthStatus.healthy);
     });
   });
@@ -43,8 +43,7 @@ void main() {
       final line = find.byKey(const Key('manage-device-blocker'));
       expect(find.descendant(of: line, matching: find.text('Ollama: Not running.')), findsOneWidget);
       expect(find.descendant(of: line, matching: find.byKey(const ValueKey('shape-fail'))), findsOneWidget);
-      expect(tester.widget<FilledButton>(find.byKey(const Key('pull-on-device'))).onPressed, isNull);
-      expect(tester.widget<TextField>(find.byKey(const Key('ollama-tag'))).enabled, isFalse);
+      expect(tester.widget<FilledButton>(find.byKey(const Key('add-on-device'))).onPressed, isNull);
     });
 
     testWidgets('takes this device\'s models offline, and says why in the Model Inventory', (tester) async {
@@ -98,7 +97,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(tester.widget<FilledButton>(find.byKey(const Key('pull-on-device'))).onPressed, isNull);
+    expect(tester.widget<FilledButton>(find.byKey(const Key('add-on-device'))).onPressed, isNull);
     // Which device holds a model is unknown, so none is called "not on this device".
     expect(state.isOnOtherDevice(state.modelById('mistral-small')!), isFalse);
   });

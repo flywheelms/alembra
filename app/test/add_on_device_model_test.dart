@@ -1,0 +1,155 @@
+import 'package:alembra/domain/models.dart';
+import 'package:alembra/state/app_state.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'workbench_test.dart' show appStateOf, pumpApp;
+
+const _gb = 1000000000;
+
+HardwareProfile _gpu(double? vram, {bool unified = false, double ram = 64}) => HardwareProfile(
+  os: unified ? 'macos' : 'linux',
+  arch: unified ? 'arm64' : 'x86_64',
+  cpuCores: 16,
+  ramGb: ram,
+  diskFreeGb: 500,
+  gpuName: vram == null && !unified ? null : 'GPU',
+  vramTotalGb: vram,
+  unifiedMemory: unified,
+);
+
+void main() {
+  group('fit', () {
+    test('estimated VRAM adds the larger of 20% or 1.5 GB to the file', () {
+      expect(estimatedVramGb(5 * _gb), closeTo(6.5, 0.001));
+      expect(estimatedVramGb(20 * _gb), closeTo(24, 0.001));
+    });
+
+    test('fits below 85% of GPU memory, tight up to 100%, too large above', () {
+      final hw = _gpu(24);
+      // 15 GB file → 18 GB estimate → 75%.
+      expect(fitFor(15 * _gb, hw), FitStatus.fits);
+      // 17 GB → 20.4 GB → exactly 85%.
+      expect(fitFor(17 * _gb, hw), FitStatus.tight);
+      // 20 GB → 24 GB → exactly 100%.
+      expect(fitFor(20 * _gb, hw), FitStatus.tight);
+      expect(fitFor(21 * _gb, hw), FitStatus.tooLarge);
+    });
+
+    test('no GPU means the CPU', () {
+      expect(fitFor(4 * _gb, _gpu(null)), FitStatus.noGpu);
+      expect(fitFor(4 * _gb, _gpu(0)), FitStatus.noGpu);
+    });
+
+    test('unified memory counts three quarters of RAM', () {
+      final mac = _gpu(null, unified: true, ram: 32);
+      expect(usableGpuMemoryGb(mac), 24);
+      expect(fitFor(15 * _gb, mac), FitStatus.fits);
+      expect(fitFor(21 * _gb, mac), FitStatus.tooLarge);
+    });
+
+    test('names read like model names', () {
+      expect(repoDisplayName('bartowski/google_gemma-3-12b-it-GGUF'), 'Google Gemma 3 12B It');
+      expect(repoDisplayName('bartowski/Llama-3.3-70B-Instruct-GGUF'), 'Llama 3.3 70B Instruct');
+      expect(licenseLabel('apache-2.0'), 'Apache 2.0');
+    });
+  });
+
+  group('the Add model dialog', () {
+    Future<AppState> openDialog(WidgetTester tester, {bool offline = false}) async {
+      await pumpApp(tester, size: const Size(1600, 1400));
+      final state = appStateOf(tester);
+      if (offline) state.toggleOfflineLock();
+      state.checkDeviceReadiness();
+      await tester.pumpAndSettle();
+      state.manageCategory(LlmType.onDevice);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('add-on-device')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('add-model-dialog')), findsOneWidget);
+      return state;
+    }
+
+    testWidgets('has three tabs, and Recommended shows fit badges', (tester) async {
+      await openDialog(tester);
+      for (final k in ['tab-recommended', 'tab-search', 'tab-ollama']) {
+        expect(find.byKey(Key(k)), findsOneWidget);
+      }
+      expect(find.byKey(const Key('hf-unsloth/phi-4-GGUF')), findsOneWidget);
+      expect(find.byKey(const ValueKey('fit-fits')), findsWidgets);
+      // Qwen3 Coder 30B at Q4_K_M is tight on a 24 GB card.
+      expect(find.byKey(const ValueKey('fit-tight')), findsOneWidget);
+    });
+
+    testWidgets('search finds Hugging Face repos', (tester) async {
+      await openDialog(tester);
+      await tester.tap(find.byKey(const Key('tab-search')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('hf-search')), 'llama');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('hf-bartowski/Llama-3.3-70B-Instruct-GGUF')), findsOneWidget);
+      expect(find.byKey(const Key('hf-unsloth/phi-4-GGUF')), findsNothing);
+    });
+
+    testWidgets('split files cannot be chosen yet', (tester) async {
+      await openDialog(tester);
+      await tester.tap(find.byKey(const Key('tab-search')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('hf-search')), 'llama');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('hf-bartowski/Llama-3.3-70B-Instruct-GGUF')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('split-Q8_0')), findsOneWidget);
+      expect(find.text('Not supported yet'), findsWidgets);
+      await tester.tap(find.byKey(const ValueKey('quant-Q8_0')));
+      await tester.pumpAndSettle();
+      // Q4_K_M stays the default; nothing split becomes selected.
+      expect(find.byKey(const ValueKey('fit-tooLarge')), findsWidgets);
+      await tester.tap(find.byKey(const Key('hf-back')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('hf-search')), findsOneWidget);
+    });
+
+    testWidgets('Download and add pulls the file into the Model Inventory', (tester) async {
+      final state = await openDialog(tester);
+      await tester.tap(find.byKey(const Key('hf-unsloth/phi-4-GGUF')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('quant-Q4_K_M')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('download-and-add')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('add-model-dialog')), findsNothing);
+      final m = state.roster.where((m) => m.name == 'Phi 4 (Q4_K_M)').single;
+      expect(m.llmType, LlmType.onDevice);
+      expect(m.source, ModelSource.huggingFace);
+      expect(m.providerModelId, 'hf.co/unsloth/phi-4-GGUF:Q4_K_M');
+      expect(m.quantization, 'Q4_K_M');
+      expect(m.license, 'mit');
+      expect(m.deviceId, state.deviceGateway?.deviceId);
+    });
+
+    testWidgets('Offline Lock replaces every tab with a banner', (tester) async {
+      final state = await openDialog(tester, offline: true);
+      expect(state.offlineLock, isTrue);
+      for (final k in ['tab-recommended', 'tab-search', 'tab-ollama']) {
+        await tester.tap(find.byKey(Key(k)));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('offline-lock-banner')), findsOneWidget, reason: k);
+      }
+      expect(find.byKey(const Key('pull-on-device')), findsNothing);
+    });
+
+    testWidgets('Offline Lock refuses Ollama library pulls too', (tester) async {
+      final state = await openDialog(tester);
+      state.toggleOfflineLock();
+      await tester.pumpAndSettle();
+      final before = state.roster.length;
+      state.pullModel('llama3.2:3b');
+      await tester.pumpAndSettle();
+      expect(state.pullProgress, isEmpty);
+      expect(state.roster.length, before);
+    });
+  });
+}

@@ -311,3 +311,88 @@ class LoadedModel {
   /// When Ollama unloads it if idle; null when kept loaded.
   final DateTime? expiresAt;
 }
+
+/// Whether a model fits this machine's GPU (G5). Shown in the text color
+/// with D40's shapes: fits a solid circle, tight a solid triangle, too large
+/// a solid square; with no GPU, a triangle.
+enum FitStatus { fits, tight, tooLarge, noGpu }
+
+extension FitStatusLabel on FitStatus {
+  String get label => switch (this) {
+    FitStatus.fits => 'Fits GPU',
+    FitStatus.tight => 'Tight fit',
+    FitStatus.tooLarge => 'Too large',
+    FitStatus.noGpu => 'No GPU: runs on the CPU',
+  };
+
+  /// What the badge means, for its tooltip.
+  String get description => switch (this) {
+    FitStatus.fits => 'Fits in GPU memory with room to spare.',
+    FitStatus.tight => 'Just fits in GPU memory; a longer context window may not.',
+    FitStatus.tooLarge =>
+      'Larger than GPU memory: Ollama splits it between the GPU and the CPU, which works but is slow.',
+    FitStatus.noGpu => 'There is no usable GPU, so it runs on the CPU, which is slow.',
+  };
+}
+
+const _gb = 1000 * 1000 * 1000;
+
+/// Estimated memory a model needs to run: the file, plus the KV cache, about
+/// 20% of the file and at least 1.5 GB (docs/HuggingFace_Integration.md, §4).
+double estimatedVramGb(int fileSizeBytes) {
+  final file = fileSizeBytes / _gb;
+  final cache = file * 0.2;
+  return file + (cache < 1.5 ? 1.5 : cache);
+}
+
+/// GPU memory a model can use on [hw]. Apple silicon shares system memory,
+/// of which the GPU can use about three quarters.
+double usableGpuMemoryGb(HardwareProfile hw) => hw.unifiedMemory ? hw.ramGb * 0.75 : (hw.vramTotalGb ?? 0);
+
+/// Whether a file of [fileSizeBytes] fits [hw]'s GPU. Compared with the whole
+/// GPU, not what is free now: Ollama unloads idle models when another is
+/// needed (several models at once are step A10's warning).
+FitStatus fitFor(int fileSizeBytes, HardwareProfile hw) {
+  final gpu = usableGpuMemoryGb(hw);
+  if (gpu <= 0) return FitStatus.noGpu;
+  final ratio = estimatedVramGb(fileSizeBytes) / gpu;
+  if (ratio < 0.85) return FitStatus.fits;
+  if (ratio <= 1.0) return FitStatus.tight;
+  return FitStatus.tooLarge;
+}
+
+/// A size in gigabytes for display, such as `18.3 GB`.
+String formatGb(int bytes) => '${(bytes / _gb).toStringAsFixed(1)} GB';
+
+/// A download count for display, such as `412k` or `1.2M`.
+String formatCount(int n) => n >= 1000000
+    ? '${(n / 1000000).toStringAsFixed(1)}M'
+    : n >= 1000
+    ? '${(n / 1000).round()}k'
+    : '$n';
+
+/// A license as people know it, from Hugging Face's id.
+String licenseLabel(String license) => switch (license.toLowerCase()) {
+  'apache-2.0' => 'Apache 2.0',
+  'mit' => 'MIT',
+  'gemma' => 'Gemma',
+  'other' => 'Other',
+  final l when l.startsWith('llama') => 'Llama ${l.substring(5)}'.trim(),
+  final l => l,
+};
+
+/// A repository's name for display: `Qwen3-Coder-30B-A3B-Instruct-GGUF`
+/// becomes `Qwen3 Coder 30B A3B Instruct`.
+String repoDisplayName(String repoId) => repoId
+    .split('/')
+    .last
+    .replaceAll(RegExp(r'-GGUF$', caseSensitive: false), '')
+    .split(RegExp(r'[-_]'))
+    .where((w) => w.isNotEmpty)
+    .map((w) {
+      // Sizes read as in model names: 12b becomes 12B.
+      final size = RegExp(r'^(\d+(?:\.\d+)?)b$').firstMatch(w);
+      if (size != null) return '${size.group(1)}B';
+      return w[0].toUpperCase() + w.substring(1);
+    })
+    .join(' ');

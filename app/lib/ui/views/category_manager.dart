@@ -4,6 +4,7 @@ import '../../domain/models.dart';
 import '../../state/app_state.dart';
 import '../brand.dart';
 import '../widgets/common.dart';
+import 'add_on_device_model.dart';
 import 'local_device_doctor.dart';
 
 /// Panel 3 in the Model Inventory view: the management page of one model
@@ -186,41 +187,19 @@ class _AddFrontierModelState extends State<_AddFrontierModel> {
 
 // ── On Device Knowledge Cloud ──────────────────────────────────────────────────────────────
 
-class _PullOnDeviceModel extends StatefulWidget {
+class _PullOnDeviceModel extends StatelessWidget {
   const _PullOnDeviceModel();
-
-  @override
-  State<_PullOnDeviceModel> createState() => _PullOnDeviceModelState();
-}
-
-class _PullOnDeviceModelState extends State<_PullOnDeviceModel> {
-  static const _suggestions = ['qwen3-coder:30b', 'gemma3:12b', 'llama4:8b'];
-  final _tag = TextEditingController();
-
-  @override
-  void dispose() {
-    _tag.dispose();
-    super.dispose();
-  }
-
-  void _pull() {
-    final tag = _tag.text.trim();
-    if (tag.isEmpty) return;
-    AppScope.of(context).pullModel(tag);
-    _tag.clear();
-  }
 
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    // Nothing can be pulled while the Device Gateway or Ollama is down (A3).
+    // Nothing can be added while the Device Gateway or Ollama is down (A3).
     final blocker = state.deviceBlocker;
-    final ready = blocker == null;
     final gpu = state.roster
         .where((m) => m.llmType == LlmType.onDevice && !state.isOnOtherDevice(m))
         .fold<double>(0, (sum, m) => sum + (m.vramGb ?? 0));
     return Section(
-      title: 'Pull an On Device Knowledge Cloud model',
+      title: 'Add an On Device Knowledge Cloud model',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -228,23 +207,9 @@ class _PullOnDeviceModelState extends State<_PullOnDeviceModel> {
             DeviceBlockerLine(key: const Key('manage-device-blocker'), check: blocker),
             const SizedBox(height: 8),
           ],
-          TextField(
-            key: const Key('ollama-tag'),
-            controller: _tag,
-            enabled: ready,
-            decoration: const InputDecoration(
-              labelText: 'Ollama model tag',
-              helperText: 'Pulled through the Gateway onto this machine',
-              border: OutlineInputBorder(),
-            ),
-            onSubmitted: (_) => _pull(),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final s in _suggestions) ActionChip(label: Text(s), onPressed: ready ? () => _tag.text = s : null),
-            ],
+          Text(
+            'Choose from models recommended for this machine, search Hugging Face, or pull from the Ollama library.',
+            style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 12),
           Wrap(
@@ -252,10 +217,10 @@ class _PullOnDeviceModelState extends State<_PullOnDeviceModel> {
             runSpacing: 8,
             children: [
               FilledButton.icon(
-                key: const Key('pull-on-device'),
-                onPressed: ready ? _pull : null,
-                icon: const Icon(Icons.download_outlined, size: 16),
-                label: const Text('Pull model'),
+                key: const Key('add-on-device'),
+                onPressed: blocker == null ? () => showAddOnDeviceModel(context) : null,
+                icon: const Icon(Icons.add, size: 16),
+                label: const Text('Add model'),
               ),
               OutlinedButton.icon(
                 key: const Key('open-doctor'),
@@ -272,10 +237,6 @@ class _PullOnDeviceModelState extends State<_PullOnDeviceModel> {
           ],
           const SizedBox(height: 12),
           InfoRow('GPU memory', '${gpu.toStringAsFixed(1)} GB for your On Device Knowledge Cloud models'),
-          Text(
-            'Pulling from Hugging Face is planned (see docs/HuggingFace_Integration.md).',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
         ],
       ),
     );

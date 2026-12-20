@@ -65,7 +65,7 @@ A view's glyph appears only once that view ships, and only when the user's confi
 | Category | Adding a model |
 | :--- | :--- |
 | **Frontier SaaS** | Choose a provider and enter its model name. The provider's API key stays on the Gateway, never in the app. New Frontier SaaS models start as RAG-only (Q5). |
-| **On Device Knowledge Cloud** | Pull a model by its Ollama tag, with suggested tags and progress; shows the GPU memory this device's On Device Knowledge Cloud models need; **Run Local Device Doctor**. While the device is not ready, the same one-line notice as the Model Inventory's appears at the top, and pulling is disabled. Pulling from Hugging Face is planned. The app reaches Ollama through the Device Gateway on the user's machine (D41). |
+| **On Device Knowledge Cloud** | **Add model** opens the **Add On Device Knowledge Cloud model** dialog: **Recommended** models with fit badges, **Search Hugging Face** (GGUF only, with a quantization picker), and **Ollama library** (a tag with suggestions); pull progress appears on the page. It shows the GPU memory this device's On Device Knowledge Cloud models need; **Run Local Device Doctor**. While the device is not ready, the same one-line notice as the Model Inventory's appears at the top, and Add model is disabled. Under Offline Lock every tab shows a banner instead. The app reaches Ollama through the Device Gateway on the user's machine (D41). |
 | **Personal Knowledge Cloud** | Connect an existing Knowledge Cloud LLM, or deploy a Knowledge Cloud into Google Cloud. |
 | **Shared Knowledge Cloud** | Join with an invite code; Data Stewards also manage members (Q35). |
 
