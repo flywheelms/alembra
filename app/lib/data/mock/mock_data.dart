@@ -149,8 +149,8 @@ String mockConsultationFor(String prompt, Map<String, String> responses) {
     'Consultation of ${responses.length} responses.',
     'Agreement: the responses broadly agree on the approach; they differ in detail and emphasis.',
     for (final e in responses.entries) 'Response ${e.key} (${words(e.value)} words): ${firstSentence(e.value)}',
-    'Strongest: Response $strongest, the most complete answer. Mark your Winner, then edit it in the Refinement '
-        'tab: only a Refined Winner becomes training material.',
+    'Strongest: Response $strongest, the most complete answer. Mark the best answers as Winners, then pick '
+        'elements from them in the Refinement tab: only a Refined Winner becomes training material.',
   ].join('\n\n');
 }
 

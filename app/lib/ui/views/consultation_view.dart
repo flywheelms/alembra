@@ -253,7 +253,8 @@ class _TabbedResponses extends StatelessWidget {
                 key: const ValueKey('tab-refinement'),
                 icon: Icons.edit_note,
                 label: 'Refinement',
-                tooltip: 'Refine a Winner with your own knowledge and judgment: the only training material',
+                tooltip:
+                    'Pick elements from the best answers and refine them with your own knowledge and judgment: the only training material',
                 marked: turn.refinedWinner != null,
                 selected: index == n + 1,
                 onTap: () => state.selectResponse(n + 1),
@@ -377,7 +378,7 @@ class _ConsultationBody extends StatelessWidget {
             border: Border(top: BorderSide(color: theme.dividerColor)),
           ),
           child: Text(
-            'Model output: never training material. Refine the best answer in the Refinement tab.',
+            'Model output: never training material. Pick elements from the best answers in the Refinement tab.',
             style: theme.textTheme.labelSmall,
           ),
         ),
@@ -386,7 +387,7 @@ class _ConsultationBody extends StatelessWidget {
   }
 }
 
-/// The Refinement tab: the user edits a Winner. Only a saved Refinement, a
+/// The Refinement tab: the user picks elements from the best answers and refines them. Only a saved Refinement, a
 /// Refined Winner, becomes training material (D28); any edit qualifies (Q37).
 class _RefinementBody extends StatefulWidget {
   const _RefinementBody({super.key, required this.turn, this.compact = false});
@@ -452,9 +453,11 @@ class _RefinementBodyState extends State<_RefinementBody> {
               const Icon(Icons.edit_note, size: 18),
               const SizedBox(width: 6),
               if (winners.isEmpty)
-                const Expanded(child: Text('Refinement: mark a Winner to refine it'))
+                const Expanded(
+                  child: Text('Refinement: mark the best answers as Winners, then pick elements from them'),
+                )
               else ...[
-                const Text('Refining'),
+                const Text('Starting from'),
                 const SizedBox(width: 8),
                 Flexible(
                   child: DropdownButton<String>(
@@ -498,7 +501,8 @@ class _RefinementBodyState extends State<_RefinementBody> {
               textAlignVertical: TextAlignVertical.top,
               style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
               decoration: const InputDecoration(
-                hintText: 'Refine the Winner with your own knowledge and judgment: correct it, add what only you know.',
+                hintText:
+                    'Pick elements from the best answers and refine them with your own knowledge and judgment: correct them, add what only you know.',
                 border: OutlineInputBorder(),
               ),
             ),

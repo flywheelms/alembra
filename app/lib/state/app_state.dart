@@ -627,7 +627,7 @@ class AppState extends ChangeNotifier {
     if (t == null) return 'Select a turn first.';
     if (t.noneAcceptable) return 'This turn is marked "none acceptable". Undo that and mark a Winner first.';
     final base = t.responses.where((r) => r.modelId == baseModelId && r.winner).firstOrNull;
-    if (base == null) return 'Mark a Winner first: a Refinement improves a Winner.';
+    if (base == null) return 'Mark a Winner first: a Refinement draws on elements from the best answers.';
     if (text.trim().isEmpty) return 'The Refinement is empty.';
     if (text.trim() == base.text.trim()) {
       return 'Refine the Winner first: a selected answer is never training material without your Refinement.';

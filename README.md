@@ -12,13 +12,13 @@
 [![Python](https://img.shields.io/badge/Backend-Python_%7C_FastAPI_%7C_Unsloth-3776AB.svg)](https://github.com/unslothai/unsloth)
 [![Your Accounts](https://img.shields.io/badge/Data-Your_Own_Accounts-2EA44F.svg)](docs/Alembra_ProductVision.md#5-ownership--zero-lock-in)
 
-**Alembra** is a Flutter workspace that runs **Roster Consultations** across your **Active Roster** of Frontier SaaS, On Device, and Knowledge Cloud LLMs, captures the answers you pick and refine, and continually trains a hosted LLM of your own with the knowledge you acquire.
+**Alembra** is a Flutter workspace that runs **Roster Consultations** across your **Active Roster** of Frontier SaaS, On Device, and Knowledge Cloud LLMs, captures the elements you pick from the best answers and refine, and continually trains a hosted LLM of your own with the knowledge you acquire.
 
 ---
 
 ## Why Alembra?
 
-Relying exclusively on frontier SaaS AI leaves your workflows vulnerable to outages, pricing shifts, and data lock-in, and every chat starts from zero: the judgment you apply when you pick and correct the best answer is thrown away.
+Relying exclusively on frontier SaaS AI leaves your workflows vulnerable to outages, pricing shifts, and data lock-in, and every chat starts from zero: the judgment you apply when you pick and correct the best elements of the answers is thrown away.
 
 **Alembra decouples your accumulated intelligence from any single vendor or set of model weights.** Your everyday prompting becomes a zero-friction knowledge flywheel: your context goes into RAG memory and your judgment into a portable preference dataset, which continually trains your **Knowledge Cloud LLM**, for you alone or shared across your team.
 
@@ -44,8 +44,8 @@ See [docs/CoreLexicon.md](docs/CoreLexicon.md) for the canonical vocabulary used
 * **Model Inventory:** Your full configured pool of models, grouped by model category.
 * **Model Roster:** The models you check in the Model Inventory, shown as a row of chips above the prompt.
 * **Active Roster:** The models selected in the Model Roster to receive the next prompt in parallel.
-* **Roster Consultation:** The core workflow: broadcasting one prompt across your **Active Roster**, reviewing competing responses in a Tabbed or Split-Grid View, selecting the Winner(s), and refining them. Your Refinements are the personal knowledge that trains your Knowledge Cloud LLM.
-* **Refinement:** Improving a Winner with your own knowledge and judgment, which creates new knowledge, better than any model's answer. Only a **Refined Winner** is training material: a selected answer is never trained on without your Refinement, so your Knowledge Cloud LLM learns from human-in-the-loop knowledge refinement rather than raw model output. For now, any edit qualifies.
+* **Roster Consultation:** The core workflow: broadcasting one prompt across your **Active Roster**, reviewing competing responses in a Tabbed or Split-Grid View, selecting the Winner(s), and picking elements from them to refine. Your Refinements are the personal knowledge that trains your Knowledge Cloud LLM.
+* **Refinement:** Picking elements from the best answers and refining them with your own knowledge and judgment, which creates new knowledge, better than any model's answer. Only a **Refined Winner** is training material: a selected answer is never trained on without your Refinement, so your Knowledge Cloud LLM learns from human-in-the-loop knowledge refinement rather than raw model output. For now, any edit qualifies.
 
 All of Alembra is 100% open source under the Apache License 2.0.
 
