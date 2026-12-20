@@ -58,6 +58,7 @@ class Services {
     required this.memory,
     required this.stewardship,
     required this.config,
+    this.sampleData,
   });
 
   final GatewayClient gateway;
@@ -74,6 +75,9 @@ class Services {
   final MemoryService memory;
   final StewardshipRepository stewardship;
   final ConfigRepository config;
+
+  /// The review build's saved sample data; null with real services.
+  final SampleData? sampleData;
 }
 
 /// Client state for the whole workbench.
@@ -174,6 +178,22 @@ class AppState extends ChangeNotifier {
   // ── Stewardship ──────────────────────────────────────────────────────────
   List<StewardItem> stewardQueue = [];
   String? selectedStewardItemId;
+
+  /// Review build: forgets every change and starts again from the sample data.
+  Future<void> resetSampleData() async {
+    final sample = services.sampleData;
+    if (sample == null) return;
+    await sample.reset();
+    offlineLock = false;
+    deviceBlocker = null;
+    doctorOpen = false;
+    doctorFocus = null;
+    doctorChecks = [];
+    pullProgress.clear();
+    ollamaUpdateError = null;
+    managedCategory = null;
+    await load();
+  }
 
   Future<void> load() async {
     config = await services.config.load();

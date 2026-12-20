@@ -196,6 +196,12 @@ abstract interface class StewardshipRepository {
   Future<List<StewardItem>> loadQueue();
 }
 
+/// The UX review build's sample data, kept between launches.
+abstract interface class SampleData {
+  /// Forgets every change, back to the sample data.
+  Future<void> reset();
+}
+
 /// App-wide configuration (Firestore in the real app).
 abstract interface class ConfigRepository {
   Future<AppConfig> load();

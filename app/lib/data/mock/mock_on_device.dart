@@ -187,32 +187,60 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
   final DateTime Function() _clock;
 
   final List<InstalledModel> installed = mockInstalledModels();
-  final List<LoadedModel> _loaded = [
-    const LoadedModel(providerModelId: 'hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q4_K_M', vramGb: 19.8),
+
+  /// Called after every change to what a real machine would keep (Ollama's
+  /// models and version, the token, simulated results), so the review build
+  /// can save it.
+  void Function()? onChanged;
+
+  void _changed() => onChanged?.call();
+  final List<LoadedModel> _loaded = List.of(_sampleLoaded);
+  static const _sampleLoaded = [
+    LoadedModel(providerModelId: 'hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q4_K_M', vramGb: 19.8),
   ];
 
-  /// The result of each Local Device Doctor check. The optional Hugging Face
-  /// token is not set.
-  final Map<String, CheckStatus> checkStatus = {
+  /// The result of each Local Device Doctor check.
+  final Map<String, CheckStatus> checkStatus = _sampleCheckStatus();
+
+  /// Every check passes; the optional Hugging Face token is not set.
+  static Map<String, CheckStatus> _sampleCheckStatus() => {
     for (final id in DoctorCheckIds.all) id: CheckStatus.pass,
     DoctorCheckIds.hfToken: CheckStatus.skipped,
   };
 
   bool offlineLock = false;
 
-  @override
-  LocalModelGatewayState localModelGatewayState = LocalModelGatewayState.running;
+  LocalModelGatewayState _localModelGatewayState = LocalModelGatewayState.running;
 
   @override
-  void simulateCheck(String checkId, CheckStatus status) => checkStatus[checkId] = status;
+  LocalModelGatewayState get localModelGatewayState => _localModelGatewayState;
+
+  @override
+  set localModelGatewayState(LocalModelGatewayState state) {
+    _localModelGatewayState = state;
+    _changed();
+  }
+
+  @override
+  void simulateCheck(String checkId, CheckStatus status) {
+    checkStatus[checkId] = status;
+    _changed();
+  }
 
   @override
   CheckStatus simulatedStatus(String checkId) => checkStatus[checkId] ?? CheckStatus.pass;
 
   /// The sample machine runs Ollama 0.12.3; 0.13.1 is the latest release.
-  String ollamaInstalled = ollamaOlder;
+  String _ollamaInstalled = ollamaOlder;
   static const ollamaOlder = '0.12.3';
   static const ollamaLatest = '0.13.1';
+
+  String get ollamaInstalled => _ollamaInstalled;
+
+  set ollamaInstalled(String version) {
+    _ollamaInstalled = version;
+    _changed();
+  }
 
   @override
   bool get ollamaUpdateAvailable => ollamaInstalled != ollamaLatest;
@@ -220,8 +248,83 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
   @override
   set ollamaUpdateAvailable(bool available) => ollamaInstalled = available ? ollamaOlder : ollamaLatest;
 
+  bool _refuseOllamaUpdate = false;
+
   @override
-  bool refuseOllamaUpdate = false;
+  bool get refuseOllamaUpdate => _refuseOllamaUpdate;
+
+  @override
+  set refuseOllamaUpdate(bool refuse) {
+    _refuseOllamaUpdate = refuse;
+    _changed();
+  }
+
+  /// What a real machine would keep, for the review build to save.
+  Map<String, Object?> toJson() => {
+    'installed': [
+      for (final m in installed)
+        {
+          'providerModelId': m.providerModelId,
+          'sizeBytes': m.sizeBytes,
+          'modifiedAt': m.modifiedAt.toIso8601String(),
+          'quantization': m.quantization,
+          'parameterSize': m.parameterSize,
+          'family': m.family,
+        },
+    ],
+    'checkStatus': {for (final e in checkStatus.entries) e.key: e.value.name},
+    'ollamaInstalled': _ollamaInstalled,
+    'refuseOllamaUpdate': _refuseOllamaUpdate,
+    'localModelGatewayState': _localModelGatewayState.name,
+  };
+
+  /// Restores what [toJson] saved. Anything missing or unreadable keeps its
+  /// sample value.
+  void restore(Map<String, Object?> json) {
+    if (json['installed'] case final List<Object?> list) {
+      installed
+        ..clear()
+        ..addAll([
+          for (final m in list.cast<Map<String, Object?>>())
+            InstalledModel(
+              providerModelId: m['providerModelId']! as String,
+              sizeBytes: m['sizeBytes']! as int,
+              modifiedAt: DateTime.parse(m['modifiedAt']! as String),
+              quantization: m['quantization'] as String?,
+              parameterSize: m['parameterSize'] as String?,
+              family: m['family'] as String?,
+            ),
+        ]);
+    }
+    if (json['checkStatus'] case final Map<String, Object?> statuses) {
+      for (final e in statuses.entries) {
+        final status = CheckStatus.values.asNameMap()[e.value];
+        if (status != null) checkStatus[e.key] = status;
+      }
+    }
+    if (json['ollamaInstalled'] case final String v) _ollamaInstalled = v;
+    if (json['refuseOllamaUpdate'] case final bool v) _refuseOllamaUpdate = v;
+    final state = LocalModelGatewayState.values.asNameMap()[json['localModelGatewayState']];
+    if (state != null) _localModelGatewayState = state;
+  }
+
+  /// Back to the sample machine.
+  void resetToSample() {
+    installed
+      ..clear()
+      ..addAll(mockInstalledModels());
+    _loaded
+      ..clear()
+      ..addAll(_sampleLoaded);
+    checkStatus
+      ..clear()
+      ..addAll(_sampleCheckStatus());
+    offlineLock = false;
+    _ollamaInstalled = ollamaOlder;
+    _refuseOllamaUpdate = false;
+    _localModelGatewayState = LocalModelGatewayState.running;
+    _changed();
+  }
 
   /// Every request fails while the Local Model Gateway is not running.
   void _requireRunning() {
@@ -476,6 +579,7 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
       ..add(
         InstalledModel(providerModelId: providerModelId, sizeBytes: total, modifiedAt: _clock(), quantization: quant),
       );
+    _changed();
     yield PullProgress(phase: PullPhase.done, completedBytes: total, totalBytes: total);
   }
 
@@ -484,6 +588,7 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
     _requireRunning();
     installed.removeWhere((m) => m.providerModelId == providerModelId);
     _loaded.removeWhere((m) => m.providerModelId == providerModelId);
+    _changed();
   }
 
   @override
@@ -543,6 +648,7 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
     _requireRunning();
     await _tick(3);
     if (checkStatus[DoctorCheckIds.ollama] == CheckStatus.fail) checkStatus[DoctorCheckIds.ollama] = CheckStatus.pass;
+    _changed();
   }
 
   @override
@@ -566,15 +672,16 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
     await _tick(3);
     if (refuseOllamaUpdate) {
       checkStatus[DoctorCheckIds.ollama] = CheckStatus.pass;
+      _changed();
       throw OllamaUpdateException(
         'Permission to install was not given, so Ollama is still $ollamaInstalled. It is running again.',
       );
     }
     yield const OllamaUpdateProgress(phase: OllamaUpdatePhase.starting);
     await _tick(2);
-    ollamaInstalled = ollamaLatest;
     // Started again, even if it was stopped before.
     checkStatus[DoctorCheckIds.ollama] = CheckStatus.pass;
+    ollamaInstalled = ollamaLatest;
     yield const OllamaUpdateProgress(phase: OllamaUpdatePhase.done);
   }
 
@@ -583,6 +690,7 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
     _requireRunning();
     if (token.isEmpty) {
       checkStatus[DoctorCheckIds.hfToken] = CheckStatus.skipped;
+      _changed();
       return false;
     }
     _requireOnline('Validating the token with Hugging Face');
@@ -590,6 +698,7 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
     // Hugging Face tokens start with hf_; the mock accepts any long enough.
     final valid = token.startsWith('hf_') && token.length >= 20;
     checkStatus[DoctorCheckIds.hfToken] = valid ? CheckStatus.pass : CheckStatus.fail;
+    _changed();
     return valid;
   }
 
