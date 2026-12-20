@@ -144,7 +144,7 @@ String mockResponseFor(RosterModel model, String prompt) =>
 
 /// The mock Consultation LLM's analysis of [responses], keyed by blind label.
 /// It names responses only by label, so it is safe in Blind Mode.
-String mockConsultationFor(String prompt, Map<String, String> responses) {
+String mockSummaryFor(String prompt, Map<String, String> responses) {
   if (responses.isEmpty) return 'No responses to analyze yet.';
   String firstSentence(String t) {
     final end = t.indexOf('. ');
@@ -154,7 +154,7 @@ String mockConsultationFor(String prompt, Map<String, String> responses) {
   int words(String t) => t.trim().isEmpty ? 0 : t.trim().split(RegExp(r'\s+')).length;
   final strongest = responses.entries.reduce((a, b) => words(b.value) > words(a.value) ? b : a).key;
   return [
-    'Consultation of ${responses.length} responses.',
+    'Summary of ${responses.length} responses.',
     'Agreement: the responses broadly agree on the approach; they differ in detail and emphasis.',
     for (final e in responses.entries) 'Response ${e.key} (${words(e.value)} words): ${firstSentence(e.value)}',
     'Strongest: Response $strongest, the most complete answer. Mark the best answers as Winners, then pick '
@@ -239,8 +239,8 @@ List<Conversation> mockConversations() {
   ];
   for (final c in conversations) {
     for (final t in c.turns) {
-      t.consultation = mockConsultationFor(t.prompt, {for (final r in t.responses) r.blindLabel: r.text});
-      t.consultationStatus = ResponseStatus.done;
+      t.summary = mockSummaryFor(t.prompt, {for (final r in t.responses) r.blindLabel: r.text});
+      t.summaryStatus = ResponseStatus.done;
       if (_refinements[t.id] case (final modelId, final text)) {
         t.refinement = Refinement(
           text: text,

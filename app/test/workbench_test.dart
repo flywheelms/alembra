@@ -103,14 +103,14 @@ void main() {
     expect(find.widgetWithText(OutlinedButton, 'Winner'), findsNWidgets(turnResponses));
   });
 
-  testWidgets('the Consultation panel has Model tabs, then the Consultation and Refinement tabs', (tester) async {
+  testWidgets('the Consultation panel has Model tabs, then the Summary and Refinement tabs', (tester) async {
     await pumpApp(tester);
-    final consultation = tester.getTopLeft(find.byKey(const ValueKey('tab-consultation')));
+    final summary = tester.getTopLeft(find.byKey(const ValueKey('tab-summary')));
     final refinement = tester.getTopLeft(find.byKey(const ValueKey('tab-refinement')));
-    expect(refinement.dx, greaterThan(consultation.dx));
-    await tester.tap(find.byKey(const ValueKey('tab-consultation')));
+    expect(refinement.dx, greaterThan(summary.dx));
+    await tester.tap(find.byKey(const ValueKey('tab-summary')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('consultation-body')), findsOneWidget);
+    expect(find.byKey(const ValueKey('summary-body')), findsOneWidget);
     expect(find.textContaining('Strongest: Response'), findsOneWidget);
   });
 
@@ -137,11 +137,11 @@ void main() {
     expect(find.textContaining('Saved: a Refined Winner'), findsOneWidget);
   });
 
-  testWidgets('Split-Grid View includes the Consultation and Refinement panes', (tester) async {
+  testWidgets('Split-Grid View includes the Summary and Refinement panes', (tester) async {
     await pumpApp(tester);
     await tester.tap(find.byTooltip(r'Split-Grid View (Ctrl+\)'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('consultation-body')), findsOneWidget);
+    expect(find.byKey(const ValueKey('summary-body')), findsOneWidget);
     expect(find.byKey(const ValueKey('refinement-body')), findsOneWidget);
   });
 

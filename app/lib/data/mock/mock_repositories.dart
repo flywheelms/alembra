@@ -32,7 +32,7 @@ class MockGatewayClient implements GatewayClient {
 
   @override
   Stream<String> streamConsultation(String prompt, Map<String, String> responses) async* {
-    final words = mockConsultationFor(prompt, responses).split(' ');
+    final words = mockSummaryFor(prompt, responses).split(' ');
     await Future<void>.delayed(tokenInterval * 3);
     for (var i = 0; i < words.length; i++) {
       yield i == 0 ? words[i] : ' ${words[i]}';

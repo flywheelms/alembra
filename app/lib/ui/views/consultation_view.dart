@@ -241,11 +241,11 @@ class _TabbedResponses extends StatelessWidget {
             children: [
               for (var i = 0; i < n; i++) _ResponseTab(response: turn.responses[i], index: i, selected: i == index),
               _PanelTab(
-                key: const ValueKey('tab-consultation'),
+                key: const ValueKey('tab-summary'),
                 icon: Icons.insights_outlined,
-                label: 'Consultation',
+                label: 'Summary',
                 tooltip: 'The Consultation LLM\'s analysis of the responses',
-                busy: turn.consultationStatus == ResponseStatus.streaming,
+                busy: turn.summaryStatus == ResponseStatus.streaming,
                 selected: index == n,
                 onTap: () => state.selectResponse(n),
               ),
@@ -266,7 +266,7 @@ class _TabbedResponses extends StatelessWidget {
           child: index < n
               ? _ResponseBody(response: turn.responses[index], index: index)
               : index == n
-              ? _ConsultationBody(turn: turn)
+              ? _SummaryBody(turn: turn)
               : _RefinementBody(key: ValueKey('refinement-${turn.id}'), turn: turn),
         ),
       ],
@@ -274,7 +274,7 @@ class _TabbedResponses extends StatelessWidget {
   }
 }
 
-/// The Consultation tab or the Refinement tab, after the Model tabs (D29).
+/// The Summary tab or the Refinement tab, after the Model tabs (D29).
 class _PanelTab extends StatelessWidget {
   const _PanelTab({
     super.key,
@@ -329,9 +329,9 @@ class _PanelTab extends StatelessWidget {
   }
 }
 
-/// The Consultation tab: the Consultation LLM's analysis of the responses.
-class _ConsultationBody extends StatelessWidget {
-  const _ConsultationBody({required this.turn, this.compact = false});
+/// The Summary tab: the Consultation LLM's analysis of the responses.
+class _SummaryBody extends StatelessWidget {
+  const _SummaryBody({required this.turn, this.compact = false});
 
   final Turn turn;
   final bool compact;
@@ -339,14 +339,14 @@ class _ConsultationBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final text = switch (turn.consultationStatus) {
-      _ when turn.consultation.isNotEmpty => turn.consultation,
+    final text = switch (turn.summaryStatus) {
+      _ when turn.summary.isNotEmpty => turn.summary,
       ResponseStatus.waiting => 'The Consultation LLM analyzes the responses once they have all arrived.',
       ResponseStatus.streaming => 'Analyzing…',
       _ => 'No analysis: the responses were stopped before the Consultation LLM ran.',
     };
     return Column(
-      key: const ValueKey('consultation-body'),
+      key: const ValueKey('summary-body'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
@@ -358,7 +358,7 @@ class _ConsultationBody extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  compact ? 'Consultation' : 'Consultation LLM: analysis of ${turn.responses.length} responses',
+                  compact ? 'Summary' : 'Consultation LLM: analysis of ${turn.responses.length} responses',
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -690,7 +690,7 @@ class _GridResponses extends StatelessWidget {
     final cells = <Widget>[
       for (var i = 0; i < turn.responses.length; i++)
         _ResponseBody(response: turn.responses[i], index: i, compact: true),
-      _ConsultationBody(turn: turn, compact: true),
+      _SummaryBody(turn: turn, compact: true),
       _RefinementBody(key: ValueKey('refinement-${turn.id}'), turn: turn, compact: true),
     ];
     final n = cells.length;
