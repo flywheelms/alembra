@@ -86,6 +86,9 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 50));
     expect(find.text('Waiting for first token…'), findsNothing);
     expect(find.textContaining('Mark Winner'), findsOneWidget);
+    // Completed responses show the solid-circle status glyph, not a check mark.
+    expect(find.byKey(const ValueKey('response-done')), findsWidgets);
+    expect(find.byIcon(Icons.check_circle_outline), findsNothing);
 
     await tester.tap(find.textContaining('Mark Winner'));
     await tester.pumpAndSettle();

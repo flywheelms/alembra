@@ -600,8 +600,10 @@ class _StatusIcon extends StatelessWidget {
   Widget build(BuildContext context) => switch (response.status) {
     ResponseStatus.waiting ||
     ResponseStatus.streaming => const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2)),
-    ResponseStatus.done => const Icon(Icons.check_circle_outline, size: 14),
-    ResponseStatus.error => const Icon(Icons.error_outline, size: 14),
+    // The same monochrome shapes as connection status (D19): a solid circle
+    // when the response is complete, a solid triangle when it failed.
+    ResponseStatus.done => const Icon(Icons.circle, key: ValueKey('response-done'), size: 12),
+    ResponseStatus.error => const SolidTriangle(key: ValueKey('response-error'), size: 12),
   };
 }
 
