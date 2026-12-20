@@ -139,6 +139,15 @@ class StatusItemDialog extends StatelessWidget {
           icon: const Icon(Icons.tune, size: 16),
           label: const Text('Manage On Device Knowledge Cloud models'),
         ),
+        OutlinedButton.icon(
+          key: const Key('gpu-doctor'),
+          onPressed: () {
+            _closeDialogs(context);
+            state.openDoctor();
+          },
+          icon: const Icon(Icons.health_and_safety_outlined, size: 16),
+          label: const Text('Run Local Device Doctor'),
+        ),
       ]),
     ];
   }

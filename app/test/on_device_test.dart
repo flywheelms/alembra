@@ -1,5 +1,6 @@
 import 'package:alembra/data/mock/mock_data.dart';
 import 'package:alembra/data/mock/mock_on_device.dart';
+import 'package:alembra/data/repositories.dart';
 import 'package:alembra/domain/models.dart';
 import 'package:alembra/state/app_state.dart';
 import 'package:flutter/material.dart';
@@ -115,6 +116,43 @@ void main() {
 
       await s.remove('phi4:14b');
       expect((await s.listInstalled()).any((m) => m.providerModelId == 'phi4:14b'), isFalse);
+    });
+  });
+
+  group('Device Gateway availability and fixes', () {
+    test('every request fails while the Device Gateway is stopped or blocked', () async {
+      final s = service()..deviceGatewayState = DeviceGatewayState.stopped;
+      expect(s.status(), throwsA(isA<DeviceGatewayUnreachableException>()));
+      expect(s.listInstalled(), throwsA(isA<DeviceGatewayUnreachableException>()));
+      expect(s.pull('gemma3:4b').first, throwsA(isA<DeviceGatewayUnreachableException>()));
+      s.deviceGatewayState = DeviceGatewayState.localNetworkDenied;
+      expect(
+        s.status(),
+        throwsA(isA<DeviceGatewayUnreachableException>().having((e) => e.localNetworkDenied, 'denied', isTrue)),
+      );
+    });
+
+    test('the launcher starts it', () async {
+      final s = service()..deviceGatewayState = DeviceGatewayState.stopped;
+      final launcher = MockDeviceGatewayLauncher(s, stepInterval: Duration.zero);
+      expect(launcher.canStart, isTrue);
+      await launcher.start();
+      expect((await s.status()).deviceId, mockDeviceId);
+    });
+
+    test('starts Ollama, keeps a valid token, and reports the public key', () async {
+      final s = service()..simulateCheck(DoctorCheckIds.ollama, CheckStatus.fail);
+      await s.startOllama();
+      expect((await s.recheck(DoctorCheckIds.ollama)).status, CheckStatus.pass);
+      expect(await s.setHfToken('short'), isFalse);
+      expect((await s.recheck(DoctorCheckIds.hfToken)).status, CheckStatus.fail);
+      expect(await s.setHfToken('hf_abcdefghijklmnopqrstu'), isTrue);
+      expect((await s.recheck(DoctorCheckIds.hfToken)).status, CheckStatus.pass);
+      expect(await s.setHfToken(''), isFalse);
+      expect((await s.recheck(DoctorCheckIds.hfToken)).status, CheckStatus.skipped);
+      expect(await s.ollamaPublicKey(), mockOllamaPublicKey);
+      s.simulateCheck(DoctorCheckIds.hfSshKey, CheckStatus.skipped);
+      expect(await s.ollamaPublicKey(), isNull);
     });
   });
 

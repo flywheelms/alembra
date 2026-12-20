@@ -115,6 +115,27 @@ final _catalog = [
   ),
 ];
 
+/// The sample machine's Ollama public key.
+const mockOllamaPublicKey = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMockKeyForTheAlembraUxPreviewOnly0123456789';
+
+/// Starts the mock Device Gateway, as the desktop app would start its bundled copy.
+class MockDeviceGatewayLauncher implements DeviceGatewayLauncher {
+  MockDeviceGatewayLauncher(this.service, {this.stepInterval = const Duration(milliseconds: 400)});
+
+  final MockOnDeviceService service;
+  final Duration stepInterval;
+
+  /// The mock can always start it, so reviewers see the desktop flow in any build.
+  @override
+  bool get canStart => true;
+
+  @override
+  Future<void> start() async {
+    await Future<void>.delayed(stepInterval);
+    service.deviceGatewayState = DeviceGatewayState.running;
+  }
+}
+
 /// The sample machine's Ollama models when the app starts.
 List<InstalledModel> mockInstalledModels() => [
   InstalledModel(
@@ -154,7 +175,7 @@ List<InstalledModel> mockInstalledModels() => [
 
 /// Simulates the Device Gateway. Change [checkStatus] to review each Local
 /// Device Doctor state.
-class MockOnDeviceService implements OnDeviceService {
+class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
   MockOnDeviceService({this.stepInterval = const Duration(milliseconds: 140), DateTime Function()? clock})
     : _clock = clock ?? DateTime.now;
 
@@ -167,14 +188,34 @@ class MockOnDeviceService implements OnDeviceService {
   ];
 
   /// The result of each Local Device Doctor check. The optional Hugging Face
-  /// token and SSH key are not set.
+  /// token is not set.
   final Map<String, CheckStatus> checkStatus = {
     for (final id in DoctorCheckIds.all) id: CheckStatus.pass,
     DoctorCheckIds.hfToken: CheckStatus.skipped,
-    DoctorCheckIds.hfSshKey: CheckStatus.skipped,
   };
 
   bool offlineLock = false;
+
+  @override
+  DeviceGatewayState deviceGatewayState = DeviceGatewayState.running;
+
+  @override
+  void simulateCheck(String checkId, CheckStatus status) => checkStatus[checkId] = status;
+
+  @override
+  CheckStatus simulatedStatus(String checkId) => checkStatus[checkId] ?? CheckStatus.pass;
+
+  /// Every request fails while the Device Gateway is not running.
+  void _requireRunning() {
+    switch (deviceGatewayState) {
+      case DeviceGatewayState.running:
+        return;
+      case DeviceGatewayState.stopped:
+        throw const DeviceGatewayUnreachableException();
+      case DeviceGatewayState.localNetworkDenied:
+        throw const DeviceGatewayUnreachableException(localNetworkDenied: true);
+    }
+  }
 
   static const _hardware = HardwareProfile(
     os: 'linux',
@@ -194,11 +235,14 @@ class MockOnDeviceService implements OnDeviceService {
   }
 
   @override
-  Future<DeviceGatewayInfo> status() async =>
-      const DeviceGatewayInfo(version: '0.1.0', deviceId: mockDeviceId, deviceName: mockDeviceName);
+  Future<DeviceGatewayInfo> status() async {
+    _requireRunning();
+    return const DeviceGatewayInfo(version: '0.1.0', deviceId: mockDeviceId, deviceName: mockDeviceName);
+  }
 
   @override
   Future<HardwareProfile> hardwareProfile() async {
+    _requireRunning();
     final used = _loaded.fold<double>(0, (sum, m) => sum + m.vramGb);
     return HardwareProfile(
       os: _hardware.os,
@@ -213,16 +257,21 @@ class MockOnDeviceService implements OnDeviceService {
   }
 
   @override
-  Future<List<InstalledModel>> listInstalled() async => List.of(installed);
+  Future<List<InstalledModel>> listInstalled() async {
+    _requireRunning();
+    return List.of(installed);
+  }
 
   @override
   Future<List<DoctorCheck>> runDoctor() async {
+    _requireRunning();
     await _tick(4);
     return [for (final id in DoctorCheckIds.all) _check(id)];
   }
 
   @override
   Future<DoctorCheck> recheck(String checkId) async {
+    _requireRunning();
     await _tick(2);
     return _check(checkId);
   }
@@ -236,33 +285,33 @@ class MockOnDeviceService implements OnDeviceService {
         'GPU and memory',
         'No supported GPU · 64 GB RAM',
         'Models will run on the CPU, which is much slower.',
-        'installGpuDriver',
+        Remediations.installGpuDriver,
       ),
       (DoctorCheckIds.gpu, CheckStatus.warn) => (
         'GPU and memory',
         'NVIDIA GeForce RTX 4090 · driver 535 · 24 GB',
         'The NVIDIA driver is older than Ollama recommends.',
-        'installGpuDriver',
+        Remediations.installGpuDriver,
       ),
       (DoctorCheckIds.gpu, _) => ('GPU and memory', 'NVIDIA GeForce RTX 4090 · CUDA 12.8 · 24 GB', 'Ready.', null),
       (DoctorCheckIds.disk, CheckStatus.fail || CheckStatus.warn) => (
         'Disk space',
         '6 GB free in ~/.ollama/models',
         'Not enough space for most models. Free some space or move the model folder (OLLAMA_MODELS).',
-        'diskPath',
+        Remediations.diskPath,
       ),
       (DoctorCheckIds.disk, _) => ('Disk space', '412 GB free in ~/.ollama/models', 'Plenty of space.', null),
       (DoctorCheckIds.ollama, CheckStatus.fail) => (
         'Ollama',
         'Not running',
         'Ollama is installed but not running.',
-        'startOllama',
+        Remediations.startOllama,
       ),
       (DoctorCheckIds.ollama, CheckStatus.warn) => (
         'Ollama',
         '0.12.3 · listening on 0.0.0.0:11434',
         'Ollama accepts connections from your network. Bind it to 127.0.0.1 unless you mean to share it.',
-        'bindLoopback',
+        Remediations.bindLoopback,
       ),
       (DoctorCheckIds.ollama, _) => ('Ollama', '0.12.3 · running on 127.0.0.1:11434', 'Ready.', null),
       (DoctorCheckIds.huggingFace, CheckStatus.skipped) => (
@@ -282,31 +331,31 @@ class MockOnDeviceService implements OnDeviceService {
         'Hugging Face token',
         'Set · validated',
         'Gated models can be downloaded.',
-        'setHfToken',
+        Remediations.setHfToken,
       ),
       (DoctorCheckIds.hfToken, CheckStatus.fail || CheckStatus.warn) => (
         'Hugging Face token',
         'Rejected by Hugging Face',
         'The token is invalid or expired. Set a new one.',
-        'setHfToken',
+        Remediations.setHfToken,
       ),
       (DoctorCheckIds.hfToken, _) => (
         'Hugging Face token',
         'Not set (optional)',
         'Only needed for gated models.',
-        'setHfToken',
+        Remediations.setHfToken,
       ),
       (DoctorCheckIds.hfSshKey, CheckStatus.pass) => (
         'Ollama key for private repositories',
         'Found ~/.ollama/id_ed25519.pub',
         'Add it to your Hugging Face account to pull private repositories.',
-        'copySshKey',
+        Remediations.copySshKey,
       ),
       (DoctorCheckIds.hfSshKey, _) => (
         'Ollama key for private repositories',
-        'Not checked (optional)',
-        'Only needed for private repositories.',
-        'copySshKey',
+        'Not found (optional)',
+        'Ollama creates it the first time it runs. Only needed for private repositories.',
+        null,
       ),
       _ => (id, '', '', null),
     };
@@ -315,6 +364,7 @@ class MockOnDeviceService implements OnDeviceService {
 
   @override
   Future<List<HfModel>> recommended() async {
+    _requireRunning();
     _requireOnline('Hugging Face');
     return [
       for (final r in _catalog)
@@ -324,6 +374,7 @@ class MockOnDeviceService implements OnDeviceService {
 
   @override
   Future<List<HfModel>> search(String query, {int limit = 20}) async {
+    _requireRunning();
     _requireOnline('Hugging Face search');
     await _tick(2);
     final words = query.toLowerCase().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
@@ -336,6 +387,7 @@ class MockOnDeviceService implements OnDeviceService {
 
   @override
   Future<List<GgufFile>> files(String repoId) async {
+    _requireRunning();
     _requireOnline('Hugging Face');
     final repo = _catalog.where((r) => r.model.repoId == repoId).firstOrNull;
     if (repo == null) return const [];
@@ -368,6 +420,7 @@ class MockOnDeviceService implements OnDeviceService {
 
   @override
   Stream<PullProgress> pull(String providerModelId) async* {
+    _requireRunning();
     if (providerModelId.startsWith('hf.co/')) _requireOnline('Downloads from Hugging Face');
     final total = _sizeOf(providerModelId);
     yield const PullProgress(phase: PullPhase.starting);
@@ -390,12 +443,14 @@ class MockOnDeviceService implements OnDeviceService {
 
   @override
   Future<void> remove(String providerModelId) async {
+    _requireRunning();
     installed.removeWhere((m) => m.providerModelId == providerModelId);
     _loaded.removeWhere((m) => m.providerModelId == providerModelId);
   }
 
   @override
   Future<ValidationResult> validate(String providerModelId) async {
+    _requireRunning();
     await _tick(6);
     final model = installed.where((m) => m.providerModelId == providerModelId).firstOrNull;
     if (model == null) {
@@ -423,10 +478,14 @@ class MockOnDeviceService implements OnDeviceService {
   }
 
   @override
-  Future<List<LoadedModel>> loaded() async => List.of(_loaded);
+  Future<List<LoadedModel>> loaded() async {
+    _requireRunning();
+    return List.of(_loaded);
+  }
 
   @override
   Future<void> load(String providerModelId) async {
+    _requireRunning();
     final model = installed.where((m) => m.providerModelId == providerModelId).firstOrNull;
     if (model == null) throw StateError('$providerModelId is not in Ollama');
     await _tick(3);
@@ -436,8 +495,42 @@ class MockOnDeviceService implements OnDeviceService {
   }
 
   @override
-  Future<void> unload(String providerModelId) async => _loaded.removeWhere((m) => m.providerModelId == providerModelId);
+  Future<void> unload(String providerModelId) async {
+    _requireRunning();
+    _loaded.removeWhere((m) => m.providerModelId == providerModelId);
+  }
 
   @override
-  Future<void> setOfflineLock(bool on) async => offlineLock = on;
+  Future<void> startOllama() async {
+    _requireRunning();
+    await _tick(3);
+    if (checkStatus[DoctorCheckIds.ollama] == CheckStatus.fail) checkStatus[DoctorCheckIds.ollama] = CheckStatus.pass;
+  }
+
+  @override
+  Future<bool> setHfToken(String token) async {
+    _requireRunning();
+    if (token.isEmpty) {
+      checkStatus[DoctorCheckIds.hfToken] = CheckStatus.skipped;
+      return false;
+    }
+    _requireOnline('Validating the token with Hugging Face');
+    await _tick(2);
+    // Hugging Face tokens start with hf_; the mock accepts any long enough.
+    final valid = token.startsWith('hf_') && token.length >= 20;
+    checkStatus[DoctorCheckIds.hfToken] = valid ? CheckStatus.pass : CheckStatus.fail;
+    return valid;
+  }
+
+  @override
+  Future<String?> ollamaPublicKey() async {
+    _requireRunning();
+    return checkStatus[DoctorCheckIds.hfSshKey] == CheckStatus.pass ? mockOllamaPublicKey : null;
+  }
+
+  @override
+  Future<void> setOfflineLock(bool on) async {
+    // Kept even while the Device Gateway is down, so it starts locked.
+    offlineLock = on;
+  }
 }

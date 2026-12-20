@@ -6,6 +6,7 @@ import '../brand.dart';
 import '../connection_health.dart';
 import '../widgets/common.dart';
 import 'category_manager.dart';
+import 'local_device_doctor.dart';
 
 // ── Panel 2: list of LLMs ──────────────────────────────────────────────────
 
@@ -31,8 +32,10 @@ class RosterList extends StatelessWidget {
                 if (type == LlmType.onDevice)
                   for (final e in state.pullProgress.entries) _PullProgressTile(name: e.key, progress: e.value),
                 if (!state.roster.any((m) => m.llmType == type) &&
-                    !(type == LlmType.onDevice && state.pullProgress.isNotEmpty))
+                    !(type == LlmType.onDevice && state.pullProgress.isNotEmpty)) ...[
                   _EmptyCategoryTile(type),
+                  if (type == LlmType.onDevice) const _EmptyDoctorTile(),
+                ],
               ],
             ],
           ),
@@ -65,6 +68,24 @@ class _EmptyCategoryTile extends StatelessWidget {
       style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontStyle: FontStyle.italic),
     ),
     onTap: () => AppScope.of(context).manageCategory(type),
+  );
+}
+
+/// The empty On Device section also offers the Local Device Doctor, which
+/// checks that this machine can run models before the first pull.
+class _EmptyDoctorTile extends StatelessWidget {
+  const _EmptyDoctorTile();
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    key: const Key('empty-doctor'),
+    dense: true,
+    contentPadding: const EdgeInsetsDirectional.only(start: 36, end: 12),
+    title: Text(
+      'Run the Local Device Doctor',
+      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontStyle: FontStyle.italic),
+    ),
+    onTap: AppScope.of(context).openDoctor,
   );
 }
 
@@ -393,6 +414,7 @@ class RosterDetail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
+    if (state.doctorOpen) return const LocalDeviceDoctor();
     if (state.managedCategory case final type?) return CategoryManager(key: ValueKey(type), type: type);
     final m = state.selectedModel;
     if (m == null) {

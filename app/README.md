@@ -106,6 +106,7 @@ lib/
     ├── status_bar.dart       # Panel 4
     ├── settings_dialog.dart  # Settings modal
     ├── about_dialog.dart     # About Alembra modal and share links
+    ├── links.dart            # Opens links (replaced in tests)
     ├── command_palette.dart
     └── views/                # Panel 2 + Panel 3 per view
 ```

@@ -68,5 +68,6 @@ Frontier SaaS models are used as they are. The three Knowledge Cloud categories 
 | **Re-Hydration** | Replaying the accumulated, approved dataset onto a newly released base model so the Knowledge Cloud LLM's tailored behavior carries forward. |
 | **BYOM Governance** | Per-model controls marking each Model Inventory entry as *training-eligible* or *RAG-only*. |
 | **Data Steward** | A proposed Shared Knowledge Cloud role that reviews and approves Preference Pairs before shared training, to prevent weight poisoning. Part of the guardrails still to be decided (Q35). |
+| **Local Device Doctor** | The page that checks whether the user's machine can run On Device Knowledge Cloud models (the Device Gateway, CPU, GPU and memory, disk, Ollama, Hugging Face) and offers a fix for each problem, without ever running a command silently. |
 | **Offline Lock** | A one-click mode that disables all external network calls, so only On Device Knowledge Cloud models can be consulted. |
 | **Blind Mode** | A Roster Consultation mode that hides model identities while the user selects Winners. |

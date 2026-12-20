@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 
 import '../data/repositories.dart';
@@ -49,6 +50,7 @@ class Services {
   const Services({
     required this.gateway,
     required this.onDevice,
+    required this.launcher,
     required this.roster,
     required this.consultations,
     required this.preferences,
@@ -62,6 +64,9 @@ class Services {
 
   /// The Device Gateway on the user's machine (G1).
   final OnDeviceService onDevice;
+
+  /// Starts the desktop app's bundled Device Gateway.
+  final DeviceGatewayLauncher launcher;
   final RosterRepository roster;
   final ConsultationRepository consultations;
   final PreferenceRepository preferences;
@@ -99,6 +104,30 @@ class AppState extends ChangeNotifier {
   /// The Device Gateway and the machine it runs on, or null when it cannot be
   /// reached. Its machine is "this device" for On Device models (G2).
   DeviceGatewayInfo? deviceGateway;
+
+  // ── Local Device Doctor ──────────────────────────────────────────────────
+
+  /// Panel 3 of the Model Inventory view shows the Local Device Doctor.
+  bool doctorOpen = false;
+
+  /// The Device Gateway check, made by the client, then the Device Gateway's
+  /// own checks; empty before the first run.
+  List<DoctorCheck> doctorChecks = [];
+  bool doctorRunning = false;
+  DateTime? doctorRanAt;
+
+  /// Checks being run again, or fixed, now.
+  final Set<String> doctorBusy = {};
+
+  /// Set by the UX review build's simulator to show the web or desktop
+  /// version of platform-specific screens; null follows the real platform.
+  bool? simulateWeb;
+
+  /// Whether the app runs in a browser, so it cannot start programs (G1).
+  bool get onWeb => simulateWeb ?? kIsWeb;
+
+  /// Whether the user can start the Device Gateway from the app: desktop only.
+  bool get canStartDeviceGateway => !onWeb && services.launcher.canStart;
 
   // ── Consultation ─────────────────────────────────────────────────────────
   List<Conversation> conversations = [];
@@ -204,7 +233,10 @@ class AppState extends ChangeNotifier {
   void toggleOfflineLock() {
     offlineLock = !offlineLock;
     // The Device Gateway enforces the lock on Hugging Face requests (B3).
-    unawaited(services.onDevice.setOfflineLock(offlineLock).catchError((_) {}));
+    // The Doctor's Hugging Face check is skipped while the lock is on.
+    unawaited(
+      services.onDevice.setOfflineLock(offlineLock).then((_) => doctorOpen ? runDoctor() : null).catchError((_) {}),
+    );
     notifyListeners();
   }
 
@@ -255,6 +287,7 @@ class AppState extends ChangeNotifier {
   void selectModel(String id) {
     selectedModelId = id;
     managedCategory = null;
+    doctorOpen = false;
     notifyListeners();
   }
 
@@ -263,7 +296,184 @@ class AppState extends ChangeNotifier {
   void manageCategory(LlmType type) {
     view = AppView.roster;
     managedCategory = type;
+    doctorOpen = false;
     notifyListeners();
+  }
+
+  /// Opens the Local Device Doctor in Panel 3 and runs every check.
+  void openDoctor() {
+    view = AppView.roster;
+    managedCategory = null;
+    doctorOpen = true;
+    notifyListeners();
+    unawaited(runDoctor());
+  }
+
+  /// The client's own check of the Device Gateway, which every other check
+  /// runs through.
+  Future<DoctorCheck> _checkDeviceGateway() async {
+    const id = DoctorCheckIds.deviceGateway;
+    final label = DoctorCheckIds.label(id);
+    final url = config.deviceGatewayUrl;
+    if (url.isEmpty) {
+      deviceGateway = null;
+      return DoctorCheck(
+        id: id,
+        label: label,
+        status: CheckStatus.fail,
+        measured: 'No URL set',
+        message: 'Set the Device Gateway URL in Settings.',
+        remediationId: Remediations.setDeviceGatewayUrl,
+      );
+    }
+    try {
+      final info = await services.onDevice.status();
+      deviceGateway = info;
+      return DoctorCheck(
+        id: id,
+        label: label,
+        status: CheckStatus.pass,
+        measured: '${info.version} · ${info.deviceName} · $url',
+        message: 'Ready.',
+      );
+    } on DeviceGatewayUnreachableException catch (e) {
+      deviceGateway = null;
+      if (e.localNetworkDenied && onWeb) {
+        return DoctorCheck(
+          id: id,
+          label: label,
+          status: CheckStatus.fail,
+          measured: 'Blocked by the browser',
+          message: 'The browser does not allow this page to reach the Device Gateway on your computer.',
+          remediationId: Remediations.allowLocalNetwork,
+        );
+      }
+      return DoctorCheck(
+        id: id,
+        label: label,
+        status: CheckStatus.fail,
+        measured: 'Not reachable at $url',
+        message: onWeb
+            ? 'Install the Device Gateway on this computer, or start it if it is installed.'
+            : 'The Device Gateway is not running.',
+        remediationId: onWeb ? Remediations.installDeviceGateway : Remediations.startDeviceGateway,
+      );
+    }
+  }
+
+  static DoctorCheck _skipped(String id) => DoctorCheck(
+    id: id,
+    label: DoctorCheckIds.label(id),
+    status: CheckStatus.skipped,
+    measured: 'Not checked',
+    message: 'Skipped: the Device Gateway is not reachable.',
+  );
+
+  /// Runs every Local Device Doctor check: the Device Gateway first, then,
+  /// if it answers, its own checks; otherwise they are skipped.
+  Future<void> runDoctor() async {
+    if (doctorRunning) return;
+    doctorRunning = true;
+    notifyListeners();
+    final gateway = await _checkDeviceGateway();
+    List<DoctorCheck> rest;
+    if (gateway.status == CheckStatus.pass) {
+      try {
+        rest = await services.onDevice.runDoctor();
+      } on DeviceGatewayUnreachableException {
+        rest = [for (final id in DoctorCheckIds.all) _skipped(id)];
+      }
+    } else {
+      rest = [for (final id in DoctorCheckIds.all) _skipped(id)];
+    }
+    doctorChecks = [gateway, ...rest];
+    doctorRanAt = DateTime.now();
+    doctorRunning = false;
+    notifyListeners();
+  }
+
+  /// Runs one check again. The Device Gateway check runs them all again,
+  /// because every other check depends on it.
+  Future<void> recheck(String id) async {
+    if (id == DoctorCheckIds.deviceGateway) return runDoctor();
+    await _busy(id, () async {
+      try {
+        _replaceCheck(await services.onDevice.recheck(id));
+      } on DeviceGatewayUnreachableException {
+        await runDoctor();
+      }
+    });
+  }
+
+  void _replaceCheck(DoctorCheck check) {
+    final i = doctorChecks.indexWhere((c) => c.id == check.id);
+    if (i >= 0) doctorChecks[i] = check;
+  }
+
+  Future<void> _busy(String id, Future<void> Function() work) async {
+    doctorBusy.add(id);
+    notifyListeners();
+    try {
+      await work();
+    } finally {
+      doctorBusy.remove(id);
+      notifyListeners();
+    }
+  }
+
+  /// Desktop: starts the bundled Device Gateway, then checks again.
+  Future<void> startDeviceGateway() async {
+    await _busy(DoctorCheckIds.deviceGateway, services.launcher.start);
+    await runDoctor();
+  }
+
+  /// Starts Ollama through the Device Gateway, then checks it again. Returns
+  /// an error message when it could not be started.
+  Future<String?> startOllama() async {
+    String? error;
+    await _busy(DoctorCheckIds.ollama, () async {
+      try {
+        await services.onDevice.startOllama();
+      } catch (e) {
+        error = 'Ollama could not be started: $e';
+      }
+      _replaceCheck(await services.onDevice.recheck(DoctorCheckIds.ollama));
+    });
+    return error;
+  }
+
+  /// Sends a Hugging Face token to the Device Gateway, which validates and
+  /// keeps it (G6). Returns whether Hugging Face accepted it, or throws
+  /// [OfflineLockedException] under Offline Lock.
+  Future<bool> setHfToken(String token) async {
+    var valid = false;
+    await _busy(DoctorCheckIds.hfToken, () async {
+      valid = await services.onDevice.setHfToken(token);
+      _replaceCheck(await services.onDevice.recheck(DoctorCheckIds.hfToken));
+    });
+    return valid;
+  }
+
+  /// The UX review build's Doctor simulator, or null with real services.
+  DoctorSimulator? get doctorSimulator => switch (services.onDevice) {
+    final DoctorSimulator s => s,
+    _ => null,
+  };
+
+  /// Simulates [status] for [checkId] and runs the Doctor again.
+  void simulateCheck(String checkId, CheckStatus status) {
+    doctorSimulator?.simulateCheck(checkId, status);
+    unawaited(runDoctor());
+  }
+
+  void simulateDeviceGateway(DeviceGatewayState state) {
+    doctorSimulator?.deviceGatewayState = state;
+    unawaited(runDoctor());
+  }
+
+  void simulatePlatform({required bool web}) {
+    simulateWeb = web;
+    unawaited(runDoctor());
   }
 
   /// Removes a model from the Model Inventory, and so from the Model Roster
@@ -405,6 +615,7 @@ class AppState extends ChangeNotifier {
     services.roster.saveModel(m);
     selectedModelId = m.id;
     managedCategory = null;
+    doctorOpen = false;
     notifyListeners();
     unawaited(checkHealth(m));
   }

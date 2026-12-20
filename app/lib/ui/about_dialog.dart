@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../platform/open_url.dart' as platform;
 import '../state/app_state.dart';
 import '../version.dart';
 import 'brand.dart';
+import 'links.dart';
 import 'widgets/common.dart';
+
+// Tests set urlOpener through this library.
+export 'links.dart' show urlOpener;
 
 const _tagline = 'Models change. You retain and build on what you learn.';
 
@@ -24,10 +27,6 @@ String shareUrl(String ref) => '$websiteUrl/?ref=$ref';
 String shareMessage(String ref) =>
     "I'm trying Alembra: ask several AI models the same question, highlight elements from the best answers and refine them, "
     'and your refinements train your own AI model. Free and source-available: ${shareUrl(ref)}';
-
-/// Opens links; tests replace it.
-@visibleForTesting
-Future<bool> Function(String url) urlOpener = platform.openUrl;
 
 /// Share links for each channel.
 abstract final class ShareLinks {

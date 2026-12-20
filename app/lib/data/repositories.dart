@@ -78,6 +78,22 @@ abstract interface class OnDeviceService {
   /// `POST /api/v1/device/models/{name}/unload`
   Future<void> unload(String providerModelId);
 
+  /// Starts Ollama as the user (`ollama serve`). Throws when that is not
+  /// possible, for example when Ollama runs as a system service, which needs
+  /// a command the user runs themselves. `POST /api/v1/device/ollama/start`
+  Future<void> startOllama();
+
+  /// Stores a Hugging Face access token in the Device Gateway's secret store
+  /// and validates it against the Hub; an empty token removes it. Returns
+  /// whether Hugging Face accepted it. The token is never sent back (G6).
+  /// `PUT /api/v1/device/hf-token`
+  Future<bool> setHfToken(String token);
+
+  /// The public key Ollama signs private-repository pulls with
+  /// (`~/.ollama/id_ed25519.pub`), or null when there is none.
+  /// `GET /api/v1/device/ollama/public-key`
+  Future<String?> ollamaPublicKey();
+
   /// Tells the Device Gateway that Offline Lock is on or off. While it is on,
   /// the Device Gateway refuses every request to Hugging Face ([search],
   /// [recommended], [files], and pulls from `hf.co`) with
@@ -85,6 +101,33 @@ abstract interface class OnDeviceService {
   /// `PUT /api/v1/device/offline-lock`
   Future<void> setOfflineLock(bool on);
 }
+
+/// Starts the Device Gateway bundled with the desktop app (G1). The web app
+/// cannot start programs, so there it is not available.
+abstract interface class DeviceGatewayLauncher {
+  /// Whether this platform can start the Device Gateway: desktop only.
+  bool get canStart;
+
+  /// Starts it and returns once it answers, or throws.
+  Future<void> start();
+}
+
+/// What the UX review build lets a reviewer simulate on the Local Device
+/// Doctor page, so every state can be seen without the real machine. Only
+/// mock services implement it.
+abstract interface class DoctorSimulator {
+  /// Makes [checkId] report [status] from now on.
+  void simulateCheck(String checkId, CheckStatus status);
+
+  /// What [checkId] is set to report, whether or not it can run now.
+  CheckStatus simulatedStatus(String checkId);
+
+  /// Whether the Device Gateway answers, or the browser blocks it.
+  DeviceGatewayState get deviceGatewayState;
+  set deviceGatewayState(DeviceGatewayState state);
+}
+
+enum DeviceGatewayState { running, stopped, localNetworkDenied }
 
 /// The Model Inventory: every configured model.
 abstract interface class RosterRepository {

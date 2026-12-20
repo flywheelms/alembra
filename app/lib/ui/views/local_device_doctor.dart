@@ -1,0 +1,645 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../data/repositories.dart';
+import '../../domain/models.dart';
+import '../../state/app_state.dart';
+import '../links.dart';
+import '../settings_dialog.dart';
+import '../widgets/common.dart';
+
+/// Panel 3 in the Model Inventory view: the Local Device Doctor, which checks
+/// that this machine can run On Device Knowledge Cloud models and offers a fix
+/// for each problem (SDLC/1-ProductManagement/OnDeviceModel_TaskList.md, A2).
+/// The Device Gateway is checked first, by the client, because every other
+/// check runs through it. No fix runs a shell command silently.
+class LocalDeviceDoctor extends StatelessWidget {
+  const LocalDeviceDoctor({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final device = state.deviceGateway?.deviceName;
+    return Column(
+      children: [
+        PanelHeader(
+          title: 'Local Device Doctor',
+          subtitle: device == null ? 'This machine' : 'This machine: $device',
+          actions: [
+            if (state.doctorSimulator != null)
+              IconButton(
+                key: const Key('doctor-simulate'),
+                tooltip: 'Simulate other results (sample data)',
+                icon: const Icon(Icons.science_outlined, size: 18),
+                onPressed: () => _showSimulator(context),
+              ),
+            TextButton.icon(
+              key: const Key('doctor-run'),
+              onPressed: state.doctorRunning ? null : state.runDoctor,
+              icon: const Icon(Icons.refresh, size: 16),
+              label: const Text('Run again'),
+            ),
+          ],
+        ),
+        Expanded(
+          child: DetailBody(
+            children: [
+              _Summary(state),
+              for (final c in state.doctorChecks) _CheckRow(key: ValueKey('check-${c.id}'), check: c),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Summary extends StatelessWidget {
+  const _Summary(this.state);
+
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final String text;
+    if (state.doctorRunning || state.doctorChecks.isEmpty) {
+      text = 'Checking this machine…';
+    } else {
+      int count(CheckStatus s) => state.doctorChecks.where((c) => c.status == s).length;
+      final fails = count(CheckStatus.fail);
+      final warns = count(CheckStatus.warn);
+      String n(int k, String word) => '$k $word${k == 1 ? '' : 's'}';
+      text = switch ((fails, warns)) {
+        (0, 0) => 'Ready: every check passed.',
+        (0, final w) => '${n(w, 'warning')}. On Device models will work.',
+        (final f, 0) => '${n(f, 'problem')} to fix.',
+        (final f, final w) => '${n(f, 'problem')} to fix, and ${n(w, 'warning')}.',
+      };
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: [
+          if (state.doctorRunning) ...[
+            const SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2)),
+            const SizedBox(width: 10),
+          ],
+          Expanded(
+            child: Text(text, key: const Key('doctor-summary'), style: theme.textTheme.titleSmall),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A check's status shape (D40): pass a solid circle, warn a solid triangle,
+/// fail a solid square, skipped an empty circle; all in the text color.
+class CheckShape extends StatelessWidget {
+  const CheckShape(this.status, {super.key, this.size = 18});
+
+  final CheckStatus status;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final key = ValueKey('shape-${status.name}');
+    return switch (status) {
+      CheckStatus.pass => Icon(Icons.circle, key: key, size: size),
+      CheckStatus.warn => SolidTriangle(key: key, size: size),
+      CheckStatus.fail => Icon(Icons.square, key: key, size: size),
+      CheckStatus.skipped => Icon(Icons.circle_outlined, key: key, size: size),
+    };
+  }
+}
+
+extension CheckStatusLabel on CheckStatus {
+  String get label => switch (this) {
+    CheckStatus.pass => 'Pass',
+    CheckStatus.warn => 'Warning',
+    CheckStatus.fail => 'Problem',
+    CheckStatus.skipped => 'Skipped',
+  };
+}
+
+class _CheckRow extends StatelessWidget {
+  const _CheckRow({super.key, required this.check});
+
+  final DoctorCheck check;
+
+  /// The optional token and key keep their actions when they pass, so the
+  /// user can change the token or copy the key.
+  bool get _showFix =>
+      check.remediationId != null &&
+      (check.status != CheckStatus.pass ||
+          check.remediationId == Remediations.setHfToken ||
+          check.remediationId == Remediations.copySshKey);
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final theme = Theme.of(context);
+    final busy = state.doctorBusy.contains(check.id) || state.doctorRunning;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      elevation: 0,
+      color: theme.colorScheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        side: BorderSide(color: theme.colorScheme.outlineVariant),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 1),
+                  child: Tooltip(message: check.status.label, child: CheckShape(check.status)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(check.label, style: theme.textTheme.titleSmall),
+                      const SizedBox(height: 2),
+                      Text(check.measured, style: theme.textTheme.bodyMedium),
+                      const SizedBox(height: 2),
+                      Text(
+                        check.message,
+                        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
+                ),
+                if (busy && state.doctorBusy.contains(check.id))
+                  const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                  )
+                else
+                  IconButton(
+                    key: ValueKey('recheck-${check.id}'),
+                    tooltip: 'Re-check',
+                    icon: const Icon(Icons.refresh, size: 18),
+                    onPressed: busy ? null : () => state.recheck(check.id),
+                  ),
+              ],
+            ),
+            if (_showFix)
+              Padding(
+                padding: const EdgeInsets.only(left: 30, top: 8, right: 8),
+                child: _Fix(check: check),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+const _ollamaFaq = 'https://github.com/ollama/ollama/blob/main/docs/faq.md';
+
+/// The fix for a check, by its remediation id.
+class _Fix extends StatelessWidget {
+  const _Fix({required this.check});
+
+  final DoctorCheck check;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final busy = state.doctorBusy.contains(check.id);
+    return switch (check.remediationId) {
+      Remediations.startDeviceGateway when state.canStartDeviceGateway => _Actions([
+        FilledButton.icon(
+          key: const Key('fix-start-device-gateway'),
+          onPressed: busy ? null : state.startDeviceGateway,
+          icon: const Icon(Icons.play_arrow, size: 16),
+          label: const Text('Start Device Gateway'),
+        ),
+      ]),
+      Remediations.startDeviceGateway || Remediations.installDeviceGateway => const _InstallDeviceGateway(),
+      Remediations.allowLocalNetwork => const _Steps(
+        key: Key('fix-allow-local-network'),
+        intro: 'Allow alembra.org to reach this computer:',
+        steps: [
+          'Click the icon at the left of the address bar.',
+          'Open Site settings and set Local network access to Allow.',
+          'Come back and choose Re-check.',
+        ],
+      ),
+      Remediations.setDeviceGatewayUrl => _Actions([
+        FilledButton.icon(
+          key: const Key('fix-open-settings'),
+          onPressed: () => showSettingsDialog(context),
+          icon: const Icon(Icons.settings_outlined, size: 16),
+          label: const Text('Open Settings'),
+        ),
+      ]),
+      Remediations.startOllama => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _Actions([
+            FilledButton.icon(
+              key: const Key('fix-start-ollama'),
+              onPressed: busy
+                  ? null
+                  : () async {
+                      final error = await state.startOllama();
+                      if (error != null && context.mounted) showMockSnack(context, error);
+                    },
+              icon: const Icon(Icons.play_arrow, size: 16),
+              label: const Text('Start Ollama'),
+            ),
+          ]),
+          const SizedBox(height: 8),
+          const _Command(label: 'If Ollama runs as a system service', command: 'sudo systemctl start ollama'),
+          const _InstallOllama(),
+        ],
+      ),
+      Remediations.installOllama => const _InstallOllama(),
+      Remediations.bindLoopback => const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _Command(label: 'Edit the Ollama service', command: 'sudo systemctl edit ollama'),
+          _Command(
+            label: 'Add this line under [Service], then restart Ollama',
+            command: 'Environment="OLLAMA_HOST=127.0.0.1"',
+          ),
+          _Link(label: 'Ollama FAQ: exposing Ollama on the network', url: _ollamaFaq),
+        ],
+      ),
+      Remediations.installGpuDriver => const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _Command(label: 'Ubuntu: install the recommended NVIDIA driver', command: 'sudo ubuntu-drivers install'),
+          _Link(
+            label: 'Ollama GPU support (NVIDIA, AMD, Apple)',
+            url: 'https://github.com/ollama/ollama/blob/main/docs/gpu.md',
+          ),
+        ],
+      ),
+      Remediations.diskPath => const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _Note(
+            'Ollama keeps models in ~/.ollama/models unless OLLAMA_MODELS points elsewhere. '
+            'To use a larger disk, set it for the Ollama service and restart Ollama.',
+          ),
+          _Command(
+            label: 'Add under [Service] (sudo systemctl edit ollama)',
+            command: 'Environment="OLLAMA_MODELS=/data/ollama/models"',
+          ),
+          _Link(label: 'Ollama FAQ: where models are stored', url: _ollamaFaq),
+        ],
+      ),
+      Remediations.setHfToken => _Actions([
+        FilledButton.tonalIcon(
+          key: const Key('fix-set-token'),
+          onPressed: busy ? null : () => _showTokenDialog(context),
+          icon: const Icon(Icons.key_outlined, size: 16),
+          label: Text(check.status == CheckStatus.pass ? 'Change token' : 'Set token'),
+        ),
+        const _Link(label: 'Create a token', url: 'https://huggingface.co/settings/tokens'),
+      ]),
+      Remediations.copySshKey => _Actions([
+        FilledButton.tonalIcon(
+          key: const Key('fix-copy-key'),
+          onPressed: () async {
+            final key = await state.services.onDevice.ollamaPublicKey();
+            if (key == null) {
+              if (context.mounted) showMockSnack(context, 'Ollama has no public key yet.');
+              return;
+            }
+            await Clipboard.setData(ClipboardData(text: key));
+            if (context.mounted) showMockSnack(context, 'Public key copied. Add it in your Hugging Face SSH keys.');
+          },
+          icon: const Icon(Icons.copy, size: 16),
+          label: const Text('Copy public key'),
+        ),
+        const _Link(label: 'Hugging Face SSH keys', url: 'https://huggingface.co/settings/keys'),
+      ]),
+      _ => const SizedBox.shrink(),
+    };
+  }
+}
+
+class _Actions extends StatelessWidget {
+  const _Actions(this.children);
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) =>
+      Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: children);
+}
+
+class _Note extends StatelessWidget {
+  const _Note(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 6),
+    child: Text(text, style: Theme.of(context).textTheme.bodySmall),
+  );
+}
+
+class _Steps extends StatelessWidget {
+  const _Steps({super.key, required this.intro, required this.steps});
+
+  final String intro;
+  final List<String> steps;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodySmall;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(intro, style: style),
+        for (final (i, s) in steps.indexed)
+          Padding(
+            padding: const EdgeInsets.only(left: 8, top: 2),
+            child: Text('${i + 1}. $s', style: style),
+          ),
+      ],
+    );
+  }
+}
+
+/// A command the user copies and runs themselves.
+class _Command extends StatelessWidget {
+  const _Command({required this.label, required this.command});
+
+  final String label;
+  final String command;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: theme.textTheme.bodySmall),
+          const SizedBox(height: 2),
+          Container(
+            padding: const EdgeInsets.only(left: 10),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: SelectableText(command, style: theme.textTheme.bodySmall?.copyWith(fontFamily: 'monospace')),
+                ),
+                IconButton(
+                  key: ValueKey('copy-$command'),
+                  tooltip: 'Copy',
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.copy, size: 14),
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: command));
+                    if (context.mounted) showMockSnack(context, 'Command copied.');
+                  },
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Link extends StatelessWidget {
+  const _Link({required this.label, required this.url});
+
+  final String label;
+  final String url;
+
+  @override
+  Widget build(BuildContext context) => TextButton.icon(
+    key: ValueKey('link-$url'),
+    onPressed: () => urlOpener(url),
+    icon: const Icon(Icons.open_in_new, size: 14),
+    label: Text(label),
+  );
+}
+
+class _InstallOllama extends StatelessWidget {
+  const _InstallOllama();
+
+  @override
+  Widget build(BuildContext context) => const Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      _Command(label: 'Not installed, or too old? Linux', command: 'curl -fsSL https://ollama.com/install.sh | sh'),
+      _Link(label: 'Download Ollama for macOS or Windows', url: 'https://ollama.com/download'),
+    ],
+  );
+}
+
+/// Web: the Device Gateway is installed once, because a web page cannot start
+/// programs (G1). The desktop app bundles it instead.
+class _InstallDeviceGateway extends StatelessWidget {
+  const _InstallDeviceGateway();
+
+  @override
+  Widget build(BuildContext context) => const Column(
+    key: Key('fix-install-device-gateway'),
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      _Note(
+        'Install the Device Gateway once on this computer; it then starts with your computer. '
+        'If it is installed, start it and choose Re-check.',
+      ),
+      _Command(label: 'Linux and macOS', command: 'curl -fsSL https://alembra.org/device-gateway/install.sh | sh'),
+      _Command(label: 'Windows (PowerShell)', command: 'irm https://alembra.org/device-gateway/install.ps1 | iex'),
+      _Link(label: 'Device Gateway download page', url: 'https://alembra.org/device-gateway/'),
+      _Note('Sample instructions: the Device Gateway is not released yet.'),
+    ],
+  );
+}
+
+Future<void> _showTokenDialog(BuildContext context) => showDialog<void>(
+  context: context,
+  builder: (_) => AppScope(state: AppScope.of(context), child: const _TokenDialog()),
+);
+
+/// Sends a Hugging Face token to the Device Gateway, which validates and keeps
+/// it. The client never stores it and never sees it again (G6).
+class _TokenDialog extends StatefulWidget {
+  const _TokenDialog();
+
+  @override
+  State<_TokenDialog> createState() => _TokenDialogState();
+}
+
+class _TokenDialogState extends State<_TokenDialog> {
+  final _token = TextEditingController();
+  String? _error;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _token.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final state = AppScope.of(context);
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final valid = await state.setHfToken(_token.text.trim());
+      if (!mounted) return;
+      if (valid) {
+        Navigator.pop(context);
+        showMockSnack(context, 'Token validated and kept by the Device Gateway.');
+        return;
+      }
+      setState(() => _error = 'Hugging Face rejected this token.');
+    } on OfflineLockedException {
+      setState(() => _error = 'Offline Lock is on, so the token cannot be validated with Hugging Face.');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    key: const Key('hf-token-dialog'),
+    title: const Text('Hugging Face token'),
+    content: SizedBox(
+      width: 420,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'A read-only token lets the Device Gateway download gated models. It is validated with Hugging Face '
+            'and kept only by the Device Gateway, never in Firestore or this app.',
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('hf-token-field'),
+            controller: _token,
+            obscureText: true,
+            autofocus: true,
+            decoration: InputDecoration(
+              labelText: 'Token',
+              hintText: 'hf_…',
+              errorText: _error,
+              border: const OutlineInputBorder(),
+            ),
+            onSubmitted: (_) => _save(),
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+      FilledButton(
+        key: const Key('hf-token-save'),
+        onPressed: _saving ? null : _save,
+        child: const Text('Validate and save'),
+      ),
+    ],
+  );
+}
+
+Future<void> _showSimulator(BuildContext context) => showDialog<void>(
+  context: context,
+  builder: (_) => AppScope(state: AppScope.of(context), child: const _Simulator()),
+);
+
+/// The UX review build's simulator: shows the web or desktop version and
+/// makes each check report any result, so every state can be reviewed.
+class _Simulator extends StatelessWidget {
+  const _Simulator();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final sim = state.doctorSimulator!;
+    Widget row(String label, Widget control) => Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        children: [
+          SizedBox(width: 200, child: Text(label)),
+          Expanded(child: control),
+        ],
+      ),
+    );
+    return ListenableBuilder(
+      listenable: state,
+      builder: (context, _) => AlertDialog(
+        key: const Key('doctor-simulator'),
+        title: const Text('Simulate (sample data)'),
+        content: SizedBox(
+          width: 640,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                row(
+                  'Platform',
+                  SegmentedButton<bool>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(value: true, label: Text('Web'), icon: Icon(Icons.public, size: 16)),
+                      ButtonSegment(value: false, label: Text('Desktop'), icon: Icon(Icons.computer, size: 16)),
+                    ],
+                    selected: {state.onWeb},
+                    onSelectionChanged: (v) => state.simulatePlatform(web: v.single),
+                  ),
+                ),
+                row(
+                  DoctorCheckIds.label(DoctorCheckIds.deviceGateway),
+                  SegmentedButton<DeviceGatewayState>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(value: DeviceGatewayState.running, label: Text('Running')),
+                      ButtonSegment(value: DeviceGatewayState.stopped, label: Text('Stopped')),
+                      ButtonSegment(value: DeviceGatewayState.localNetworkDenied, label: Text('Blocked')),
+                    ],
+                    selected: {sim.deviceGatewayState},
+                    onSelectionChanged: (v) => state.simulateDeviceGateway(v.single),
+                  ),
+                ),
+                for (final id in DoctorCheckIds.all)
+                  row(
+                    DoctorCheckIds.label(id),
+                    SegmentedButton<CheckStatus>(
+                      key: ValueKey('sim-$id'),
+                      showSelectedIcon: false,
+                      segments: [
+                        for (final s in CheckStatus.values)
+                          ButtonSegment(value: s, label: Text(s.label), icon: CheckShape(s, size: 12)),
+                      ],
+                      selected: {sim.simulatedStatus(id)},
+                      onSelectionChanged: (v) => state.simulateCheck(id, v.single),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        actions: [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Done'))],
+      ),
+    );
+  }
+}
