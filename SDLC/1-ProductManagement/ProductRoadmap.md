@@ -45,7 +45,8 @@ Alembra is **one product** delivered in four progressive phases using `YY.N` rel
 | 9 | **B6** The client adapter: the real Local Model Gateway over HTTP, streaming on web and desktop, chosen when one answers; the sample data stays for alembra.org/app | Done |
 | 10 | **B7** Packaging for Linux: the Local Model Gateway bundled with the desktop app and started and stopped with it, a one-command install as a user service for the web app, and one version number for both | Done |
 | 11 | **B8** Verification on Linux desktop and in Chrome against a real Ollama, and the four bugs it found ([verification](../3-Construction/OnDeviceModel_Verification.md)) | Done |
-| 12 | Packaging for macOS and Windows; the checks that need a person: Chrome's permission prompt on alembra.org, the install command from a release, and an Ollama update on a real installation | Next |
+| 12 | Packaging for macOS (Apple silicon) and Windows: built, smoke tested and installed in CI, bundled with those desktop apps, unsigned | Done |
+| 13 | The checks that need a person: the macOS and Windows builds on real machines, Chrome's permission prompt on alembra.org, the install command from a release, and an Ollama update on a real installation; then signing for macOS and Windows | Next |
 
 Alongside the task list, the review build now keeps its sample data between launches, with **Reset sample data** in the command palette, and the Doctor's Simulator can show the states under review, including an Ollama update, low disk space, a failed smoke test and failed On Device answers. Training on the device stays deferred until Q42 is decided.
 

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Not sandboxed: the app starts the Local Model Gateway it bundles, which
+	     reads Ollama's folder (~/.ollama) and keeps its own files in
+	     ~/Library/Application Support. Alembra is not distributed through the
+	     Mac App Store, which is what requires the sandbox. -->
+	<key>com.apple.security.app-sandbox</key>
+	<false/>
+</dict>
+</plist>

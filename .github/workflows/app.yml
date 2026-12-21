@@ -1,14 +1,20 @@
 # CI/CD for the Alembra Flutter client (app/).
 #
 #  CI  (every PR and push to main): format check, static analysis, tests,
-#      Linux desktop build, and web (WASM) build. Builds are uploaded as
-#      workflow artifacts so reviewers can download them.
+#      desktop builds for Linux, macOS (Apple silicon) and Windows, and the
+#      web (WASM) build. Builds are uploaded as workflow artifacts so
+#      reviewers can download them.
 #  The web site (alembra.org, with this app's preview at /app/) is deployed
 #      by site.yml.
-#  The Local Model Gateway (gateway/) is packaged with PyInstaller, bundled
-#      in the Linux build, and published on its own for the web app's users.
-#  Release (tag v*): attaches the Linux bundle, the web build and the
-#      standalone Local Model Gateway (with its checksum) to a GitHub Release.
+#  The Local Model Gateway (gateway/) is packaged with PyInstaller on each
+#      system (it does not cross-compile), smoke tested, installed with its
+#      install script, bundled in that system's desktop build, and published
+#      on its own for the web app's users.
+#  The macOS and Windows builds are not signed yet (no Apple Developer ID
+#      or Windows code-signing certificate): macOS gets an ad-hoc signature.
+#  Release (tag v*): attaches the desktop builds, the web build and the
+#      standalone Local Model Gateway for each system (with checksums) to a
+#      GitHub Release.
 
 name: App
 
@@ -61,13 +67,24 @@ jobs:
           retention-days: 14
 
   build-local-model-gateway:
-    name: Package the Local Model Gateway
-    # The oldest supported runner, so the program runs on older glibc too.
-    runs-on: ubuntu-22.04
-    timeout-minutes: 20
+    name: Package the Local Model Gateway (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest supported Linux runner, so the program runs on older glibc too.
+          - { os: ubuntu-22.04, name: Linux, target: linux-x64, archive: tar.gz, exe: '' }
+          - { os: macos-15, name: macOS, target: macos-arm64, archive: tar.gz, exe: '' }
+          - { os: windows-2025, name: Windows, target: windows-x64, archive: zip, exe: .exe }
+    env:
+      PROGRAM: dist/alembra-local-model-gateway/alembra-local-model-gateway${{ matrix.exe }}
+      ARCHIVE: alembra-local-model-gateway-${{ matrix.target }}.${{ matrix.archive }}
     defaults:
       run:
         working-directory: gateway
+        shell: bash
     steps:
       - uses: actions/checkout@v7
         with:
@@ -86,22 +103,49 @@ jobs:
       - name: Smoke test the packaged program
         run: |
           home=$(mktemp -d)
-          ALEMBRA_GATEWAY_HOME=$home dist/alembra-local-model-gateway/alembra-local-model-gateway \
-            --port 0 > "$home/out" 2> "$home/log" &
+          ALEMBRA_GATEWAY_HOME=$home "$PROGRAM" --port 0 > "$home/out" 2> "$home/log" &
           pid=$!
-          for i in $(seq 1 50); do grep -q URL= "$home/out" && break; sleep 0.2; done
-          url=$(sed -n 's/^ALEMBRA_LOCAL_MODEL_GATEWAY_URL=//p' "$home/out")
+          for i in $(seq 1 100); do grep -q URL= "$home/out" && break; sleep 0.3; done
+          url=$(sed -n 's/^ALEMBRA_LOCAL_MODEL_GATEWAY_URL=//p' "$home/out" | tr -d '\r')
+          [ -n "$url" ] || { cat "$home/log"; exit 1; }
           curl -fsS "$url/api/v1/device" | grep -F "\"version\":\"$ALEMBRA_VERSION\""
-          curl -fsS "$url/api/v1/device/hardware" > /dev/null
+          curl -fsS "$url/api/v1/device/hardware"; echo
           curl -fsS "$url/api/v1/device/doctor" > /dev/null
-          kill "$pid"
+          kill "$pid" 2>/dev/null || true
+          if [ "$RUNNER_OS" = Windows ]; then taskkill //F //IM alembra-local-model-gateway.exe > /dev/null 2>&1 || true; fi
+      - name: Install it with install.sh
+        if: runner.os != 'Windows'
+        run: |
+          export ALEMBRA_LMG_DOWNLOAD_URL="file://$PWD/dist/$ARCHIVE" ALEMBRA_LMG_PORT=4011
+          sh install/install.sh --no-service
+          sh install/install.sh   # with the service: systemd user session (Linux, if any) or LaunchAgent (macOS)
+          if [ "$RUNNER_OS" = macOS ]; then curl -fsS http://127.0.0.1:4011/api/v1/device > /dev/null; fi
+          sh install/install.sh --uninstall
+          if [ "$RUNNER_OS" = macOS ]; then
+            sleep 2
+            ! curl -fsS http://127.0.0.1:4011/api/v1/device > /dev/null 2>&1
+            test ! -e "$HOME/Library/LaunchAgents/ai.alembra.local-model-gateway.plist"
+          fi
+      - name: Install it with install.ps1
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:ALEMBRA_LMG_DOWNLOAD_URL = (Resolve-Path "dist/$env:ARCHIVE").Path
+          $env:ALEMBRA_LMG_PORT = '4011'
+          ./install/install.ps1 -NoService
+          ./install/install.ps1
+          Invoke-WebRequest -UseBasicParsing http://127.0.0.1:4011/api/v1/device | Out-Null
+          if (-not (Get-ScheduledTask -TaskName 'Alembra Local Model Gateway' -ErrorAction SilentlyContinue)) { throw 'no scheduled task' }
+          ./install/install.ps1 -Uninstall
+          if (Get-ScheduledTask -TaskName 'Alembra Local Model Gateway' -ErrorAction SilentlyContinue) { throw 'the scheduled task is still there' }
+          if (Test-Path "$env:LOCALAPPDATA\Alembra\local-model-gateway") { throw 'the program is still there' }
       - uses: actions/upload-artifact@v7
         with:
           # An archive keeps the program's executable bit; artifacts do not.
-          name: alembra-local-model-gateway-linux-x64
+          name: alembra-local-model-gateway-${{ matrix.target }}
           path: |
-            gateway/dist/alembra-local-model-gateway-linux-x64.tar.gz
-            gateway/dist/alembra-local-model-gateway-linux-x64.tar.gz.sha256
+            gateway/dist/${{ env.ARCHIVE }}
+            gateway/dist/${{ env.ARCHIVE }}.sha256
           retention-days: 30
 
   build-linux:
@@ -146,6 +190,113 @@ jobs:
           path: app/alembra-linux-x64.tar.gz
           retention-days: 30
 
+  build-macos:
+    name: Build macOS desktop
+    needs: [check, build-local-model-gateway]
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # tags, for the version shown in About
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Set the version shown in About
+        run: |
+          v=$(git describe --tags --always)
+          echo "ALEMBRA_VERSION=${v#v}" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v8
+        with:
+          name: alembra-local-model-gateway-macos-arm64
+          path: gateway/dist
+      - name: Unpack the Local Model Gateway
+        working-directory: gateway/dist
+        run: tar -xzf alembra-local-model-gateway-macos-arm64.tar.gz
+      - run: flutter pub get
+      - run: flutter build macos --release --dart-define=ALEMBRA_VERSION=$ALEMBRA_VERSION
+      - name: Bundle the Local Model Gateway in the app
+        # In Contents/Resources, where the app looks for it
+        # (lib/data/local_model_gateway/launcher_io.dart). Adding it changes the
+        # app, so the app is signed again: ad hoc, until there is a Developer ID.
+        run: |
+          app=build/macos/Build/Products/Release/Alembra.app
+          ditto ../gateway/dist/alembra-local-model-gateway "$app/Contents/Resources/alembra-local-model-gateway"
+          codesign --force --deep --sign - "$app"
+          codesign --verify --deep --strict "$app"
+          test -x "$app/Contents/Resources/alembra-local-model-gateway/alembra-local-model-gateway"
+      - name: 'Smoke test: the app starts its Local Model Gateway and stops it when it quits'
+        run: |
+          app=build/macos/Build/Products/Release/Alembra.app
+          "$app/Contents/MacOS/Alembra" > /tmp/app.log 2>&1 &
+          pid=$!
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:4001/api/v1/device > /dev/null 2>&1 && break; sleep 1; done
+          curl -fsS http://127.0.0.1:4001/api/v1/device | grep -F "\"version\":\"$ALEMBRA_VERSION\""
+          kill -9 "$pid"
+          for i in $(seq 1 10); do curl -fsS http://127.0.0.1:4001/api/v1/device > /dev/null 2>&1 || break; sleep 1; done
+          ! curl -fsS http://127.0.0.1:4001/api/v1/device > /dev/null 2>&1
+      - name: Package the app
+        run: ditto -c -k --keepParent build/macos/Build/Products/Release/Alembra.app alembra-macos-arm64.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: alembra-macos-arm64
+          path: app/alembra-macos-arm64.zip
+          retention-days: 30
+
+  build-windows:
+    name: Build Windows desktop
+    needs: [check, build-local-model-gateway]
+    runs-on: windows-2025
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: app
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # tags, for the version shown in About
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Set the version shown in About
+        run: |
+          $v = (git describe --tags --always) -replace '^v', ''
+          "ALEMBRA_VERSION=$v" >> $env:GITHUB_ENV
+      - uses: actions/download-artifact@v8
+        with:
+          name: alembra-local-model-gateway-windows-x64
+          path: gateway/dist
+      - name: Unpack the Local Model Gateway for the bundle
+        working-directory: gateway/dist
+        run: Expand-Archive -Path alembra-local-model-gateway-windows-x64.zip -DestinationPath .
+      - run: flutter pub get
+      - run: flutter build windows --release --dart-define=ALEMBRA_VERSION=$env:ALEMBRA_VERSION
+      - name: Check the bundle includes the Local Model Gateway
+        run: |
+          if (-not (Test-Path build/windows/x64/runner/Release/lib/alembra-local-model-gateway/alembra-local-model-gateway.exe)) { throw 'not bundled' }
+      - name: 'Smoke test: the app starts its Local Model Gateway and stops it when it quits'
+        run: |
+          function Answers { try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 http://127.0.0.1:4001/api/v1/device } catch { $null } }
+          $app = Start-Process -FilePath build/windows/x64/runner/Release/alembra.exe -PassThru
+          for ($i = 0; $i -lt 60 -and -not (Answers); $i++) { Start-Sleep -Seconds 1 }
+          $r = Answers
+          if (-not $r -or $r.Content -notlike "*`"version`":`"$env:ALEMBRA_VERSION`"*") { throw 'the app did not start its Local Model Gateway' }
+          Stop-Process -Id $app.Id -Force
+          for ($i = 0; $i -lt 10 -and (Answers); $i++) { Start-Sleep -Seconds 1 }
+          if (Answers) { throw 'the Local Model Gateway outlived the app' }
+      - name: Package the app
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath alembra-windows-x64.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: alembra-windows-x64
+          path: app/alembra-windows-x64.zip
+          retention-days: 30
+
   build-web:
     name: Build web (WASM)
     needs: check
@@ -178,7 +329,7 @@ jobs:
 
   release:
     name: Publish release
-    needs: [build-linux, build-web, build-local-model-gateway]
+    needs: [build-linux, build-macos, build-windows, build-web, build-local-model-gateway]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     permissions:
@@ -195,7 +346,13 @@ jobs:
         with:
           files: |
             dist/alembra-linux-x64.tar.gz
+            dist/alembra-macos-arm64.zip
+            dist/alembra-windows-x64.zip
             dist/alembra-web.zip
             dist/alembra-local-model-gateway-linux-x64.tar.gz
             dist/alembra-local-model-gateway-linux-x64.tar.gz.sha256
+            dist/alembra-local-model-gateway-macos-arm64.tar.gz
+            dist/alembra-local-model-gateway-macos-arm64.tar.gz.sha256
+            dist/alembra-local-model-gateway-windows-x64.zip
+            dist/alembra-local-model-gateway-windows-x64.zip.sha256
           generate_release_notes: true
