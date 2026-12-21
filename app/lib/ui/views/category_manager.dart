@@ -313,9 +313,6 @@ class _PullOnDeviceModel extends StatelessWidget {
     final state = AppScope.of(context);
     // Nothing can be added while the Local Model Gateway or Ollama is down (A3).
     final blocker = state.deviceBlocker;
-    final gpu = state.roster
-        .where((m) => m.llmType == LlmType.onDevice && !state.isOnOtherDevice(m))
-        .fold<double>(0, (sum, m) => sum + (m.vramGb ?? 0));
     return Section(
       title: 'Add an On Device Knowledge Cloud model',
       child: Column(
@@ -350,7 +347,7 @@ class _PullOnDeviceModel extends StatelessWidget {
           ),
           for (final job in state.pulls.values) ...[const SizedBox(height: 12), DownloadTile(job: job)],
           const SizedBox(height: 12),
-          InfoRow('GPU memory', '${gpu.toStringAsFixed(1)} GB for your On Device Knowledge Cloud models'),
+          InfoRow('GPU memory', state.gpuMemorySummary, key: const Key('gpu-memory')),
         ],
       ),
     );

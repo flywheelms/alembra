@@ -1093,6 +1093,31 @@ class AppState extends ChangeNotifier {
     return gb > 0 ? gb : null;
   }
 
+  /// The GPU memory the On Device models in the Model Inventory on this device
+  /// would need together, from each model's estimate at its context window.
+  /// An estimate, not memory in use: see [residentVramGb].
+  double get inventoryVramGb => roster
+      .where((m) => m.llmType == LlmType.onDevice && !isOnOtherDevice(m))
+      .fold(0, (sum, m) => sum + (estimatedVramOf(m) ?? m.vramGb ?? 0));
+
+  /// The GPU memory line on the On Device management page: what the models in
+  /// the Model Inventory need, what is loaded in Ollama now, and the GPU's
+  /// memory, so the estimate is not read as memory in use or left free.
+  String get gpuMemorySummary {
+    final hw = hardwareHere;
+    final gpu = gpuTotalGb;
+    return [
+      '${inventoryVramGb.toStringAsFixed(1)} GB needed by your On Device Knowledge Cloud models',
+      if (loadedHere != null) '${residentVramGb.toStringAsFixed(1)} GB loaded in Ollama now',
+      if (gpu != null)
+        hw!.unifiedMemory
+            ? '${gpu.toStringAsFixed(1)} GB usable of shared memory'
+            : '${gpu.toStringAsFixed(1)} GB on this GPU'
+      else if (hw != null)
+        'no GPU: models run in system memory',
+    ].join(' · ');
+  }
+
   /// The GPU memory the Active Roster's On Device models on this device need
   /// together, from each model's estimate at its context window.
   double get consultRosterVramGb => consultRoster
