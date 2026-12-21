@@ -604,7 +604,7 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
   }
 
   /// What a cancelled download left, by model: Ollama keeps the partial
-  /// download and resumes it on the next pull (to be confirmed in step B1).
+  /// download and resumes it on the next pull, also after a restart (step B1).
   final Map<String, int> partialDownloads = {};
 
   @override

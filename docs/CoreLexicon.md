@@ -69,5 +69,5 @@ Frontier SaaS models are used as they are. The three Knowledge Cloud categories 
 | **Local Device Doctor** | The page that checks whether the user's machine can run On Device Knowledge Cloud models (the Local Model Gateway, CPU, GPU and memory, disk, Ollama, Hugging Face) and offers a fix for each problem, without ever running a command silently. |
 | **Offline Lock** | A one-click mode that disables all external network calls, so only On Device Knowledge Cloud models can be consulted. |
 | **Smoke test** | The short check that an On Device Knowledge Cloud model runs on this device: whether it is in Ollama, whether a short deterministic prompt streams and stops cleanly, and its load time, speed, GPU memory and capabilities. It runs after a download or an import and with **Test connection**. |
-| **Fit badge** | The monochrome mark of whether an On Device model fits this device's GPU at its context window: ● Fits GPU, ▲ Tight fit, ■ Too large (runs slowly across CPU and GPU), ○ No GPU (D40). |
+| **Fit badge** | The monochrome mark of whether an On Device model fits this device's GPU at its context window: ● Fits GPU, ▲ Tight fit, ■ Too large (runs slowly across CPU and GPU), ▲ No GPU (runs on the CPU) (D40). |
 | **Blind Mode** | A Roster Consultation mode that hides model identities while the user selects Winners. |

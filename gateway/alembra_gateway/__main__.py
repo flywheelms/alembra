@@ -18,6 +18,9 @@ def parse_args(argv: list[str] | None = None) -> Settings:
         action="store_true",
         help="allow binding to an address other networks can reach (never in device mode)",
     )
+    p.add_argument(
+        "--ollama-url", default="http://127.0.0.1:11434", help="this machine's Ollama (default: %(default)s)"
+    )
     p.add_argument("--allow-origin", action="append", default=[], help="another web origin to allow (repeatable)")
     a = p.parse_args(argv)
     if not is_loopback(a.host):
@@ -30,6 +33,7 @@ def parse_args(argv: list[str] | None = None) -> Settings:
         host=a.host,
         port=a.port or (DEVICE_PORT if a.device else CLOUD_PORT),
         extra_origins=tuple(a.allow_origin),
+        ollama_url=a.ollama_url,
     )
 
 

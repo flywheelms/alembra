@@ -164,9 +164,9 @@ Never let color be the only signal: pair it with an icon, a label, or a shape (a
   | Shape | Meaning | Examples |
   | :--- | :--- | :--- |
   | Solid circle | OK | Online model, complete response, Fits GPU, a passed smoke test |
-  | Solid triangle | Warning: usable, with a caveat | A Local Device Doctor warning, Tight fit, a license that limits training |
+  | Solid triangle | Warning: usable, with a caveat | A Local Device Doctor warning, Tight fit, No GPU, a license that limits training |
   | Solid square | Error: cannot be used | Unreachable model, failed response, a Local Device Doctor problem, a failed smoke test, not enough disk for a download |
-  | Empty circle | Not running, or skipped | Offline model, a skipped Doctor check, No GPU |
+  | Empty circle | Not running, or skipped | Offline model, a skipped Doctor check |
 
   * The selected Frontier SaaS label is white on Frontier Coral (4.3:1), slightly below the 4.5:1 that WCAG asks for normal-size text. It passes for icons and large text.
 * The mark is drawn natively by `AlembraMark` in `app/lib/ui/brand.dart` (same geometry as the SVG, no SVG package needed) and appears on the loading screen.

@@ -38,6 +38,8 @@ class Settings:
     port: int = CLOUD_PORT
     #: Web origins allowed besides alembra.org and local builds.
     extra_origins: tuple[str, ...] = field(default_factory=tuple)
+    #: This machine's Ollama (device mode).
+    ollama_url: str = "http://127.0.0.1:11434"
 
     @property
     def allowed_origins(self) -> list[str]:

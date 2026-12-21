@@ -1,6 +1,6 @@
 # On Device Knowledge Cloud Models — Implementation Task List
 
-*Draft 3, 2026-12-20; Track A (A0–A13) and B0 done. Epic: **EP-002** (Release 27.1).*
+*Draft 3, 2026-12-20; Track A (A0–A13), B0 and B1 done. Epic: **EP-002** (Release 27.1).*
 
 **Scope:** the full lifecycle of `LLM_type: onDevice` models: check the device, find a model, install it, configure it, test it, use it in a Roster Consultation, and remove it. Hugging Face Hub is the catalog and Ollama on the user's machine runs the models ([HuggingFace_Integration.md](../../docs/HuggingFace_Integration.md)). The client never calls Ollama or Hugging Face directly (A2), honors **Offline Lock**, and shows status as monochrome shapes ([BrandGuidelines.md §8](../../docs/BrandGuidelines.md#8-in-the-app)).
 
@@ -156,7 +156,7 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 - [x] Choosing a model shows its quantizations, defaulting to `Q4_K_M` when present, each with its exact size and fit badge.
 - [x] Pre-flight before **Download and add**: enough free disk space (size plus 10%), and a warning, not a block, for **Too large**.
 - [x] Editable display name, generated from the repository and quantization (`Qwen3 Coder 30B (Q4_K_M)`).
-- [x] Progress keeps the Panel 2 tile and adds MB/s, ETA and **Cancel**. Cancelling stops the download; Ollama keeps the partial download and resumes it on the next pull (confirm in B1 and state it in the cancel confirmation).
+- [x] Progress keeps the Panel 2 tile and adds MB/s, ETA and **Cancel**. Cancelling stops the download; Ollama keeps the partial download and resumes it on the next pull, even after a restart (confirmed in B1 and stated in the cancel confirmation).
 - [x] A status bar item, **Downloading 1 model · 42%**, while a pull runs, so the user can keep consulting.
 - [x] When the pull finishes: register the model with its real metadata, run the smoke test (A9), then offer **Add to the Model Roster** and **Add to the Active Roster**.
 - [x] Tests: default quantization, disk pre-flight, cancel, registration with metadata, the post-install offer.
@@ -226,10 +226,11 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 - [x] Docs: TechnologyStack.md, `gateway/README.md`, the root README's repository structure.
 
 ### B1. Ollama adapter
-- [ ] List, pull (SSE, with cancellation), delete, `ps`, load and unload (`keep_alive`), and `show`, through Ollama's HTTP API.
-- [ ] `listInstalled` reports each model's KV cache per token from its architecture in `show` (layers × KV heads × head size × 2 × 2 bytes), for A7's estimate.
-- [ ] Confirm how a cancelled pull behaves (resume, pruning on restart) and update A5's wording.
-- [ ] `pytest` against a mocked Ollama.
+- [x] List, pull (SSE, with cancellation), delete, `ps`, load and unload (`keep_alive`), and `show`, through Ollama's HTTP API. Ollama reports a missing model inside a 200 stream, so the Gateway reads up to the manifest before answering and returns a 404; a failure later is an `error` event. A `keep_alive` of `-1` or `0` goes to Ollama as a number, since it refuses `"-1"`. A model kept loaded has no `expiresAt`.
+- [x] `listInstalled` reports each model's KV cache per token from its architecture in `show` (layers × KV heads × head size × 2 × 2 bytes), for A7's estimate. Explicit key and value sizes (Gemma) and KV heads per layer are handled.
+- [x] Confirm how a cancelled pull behaves (resume, pruning on restart) and update A5's wording. Confirmed with Ollama 0.32.1: closing the pull keeps the partial files, the next pull resumes from them, and a restart does not prune them.
+- [x] `pytest` against a mocked Ollama, plus a run against a real Ollama in a temporary models folder: pull, cancel, resume, list, load, `ps`, unload and delete.
+- [x] Docs: HuggingFace_Integration.md (cancel and resume), `gateway/README.md`; the cancel confirmation now says the download resumes even after a restart.
 
 ### B2. Local Device Doctor checks
 - [ ] Every A2 check, each with a measured value, a remediation id and a message; `nvidia-smi` or NVML, ROCm, Metal, disk, Ollama binary and version, and binding.

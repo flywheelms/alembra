@@ -5,7 +5,19 @@ The Python backend the Flutter client talks to (FastAPI). It runs in two modes f
 * **Gateway** (default, port 4000): the Knowledge Cloud's single endpoint. Not built yet.
 * **Local Model Gateway** (`--device`, port 4001): runs on the user's machine and serves On Device Knowledge Cloud models: this machine's hardware, the Local Device Doctor, Ollama and the Hugging Face catalog (D41). It is built step by step in [OnDeviceModel_TaskList.md](../SDLC/3-Construction/OnDeviceModel_TaskList.md), Track B, behind the client's `OnDeviceService` contract ([docs/HuggingFace_Integration.md](../docs/HuggingFace_Integration.md#5-local-model-gateway-api)).
 
-**Status (B0):** the scaffold. Device mode answers `GET /api/v1/device` with its version and this machine's id and name; `GET /healthz` works in both modes. The client still uses its sample data until step B6.
+**Status (B1):** device mode serves these routes; `GET /healthz` works in both modes. The client still uses its sample data until step B6.
+
+| Route | What it does |
+| :--- | :--- |
+| `GET /api/v1/device` | Version, and this machine's id and name |
+| `GET /api/v1/device/models` | Every model in Ollama, with its size, quantization, parameter size, family and KV cache per token |
+| `POST /api/v1/device/models/pull` | `{"model": "…"}`. Progress as server-sent events (`progress`, then `error` if it fails); closing the stream cancels the pull, and Ollama resumes it next time. A model that does not exist is a 404 |
+| `DELETE /api/v1/device/models/{name}` | Deletes the weights |
+| `GET /api/v1/device/ps` | Models in memory, with GPU memory and when each unloads if idle (none when kept loaded) |
+| `POST /api/v1/device/models/{name}/load` | Optional `{"keepAlive": "5m"}` (`30m`, `-1` to keep it loaded, `0`) |
+| `POST /api/v1/device/models/{name}/unload` | |
+
+Names may hold slashes, as in `hf.co/unsloth/phi-4-GGUF:Q4_K_M`. While Ollama does not answer, every Ollama route returns 503.
 
 ## Run it
 
@@ -24,6 +36,7 @@ curl http://127.0.0.1:4001/api/v1/device
 | `--device` | off | Run as the Local Model Gateway |
 | `--host` | `127.0.0.1` | Loopback only. Another address needs `--allow-remote`, and device mode refuses it |
 | `--port` | 4000, or 4001 with `--device` | |
+| `--ollama-url` | `http://127.0.0.1:11434` | This machine's Ollama |
 | `--allow-origin` | | Another web origin to allow (repeatable) |
 
 The device id is made once and kept in `~/.config/alembra/local-model-gateway/device-id` (on macOS under `~/Library/Application Support`, on Windows under `%APPDATA%`); set `ALEMBRA_GATEWAY_HOME` to keep it elsewhere.
