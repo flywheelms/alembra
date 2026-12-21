@@ -191,7 +191,7 @@ void main() {
       expect(here.map((m) => m.id), isNot(contains(laptop.id)));
       expect(
         find.textContaining(
-          '${state.inventoryVramGb.toStringAsFixed(1)} GB needed by your On Device Knowledge Cloud models',
+          '${state.inventoryVramGb.toStringAsFixed(1)} GB would be used if all On Device Knowledge Cloud models',
         ),
         findsOneWidget,
       );
