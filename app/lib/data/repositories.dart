@@ -153,6 +153,11 @@ abstract interface class DoctorSimulator {
   bool get failSmokeTest;
   set failSmokeTest(bool fail);
 
+  /// How On Device models' answers fail in a Roster Consultation; null when
+  /// they answer (step A11).
+  ResponseFailure? get onDeviceFailure;
+  set onDeviceFailure(ResponseFailure? failure);
+
   /// Whether the Local Model Gateway answers, or the browser blocks it.
   LocalModelGatewayState get localModelGatewayState;
   set localModelGatewayState(LocalModelGatewayState state);

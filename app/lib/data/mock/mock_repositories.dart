@@ -12,18 +12,45 @@ import 'mock_firestore.dart';
 
 /// Simulates token streaming from the Gateway.
 class MockGatewayClient implements GatewayClient {
-  MockGatewayClient({this.tokenInterval = const Duration(milliseconds: 35), Random? random})
+  MockGatewayClient({this.tokenInterval = const Duration(milliseconds: 35), Random? random, this.onDeviceFailure})
     : _random = random ?? Random(7);
 
   final Duration tokenInterval;
   final Random _random;
 
+  /// How On Device models' answers fail, as the Doctor's simulator sets it
+  /// (step A11); null when they answer.
+  final ResponseFailure? Function()? onDeviceFailure;
+
   @override
   Stream<String> streamCompletion(RosterModel model, String prompt) async* {
     final text = mockResponseFor(model, prompt);
     final words = text.split(' ');
+    final failure = model.llmType == LlmType.onDevice ? onDeviceFailure?.call() : null;
     // Simulated time-to-first-token differs per model.
     await Future<void>.delayed(tokenInterval * (2 + _random.nextInt(6)));
+    switch (failure) {
+      case ResponseFailure.outOfMemory:
+        throw CompletionException(
+          failure!,
+          'model requires more system memory (${(model.vramGb ?? 0) + 6} GiB) than is available',
+        );
+      case ResponseFailure.timeout:
+        await Future<void>.delayed(tokenInterval * 10);
+        throw CompletionException(failure!, 'timed out waiting for llama runner to start');
+      case ResponseFailure.template:
+        // The answer runs on past its end, repeating the template's markers.
+        for (var i = 0; i < words.length; i++) {
+          yield i == 0 ? words[i] : ' ${words[i]}';
+          await Future<void>.delayed(tokenInterval);
+        }
+        yield ' <|im_end|> <|im_start|>assistant';
+        throw CompletionException(failure!, 'the answer did not stop at the end of the reply');
+      case ResponseFailure.other:
+        throw CompletionException(failure!, 'unexpected error from Ollama');
+      case null:
+        break;
+    }
     for (var i = 0; i < words.length; i++) {
       yield i == 0 ? words[i] : ' ${words[i]}';
       await Future<void>.delayed(tokenInterval);

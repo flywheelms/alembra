@@ -18,7 +18,7 @@ Future<void> main() async {
   runApp(
     AlembraApp(
       services: Services(
-        gateway: MockGatewayClient(),
+        gateway: MockGatewayClient(onDeviceFailure: () => onDevice.onDeviceFailure),
         onDevice: onDevice,
         launcher: MockLocalModelGatewayLauncher(onDevice),
         roster: MockRosterRepository(firestore: firestore),

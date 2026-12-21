@@ -815,7 +815,7 @@ class _ModelSettingsState extends State<_ModelSettings> {
       HealthStatus.checking => 'Checking…',
       HealthStatus.unknown => 'Not tested',
     };
-    const contextOptions = [4096, 8192, 32768, 128000, 200000, 1000000];
+    const contextOptions = contextWindowOptions;
     return DetailBody(
       children: [
         if (state.installOffers.contains(m.id)) ...[InstallOffer(model: m), const SizedBox(height: 16)],

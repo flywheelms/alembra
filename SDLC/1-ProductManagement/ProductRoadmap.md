@@ -38,13 +38,13 @@ Alembra is **one product** delivered in four progressive phases using `YY.N` rel
 | 2 | **A4–A6** Browse Recommended, Hugging Face and the Ollama library with fit badges; choose and install; import models already in Ollama | Done |
 | 3 | **A7–A9** Modify (name, keep-alive, context-aware GPU estimate); remove with or without the weights; Test connection and the smoke test | Done |
 | 4 | **A10** Loaded models and GPU memory: Load and Unload, resident GPU memory in the status bar, a warning when the Active Roster's models must take turns on the GPU | Done |
-| 5 | **A11** Plain-word failures in a Roster Consultation, with quick actions | Next |
-| 6 | **A12** Governance and license reminders on the BYOM Governance toggle | To do |
+| 5 | **A11** Plain-word failures in a Roster Consultation, with quick actions | Done |
+| 6 | **A12** Governance and license reminders on the BYOM Governance toggle | Next |
 | 7 | **A13** End-to-end review under Offline Lock on web and desktop, and the docs sync | To do |
 | 8 | **B0–B5** The Local Model Gateway: scaffold, Ollama adapter, the Doctor's real checks (including the Ollama version check and one-click update), Hugging Face proxy, validation endpoint, and the Hugging Face token in its secret store | To do, after Track A |
 | 9 | **B6–B8** Client adapters over the real Local Model Gateway, packaging for desktop and web, and verification on real devices | To do |
 
-Alongside the task list, the review build now keeps its sample data between launches, with **Reset sample data** in the command palette, and the Doctor's Simulator can show the states under review, including an Ollama update, low disk space and a failed smoke test. Training on the device stays deferred until Q42 is decided.
+Alongside the task list, the review build now keeps its sample data between launches, with **Reset sample data** in the command palette, and the Doctor's Simulator can show the states under review, including an Ollama update, low disk space, a failed smoke test and failed On Device answers. Training on the device stays deferred until Q42 is decided.
 
 ---
 

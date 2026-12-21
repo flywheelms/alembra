@@ -220,6 +220,43 @@ class ModelResponse {
   int tokens = 0;
   Duration? latency;
   bool winner = false;
+
+  /// Why the response failed, when [status] is [ResponseStatus.error].
+  ResponseFailure? failure;
+
+  /// The provider's own error message, for the details.
+  String? errorDetail;
+}
+
+/// The context windows a model can be set to, in tokens.
+const contextWindowOptions = [4096, 8192, 32768, 128000, 200000, 1000000];
+
+/// Why a model's response failed (step A11).
+enum ResponseFailure {
+  /// The model and its context window did not fit in GPU memory.
+  outOfMemory,
+
+  /// The model did not start answering in time.
+  timeout,
+
+  /// The answer did not stop cleanly: the chat template looks wrong.
+  template,
+
+  /// Anything else.
+  other,
+}
+
+/// A response that failed, as the Gateway or the Local Model Gateway reports it.
+class CompletionException implements Exception {
+  const CompletionException(this.failure, this.message);
+
+  final ResponseFailure failure;
+
+  /// The provider's own message, such as Ollama's.
+  final String message;
+
+  @override
+  String toString() => message;
 }
 
 /// One prompt and the responses of the Active Roster.

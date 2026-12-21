@@ -11,11 +11,17 @@ import 'local_device_doctor.dart';
 /// Search Hugging Face, and Ollama library (docs/HuggingFace_Integration.md, §3).
 /// The state is looked up once: the page that opened the dialog may be gone
 /// before the dialog finishes closing.
-Future<void> showAddOnDeviceModel(BuildContext context) {
+///
+/// With [repoId], it opens on that Hugging Face repository's quantizations,
+/// as when choosing a smaller one for a model that ran out of memory.
+Future<void> showAddOnDeviceModel(BuildContext context, {String? repoId}) {
   final state = AppScope.of(context);
   return showDialog<void>(
     context: context,
-    builder: (_) => AppScope(state: state, child: const AddOnDeviceModelDialog()),
+    builder: (_) => AppScope(
+      state: state,
+      child: AddOnDeviceModelDialog(repoId: repoId),
+    ),
   );
 }
 
@@ -49,7 +55,10 @@ class FitBadge extends StatelessWidget {
 }
 
 class AddOnDeviceModelDialog extends StatefulWidget {
-  const AddOnDeviceModelDialog({super.key});
+  const AddOnDeviceModelDialog({super.key, this.repoId});
+
+  /// A Hugging Face repository to open on, or null for the tabs.
+  final String? repoId;
 
   @override
   State<AddOnDeviceModelDialog> createState() => _AddOnDeviceModelDialogState();
@@ -69,6 +78,18 @@ class _AddOnDeviceModelDialogState extends State<AddOnDeviceModelDialog> {
     if (_started) return;
     _started = true;
     unawaited(_loadHardware());
+    if (widget.repoId case final repo?) unawaited(_open(repo));
+  }
+
+  /// Opens [repoId]'s quantizations, when Hugging Face finds it.
+  Future<void> _open(String repoId) async {
+    try {
+      final hits = await AppScope.of(context).services.onDevice.search(repoId);
+      final model = hits.where((m) => m.repoId == repoId).firstOrNull;
+      if (mounted && model != null) setState(() => _chosen = model);
+    } catch (_) {
+      // The tabs stay, so the user can search.
+    }
   }
 
   Future<void> _loadHardware() async {

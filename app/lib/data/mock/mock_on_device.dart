@@ -280,6 +280,17 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
     _changed();
   }
 
+  ResponseFailure? _onDeviceFailure;
+
+  @override
+  ResponseFailure? get onDeviceFailure => _onDeviceFailure;
+
+  @override
+  set onDeviceFailure(ResponseFailure? failure) {
+    _onDeviceFailure = failure;
+    _changed();
+  }
+
   /// What a real machine would keep, for the review build to save.
   Map<String, Object?> toJson() => {
     'installed': [
@@ -298,6 +309,7 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
     'ollamaInstalled': _ollamaInstalled,
     'refuseOllamaUpdate': _refuseOllamaUpdate,
     'failSmokeTest': _failSmokeTest,
+    'onDeviceFailure': _onDeviceFailure?.name,
     'localModelGatewayState': _localModelGatewayState.name,
   };
 
@@ -329,6 +341,7 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
     if (json['ollamaInstalled'] case final String v) _ollamaInstalled = v;
     if (json['refuseOllamaUpdate'] case final bool v) _refuseOllamaUpdate = v;
     if (json['failSmokeTest'] case final bool v) _failSmokeTest = v;
+    _onDeviceFailure = ResponseFailure.values.asNameMap()[json['onDeviceFailure']];
     final state = LocalModelGatewayState.values.asNameMap()[json['localModelGatewayState']];
     if (state != null) _localModelGatewayState = state;
   }
@@ -349,6 +362,7 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
     _ollamaInstalled = ollamaOlder;
     _refuseOllamaUpdate = false;
     _failSmokeTest = false;
+    _onDeviceFailure = null;
     _localModelGatewayState = LocalModelGatewayState.running;
     _changed();
   }
