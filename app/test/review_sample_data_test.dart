@@ -1,5 +1,6 @@
 import 'package:alembra/app.dart';
 import 'package:alembra/data/firestore_schema.dart';
+import 'package:alembra/data/mock/mock_data.dart';
 import 'package:alembra/data/mock/mock_firestore.dart';
 import 'package:alembra/data/mock/mock_on_device.dart';
 import 'package:alembra/data/mock/review_sample_data.dart';
@@ -142,6 +143,49 @@ void main() {
       await pump(tester, null);
       await openPalette(tester, 'reset sample');
       expect(find.text('Reset sample data'), findsNothing);
+    });
+  });
+
+  group('with the real Local Model Gateway', () {
+    List<RosterModel> onDeviceModels(ReviewSampleData sample) => [
+      for (final (id, doc) in sample.firestore.list(FirestorePaths.roster(mockUid))) rosterModelFromDoc(id, doc),
+    ].where((m) => m.llmType == LlmType.onDevice).toList();
+    final samples = mockRoster().where((m) => m.llmType == LlmType.onDevice).length;
+
+    final real = RosterModel(
+      id: 'qwen3-real',
+      name: 'Qwen3 0.6B',
+      provider: 'Ollama',
+      llmType: LlmType.onDevice,
+      providerModelId: 'qwen3:0.6b',
+      deviceId: 'a real device',
+      deviceName: 'Stealth',
+    );
+
+    test('the sample On Device models are removed; the rest of the inventory and models added here stay', () {
+      final store = MemoryReviewStore();
+      final sample = _launch(store);
+      expect(onDeviceModels(sample), hasLength(samples));
+      sample.firestore.set(FirestorePaths.rosterModel(mockUid, real.id), rosterModelToDoc(real, order: 99));
+      final before = sample.firestore.list(FirestorePaths.roster(mockUid)).length;
+      sample.useRealDevice();
+      expect([for (final m in onDeviceModels(sample)) m.id], [real.id]);
+      expect(sample.firestore.list(FirestorePaths.roster(mockUid)), hasLength(before - samples));
+      expect(sample.firestore.get(FirestorePaths.rosterModel(mockUid, 'claude')), isNotNull);
+      expect([for (final m in onDeviceModels(_launch(store))) m.id], [real.id], reason: 'saved for the next launch');
+    });
+
+    test('Reset sample data does not bring them back', () async {
+      final sample = _launch(MemoryReviewStore())..useRealDevice();
+      await sample.reset();
+      expect(onDeviceModels(sample), isEmpty);
+      expect(sample.firestore.get(FirestorePaths.rosterModel(mockUid, 'claude')), isNotNull);
+    });
+
+    test('without it, the sample build keeps them', () async {
+      final sample = _launch(MemoryReviewStore());
+      await sample.reset();
+      expect(onDeviceModels(sample), hasLength(samples));
     });
   });
 }

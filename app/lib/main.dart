@@ -17,7 +17,9 @@ const sampleDataOnly = bool.fromEnvironment('ALEMBRA_SAMPLE_DATA');
 
 /// Entry point. Every repository is a mock except On Device models, which use
 /// the real Local Model Gateway when the desktop build bundles one (the app
-/// starts it, step B7) or one answers at the URL in Settings.
+/// starts it, step B7) or one answers at the URL in Settings. With the real
+/// one, the sample On Device models, which name machines that do not exist,
+/// leave the Model Inventory.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Configuration (Model Inventory, settings) lives in one mock Firestore. It
@@ -34,6 +36,7 @@ Future<void> main() async {
   if (bundled != null || (!sampleDataOnly && await HttpOnDeviceService.answers(url))) {
     onDevice = HttpOnDeviceService(baseUrl: url);
     launcher = bundled ?? const UnbundledLocalModelGatewayLauncher();
+    sample.useRealDevice();
   } else {
     onDevice = mock;
     launcher = MockLocalModelGatewayLauncher(mock);
