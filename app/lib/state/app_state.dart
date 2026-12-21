@@ -226,6 +226,7 @@ class AppState extends ChangeNotifier {
     loadingModels.clear();
     loadedHere = null;
     installedHere = null;
+    _missing = {};
     hardwareHere = null;
     ollamaUpdateError = null;
     managedCategory = null;
@@ -740,22 +741,40 @@ class AppState extends ChangeNotifier {
   int? sizeOnDisk(RosterModel m) =>
       m.fileSizeBytes ?? installedHere?.where((i) => i.providerModelId == m.providerModelId).firstOrNull?.sizeBytes;
 
-  /// Removes an On Device model from the Model Inventory and, when
-  /// [deleteWeights], deletes its weights from Ollama too, unless another
-  /// entry still uses them (step A8). Returns an error message, or null.
-  Future<String?> removeOnDeviceModel(String id, {required bool deleteWeights}) async {
+  /// Whether removing [m] deletes its weights from Ollama on this device: the
+  /// Model Inventory mirrors Ollama, so an entry whose weights stayed would be
+  /// added again by the next scan. Its weights stay only when they are on
+  /// another device, another entry uses them, or they are already gone.
+  bool removeDeletesWeights(RosterModel m) =>
+      m.llmType == LlmType.onDevice &&
+      m.providerModelId != null &&
+      !isOnOtherDevice(m) &&
+      sharingWeights(m).isEmpty &&
+      !isMissingFromOllama(m);
+
+  /// Why [m] cannot be removed now, or null if it can: its weights must be
+  /// deleted, and Ollama cannot be reached.
+  String? whyCannotRemove(RosterModel m) {
+    if (!removeDeletesWeights(m) || deviceBlocker == null) return null;
+    return 'Its weights must be deleted with it, and Ollama cannot be reached: ${deviceBlocker!.message}';
+  }
+
+  /// Removes an On Device model from the Model Inventory, deleting its weights
+  /// from Ollama first when [removeDeletesWeights]. If they cannot be deleted,
+  /// the entry stays. Returns an error message, or null.
+  Future<String?> removeOnDeviceModel(String id) async {
     final m = modelById(id);
     if (m == null) return null;
-    final providerModelId = m.providerModelId;
-    final canDelete = deleteWeights && whyWeightsStay(m) == null;
-    removeModel(id);
-    if (!canDelete || providerModelId == null) return null;
-    try {
-      await services.onDevice.remove(providerModelId);
-    } catch (e) {
-      await refreshInstalled();
-      return 'The weights could not be deleted, so ${m.name} is under Already in Ollama: $e';
+    if (whyCannotRemove(m) case final why?) return why;
+    if (removeDeletesWeights(m)) {
+      try {
+        await services.onDevice.remove(m.providerModelId!);
+      } catch (e) {
+        await refreshInstalled();
+        return 'The weights of ${m.name} could not be deleted, so it stays: $e';
+      }
     }
+    removeModel(id);
     await refreshInstalled();
     await refreshLoaded();
     return null;
@@ -822,9 +841,10 @@ class AppState extends ChangeNotifier {
     m.health = HealthStatus.checking;
     notifyListeners();
     // An On Device model is offline when this device cannot run it: its
-    // weights are on another machine (D42), or Ollama or the Local Model Gateway
-    // is down.
-    final notHere = m.llmType == LlmType.onDevice && (deviceBlocker != null || isOnOtherDevice(m));
+    // weights are on another machine (D42) or no longer in Ollama, or Ollama
+    // or the Local Model Gateway is down.
+    final notHere =
+        m.llmType == LlmType.onDevice && (deviceBlocker != null || isOnOtherDevice(m) || isMissingFromOllama(m));
     m.health = notHere ? HealthStatus.offline : await services.gateway.checkHealth(m);
     m.healthCheckedAt = DateTime.now();
     // An offline model cannot be in the Model Roster. An unreachable one
@@ -892,6 +912,7 @@ class AppState extends ChangeNotifier {
     ModelSource source = ModelSource.ollamaLibrary,
     String? quantization,
     String? license,
+    bool open = true,
   }) {
     final onDevice = llmType == LlmType.onDevice;
     final m = RosterModel(
@@ -915,9 +936,12 @@ class AppState extends ChangeNotifier {
     );
     roster.add(m);
     services.roster.saveModel(m);
-    selectedModelId = m.id;
-    managedCategory = null;
-    doctorOpen = false;
+    // Opens its details, unless it was added by the scan of Ollama.
+    if (open) {
+      selectedModelId = m.id;
+      managedCategory = null;
+      doctorOpen = false;
+    }
     notifyListeners();
     unawaited(checkHealth(m));
     return m;
@@ -981,7 +1005,9 @@ class AppState extends ChangeNotifier {
   /// Device model this device can run, runs the smoke test too.
   Future<void> testModel(RosterModel m) async {
     await checkHealth(m);
-    if (m.llmType == LlmType.onDevice && !isOnOtherDevice(m) && deviceBlocker == null) await runSmokeTest(m);
+    if (m.llmType == LlmType.onDevice && !isOnOtherDevice(m) && !isMissingFromOllama(m) && deviceBlocker == null) {
+      await runSmokeTest(m);
+    }
   }
 
   /// Simulates a smoke test whose answer does not stop (review build).
@@ -1165,19 +1191,35 @@ class AppState extends ChangeNotifier {
     await refreshLoaded();
   }
 
-  /// Lists the models in this device's Ollama again.
+  /// Lists the models in this device's Ollama again, and brings the Model
+  /// Inventory in step with it (see [_syncWithOllama]).
   Future<void> refreshInstalled() async {
     try {
       installedHere = await services.onDevice.listInstalled();
     } catch (_) {
       installedHere = null;
     }
+    _syncWithOllama();
     notifyListeners();
   }
 
+  /// Scans Ollama again, so changes made outside Alembra (a model pulled or
+  /// deleted with the `ollama` command line, or Ollama stopped or started)
+  /// show up. Run when the window comes back to the front and every
+  /// [ollamaRescanInterval] while the app is open.
+  Future<void> rescanOllama() async {
+    if (deviceBlocker != null || installedHere == null) return checkDeviceReadiness();
+    await refreshInstalled();
+    if (installedHere == null) return checkDeviceReadiness();
+    await refreshLoaded();
+  }
+
+  /// How often the open app scans Ollama again.
+  static const ollamaRescanInterval = Duration(seconds: 30);
+
   /// Models in this device's Ollama that are not in the Model Inventory for
   /// this device and are not downloading now, such as models pulled outside
-  /// Alembra (step A6).
+  /// Alembra; [_syncWithOllama] adds them.
   List<InstalledModel> get notInInventory {
     final installed = installedHere;
     if (installed == null) return const [];
@@ -1189,25 +1231,43 @@ class AppState extends ChangeNotifier {
     return installed.where((i) => !known.contains(i.providerModelId)).toList();
   }
 
-  /// Deletes [installed], in this device's Ollama but not in the Model
-  /// Inventory, from Ollama, freeing its disk space. No entry on this device
-  /// uses it (see [notInInventory]). Returns an error message, or null.
-  Future<String?> deleteInstalled(InstalledModel installed) async {
-    String? error;
-    try {
-      await services.onDevice.remove(installed.providerModelId);
-    } catch (e) {
-      error = 'The weights of ${installed.providerModelId} could not be deleted: $e';
-    }
-    await refreshInstalled();
-    await refreshLoaded();
-    return error;
+  /// Whether [m] is an On Device model of this device whose weights are no
+  /// longer in Ollama, deleted outside Alembra: it stays in the Model
+  /// Inventory with its settings, offline, until downloaded again
+  /// ([downloadAgain]). False while Ollama cannot be listed.
+  bool isMissingFromOllama(RosterModel m) {
+    final installed = installedHere;
+    final id = m.providerModelId;
+    if (installed == null || id == null || m.llmType != LlmType.onDevice || isOnOtherDevice(m)) return false;
+    if (pulls.values.any((job) => job.providerModelId == id)) return false;
+    return !installed.any((i) => i.providerModelId == id);
   }
 
-  /// Adds [installed], already in this device's Ollama, to the Model Inventory
-  /// with what Ollama reports about it, then smoke tests it and offers to add
-  /// it to the Model Roster, as after a download (step A5).
-  RosterModel importInstalled(InstalledModel installed) {
+  /// The ids of the models last seen missing from Ollama.
+  Set<String> _missing = {};
+
+  /// Brings the Model Inventory in step with this device's Ollama: adds every
+  /// model there that it does not have (models pulled outside Alembra
+  /// included), and checks the connection again of entries whose weights left
+  /// Ollama or came back. Needs the device's id, so that new entries belong to
+  /// it.
+  void _syncWithOllama() {
+    if (installedHere == null || localModelGateway == null) return;
+    for (final i in notInInventory) {
+      _addInstalled(i);
+    }
+    final missing = {
+      for (final m in roster)
+        if (isMissingFromOllama(m)) m.id,
+    };
+    final changed = missing.difference(_missing).union(_missing.difference(missing));
+    _missing = missing;
+    if (changed.isNotEmpty) unawaited(checkHealthOf(roster.where((m) => changed.contains(m.id)).toList()));
+  }
+
+  /// Adds [installed], in this device's Ollama but not in the Model
+  /// Inventory, with what Ollama reports about it, without opening it.
+  RosterModel _addInstalled(InstalledModel installed) {
     final id = installed.providerModelId;
     final hf = RegExp(r'^hf\.co/([^:]+)(?::(.+))?$').firstMatch(id);
     final base = hf == null ? id : '${repoDisplayName(hf.group(1)!)}${hf.group(2) == null ? '' : ' (${hf.group(2)})'}';
@@ -1216,7 +1276,7 @@ class AppState extends ChangeNotifier {
     for (var n = 2; names.contains(name); n++) {
       name = '$base $n';
     }
-    final m = addModel(
+    return addModel(
       name,
       LlmType.onDevice,
       'Ollama',
@@ -1224,11 +1284,16 @@ class AppState extends ChangeNotifier {
       providerModelId: id,
       source: ModelSource.imported,
       quantization: installed.quantization,
+      open: false,
     );
-    installOffers.add(m.id);
-    notifyListeners();
-    unawaited(runSmokeTest(m));
-    return m;
+  }
+
+  /// Downloads [m]'s weights again after they left Ollama outside Alembra,
+  /// keeping its entry and settings.
+  void downloadAgain(RosterModel m) {
+    final id = m.providerModelId;
+    if (id == null || pulls.containsKey(m.name)) return;
+    _pull(m.name, id, (_) {});
   }
 
   /// Stops the download shown as [label]. Ollama keeps what it has and goes on
@@ -1305,6 +1370,8 @@ class AppState extends ChangeNotifier {
             final installed = await services.onDevice.listInstalled();
             installedHere = installed;
             onDone(installed.where((m) => m.providerModelId == providerModelId).firstOrNull);
+            _syncWithOllama();
+            notifyListeners();
           },
         );
   }

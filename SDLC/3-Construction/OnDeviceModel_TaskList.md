@@ -274,6 +274,13 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 - [x] On Linux desktop and in Chrome, against a real Ollama: Doctor (including a first run with no Local Model Gateway installed, on web), install from each tab, cancel, import, modify, smoke test, load and unload, remove both ways, and a local-only Roster Consultation with Offline Lock on. An integration test (`app/integration_test/on_device_real_test.dart`) drove the app's widgets through every step on Linux desktop and in Chromium, against the Local Model Gateway and an Ollama 0.32.1 instance of its own (so the machine's own models were never touched), downloading 5.7 GB. Results, and what still needs a person: [OnDeviceModel_Verification.md](OnDeviceModel_Verification.md).
 - [x] Fixed what it found: in a browser, an answer slower than 3 seconds (the smoke test of a large model) failed as *not reachable*; **Unload now** left the model shown as loaded, because Ollama answers before the model leaves its listing; **Load now** ignored **Keep loaded when idle**; and the preselected quantization was out of sight in a long list.
 
+### After B8: the Model Inventory follows Ollama
+- [x] Every model in this device's Ollama is added to the Model Inventory on its own, without opening, smoke testing or offering it; the **Already in Ollama** list, its **Add** and its trash button are gone (this replaces A6's **Add**). Ollama is scanned again at startup, when the window comes back to the front, and every 30 seconds.
+- [x] A model deleted outside Alembra stays, with its settings, as *Not in Ollama on this device*, offline, with **Download again**.
+- [x] **Remove** always deletes the weights when they are on this device and no other entry uses them (this replaces A8's **Remove from Alembra only**, which the next scan would undo), and cannot be done while Ollama cannot be reached.
+- [x] Tests: `ollama_sync_test.dart`, `remove_on_device_test.dart`, and the real-device integration test's steps.
+- [x] Docs: HuggingFace_Integration.md, FirestoreSchema.md, `app/README.md`.
+
 ---
 
 ## Deferred

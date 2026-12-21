@@ -29,7 +29,7 @@ Firestore holds **configuration only**. Secrets (provider API keys) stay in the 
 | `costPer1kTokens` | number | Estimated cost; 0 for self-hosted models |
 | `trainingMode` | string | Whether, and how, the model is trained (D36): `off`, `continuous`, or `batch`. Always `off` for Frontier SaaS. Missing in older documents, which read as `off`. |
 | `batchSchedule` | string | When a `batch` model is trained: `nightly`, `weekly`, or `whenEnoughData`. |
-| `source` | string or null | On Device only: where the model came from: `ollamaLibrary`, `huggingFace`, or `imported` (already in Ollama). Null for other categories. An On Device document without it reads as `imported`. |
+| `source` | string or null | On Device only: where the model came from: `ollamaLibrary`, `huggingFace`, or `imported` (already in Ollama, added by the scan). Null for other categories. An On Device document without it reads as `imported`. |
 | `providerModelId` | string or null | On Device only: the exact Ollama name, such as `gemma3:12b` or `hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q4_K_M` |
 | `fileSizeBytes` | integer or null | On Device only: size on disk |
 | `license` | string or null | On Device only: the license as Hugging Face or Ollama reports it; an SPDX id such as `apache-2.0` when there is one, otherwise a name such as `gemma` |
