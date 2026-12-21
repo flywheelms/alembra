@@ -1,4 +1,5 @@
 import 'package:alembra/data/mock/mock_on_device.dart';
+import 'package:alembra/data/repositories.dart';
 import 'package:alembra/domain/models.dart';
 import 'package:alembra/state/app_state.dart';
 import 'package:flutter/material.dart';
@@ -74,6 +75,23 @@ void main() {
       expect(state.notInInventory, isEmpty);
     });
 
+    test('deleting one removes it from Ollama and from the list', () async {
+      final state = await ready();
+      expect(await state.deleteInstalled(state.notInInventory.single), isNull);
+      expect(_mock(state).installed.map((i) => i.providerModelId), isNot(contains('phi4:14b')));
+      expect(state.notInInventory, isEmpty);
+    });
+
+    test('a failed deletion says why and keeps it listed', () async {
+      final state = await ready();
+      final phi = state.notInInventory.single;
+      _mock(state).localModelGatewayState = LocalModelGatewayState.stopped;
+      expect(await state.deleteInstalled(phi), startsWith('The weights of phi4:14b could not be deleted'));
+      _mock(state).localModelGatewayState = LocalModelGatewayState.running;
+      await state.refreshInstalled();
+      expect(state.notInInventory.map((i) => i.providerModelId), ['phi4:14b']);
+    });
+
     test('a model being downloaded is not offered', () async {
       final state = await ready();
       state.pullModel('phi4:14b', name: 'Phi 4');
@@ -113,5 +131,38 @@ void main() {
     state.removeModel(m.id);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('importable-phi4:14b')), findsOneWidget);
+  });
+
+  testWidgets('the trash button deletes the model from this device after asking', (tester) async {
+    await pumpApp(tester, size: const Size(1600, 1400));
+    final state = appStateOf(tester);
+    state.manageCategory(LlmType.onDevice);
+    await tester.pumpAndSettle();
+    final trash = find.byKey(const ValueKey('delete-installed-phi4:14b'));
+    expect(trash, findsOneWidget);
+    expect(
+      tester.getCenter(trash).dx,
+      greaterThan(tester.getCenter(find.byKey(const ValueKey('import-phi4:14b'))).dx),
+      reason: 'to the right of Add',
+    );
+
+    // Cancel keeps it.
+    await tester.tap(trash);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('delete-installed-dialog')), findsOneWidget);
+    expect(find.textContaining('Frees 9.1 GB'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(_mock(state).installed.map((i) => i.providerModelId), contains('phi4:14b'));
+
+    // Delete deletes it.
+    await tester.tap(trash);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirm-delete-installed')));
+    await tester.pumpAndSettle();
+    expect(_mock(state).installed.map((i) => i.providerModelId), isNot(contains('phi4:14b')));
+    expect(find.text('Deleted phi4:14b from this device, freeing 9.1 GB.'), findsOneWidget);
+    expect(find.byKey(const Key('import-from-ollama')), findsNothing);
+    expect(state.roster.where((m) => m.providerModelId == 'phi4:14b'), isEmpty);
   });
 }

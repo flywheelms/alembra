@@ -369,16 +369,16 @@ class _ImportFromOllama extends StatelessWidget {
     final models = state.notInInventory;
     return Section(
       key: const Key('import-from-ollama'),
-      title: 'Already in Ollama',
+      title: 'Models Already in Ollama',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             models.length == 1
-                ? 'This model is in Ollama on this device but not in the Model Inventory. Add it to consult it; '
-                      'nothing is downloaded.'
-                : 'These models are in Ollama on this device but not in the Model Inventory. Add them to consult '
-                      'them; nothing is downloaded.',
+                ? 'This model is already downloaded in Ollama on this device, but not in the Model Inventory. '
+                      'Add it to the Model Inventory to make it available to consult.'
+                : 'These models are already downloaded in Ollama on this device, but not in the Model Inventory. '
+                      'Add one (or more) to the Model Inventory to make it available to consult.',
             style: theme.textTheme.bodySmall,
           ),
           const SizedBox(height: 4),
@@ -396,17 +396,64 @@ class _ImportFromOllama extends StatelessWidget {
                   'added to Ollama ${formatAgo(i.modifiedAt)}',
                 ].join(' · '),
               ),
-              trailing: FilledButton.tonalIcon(
-                key: ValueKey('import-${i.providerModelId}'),
-                onPressed: state.deviceBlocker == null ? () => state.importInstalled(i) : null,
-                icon: const Icon(Icons.add, size: 16),
-                label: const Text('Add'),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  FilledButton.tonalIcon(
+                    key: ValueKey('import-${i.providerModelId}'),
+                    onPressed: state.deviceBlocker == null ? () => state.importInstalled(i) : null,
+                    icon: const Icon(Icons.add, size: 16),
+                    label: const Text('Add'),
+                  ),
+                  const SizedBox(width: 4),
+                  IconButton(
+                    key: ValueKey('delete-installed-${i.providerModelId}'),
+                    tooltip: 'Delete ${i.providerModelId} from this device',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: state.deviceBlocker == null ? () => _confirmDeleteInstalled(context, i) : null,
+                  ),
+                ],
               ),
             ),
         ],
       ),
     );
   }
+}
+
+/// Asks before deleting [i]'s weights from Ollama on this device, then says
+/// what happened.
+Future<void> _confirmDeleteInstalled(BuildContext context, InstalledModel i) async {
+  final state = AppScope.of(context);
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final id = i.providerModelId;
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      key: const Key('delete-installed-dialog'),
+      title: Text('Delete $id from this device?'),
+      content: SizedBox(
+        width: 520,
+        child: Text(
+          'Frees ${formatGb(i.sizeBytes)} by deleting its weights from Ollama on this device, '
+          'for every program that uses Ollama, not only Alembra. To use it again, download it again.',
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        FilledButton(
+          key: const Key('confirm-delete-installed'),
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('Delete'),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true) return;
+  final error = await state.deleteInstalled(i);
+  messenger?.showSnackBar(
+    SnackBar(content: Text(error ?? 'Deleted $id from this device, freeing ${formatGb(i.sizeBytes)}.')),
+  );
 }
 
 // ── Personal Knowledge Cloud ───────────────────────────────────────────────

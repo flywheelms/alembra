@@ -1164,6 +1164,21 @@ class AppState extends ChangeNotifier {
     return installed.where((i) => !known.contains(i.providerModelId)).toList();
   }
 
+  /// Deletes [installed], in this device's Ollama but not in the Model
+  /// Inventory, from Ollama, freeing its disk space. No entry on this device
+  /// uses it (see [notInInventory]). Returns an error message, or null.
+  Future<String?> deleteInstalled(InstalledModel installed) async {
+    String? error;
+    try {
+      await services.onDevice.remove(installed.providerModelId);
+    } catch (e) {
+      error = 'The weights of ${installed.providerModelId} could not be deleted: $e';
+    }
+    await refreshInstalled();
+    await refreshLoaded();
+    return error;
+  }
+
   /// Adds [installed], already in this device's Ollama, to the Model Inventory
   /// with what Ollama reports about it, then smoke tests it and offers to add
   /// it to the Model Roster, as after a download (step A5).
