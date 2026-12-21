@@ -1,3 +1,5 @@
+import 'dart:ui' show AppExitResponse;
+
 import 'package:flutter/material.dart';
 
 import 'state/app_state.dart';
@@ -34,8 +36,24 @@ class AlembraApp extends StatefulWidget {
 class _AlembraAppState extends State<AlembraApp> {
   late final AppState _state = AppState(widget.services)..load();
 
+  /// Stops the Local Model Gateway the app started when the window closes. It
+  /// also exits on its own once the app has gone, should the app be killed.
+  late final AppLifecycleListener _lifecycle = AppLifecycleListener(
+    onExitRequested: () async {
+      await _state.stopLocalModelGateway();
+      return AppExitResponse.exit;
+    },
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle;
+  }
+
   @override
   void dispose() {
+    _lifecycle.dispose();
     _state.dispose();
     super.dispose();
   }

@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import '../data/repositories.dart';
 import '../domain/models.dart';
 import '../keymap/keymap.dart';
+import '../version.dart';
 
 /// The views selectable from Panel 1 (docs/UX_Layout.md).
 /// The vertical tabs on the right of the Consultation panel (D38).
@@ -121,6 +122,19 @@ class AppState extends ChangeNotifier {
   /// reached. Its machine is "this device" for On Device models (G2).
   LocalModelGatewayInfo? localModelGateway;
 
+  /// The URL the desktop app's own Local Model Gateway answers at, when it
+  /// started one on another port than the one in Settings (step B7).
+  String? _startedLocalModelGatewayUrl;
+
+  /// Why the Local Model Gateway could not be started; null when it was, or
+  /// was not tried.
+  String? localModelGatewayStartError;
+  bool _startedWithApp = false;
+
+  /// The Local Model Gateway URL in use: the one this app started it at, or
+  /// the one in Settings.
+  String get localModelGatewayUrl => _startedLocalModelGatewayUrl ?? config.localModelGatewayUrl;
+
   // ── Local Device Doctor ──────────────────────────────────────────────────
 
   /// Panel 3 of the Model Inventory view shows the Local Device Doctor.
@@ -224,6 +238,7 @@ class AppState extends ChangeNotifier {
     _keymap = null;
     blindMode = config.blindModeDefault;
     roster = await services.roster.loadRoster();
+    await _startWithApp();
     // Before health checks, so On Device models read as offline when this
     // device cannot run them.
     await checkDeviceReadiness(recheckModels: false);
@@ -306,17 +321,50 @@ class AppState extends ChangeNotifier {
     }
     notifyListeners();
     if (urlChanged) {
+      // The user's choice wins over the port the app's own copy got.
+      _startedLocalModelGatewayUrl = null;
       _useLocalModelGatewayUrl();
       unawaited(checkDeviceReadiness());
     }
   }
 
-  /// Points a real Local Model Gateway client at the URL in Settings.
+  /// Points a real Local Model Gateway client at [localModelGatewayUrl].
   void _useLocalModelGatewayUrl() {
     if (services.onDevice case final LocalModelGatewayEndpoint endpoint) {
-      endpoint.baseUrl = config.localModelGatewayUrl;
+      endpoint.baseUrl = localModelGatewayUrl;
     }
   }
+
+  /// Desktop: starts the bundled Local Model Gateway when the app opens,
+  /// unless one already answers at the URL in Settings (step B7).
+  Future<void> _startWithApp() async {
+    if (_startedWithApp || !services.launcher.startsWithApp) return;
+    _startedWithApp = true;
+    if (config.localModelGatewayUrl.isNotEmpty) {
+      try {
+        await services.onDevice.status();
+        return;
+      } on Exception {
+        // Not running, or another program has its port: start it, on a free
+        // port if need be.
+      }
+    }
+    await _launch();
+  }
+
+  /// Starts the bundled Local Model Gateway and points the client at it.
+  Future<void> _launch() async {
+    try {
+      _startedLocalModelGatewayUrl = await services.launcher.start() ?? _startedLocalModelGatewayUrl;
+      localModelGatewayStartError = null;
+      _useLocalModelGatewayUrl();
+    } catch (e) {
+      localModelGatewayStartError = '$e';
+    }
+  }
+
+  /// Stops the Local Model Gateway this app started, when the app closes.
+  Future<void> stopLocalModelGateway() => services.launcher.stop();
 
   // ── Roster actions ───────────────────────────────────────────────────────
 
@@ -387,7 +435,7 @@ class AppState extends ChangeNotifier {
   /// Gateway, then Ollama. Updates [deviceBlocker].
   Future<void> checkDeviceReadiness({bool recheckModels = true}) async {
     final gateway = await _checkLocalModelGateway();
-    DoctorCheck? blocker = gateway.status == CheckStatus.pass ? null : gateway;
+    DoctorCheck? blocker = gateway.status == CheckStatus.fail ? gateway : null;
     if (blocker == null) {
       try {
         final ollama = await services.onDevice.recheck(DoctorCheckIds.ollama);
@@ -432,7 +480,7 @@ class AppState extends ChangeNotifier {
   Future<DoctorCheck> _checkLocalModelGateway() async {
     const id = DoctorCheckIds.localModelGateway;
     final label = DoctorCheckIds.label(id);
-    final url = config.localModelGatewayUrl;
+    final url = localModelGatewayUrl;
     if (url.isEmpty) {
       localModelGateway = null;
       return DoctorCheck(
@@ -447,12 +495,34 @@ class AppState extends ChangeNotifier {
     try {
       final info = await services.onDevice.status();
       localModelGateway = info;
+      if (!sameRelease(info.version, alembraVersion)) {
+        return DoctorCheck(
+          id: id,
+          label: label,
+          status: CheckStatus.warn,
+          measured: '${info.version} · ${info.deviceName} · $url',
+          message:
+              'This Local Model Gateway is version ${info.version} and Alembra is $alembraVersion. '
+              'Install the Local Model Gateway again to bring it up to date.',
+          remediationId: Remediations.installLocalModelGateway,
+        );
+      }
       return DoctorCheck(
         id: id,
         label: label,
         status: CheckStatus.pass,
         measured: '${info.version} · ${info.deviceName} · $url',
         message: 'Ready.',
+      );
+    } on LocalModelGatewayException {
+      localModelGateway = null;
+      return DoctorCheck(
+        id: id,
+        label: label,
+        status: CheckStatus.fail,
+        measured: 'Something else answers at $url',
+        message: 'Another program answers at this URL, not the Local Model Gateway. Check the URL in Settings.',
+        remediationId: Remediations.setLocalModelGatewayUrl,
       );
     } on LocalModelGatewayUnreachableException catch (e) {
       localModelGateway = null;
@@ -473,7 +543,10 @@ class AppState extends ChangeNotifier {
         measured: 'Not reachable at $url',
         message: onWeb
             ? 'Install the Local Model Gateway on this computer, or start it if it is installed.'
-            : 'The Local Model Gateway is not running.',
+            : switch (localModelGatewayStartError) {
+                final error? => 'The Local Model Gateway could not be started: $error',
+                null => 'The Local Model Gateway is not running.',
+              },
         remediationId: onWeb ? Remediations.installLocalModelGateway : Remediations.startLocalModelGateway,
       );
     }
@@ -495,7 +568,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     final gateway = await _checkLocalModelGateway();
     List<DoctorCheck> rest;
-    if (gateway.status == CheckStatus.pass) {
+    if (gateway.status != CheckStatus.fail) {
       try {
         rest = await services.onDevice.runDoctor();
       } on LocalModelGatewayUnreachableException {
@@ -542,7 +615,7 @@ class AppState extends ChangeNotifier {
 
   /// Desktop: starts the bundled Local Model Gateway, then checks again.
   Future<void> startLocalModelGateway() async {
-    await _busy(DoctorCheckIds.localModelGateway, services.launcher.start);
+    await _busy(DoctorCheckIds.localModelGateway, _launch);
     await runDoctor();
   }
 

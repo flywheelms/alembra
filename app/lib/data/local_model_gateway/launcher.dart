@@ -1,7 +1,10 @@
 import '../repositories.dart';
 
-/// The launcher until the desktop app bundles the Local Model Gateway (step
-/// B7): it cannot start one, so the Doctor says how to start it instead.
+export 'launcher_io.dart' if (dart.library.js_interop) 'launcher_web.dart';
+
+/// The launcher when this build has no Local Model Gateway to start: the web
+/// app, and desktop builds made without one (`flutter run`). The Doctor then
+/// says how to install or start one.
 class UnbundledLocalModelGatewayLauncher implements LocalModelGatewayLauncher {
   const UnbundledLocalModelGatewayLauncher();
 
@@ -9,5 +12,11 @@ class UnbundledLocalModelGatewayLauncher implements LocalModelGatewayLauncher {
   bool get canStart => false;
 
   @override
-  Future<void> start() => Future.error(UnsupportedError('This build does not include the Local Model Gateway.'));
+  bool get startsWithApp => false;
+
+  @override
+  Future<String?> start() => Future.error(UnsupportedError('This build does not include the Local Model Gateway.'));
+
+  @override
+  Future<void> stop() async {}
 }

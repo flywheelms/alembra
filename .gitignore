@@ -85,3 +85,6 @@ venv/
 *.egg-info/
 .pytest_cache/
 .ruff_cache/
+# The packaged Local Model Gateway (gateway/packaging/build.py)
+gateway/dist/
+gateway/alembra_gateway/_build.py

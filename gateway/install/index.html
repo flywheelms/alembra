@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Local Model Gateway — Alembra</title>
+  <meta name="description" content="Install the Alembra Local Model Gateway so Alembra in your browser can use the Ollama models on your computer.">
+  <meta name="theme-color" content="#0F172A">
+  <link rel="icon" href="../assets/branding/png/favicon.ico" sizes="any">
+  <link rel="icon" href="../assets/branding/alembra-mark-small.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://alembra.org/local-model-gateway/">
+  <style>
+    /* Roster Palette (docs/BrandGuidelines.md, section 4), as on the landing
+       page. No web fonts or third-party requests. */
+    :root {
+      --team: #2F62F0; --local: #1FCB95; --memory: #F7AA2A; --memory-deep: #CF7A0A;
+      --ink: #0F172A; --paper: #FFFFFF; --mist: #94A3B8; --slate: #475569;
+      --bg: var(--ink); --card: #1B2742; --line: #2A3754;
+      --text: var(--paper); --muted: var(--mist); --link: var(--memory);
+      color-scheme: dark;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: var(--paper); --card: #F5F7FB; --line: #DDE3EE;
+        --text: var(--ink); --muted: var(--slate); --link: var(--team);
+        color-scheme: light;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font: 17px/1.6 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--link); text-underline-offset: 3px; }
+    a:focus-visible { outline: 3px solid var(--team); outline-offset: 3px; border-radius: 6px; }
+    .wrap { max-width: 780px; margin: 0 auto; padding: 0 24px; }
+    header { border-bottom: 1px solid var(--line); }
+    header .wrap { display: flex; align-items: center; height: 68px; }
+    header img { display: block; height: 40px; width: auto; }
+    main { padding: 48px 0 72px; }
+    h1 { font-size: 40px; line-height: 1.15; margin: 0 0 12px; letter-spacing: -0.02em; }
+    h2 { font-size: 22px; margin: 40px 0 8px; }
+    .lead { font-size: 19px; color: var(--muted); margin: 0 0 8px; }
+    pre {
+      background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+      padding: 14px 16px; overflow-x: auto; font-size: 15px; margin: 12px 0;
+    }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    p code, li code { font-size: 0.92em; background: var(--card); padding: 1px 5px; border-radius: 4px; }
+    ul { padding-left: 22px; }
+    li { margin: 4px 0; }
+    .note { border-left: 3px solid var(--local); padding: 2px 0 2px 14px; color: var(--muted); }
+    footer { padding: 32px 0; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+    footer a { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <a href="/" aria-label="Alembra home">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="../assets/branding/alembra-lockup-dark.svg">
+          <img src="../assets/branding/alembra-lockup-light.svg" alt="Alembra" width="146" height="40">
+        </picture>
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <h1>Local Model Gateway</h1>
+      <p class="lead">Lets Alembra in your browser use the Ollama models on your computer. Install it once; it starts when you log in.</p>
+      <p>The Alembra desktop app includes it already: install it only to use On Device models from <a href="https://alembra.org/app/">alembra.org/app</a> in a browser.</p>
+
+      <h2>Install on Linux</h2>
+      <p>In a terminal:</p>
+      <pre><code>curl -fsSL https://alembra.org/local-model-gateway/install.sh | sh</code></pre>
+      <p>Then, in Alembra, open the <strong>Local Device Doctor</strong> and choose <strong>Re-check</strong>. The first time, Chrome asks once whether alembra.org may reach this computer: choose <strong>Allow</strong>.</p>
+      <p>It needs <a href="https://ollama.com/download">Ollama</a> to run models, and Linux on x86_64.</p>
+
+      <h2>What the installer does</h2>
+      <ul>
+        <li>Downloads the latest release from <a href="https://github.com/flywheelms/alembra/releases/latest">GitHub</a> and checks it against its SHA-256 checksum; on a mismatch it changes nothing.</li>
+        <li>Puts it in <code>~/.local/share/alembra/local-model-gateway</code>, for you only. No root, no password.</li>
+        <li>Runs it as a systemd user service, <code>alembra-local-model-gateway</code>, listening on <code>127.0.0.1:4001</code>.</li>
+      </ul>
+      <p class="note">It listens on 127.0.0.1 only, so nothing else on your network can reach it, and it answers only pages from alembra.org and local builds. Under Offline Lock it sends nothing off this computer. Your Hugging Face token stays in your system's keyring (or a file only you can read) and is never sent to the page.</p>
+
+      <h2>Update or remove</h2>
+      <p>To update, run the install command again. To remove it:</p>
+      <pre><code>curl -fsSL https://alembra.org/local-model-gateway/install.sh | sh -s -- --uninstall</code></pre>
+      <p>Its settings, such as this computer's id, stay in <code>~/.config/alembra/local-model-gateway</code>.</p>
+
+      <h2>Install by hand</h2>
+      <p>Download <a href="https://github.com/flywheelms/alembra/releases/latest/download/alembra-local-model-gateway-linux-x64.tar.gz">alembra-local-model-gateway-linux-x64.tar.gz</a> and its <a href="https://github.com/flywheelms/alembra/releases/latest/download/alembra-local-model-gateway-linux-x64.tar.gz.sha256">checksum</a>, unpack it anywhere and run <code>alembra-local-model-gateway/alembra-local-model-gateway</code>. Add <code>--port</code> for another port, and set the same URL in Alembra's Settings.</p>
+
+      <h2>macOS and Windows</h2>
+      <p>Not available yet.</p>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <a href="/">alembra.org</a> · <a href="https://github.com/flywheelms/alembra/tree/main/gateway">Source</a> · Licensed under the <a href="https://github.com/flywheelms/alembra/blob/main/LICENSE.md">Business Source License 1.1</a>.
+    </div>
+  </footer>
+</body>
+</html>

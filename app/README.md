@@ -117,7 +117,9 @@ lib/
 
 The UI depends only on the interfaces in `lib/data/repositories.dart`. Replacing the mocks with real Gateway and Firestore implementations needs no UI changes.
 
-At startup the app asks the Local Model Gateway URL in Settings for `GET /api/v1/device`. If a Local Model Gateway answers within 1.5 seconds, On Device models, the Local Device Doctor and the Hugging Face catalog use it (`HttpOnDeviceService`); otherwise they use the sample one, and the Doctor's **Simulate (sample data)** button is shown only then. The web preview at alembra.org/app is built with `--dart-define=ALEMBRA_SAMPLE_DATA=true` and never asks, so a visitor's browser does not ask them for permission to reach their computer. Answers from On Device models in a Roster Consultation are still sample text until inference goes through the Gateway.
+A desktop build bundles the Local Model Gateway when it has been packaged first (`gateway/packaging/build.py`; see [gateway/README.md](../gateway/README.md#packaging)), as CI's Linux build does. The app then starts it when it opens, unless one already answers at the URL in Settings, and stops it when it closes; if port 4001 is taken it uses the free port the Local Model Gateway reports. Its log is `~/.local/state/alembra/local-model-gateway.log`. While developing, set `ALEMBRA_LOCAL_MODEL_GATEWAY` to a program to start instead, such as `../gateway/.venv/bin/alembra-gateway`.
+
+Otherwise, at startup the app asks the Local Model Gateway URL in Settings for `GET /api/v1/device`. If a Local Model Gateway answers within 1.5 seconds, On Device models, the Local Device Doctor and the Hugging Face catalog use it (`HttpOnDeviceService`); otherwise they use the sample one, and the Doctor's **Simulate (sample data)** button is shown only then. The web preview at alembra.org/app is built with `--dart-define=ALEMBRA_SAMPLE_DATA=true` and never asks, so a visitor's browser does not ask them for permission to reach their computer. Answers from On Device models in a Roster Consultation are still sample text until inference goes through the Gateway.
 
 To test the real client against a running Local Model Gateway, on the VM or in Chrome:
 

@@ -4,6 +4,7 @@
 library;
 
 import '../../domain/models.dart';
+import '../../version.dart';
 import '../repositories.dart';
 
 /// The sample machine: the device id stored on its On Device models (G2).
@@ -133,11 +134,19 @@ class MockLocalModelGatewayLauncher implements LocalModelGatewayLauncher {
   @override
   bool get canStart => true;
 
+  /// The sample one keeps whatever state the reviewer simulates.
   @override
-  Future<void> start() async {
+  bool get startsWithApp => false;
+
+  @override
+  Future<String?> start() async {
     await Future<void>.delayed(stepInterval);
     service.localModelGatewayState = LocalModelGatewayState.running;
+    return null;
   }
+
+  @override
+  Future<void> stop() async {}
 }
 
 /// The sample machine's Ollama models when the app starts.
@@ -399,7 +408,7 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
   @override
   Future<LocalModelGatewayInfo> status() async {
     _requireRunning();
-    return const LocalModelGatewayInfo(version: '0.1.0', deviceId: mockDeviceId, deviceName: mockDeviceName);
+    return const LocalModelGatewayInfo(version: alembraVersion, deviceId: mockDeviceId, deviceName: mockDeviceName);
   }
 
   @override
