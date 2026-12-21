@@ -30,7 +30,7 @@ Alembra is **one product** delivered in four progressive phases using `YY.N` rel
 | **EP-005** | **Training Data Review & Curation UX** | Dedicated dataset workspace to browse, search, and filter captured preference pairs; inline editing of prompts/responses; approve, exclude, tag, or delete records before training; dataset readiness counters (counting Refined Winners) and standard JSONL export. |
 
 ### EP-002 progress and priorities
-*As of 2026-12-21.* EP-002 is built in two tracks, in order; Track A is complete ([OnDeviceModel_TaskList.md](../3-Construction/OnDeviceModel_TaskList.md)). **Track A** builds the whole experience in the Flutter client against sample data, deployed to alembra.org/app for review; **Track B** then builds the real Local Model Gateway and swaps the sample data for it behind the same interface (`OnDeviceService`). Each step is one pull request.
+*As of 2026-12-21.* EP-002 is built in two tracks, in order; both are complete for Linux and Chrome ([OnDeviceModel_TaskList.md](../3-Construction/OnDeviceModel_TaskList.md)). **Track A** builds the whole experience in the Flutter client against sample data, deployed to alembra.org/app for review; **Track B** then builds the real Local Model Gateway and swaps the sample data for it behind the same interface (`OnDeviceService`). Each step is one pull request.
 
 | Priority | Step | Status |
 | :--- | :--- | :--- |
@@ -44,7 +44,8 @@ Alembra is **one product** delivered in four progressive phases using `YY.N` rel
 | 8 | **B0–B5** The Local Model Gateway: scaffold, Ollama adapter, the Doctor's real checks (including the Ollama version check and one-click update), Hugging Face proxy, validation endpoint, and the Hugging Face token in its secret store | Done |
 | 9 | **B6** The client adapter: the real Local Model Gateway over HTTP, streaming on web and desktop, chosen when one answers; the sample data stays for alembra.org/app | Done |
 | 10 | **B7** Packaging for Linux: the Local Model Gateway bundled with the desktop app and started and stopped with it, a one-command install as a user service for the web app, and one version number for both | Done |
-| 11 | **B8** Verification on real devices; then packaging for macOS and Windows | Next |
+| 11 | **B8** Verification on Linux desktop and in Chrome against a real Ollama, and the four bugs it found ([verification](../3-Construction/OnDeviceModel_Verification.md)) | Done |
+| 12 | Packaging for macOS and Windows; the checks that need a person: Chrome's permission prompt on alembra.org, the install command from a release, and an Ollama update on a real installation | Next |
 
 Alongside the task list, the review build now keeps its sample data between launches, with **Reset sample data** in the command palette, and the Doctor's Simulator can show the states under review, including an Ollama update, low disk space, a failed smoke test and failed On Device answers. Training on the device stays deferred until Q42 is decided.
 

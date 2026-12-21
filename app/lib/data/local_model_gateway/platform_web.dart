@@ -60,11 +60,16 @@ class FetchAdapter implements HttpClientAdapter {
       if (value != null) headers.append(key, '$value');
     });
 
-    final connectTimeout = options.connectTimeout;
+    // As on desktop, receiveTimeout bounds the wait for the response.
+    // connectTimeout cannot apply: fetch resolves only once the answer's
+    // headers arrive, so it would also cut off a slow answer, such as the
+    // smoke test of a large model, which loads it first (step B8). A refused
+    // connection to this computer fails at once anyway.
+    final receiveTimeout = options.receiveTimeout;
     var timedOut = false;
-    final timer = connectTimeout == null || connectTimeout <= Duration.zero
+    final timer = receiveTimeout == null || receiveTimeout <= Duration.zero
         ? null
-        : Timer(connectTimeout, () {
+        : Timer(receiveTimeout, () {
             timedOut = true;
             abort.abort();
           });
@@ -80,7 +85,7 @@ class FetchAdapter implements HttpClientAdapter {
     } catch (e) {
       _open.remove(abort);
       if (timedOut) {
-        throw DioException.connectionTimeout(timeout: connectTimeout!, requestOptions: options, error: e);
+        throw DioException.receiveTimeout(timeout: receiveTimeout!, requestOptions: options, error: e);
       }
       if (cancelled) throw DioException.requestCancelled(requestOptions: options, reason: 'Cancelled');
       // A refused connection, a CORS refusal and a Local Network Access

@@ -1,6 +1,6 @@
 # On Device Knowledge Cloud Models — Implementation Task List
 
-*Draft 3, 2026-12-21; Track A (A0–A13) and B0–B7 done (B7 for Linux; macOS and Windows later). Epic: **EP-002** (Release 27.1).*
+*Draft 3, 2026-12-21; Track A (A0–A13) and Track B (B0–B8) done, for Linux and Chrome; macOS and Windows packaging later. Epic: **EP-002** (Release 27.1).*
 
 **Scope:** the full lifecycle of `LLM_type: onDevice` models: check the device, find a model, install it, configure it, test it, use it in a Roster Consultation, and remove it. Hugging Face Hub is the catalog and Ollama on the user's machine runs the models ([HuggingFace_Integration.md](../../docs/HuggingFace_Integration.md)). The client never calls Ollama or Hugging Face directly (A2), honors **Offline Lock**, and shows status as monochrome shapes ([BrandGuidelines.md §8](../../docs/BrandGuidelines.md#8-in-the-app)).
 
@@ -271,7 +271,8 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 - [x] Docs: `gateway/README.md` (Packaging), HuggingFace_Integration.md, TechnologyStack.md, UX_Layout.md, `app/README.md`.
 
 ### B8. Real-device verification
-- [ ] On Linux desktop and in Chrome, against a real Ollama: Doctor (including a first run with no Local Model Gateway installed, on web), install from each tab, cancel, import, modify, smoke test, load and unload, remove both ways, and a local-only Roster Consultation with Offline Lock on.
+- [x] On Linux desktop and in Chrome, against a real Ollama: Doctor (including a first run with no Local Model Gateway installed, on web), install from each tab, cancel, import, modify, smoke test, load and unload, remove both ways, and a local-only Roster Consultation with Offline Lock on. An integration test (`app/integration_test/on_device_real_test.dart`) drove the app's widgets through every step on Linux desktop and in Chromium, against the Local Model Gateway and an Ollama 0.32.1 instance of its own (so the machine's own models were never touched), downloading 5.7 GB. Results, and what still needs a person: [OnDeviceModel_Verification.md](OnDeviceModel_Verification.md).
+- [x] Fixed what it found: in a browser, an answer slower than 3 seconds (the smoke test of a large model) failed as *not reachable*; **Unload now** left the model shown as loaded, because Ollama answers before the model leaves its listing; **Load now** ignored **Keep loaded when idle**; and the preselected quantization was out of sight in a long list.
 
 ---
 

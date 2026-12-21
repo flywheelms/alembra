@@ -15,7 +15,7 @@ The Python backend the Flutter client talks to (FastAPI). It runs in two modes f
 | `DELETE /api/v1/device/models/{name}` | Deletes the weights |
 | `GET /api/v1/device/ps` | Models in memory, with GPU memory and when each unloads if idle (none when kept loaded) |
 | `POST /api/v1/device/models/{name}/load` | Optional `{"keepAlive": "5m"}` (`30m`, `-1` to keep it loaded, `0`) |
-| `POST /api/v1/device/models/{name}/unload` | |
+| `POST /api/v1/device/models/{name}/unload` | Answers once Ollama no longer lists the model: Ollama answers an unload a moment before the model leaves `/api/ps` |
 | `POST /api/v1/device/models/{name}/validate` | The smoke test: in Ollama, streams, stops cleanly, complete; load time, time to first token, tokens per second, GPU memory (`loadTimeMs`, `timeToFirstTokenMs`, `tokensPerSecond`, `residentVramGb`); capabilities. Loads the model. A failed test is a 200 with an `error` |
 | `GET /api/v1/device/hardware` | OS, processor, cores, RAM, GPU and its memory (or Apple unified memory), free disk space where Ollama keeps models |
 | `GET /api/v1/device/doctor` | Every Local Device Doctor check: status, measured value, message, fix, and for Ollama a newer release |

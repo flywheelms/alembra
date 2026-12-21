@@ -706,20 +706,31 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
   }
 
   @override
-  Future<void> load(String providerModelId) async {
+  Future<void> load(String providerModelId, {String? keepAlive}) async {
     _requireRunning();
     final model = installed.where((m) => m.providerModelId == providerModelId).firstOrNull;
     if (model == null) throw StateError('$providerModelId is not in Ollama');
     await _tick(3);
     if (!_loaded.any((m) => m.providerModelId == providerModelId)) {
       _loaded.add(
-        LoadedModel(providerModelId: providerModelId, vramGb: model.sizeBytes / _gb * 1.07, expiresAt: _idleExpiry()),
+        LoadedModel(
+          providerModelId: providerModelId,
+          vramGb: model.sizeBytes / _gb * 1.07,
+          expiresAt: _idleExpiry(keepAlive),
+        ),
       );
     }
   }
 
-  /// When Ollama unloads an idle model, at its default `keep_alive` of five minutes.
-  DateTime _idleExpiry() => _clock().add(const Duration(minutes: 5));
+  /// When Ollama unloads an idle model: after [keepAlive] (`30m`), never
+  /// (`-1`), or at its default of five minutes.
+  DateTime? _idleExpiry([String? keepAlive]) => switch (keepAlive) {
+    '-1' => null,
+    final k? when RegExp(r'^\d+m$').hasMatch(k) => _clock().add(
+      Duration(minutes: int.parse(k.substring(0, k.length - 1))),
+    ),
+    _ => _clock().add(const Duration(minutes: 5)),
+  };
 
   @override
   Future<void> unload(String providerModelId) async {

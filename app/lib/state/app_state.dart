@@ -1115,7 +1115,10 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     try {
       if (load) {
-        await services.onDevice.load(id);
+        // Kept loaded as long as the model's setting says (Keep loaded when
+        // idle). Unload after each answer would unload it at once, so Load
+        // now then uses Ollama's default.
+        await services.onDevice.load(id, keepAlive: m.keepAlive == '0' ? null : m.keepAlive);
       } else {
         await services.onDevice.unload(id);
       }

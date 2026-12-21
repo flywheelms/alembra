@@ -52,6 +52,10 @@ class FakeOllama:
             },
         }
         self.loaded: list[dict[str, Any]] = []
+        #: As Ollama does, an unloaded model stays in `/api/ps` for this many
+        #: more listings.
+        self.unload_lag = 0
+        self._unloading: dict[str, int] = {}
         self.requests: list[tuple[str, str, Any]] = []
         self.pull_lines: list[dict[str, Any]] = []
         self.pull_stream: ClosingStream | None = None
@@ -99,6 +103,12 @@ class FakeOllama:
                 return httpx.Response(404, json={"error": f"model '{body['model']}' not found"})
             return httpx.Response(200, stream=ClosingStream(self.chat_lines))
         if path == "/api/ps":
+            for name, left in list(self._unloading.items()):
+                if left <= 0:
+                    self.loaded = [m for m in self.loaded if m.get("name") != name]
+                    del self._unloading[name]
+                else:
+                    self._unloading[name] = left - 1
             return httpx.Response(200, json={"models": self.loaded})
         if path == "/api/delete":
             if self.models.pop(body["model"], None) is None:
@@ -107,6 +117,8 @@ class FakeOllama:
         if path == "/api/generate":
             if body["model"] not in self.models:
                 return httpx.Response(404, json={"error": f"model '{body['model']}' not found"})
+            if body.get("keep_alive") == 0:
+                self._unloading[body["model"]] = self.unload_lag
             return httpx.Response(200, json={"model": body["model"], "done": True})
         if path == "/api/pull":
             lines = self.pull_lines

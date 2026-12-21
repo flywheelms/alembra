@@ -1,9 +1,30 @@
+import 'package:alembra/app.dart';
+import 'package:alembra/data/mock/mock_on_device.dart';
 import 'package:alembra/domain/models.dart';
 import 'package:alembra/state/app_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'test_helpers.dart';
 import 'workbench_test.dart' show appStateOf, pumpApp;
+
+/// A repository with as many quantizations as real ones list, such as
+/// unsloth's two dozen, smallest first (step B8).
+class _ManyQuantizations extends MockOnDeviceService {
+  _ManyQuantizations() : super(stepInterval: const Duration(milliseconds: 1));
+
+  static const quants = [
+    'UD-IQ2_XXS', 'UD-IQ2_M', 'UD-IQ3_XXS', 'Q3_K_S', 'Q2_K', 'Q2_K_L', 'UD-Q2_K_XL', 'IQ4_XS', 'Q4_0', 'IQ4_NL', //
+    'Q3_K_M', 'UD-Q3_K_XL', 'Q4_1', 'Q4_K_S', 'Q4_K_M', 'UD-Q4_K_XL', 'Q5_K_S', 'Q5_K_M', 'UD-Q5_K_XL', 'Q6_K', //
+    'UD-Q6_K_XL', 'Q8_0', 'UD-Q8_K_XL', 'F16',
+  ];
+
+  @override
+  Future<List<GgufFile>> files(String repoId) async => [
+    for (final (i, q) in quants.indexed)
+      GgufFile(fileName: 'm-$q.gguf', quantization: q, sizeBytes: (i + 1) * 100 * 1000 * 1000),
+  ];
+}
 
 const _gb = 1000000000;
 
@@ -90,6 +111,49 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('hf-bartowski/Llama-3.3-70B-Instruct-GGUF')), findsOneWidget);
       expect(find.byKey(const Key('hf-unsloth/phi-4-GGUF')), findsNothing);
+    });
+
+    testWidgets('a long list of quantizations shows the one chosen', (tester) async {
+      tester.view.physicalSize = const Size(1600, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final base = fastServices();
+      final device = _ManyQuantizations();
+      await tester.pumpWidget(
+        AlembraApp(
+          services: Services(
+            gateway: base.gateway,
+            onDevice: device,
+            launcher: MockLocalModelGatewayLauncher(device, stepInterval: const Duration(milliseconds: 1)),
+            roster: base.roster,
+            consultations: base.consultations,
+            preferences: base.preferences,
+            training: base.training,
+            memory: base.memory,
+            stewardship: base.stewardship,
+            config: base.config,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final state = appStateOf(tester);
+      state.checkDeviceReadiness();
+      await tester.pumpAndSettle();
+      state.manageCategory(LlmType.onDevice);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('add-on-device')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('hf-unsloth/phi-4-GGUF')));
+      await tester.pumpAndSettle();
+
+      final chosen = find.byKey(const ValueKey('quant-Q4_K_M'));
+      expect(tester.widget<ListTile>(chosen).selected, isTrue);
+      // Scrolled into view within the list, above the name and Download.
+      final list = tester.getRect(find.ancestor(of: chosen, matching: find.byType(SingleChildScrollView)).first);
+      final row = tester.getRect(chosen);
+      expect(row.top, greaterThanOrEqualTo(list.top));
+      expect(row.bottom, lessThanOrEqualTo(list.bottom));
+      expect(find.text('Phi 4 (Q4_K_M)'), findsOneWidget);
     });
 
     testWidgets('split files cannot be chosen yet', (tester) async {

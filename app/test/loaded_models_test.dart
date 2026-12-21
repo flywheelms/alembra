@@ -30,6 +30,28 @@ void main() {
       return state;
     }
 
+    test('Load now keeps it as long as Keep loaded when idle says (step B8)', () async {
+      final state = await ready();
+      final gemma = state.modelById('gemma-12b')!;
+      gemma.keepAlive = '-1';
+      await state.setLoaded(gemma, load: true);
+      expect(state.loadedOf(gemma), isNotNull);
+      expect(state.loadedOf(gemma)!.expiresAt, isNull, reason: 'kept loaded');
+
+      await state.setLoaded(gemma, load: false);
+      gemma.keepAlive = '30m';
+      final before = DateTime.now();
+      await state.setLoaded(gemma, load: true);
+      final expires = state.loadedOf(gemma)!.expiresAt!;
+      expect(expires.difference(before).inMinutes, inInclusiveRange(29, 30));
+
+      // Unload after each answer would unload it at once: Ollama's default.
+      await state.setLoaded(gemma, load: false);
+      gemma.keepAlive = '0';
+      await state.setLoaded(gemma, load: true);
+      expect(state.loadedOf(gemma)!.expiresAt!.difference(DateTime.now()).inMinutes, inInclusiveRange(4, 5));
+    });
+
     test('lists what Ollama has loaded and the GPU memory in use', () async {
       final state = await ready();
       expect(state.loadedHere!.map((l) => l.providerModelId), [_qwenId]);

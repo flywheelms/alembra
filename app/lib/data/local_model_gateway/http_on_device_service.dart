@@ -242,8 +242,11 @@ class HttpOnDeviceService implements OnDeviceService, LocalModelGatewayEndpoint 
   Future<List<LoadedModel>> loaded() async => (await _list('/api/v1/device/ps')).map(loadedFromJson).toList();
 
   @override
-  Future<void> load(String providerModelId) =>
-      _request<void>('POST', '/api/v1/device/models/${_model(providerModelId)}/load');
+  Future<void> load(String providerModelId, {String? keepAlive}) => _request<void>(
+    'POST',
+    '/api/v1/device/models/${_model(providerModelId)}/load',
+    data: keepAlive == null ? null : {'keepAlive': keepAlive},
+  );
 
   @override
   Future<void> unload(String providerModelId) =>
