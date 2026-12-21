@@ -1,6 +1,6 @@
 # On Device Knowledge Cloud Models — Implementation Task List
 
-*Draft 3, 2026-12-20; Track A (A0–A13), B0 and B1 done. Epic: **EP-002** (Release 27.1).*
+*Draft 3, 2026-12-20; Track A (A0–A13) and B0–B2 done. Epic: **EP-002** (Release 27.1).*
 
 **Scope:** the full lifecycle of `LLM_type: onDevice` models: check the device, find a model, install it, configure it, test it, use it in a Roster Consultation, and remove it. Hugging Face Hub is the catalog and Ollama on the user's machine runs the models ([HuggingFace_Integration.md](../../docs/HuggingFace_Integration.md)). The client never calls Ollama or Hugging Face directly (A2), honors **Offline Lock**, and shows status as monochrome shapes ([BrandGuidelines.md §8](../../docs/BrandGuidelines.md#8-in-the-app)).
 
@@ -233,11 +233,12 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 - [x] Docs: HuggingFace_Integration.md (cancel and resume), `gateway/README.md`; the cancel confirmation now says the download resumes even after a restart.
 
 ### B2. Local Device Doctor checks
-- [ ] Every A2 check, each with a measured value, a remediation id and a message; `nvidia-smi` or NVML, ROCm, Metal, disk, Ollama binary and version, and binding.
-- [ ] The minimum Ollama version for `hf.co` pulls, looked up and pinned in a constant.
-- [ ] The latest Ollama release from `api.github.com/repos/ollama/ollama/releases/latest`, cached for a day and never fetched under Offline Lock, compared with `ollama --version` (which works while Ollama is stopped), and returned as `updateVersion`.
-- [ ] `updateOllama` per OS: the release asset for this OS and architecture, its SHA-256 checked against the release's checksums, then Linux through `pkexec` (restarting a systemd service, or a user install in place), macOS by replacing `Ollama.app`, Windows by running `OllamaSetup.exe` silently. On any failure, the old version is restored and started.
-- [ ] `pytest` per check, with mocked system calls.
+- [x] Every A2 check, each with a measured value, a remediation id and a message; `nvidia-smi` or NVML, ROCm, Metal, disk, Ollama binary and version, and binding. `nvidia-smi` (name, driver, CUDA, total and free memory; driver 550 or newer, as Ollama's GPU docs ask), `rocm-smi` on Linux, Apple silicon's unified memory, AVX2 or NEON, free space where Ollama keeps models (`OLLAMA_MODELS`, the Linux service's folder, or `~/.ollama/models`). Ollama is *exposed* when it answers on this machine's network address, which needs no privileges. Hugging Face reachability is timed against the Hub API and skipped under Offline Lock; the token check reports *Not set* until B5. Also served: `GET /hardware`, `PUT /offline-lock` (which already refuses pulls and updates; B3 adds the Hugging Face proxy), `POST /ollama/start` (as this user; a Linux system service gets `sudo systemctl start ollama` to copy) and `GET /ollama/public-key` (the service user's key on Linux).
+- [x] The minimum Ollama version for `hf.co` pulls, looked up and pinned in a constant. Ollama's release notes never name it: pulling from `hf.co` works through Hugging Face's Ollama-compatible registry, announced on 2024-10-16, so `MIN_VERSION_FOR_HF` is 0.4.0, the first release after that. Older versions may work but are not relied on.
+- [x] The latest Ollama release from `api.github.com/repos/ollama/ollama/releases/latest`, cached for a day and never fetched under Offline Lock, compared with `ollama --version` (which works while Ollama is stopped), and returned as `updateVersion`. Cached in memory and on disk, so a restart does not ask again; when GitHub cannot be reached the check says *Could not check for updates*.
+- [x] `updateOllama` per OS: the release asset for this OS and architecture, its SHA-256 checked against the release's checksums, then Linux through `pkexec` (restarting a systemd service, or a user install in place), macOS by replacing `Ollama.app`, Windows by running `OllamaSetup.exe` silently. On any failure, the old version is restored and started. The release downloads first, while Ollama keeps running, so `OllamaUpdatePhase` now starts with downloading. On Linux one `pkexec` script (one password prompt) moves the old version aside, unpacks the release (`.tar.zst`, plus the ROCm add-on when the old install had it), checks that the new one runs and, for the service, answers, and puts the old one back on any failure. Refused under Offline Lock and while pulls run. The script is tested for real on a throwaway folder; the update itself has not been run against a real installation and is verified in B8, macOS and Windows included.
+- [x] `pytest` per check, with mocked system calls.
+- [x] Docs: `gateway/README.md`, HuggingFace_Integration.md and UX_Layout.md (the update downloads before stopping Ollama).
 
 ### B3. Hugging Face proxy
 - [ ] Search (`library=gguf`), repository files with sizes, license from the model card and tags, a short-TTL cache, and the curated recommended list as a versioned file.

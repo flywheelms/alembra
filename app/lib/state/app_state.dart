@@ -560,7 +560,7 @@ class AppState extends ChangeNotifier {
   /// the Doctor, then checks Ollama and the device again.
   void updateOllama() {
     if (ollamaUpdate != null) return;
-    ollamaUpdate = const OllamaUpdateProgress(phase: OllamaUpdatePhase.stopping);
+    ollamaUpdate = const OllamaUpdateProgress(phase: OllamaUpdatePhase.downloading);
     ollamaUpdateError = null;
     doctorBusy.add(DoctorCheckIds.ollama);
     notifyListeners();
