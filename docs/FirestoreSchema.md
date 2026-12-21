@@ -22,8 +22,8 @@ Firestore holds **configuration only**. Secrets (provider API keys) stay in the 
 | `temperature` | number | |
 | `contextWindow` | integer | Tokens |
 | `systemPrompt` | string | May be empty |
-| `quantization` | string or null | Knowledge Cloud models, such as `Q4_K_M` |
-| `vramGb` | number or null | VRAM footprint |
+| `quantization` | string or null | Knowledge Cloud and On Device models, such as `Q4_K_M`; for On Device, as Ollama reports it |
+| `vramGb` | number or null | Estimated GPU memory in GB. For an On Device model it is recomputed when its context window changes, from its size and context window (see [HuggingFace_Integration.md](HuggingFace_Integration.md#4-hardware-profiling--vram-fit-heuristic)) |
 | `inRosterBar` | boolean | Checked in the Roster column of the Model Inventory: in the Model Roster. Only a reachable model can be checked; an offline one is unchecked |
 | `active` | boolean | Selected in the Model Roster: in the Active Roster. Only true when `inRosterBar` is true |
 | `costPer1kTokens` | number | Estimated cost; 0 for self-hosted models |
