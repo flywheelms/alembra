@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "updated": "2026-12-20",
+  "comment": "Curated starter models for the Recommended tab: 4 to 6 GGUF repositories from trusted quantizers (unsloth, bartowski, official labs), none gated, each with a single-file Q4_K_M. Bump version when the list changes.",
+  "models": [
+    {"repoId": "unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF", "specialty": "Coding"},
+    {"repoId": "bartowski/google_gemma-3-12b-it-GGUF", "specialty": "General chat and images"},
+    {"repoId": "unsloth/phi-4-GGUF", "specialty": "Reasoning"},
+    {"repoId": "bartowski/Meta-Llama-3.1-8B-Instruct-GGUF", "specialty": "Fast general chat"},
+    {"repoId": "unsloth/Mistral-Small-3.2-24B-Instruct-2506-GGUF", "specialty": "Long documents"}
+  ]
+}

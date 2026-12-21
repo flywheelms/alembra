@@ -294,7 +294,7 @@ def gateway(machine, tmp_path):
         home=tmp_path,
         ollama=machine.ollama.client(),
         system=machine.system,
-        http=httpx.AsyncClient(transport=httpx.MockTransport(machine.github.handle)),
+        internet=httpx.MockTransport(machine.github.handle),
         sleep=no_sleep,
     )
     with TestClient(app, base_url="http://127.0.0.1:4001") as client:

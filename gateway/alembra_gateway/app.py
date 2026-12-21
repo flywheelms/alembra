@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import httpx
-from fastapi import APIRouter, FastAPI, Request
+from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse, Response, StreamingResponse
@@ -20,6 +20,8 @@ from . import __version__
 from .device import config_dir, device_id, device_name
 from .doctor import CHECK_IDS, Doctor, DoctorContext, public_key_path
 from .hardware import hardware_profile
+from .hf import HfNotFound, HfUnavailable, HuggingFace
+from .offline import OfflineLocked, OfflineLockTransport
 from .ollama import OllamaClient, OllamaError, OllamaUnavailable
 from .ollama_control import OllamaControlError, OllamaUpdater, start_ollama
 from .releases import Releases
@@ -47,6 +49,7 @@ class Device:
     state: DeviceState
     doctor: Doctor
     updater: OllamaUpdater
+    hf: HuggingFace
     sleep: Callable[[float], Awaitable[None]]
 
 
@@ -56,12 +59,13 @@ def create_app(
     home: Path | None = None,
     ollama: OllamaClient | None = None,
     system: System | None = None,
-    http: httpx.AsyncClient | None = None,
+    internet: httpx.AsyncBaseTransport | None = None,
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
 ) -> FastAPI:
-    """[http] reaches the internet (GitHub, Hugging Face); [system] is this machine."""
+    """[internet] reaches GitHub and Hugging Face (replaced in tests); every
+    request through it is refused under Offline Lock. [system] is this machine."""
     settings = settings or Settings()
-    device = _device(settings, home, ollama, system, http, sleep) if settings.device else None
+    device = _device(settings, home, ollama, system, internet, sleep) if settings.device else None
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -101,6 +105,7 @@ def create_app(
     if device is not None:
         _handle_errors(app, settings.ollama_url)
         app.include_router(_device_router(device))
+        app.include_router(_hf_router(device.hf, lambda: device.state.offline_lock))
     return app
 
 
@@ -109,17 +114,21 @@ def _device(
     home: Path | None,
     ollama: OllamaClient | None,
     system: System | None,
-    http: httpx.AsyncClient | None,
+    internet: httpx.AsyncBaseTransport | None,
     sleep: Callable[[float], Awaitable[None]],
 ) -> Device:
     folder = home or config_dir()
     state = DeviceState()
     system = system or System()
     ollama = ollama or OllamaClient(settings.ollama_url)
-    http = http or httpx.AsyncClient(headers={"User-Agent": f"alembra-local-model-gateway/{__version__}"})
 
     def offline() -> bool:
         return state.offline_lock
+
+    http = httpx.AsyncClient(
+        transport=OfflineLockTransport(internet or httpx.AsyncHTTPTransport(), offline),
+        headers={"User-Agent": f"alembra-local-model-gateway/{__version__}"},
+    )
 
     releases = Releases(http, folder / "ollama-latest-release.json", offline=offline)
     doctor = Doctor(
@@ -131,10 +140,22 @@ def _device(
         system, ollama, releases, http, offline=offline, busy=lambda: bool(state.pulls), log=folder / "ollama.log",
         sleep=sleep,
     )  # fmt: skip
-    return Device(folder, ollama, settings.ollama_url, system, http, state, doctor, updater, sleep)
+    return Device(folder, ollama, settings.ollama_url, system, http, state, doctor, updater, HuggingFace(http), sleep)
 
 
 def _handle_errors(app: FastAPI, ollama_url: str) -> None:
+    @app.exception_handler(OfflineLocked)
+    async def locked(_: Request, e: OfflineLocked) -> JSONResponse:
+        return JSONResponse({"detail": "Offline Lock is on, so nothing leaves this computer."}, status_code=403)
+
+    @app.exception_handler(HfNotFound)
+    async def hf_not_found(_: Request, e: HfNotFound) -> JSONResponse:
+        return JSONResponse({"detail": str(e)}, status_code=404)
+
+    @app.exception_handler(HfUnavailable)
+    async def hf_unavailable(_: Request, e: HfUnavailable) -> JSONResponse:
+        return JSONResponse({"detail": str(e)}, status_code=502)
+
     @app.exception_handler(OllamaControlError)
     async def control(_: Request, e: OllamaControlError) -> JSONResponse:
         return JSONResponse({"detail": str(e)}, status_code=e.status_code)
@@ -233,7 +254,7 @@ def _device_router(device: Device) -> APIRouter:
                 try:
                     async for p in progress:
                         yield _sse("progress", p)
-                except (OllamaControlError, httpx.HTTPError, OSError) as e:
+                except (OllamaControlError, OfflineLocked, httpx.HTTPError, OSError) as e:
                     yield _sse("error", {"message": str(e)})
 
         return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
@@ -301,5 +322,33 @@ def _device_router(device: Device) -> APIRouter:
         """`OnDeviceService.remove`: deletes the weights from Ollama."""
         await ollama.delete(name)
         return Response(status_code=204)
+
+    return router
+
+
+def _hf_router(hf: HuggingFace, offline: Callable[[], bool]) -> APIRouter:
+    """The Hugging Face catalog (step B3). Under Offline Lock every route is
+    refused, cached answers too, as the client expects."""
+
+    def not_locked() -> None:
+        if offline():
+            raise OfflineLocked("Offline Lock is on.")
+
+    router = APIRouter(prefix="/api/v1/hf", dependencies=[Depends(not_locked)])
+
+    @router.get("/recommended")
+    async def recommended() -> list[dict]:
+        """`OnDeviceService.recommended`: the curated starter models."""
+        return await hf.recommended()
+
+    @router.get("/search")
+    async def search(q: str = "", limit: int = 20) -> list[dict]:
+        """`OnDeviceService.search`: GGUF repositories, most downloaded first."""
+        return await hf.search(q, limit)
+
+    @router.get("/models/{owner}/{repo}/files")
+    async def files(owner: str, repo: str) -> list[dict]:
+        """`OnDeviceService.files`: quantizations, with sizes and split flags."""
+        return await hf.files(f"{owner}/{repo}")
 
     return router

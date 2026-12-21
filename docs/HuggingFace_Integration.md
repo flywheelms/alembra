@@ -23,7 +23,7 @@ This separation keeps Alembra's architecture clean and avoids reinventing model 
 
 * **Primary `LLM_type`:** Models pulled from Hugging Face for local execution are registered as **`onDevice`** (`alembra-local` / Local Emerald `#1FCB95`, dark ink `#0F172A` text when selected).
 * **Knowledge Cloud base models:** Hugging Face is also where a Knowledge Cloud gets the open-weight base model it continually trains (Q34). The trained model is registered as **`personalKnowledgeCloud`** (Personal Violet `#7C3AED`) or **`sharedKnowledgeCloud`** (Team Cobalt `#2F62F0`).
-* **Offline Lock Compliance:** When **Offline Lock** is toggled ON in the Alembra status bar, the Local Model Gateway hard-blocks all outbound requests, including every download from `huggingface.co` / `hf.co` and from the Ollama library. Each tab of the Add model dialog shows an inline Offline Lock banner instead of its content while keeping already-downloaded `onDevice` models fully operational.
+* **Offline Lock Compliance:** When **Offline Lock** is toggled ON in the Alembra status bar, the Local Model Gateway hard-blocks all outbound requests, including every download from `huggingface.co` / `hf.co` and from the Ollama library. Every request it would send to the internet is refused before it leaves the machine, and the catalog routes answer 403 even when they have a cached answer. Each tab of the Add model dialog shows an inline Offline Lock banner instead of its content while keeping already-downloaded `onDevice` models fully operational.
 
 ---
 
@@ -32,7 +32,7 @@ This separation keeps Alembra's architecture clean and avoids reinventing model 
 Raw Hugging Face search exposes thousands of community forks and 15+ quantization variants per model, which creates cognitive overload for new users. The **Add model** button on the On Device Knowledge Cloud management page opens the **Add On Device Knowledge Cloud model** dialog, which uses progressive disclosure with three tabs: **Recommended**, **Search Hugging Face** and **Ollama library**. The Ollama library tab keeps the tag field and suggested tags, because `ollama.com/library` has no search API.
 
 ### Tab 1: Recommended for Your Hardware *(Default View)*
-* **Zero-Config Entry:** Displays 4–6 curated, high-signal open-weight models (coding, reasoning, general chat) backed by verified quantizers (e.g., `unsloth`, `bartowski`, official lab repos).
+* **Zero-Config Entry:** Displays 4–6 curated, high-signal open-weight models (coding, reasoning, general chat) backed by verified quantizers (e.g., `unsloth`, `bartowski`, official lab repos). The list is a versioned file shipped with the Local Model Gateway (`gateway/alembra_gateway/data/recommended.json`); each model's downloads, date and license come from Hugging Face.
 * **Hardware Pre-Filtering:** Sorts models that fit comfortably within the machine's GPU memory (or Apple Unified Memory) first.
 * **1-Click Action:** Each card shows the model name, specialization, license badge, download size, VRAM fit indicator, and a single **Download & Add** button.
 
@@ -40,7 +40,7 @@ Raw Hugging Face search exposes thousands of community forks and 15+ quantizatio
 * **GGUF-Only Search:** Queries the Hub pre-filtered to `library=gguf` so every result is directly runnable by Ollama.
 * **Smart Quantization Picker:**
   * Defaults to **`Q4_K_M`** whenever present in the repository (optimal quality-to-VRAM balance).
-  * Lists the available single-file `.gguf` quantizations (e.g., `IQ4_XS`, `Q4_K_M`, `Q5_K_M`, `Q6_K`, `Q8_0`), displaying exact file size and a live **VRAM Fit Badge** next to each option. Split GGUFs (`*-00001-of-0000N.gguf`) are shown as **Not supported yet** and cannot be chosen.
+  * Lists the available single-file `.gguf` quantizations (e.g., `IQ4_XS`, `Q4_K_M`, `Q5_K_M`, `Q6_K`, `Q8_0`), displaying exact file size and a live **VRAM Fit Badge** next to each option. Split GGUFs (`*-00001-of-0000N.gguf`) are shown as **Not supported yet** and cannot be chosen: Hugging Face's Ollama registry refuses them (*Ollama does not yet support pulling sharded GGUF via the registry*, [ollama#5245](https://github.com/ollama/ollama/issues/5245); confirmed in step B3). A split GGUF is listed once, with all its parts' size, and a quantization a repository holds twice is listed once. Vision projectors (`mmproj-*`) are not listed.
 * **Trust & Governance Signals:** Surfaces repository author, download count, last updated date, and SPDX license tag (e.g., `Apache 2.0`, `MIT`, `Gemma`, `Llama`) before the user initiates a multi-gigabyte download.
 
 ### Download & Roster Activation UX

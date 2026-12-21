@@ -1,6 +1,6 @@
 # On Device Knowledge Cloud Models — Implementation Task List
 
-*Draft 3, 2026-12-20; Track A (A0–A13) and B0–B2 done. Epic: **EP-002** (Release 27.1).*
+*Draft 3, 2026-12-20; Track A (A0–A13) and B0–B3 done. Epic: **EP-002** (Release 27.1).*
 
 **Scope:** the full lifecycle of `LLM_type: onDevice` models: check the device, find a model, install it, configure it, test it, use it in a Roster Consultation, and remove it. Hugging Face Hub is the catalog and Ollama on the user's machine runs the models ([HuggingFace_Integration.md](../../docs/HuggingFace_Integration.md)). The client never calls Ollama or Hugging Face directly (A2), honors **Offline Lock**, and shows status as monochrome shapes ([BrandGuidelines.md §8](../../docs/BrandGuidelines.md#8-in-the-app)).
 
@@ -145,8 +145,8 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
   - [x] **Recommended** (default): 4 to 6 curated models from trusted quantizers (`unsloth`, `bartowski`, official labs), each with its specialty, license, download size and fit badge, sorted so models that fit come first.
   - [x] **Search Hugging Face:** GGUF-only search showing author, downloads, last updated and license; an inline Offline Lock banner replaces the results when the lock is on.
   - [x] **Ollama library:** today's tag field and suggestions, for models from `ollama.com/library`, which has no search API.
-- [x] Fit badge (G5) from the heuristic `estimated VRAM = file size + KV cache`, where the KV cache is about 20% of the file size, at least 1.5 GB, at the model's context window. Compare with **total** GPU memory (three quarters of RAM on unified memory), not free VRAM, which changes whenever a model loads or unloads: below 85% **Fits GPU**, up to 100% **Tight fit**, over 100% **Too large** (Ollama then splits it across CPU and GPU, which is slow but works). With no usable GPU the badge reads **No GPU: runs on the CPU** (○).
-- [x] Split GGUFs (`*-00001-of-0000N.gguf`) are marked **Not supported yet** and cannot be selected, unless B3 confirms that Ollama pulls them.
+- [x] Fit badge (G5) from the heuristic `estimated VRAM = file size + KV cache`, where the KV cache is about 20% of the file size, at least 1.5 GB, at the model's context window. Compare with **total** GPU memory (three quarters of RAM on unified memory), not free VRAM, which changes whenever a model loads or unloads: below 85% **Fits GPU**, up to 100% **Tight fit**, over 100% **Too large** (Ollama then splits it across CPU and GPU, which is slow but works). With no usable GPU the badge reads **No GPU: runs on the CPU** (▲).
+- [x] Split GGUFs (`*-00001-of-0000N.gguf`) are marked **Not supported yet** and cannot be selected, unless B3 confirms that Ollama pulls them. B3 confirmed that it does not: Hugging Face's registry refuses them.
 - [x] Offline Lock refuses every download, from the Ollama library too, since it also leaves the machine; each tab shows the banner instead of its content.
 - [x] Choosing a model already shows its quantizations, and **Download and add** pulls the chosen file with a generated name, its source, quantization and license. A5 adds the pre-flight, the editable name and richer progress.
 - [x] Tests: tabs, Offline Lock banner, badges at the thresholds, split files.
@@ -241,10 +241,11 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 - [x] Docs: `gateway/README.md`, HuggingFace_Integration.md and UX_Layout.md (the update downloads before stopping Ollama).
 
 ### B3. Hugging Face proxy
-- [ ] Search (`library=gguf`), repository files with sizes, license from the model card and tags, a short-TTL cache, and the curated recommended list as a versioned file.
-- [ ] Confirm whether Ollama pulls split GGUFs, and update A4.
-- [ ] **Offline Lock in the Gateway:** every request to `huggingface.co` or `hf.co` is refused while the lock is on; installed models keep working.
-- [ ] `pytest`, including the lock.
+- [x] Search (`library=gguf`), repository files with sizes, license from the model card and tags, a short-TTL cache, and the curated recommended list as a versioned file. Search filters on `gguf`, most downloaded first. Files come from the repository tree: a split GGUF is one entry with all its parts' size, a quantization held twice is listed once (Ollama pulls by tag), and vision projectors are left out. The license is the card's (its `license_name` when it says `other`), else the `license:` tag. Answers are cached for 10 minutes. Hugging Face answers 401 for a repository that does not exist, so a missing, private or gated one is a 404. The list is `gateway/alembra_gateway/data/recommended.json`, version 1, with the review build's five models.
+- [x] Confirm whether Ollama pulls split GGUFs, and update A4. It does not: Hugging Face's Ollama registry answers 400 for a sharded tag (*Ollama does not yet support pulling sharded GGUF via the registry*, ollama#5245), so **Not supported yet** stays.
+- [x] **Offline Lock in the Gateway:** every request to `huggingface.co` or `hf.co` is refused while the lock is on; installed models keep working. The Gateway's one internet client goes through a transport that refuses every request while the lock is on (Hugging Face, GitHub, anything else), and the catalog routes answer 403 even with a cached answer. Ollama on this machine keeps working.
+- [x] `pytest`, including the lock.
+- [x] Docs: HuggingFace_Integration.md (split files, the curated list, the lock), `gateway/README.md`.
 
 ### B4. Validation endpoint
 - [ ] The A9 smoke test and metrics.
