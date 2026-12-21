@@ -82,7 +82,7 @@ class _ManagedModelTile extends StatelessWidget {
             ? 'Not on this device · ${model.deviceName ?? 'another device'}'
             : state.isMissingFromOllama(model)
             ? 'Not in Ollama on this device'
-            : model.provider,
+            : [model.provider, ?model.quantization, ?state.onDeviceSizes(model, loaded: true)].join(' · '),
         overflow: TextOverflow.ellipsis,
       ),
       trailing: IconButton(

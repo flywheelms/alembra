@@ -1076,6 +1076,23 @@ class AppState extends ChangeNotifier {
     return estimatedVramGb(size, contextWindow: m.contextWindow, kvBytesPerToken: kvBytesPerTokenOf(m));
   }
 
+  /// [m]'s size on disk and the GPU memory it needs at its context window, for
+  /// its line in the Model Inventory, such as `5.4 GB · 7.0 GB GPU memory`;
+  /// with [loaded], also what Ollama reports while it is in GPU memory. Null
+  /// for a model that is not On Device or whose size is unknown.
+  String? onDeviceSizes(RosterModel m, {bool loaded = false}) {
+    if (m.llmType != LlmType.onDevice) return null;
+    final size = sizeOnDisk(m);
+    final gpu = estimatedVramOf(m) ?? m.vramGb;
+    final inGpu = loaded ? loadedOf(m) : null;
+    final parts = [
+      if (size != null) formatGb(size),
+      if (gpu != null) '${gpu.toStringAsFixed(1)} GB GPU memory',
+      if (inGpu != null) 'loaded · ${inGpu.vramGb.toStringAsFixed(1)} GB',
+    ];
+    return parts.isEmpty ? null : parts.join(' · ');
+  }
+
   /// Sets [m]'s context window; an On Device model's estimated GPU memory
   /// follows it (step A7).
   void setContextWindow(RosterModel m, int contextWindow) {
