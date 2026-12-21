@@ -50,9 +50,13 @@ class Setup:
                 releases=self.releases,
                 http=http,
                 offline=lambda: self.offline,
-                hf_token_status=lambda: self.token,
+                hf_token_status=self.token_status,
+                clock=lambda: 1000.0,
             )
         )
+
+    async def token_status(self, online: bool):
+        return self.token, (940.0 if self.token else None)
 
     def run(self, check_id: str) -> dict:
         return asyncio.run(self.doctor.run(check_id))
@@ -268,7 +272,7 @@ def test_hub_unreachable(setup):
     ("token", "status", "measured"),
     [
         (None, "skipped", "Not set (optional)"),
-        ("set", "pass", "Set · validated"),
+        ("set", "pass", "Set · validated 1 min ago"),
         ("rejected", "fail", "Rejected by Hugging Face"),
     ],
 )

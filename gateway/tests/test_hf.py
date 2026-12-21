@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from alembra_gateway.app import create_app
 from alembra_gateway.hf import CACHE_SECONDS, HfNotFound, HuggingFace, gguf_files, license_of, recommended_list
 from alembra_gateway.offline import OfflineLocked, OfflineLockTransport
+from alembra_gateway.secrets import MemoryStore
 from alembra_gateway.settings import Settings
 
 from .fake_ollama import FakeOllama
@@ -71,6 +72,7 @@ def gateway(hub, tmp_path):
         home=tmp_path,
         ollama=FakeOllama().client(),
         system=FakeSystem(),
+        secrets=MemoryStore(),
         internet=httpx.MockTransport(hub.handle),
     )
     with TestClient(app, base_url="http://127.0.0.1:4001") as client:

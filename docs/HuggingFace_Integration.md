@@ -104,7 +104,7 @@ The client reaches Ollama, the machine's hardware, and Hugging Face only through
 | `load` / `unload` | `POST /api/v1/device/models/{name}/load` · `…/unload` | |
 | `startOllama` | `POST /api/v1/device/ollama/start` | Starts Ollama as the user; fails when Ollama runs as a system service |
 | `updateOllama` | `POST /api/v1/device/ollama/update` | Streams downloading (while Ollama keeps running), stopping, installing and starting the latest Ollama; on failure the old version runs again |
-| `setHfToken` | `PUT /api/v1/device/hf-token` | Validates a Hugging Face token and keeps it; never returned (D45) |
+| `setHfToken` | `PUT /api/v1/device/hf-token` | Validates a Hugging Face token with the Hub and keeps it in the operating system's credential store (or a file only this user can read); `{"accepted": …}` only, the token is never returned (D45) |
 | `ollamaPublicKey` | `GET /api/v1/device/ollama/public-key` | The key Ollama signs private-repository pulls with |
 | `setOfflineLock` | `PUT /api/v1/device/offline-lock` | While on, every request that leaves the machine is refused, including every pull |
 

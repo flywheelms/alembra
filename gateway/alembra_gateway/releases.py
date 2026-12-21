@@ -106,10 +106,14 @@ class Releases:
             r = await self._http.get(LATEST_URL, headers={"Accept": "application/vnd.github+json"}, timeout=10)
             r.raise_for_status()
             data = r.json()
-        except httpx.HTTPError:
+            if not isinstance(data, dict) or "tag_name" not in data:
+                raise httpx.DecodingError("GitHub did not answer with a release.")
+        except (httpx.HTTPError, ValueError) as e:
             if cached:
                 return Release.from_github(cached[1])
-            raise
+            if isinstance(e, httpx.HTTPError):
+                raise
+            raise httpx.DecodingError("GitHub's answer could not be read.") from e
         self._cached = (now, data)
         if self._cache_file:
             try:

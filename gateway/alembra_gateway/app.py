@@ -21,10 +21,12 @@ from .device import config_dir, device_id, device_name
 from .doctor import CHECK_IDS, Doctor, DoctorContext, public_key_path
 from .hardware import hardware_profile
 from .hf import HfNotFound, HfUnavailable, HuggingFace
+from .hf_token import HfToken, TokenCheckFailed
 from .offline import OfflineLocked, OfflineLockTransport
 from .ollama import OllamaClient, OllamaError, OllamaUnavailable
 from .ollama_control import OllamaControlError, OllamaUpdater, start_ollama
 from .releases import Releases
+from .secrets import SecretStore, default_store
 from .settings import LOCAL_ORIGIN_REGEX, Settings, is_loopback
 from .smoke import validate
 from .system import System
@@ -51,6 +53,7 @@ class Device:
     doctor: Doctor
     updater: OllamaUpdater
     hf: HuggingFace
+    hf_token: HfToken
     sleep: Callable[[float], Awaitable[None]]
 
 
@@ -61,12 +64,13 @@ def create_app(
     ollama: OllamaClient | None = None,
     system: System | None = None,
     internet: httpx.AsyncBaseTransport | None = None,
+    secrets: SecretStore | None = None,
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
 ) -> FastAPI:
     """[internet] reaches GitHub and Hugging Face (replaced in tests); every
     request through it is refused under Offline Lock. [system] is this machine."""
     settings = settings or Settings()
-    device = _device(settings, home, ollama, system, internet, sleep) if settings.device else None
+    device = _device(settings, home, ollama, system, internet, secrets, sleep) if settings.device else None
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -116,6 +120,7 @@ def _device(
     ollama: OllamaClient | None,
     system: System | None,
     internet: httpx.AsyncBaseTransport | None,
+    secrets: SecretStore | None,
     sleep: Callable[[float], Awaitable[None]],
 ) -> Device:
     folder = home or config_dir()
@@ -132,22 +137,46 @@ def _device(
     )
 
     releases = Releases(http, folder / "ollama-latest-release.json", offline=offline)
+    store: list[SecretStore] = [secrets] if secrets else []
+
+    def secret_store() -> SecretStore:
+        # Chosen on first use: asking the system for its credential store can be slow.
+        if not store:
+            store.append(default_store(folder / "secrets"))
+        return store[0]
+
+    hf_token = HfToken(secret_store, folder / "hf-token-status.json", http)
+
+    async def token_status(online: bool) -> tuple[str | None, float | None]:
+        return await hf_token.recheck() if online else hf_token.status()
+
     doctor = Doctor(
         DoctorContext(
-            system=system, ollama=ollama, ollama_url=settings.ollama_url, releases=releases, http=http, offline=offline
+            system=system,
+            ollama=ollama,
+            ollama_url=settings.ollama_url,
+            releases=releases,
+            http=http,
+            offline=offline,
+            hf_token_status=token_status,
         )
     )
     updater = OllamaUpdater(
         system, ollama, releases, http, offline=offline, busy=lambda: bool(state.pulls), log=folder / "ollama.log",
         sleep=sleep,
     )  # fmt: skip
-    return Device(folder, ollama, settings.ollama_url, system, http, state, doctor, updater, HuggingFace(http), sleep)
+    hf = HuggingFace(http, auth=hf_token.authorization)
+    return Device(folder, ollama, settings.ollama_url, system, http, state, doctor, updater, hf, hf_token, sleep)
 
 
 def _handle_errors(app: FastAPI, ollama_url: str) -> None:
     @app.exception_handler(OfflineLocked)
     async def locked(_: Request, e: OfflineLocked) -> JSONResponse:
         return JSONResponse({"detail": "Offline Lock is on, so nothing leaves this computer."}, status_code=403)
+
+    @app.exception_handler(TokenCheckFailed)
+    async def token_check_failed(_: Request, e: TokenCheckFailed) -> JSONResponse:
+        return JSONResponse({"detail": str(e)}, status_code=502)
 
     @app.exception_handler(HfNotFound)
     async def hf_not_found(_: Request, e: HfNotFound) -> JSONResponse:
@@ -177,6 +206,11 @@ class PullRequest(BaseModel):
 
 class OfflineLockRequest(BaseModel):
     on: bool
+
+
+class HfTokenRequest(BaseModel):
+    #: Empty removes the stored token.
+    token: str
 
 
 class LoadRequest(BaseModel):
@@ -259,6 +293,16 @@ def _device_router(device: Device) -> APIRouter:
                     yield _sse("error", {"message": str(e)})
 
         return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
+
+    @router.put("/hf-token")
+    async def set_hf_token(body: HfTokenRequest) -> dict:
+        """`OnDeviceService.setHfToken` (B5, D45): validates the token with
+        Hugging Face and keeps it in the secret store; an empty one removes
+        it. The answer says only whether it was accepted: the token is never
+        sent back, and no route returns it."""
+        if body.token.strip() and device.state.offline_lock:
+            raise OfflineLocked("Offline Lock is on.")
+        return {"accepted": await device.hf_token.set(body.token)}
 
     @router.get("/ollama/public-key")
     async def public_key() -> dict:

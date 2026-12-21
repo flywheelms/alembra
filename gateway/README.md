@@ -5,7 +5,7 @@ The Python backend the Flutter client talks to (FastAPI). It runs in two modes f
 * **Gateway** (default, port 4000): the Knowledge Cloud's single endpoint. Not built yet.
 * **Local Model Gateway** (`--device`, port 4001): runs on the user's machine and serves On Device Knowledge Cloud models: this machine's hardware, the Local Device Doctor, Ollama and the Hugging Face catalog (D41). It is built step by step in [OnDeviceModel_TaskList.md](../SDLC/3-Construction/OnDeviceModel_TaskList.md), Track B, behind the client's `OnDeviceService` contract ([docs/HuggingFace_Integration.md](../docs/HuggingFace_Integration.md#5-local-model-gateway-api)).
 
-**Status (B4):** device mode serves these routes; `GET /healthz` works in both modes. The client still uses its sample data until step B6.
+**Status (B5):** device mode serves these routes; `GET /healthz` works in both modes. The client still uses its sample data until step B6.
 
 | Route | What it does |
 | :--- | :--- |
@@ -24,6 +24,7 @@ The Python backend the Flutter client talks to (FastAPI). It runs in two modes f
 | `POST /api/v1/device/ollama/start` | Starts Ollama as this user. A Linux system service needs `sudo`, so the answer is a 409 with the command to copy |
 | `POST /api/v1/device/ollama/update` | Progress as server-sent events: downloading (Ollama keeps running), stopping, installing, starting, done; or an `error` event, with the old version running again |
 | `GET /api/v1/device/ollama/public-key` | The key Ollama signs private-repository pulls with |
+| `PUT /api/v1/device/hf-token` | `{"token": "hf_…"}`: checked with Hugging Face and kept if accepted; `""` removes it. Answers `{"accepted": true}` or `false`; the token is never sent back |
 | `GET /api/v1/hf/recommended` | The curated starter models ([data/recommended.json](alembra_gateway/data/recommended.json)), with downloads, date and license from Hugging Face |
 | `GET /api/v1/hf/search?q=&limit=` | GGUF repositories, most downloaded first |
 | `GET /api/v1/hf/models/{owner}/{repo}/files` | Quantizations, with sizes and split flags (Ollama cannot pull split GGUFs) |
@@ -63,6 +64,10 @@ The device id is made once and kept in `~/.config/alembra/local-model-gateway/de
 * **Windows:** quits Ollama and runs `OllamaSetup.exe /VERYSILENT`, which rolls itself back if it fails.
 
 The update itself has not yet been run against a real installation; that is step B8.
+
+## Secrets
+
+The Hugging Face token (D45) is kept in the operating system's credential store through [`keyring`](https://pypi.org/project/keyring/): Secret Service (GNOME Keyring, KWallet) on Linux, the Keychain on macOS, Credential Manager on Windows, under the service name `alembra-local-model-gateway`. Where none works, as on a headless Linux machine, it is kept in `secrets/` in the Gateway's folder, readable only by this user. Beside it, `hf-token-status.json` holds only whether the token was accepted and when. No route returns the token.
 
 ## Web access
 
