@@ -1,0 +1,46 @@
+# CI for the Alembra Gateway and Local Model Gateway (gateway/): lint,
+# format check and tests on every PR and push to main that touches it.
+
+name: Gateway
+
+on:
+  push:
+    branches: [main]
+    paths: ['gateway/**', '.github/workflows/gateway.yml']
+  pull_request:
+    paths: ['gateway/**', '.github/workflows/gateway.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gateway-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: gateway
+
+jobs:
+  test:
+    name: Lint and test (Python ${{ matrix.python }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        python: ['3.11', '3.14']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: gateway/pyproject.toml
+      - run: pip install -e '.[dev]'
+      - name: Check formatting
+        run: ruff format --check .
+      - name: Lint
+        run: ruff check .
+      - name: Test
+        run: pytest -q
