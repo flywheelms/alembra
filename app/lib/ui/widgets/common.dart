@@ -257,3 +257,7 @@ class _TrianglePainter extends CustomPainter {
   @override
   bool shouldRepaint(_TrianglePainter old) => old.color != color;
 }
+
+/// Shown when the Active Roster's On Device models need more GPU memory
+/// together than the GPU has (step A10).
+const onDeviceTakeTurnsMessage = 'These models will take turns on the GPU, so answers will be slower.';

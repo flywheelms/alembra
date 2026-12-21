@@ -198,9 +198,15 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
   void Function()? onChanged;
 
   void _changed() => onChanged?.call();
-  final List<LoadedModel> _loaded = List.of(_sampleLoaded);
-  static const _sampleLoaded = [
-    LoadedModel(providerModelId: 'hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q4_K_M', vramGb: 19.8),
+  late final List<LoadedModel> _loaded = _sampleLoaded();
+
+  /// Qwen3 Coder is loaded, and unloads after Ollama's idle time.
+  List<LoadedModel> _sampleLoaded() => [
+    LoadedModel(
+      providerModelId: 'hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q4_K_M',
+      vramGb: 19.8,
+      expiresAt: _idleExpiry(),
+    ),
   ];
 
   /// The result of each Local Device Doctor check.
@@ -334,7 +340,7 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
       ..addAll(mockInstalledModels());
     _loaded
       ..clear()
-      ..addAll(_sampleLoaded);
+      ..addAll(_sampleLoaded());
     checkStatus
       ..clear()
       ..addAll(_sampleCheckStatus());
@@ -636,7 +642,7 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
     }
     final gb = model.sizeBytes / _gb;
     if (!_loaded.any((m) => m.providerModelId == providerModelId)) {
-      _loaded.add(LoadedModel(providerModelId: providerModelId, vramGb: gb * 1.07));
+      _loaded.add(LoadedModel(providerModelId: providerModelId, vramGb: gb * 1.07, expiresAt: _idleExpiry()));
     }
     final capabilities = switch (model.family) {
       'qwen3moe' => {'completion', 'tools'},
@@ -683,9 +689,14 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
     if (model == null) throw StateError('$providerModelId is not in Ollama');
     await _tick(3);
     if (!_loaded.any((m) => m.providerModelId == providerModelId)) {
-      _loaded.add(LoadedModel(providerModelId: providerModelId, vramGb: model.sizeBytes / _gb * 1.07));
+      _loaded.add(
+        LoadedModel(providerModelId: providerModelId, vramGb: model.sizeBytes / _gb * 1.07, expiresAt: _idleExpiry()),
+      );
     }
   }
+
+  /// When Ollama unloads an idle model, at its default `keep_alive` of five minutes.
+  DateTime _idleExpiry() => _clock().add(const Duration(minutes: 5));
 
   @override
   Future<void> unload(String providerModelId) async {

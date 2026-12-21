@@ -374,6 +374,8 @@ class _OnDeviceDetailsState extends State<_OnDeviceDetails> {
           ),
           if (m.fileSizeBytes == null && m.vramGb != null)
             InfoRow('GPU memory', '${m.vramGb!.toStringAsFixed(1)} GB on your GPU'),
+          const SizedBox(height: 8),
+          _LoadControls(model: m),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             key: const Key('keep-alive'),
@@ -394,6 +396,52 @@ class _OnDeviceDetailsState extends State<_OnDeviceDetails> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Whether an On Device model is in GPU memory now, with **Load now** and
+/// **Unload now** (step A10).
+class _LoadControls extends StatelessWidget {
+  const _LoadControls({required this.model});
+
+  final RosterModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final loaded = state.loadedOf(model);
+    final busy = state.loadingModels.contains(model.id);
+    final canRun = !state.isOnOtherDevice(model) && state.deviceBlocker == null && state.loadedHere != null;
+    return Row(
+      key: const Key('load-controls'),
+      children: [
+        SizedBox(width: 150, child: Text('In GPU memory', style: Theme.of(context).textTheme.bodySmall)),
+        Expanded(
+          child: Text(
+            !canRun
+                ? 'Unknown'
+                : loaded == null
+                ? 'Not loaded'
+                : 'Loaded · ${loaded.vramGb.toStringAsFixed(1)} GB',
+            key: const Key('load-state'),
+          ),
+        ),
+        if (busy)
+          const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
+        else if (loaded == null)
+          OutlinedButton(
+            key: const Key('load-now'),
+            onPressed: canRun ? () => state.setLoaded(model, load: true) : null,
+            child: const Text('Load now'),
+          )
+        else
+          OutlinedButton(
+            key: const Key('unload-now'),
+            onPressed: canRun ? () => state.setLoaded(model, load: false) : null,
+            child: const Text('Unload now'),
+          ),
+      ],
     );
   }
 }

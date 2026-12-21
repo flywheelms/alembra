@@ -13,10 +13,14 @@ import 'widgets/common.dart';
 /// and any management or configuration it offers (docs/UX_Layout.md, D34).
 /// Clicking the item in the status bar opens it, and so does choosing the item
 /// in the Alembra status bar dialog.
-Future<void> showStatusItem(BuildContext context, String id) => showDialog<void>(
-  context: context,
-  builder: (_) => StatusItemDialog(id: id),
-);
+Future<void> showStatusItem(BuildContext context, String id) {
+  // What is loaded changes as Ollama unloads idle models: list it again.
+  if (id == 'gpu') AppScope.of(context).refreshLoaded();
+  return showDialog<void>(
+    context: context,
+    builder: (_) => StatusItemDialog(id: id),
+  );
+}
 
 /// Closes every dialog, to show a view or a management page behind them.
 void _closeDialogs(BuildContext context) => Navigator.of(context).popUntil((r) => r is! PopupRoute);
@@ -129,10 +133,51 @@ class StatusItemDialog extends StatelessWidget {
   ];
 
   List<Widget> _gpu(BuildContext context, AppState state) {
-    final onDevice = state.consultRoster.where((m) => m.llmType == LlmType.onDevice).toList();
+    final loaded = state.loadedHere;
+    final theme = Theme.of(context);
+    String nameOf(String id) =>
+        state.roster
+            .where((m) => m.llmType == LlmType.onDevice && !state.isOnOtherDevice(m) && m.providerModelId == id)
+            .firstOrNull
+            ?.name ??
+        id;
+    String expiry(DateTime? at) {
+      if (at == null) return 'kept loaded';
+      final left = at.difference(DateTime.now());
+      if (left.inMinutes < 1) return 'unloads within a minute';
+      return 'unloads in ${left.inMinutes} min if idle';
+    }
+
     return [
-      if (onDevice.isEmpty) const Text('No On Device Knowledge Cloud model is in the Active Roster.'),
-      for (final m in onDevice) InfoRow(m.name, '${(m.vramGb ?? 0).toStringAsFixed(1)} GB · ${m.quantization ?? ''}'),
+      Text('Loaded now', style: theme.textTheme.titleSmall),
+      const SizedBox(height: 4),
+      if (loaded == null)
+        const Text('What is loaded cannot be listed: the Local Model Gateway or Ollama is not running.')
+      else if (loaded.isEmpty)
+        const Text('No model is loaded.')
+      else
+        for (final l in loaded)
+          ListTile(
+            key: ValueKey('loaded-${l.providerModelId}'),
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            title: Text(nameOf(l.providerModelId)),
+            subtitle: Text('${l.vramGb.toStringAsFixed(1)} GB · ${expiry(l.expiresAt)}'),
+            trailing: OutlinedButton(
+              key: ValueKey('unload-${l.providerModelId}'),
+              onPressed: () => state.unloadProviderModel(l.providerModelId),
+              child: const Text('Unload'),
+            ),
+          ),
+      if (loaded != null)
+        InfoRow(
+          'In use',
+          '${state.residentVramGb.toStringAsFixed(1)} GB'
+              '${state.gpuTotalGb == null ? '' : ' of ${state.gpuTotalGb!.round()} GB'}',
+        ),
+      const SizedBox(height: 8),
+      InfoRow('Active Roster needs', '${state.consultRosterVramGb.toStringAsFixed(1)} GB together'),
+      if (state.onDeviceModelsTakeTurns) const Text(onDeviceTakeTurnsMessage, key: Key('gpu-dialog-turns')),
       _actions([
         OutlinedButton.icon(
           key: const Key('gpu-manage'),
