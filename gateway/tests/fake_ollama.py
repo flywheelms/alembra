@@ -57,6 +57,9 @@ class FakeOllama:
         self.pull_stream: ClosingStream | None = None
         self.down = False
         self.version = "0.32.1"
+        self.capabilities: dict[str, list[str]] = {}
+        self.chat_lines: list[dict[str, Any]] = []
+        self.chat_bodies: list[dict[str, Any]] = []
 
     def client(self) -> OllamaClient:
         return OllamaClient("http://ollama.test", transport=httpx.MockTransport(self.handle))
@@ -82,7 +85,19 @@ class FakeOllama:
             m = self.models.get(body["model"])
             if m is None:
                 return httpx.Response(404, json={"error": f"model '{body['model']}' not found"})
-            return httpx.Response(200, json={"details": m["details"], "model_info": m["model_info"]})
+            return httpx.Response(
+                200,
+                json={
+                    "details": m["details"],
+                    "model_info": m["model_info"],
+                    "capabilities": self.capabilities.get(body["model"], ["completion"]),
+                },
+            )
+        if path == "/api/chat":
+            self.chat_bodies.append(body)
+            if body["model"] not in self.models:
+                return httpx.Response(404, json={"error": f"model '{body['model']}' not found"})
+            return httpx.Response(200, stream=ClosingStream(self.chat_lines))
         if path == "/api/ps":
             return httpx.Response(200, json={"models": self.loaded})
         if path == "/api/delete":

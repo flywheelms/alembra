@@ -1,6 +1,6 @@
 # On Device Knowledge Cloud Models — Implementation Task List
 
-*Draft 3, 2026-12-20; Track A (A0–A13) and B0–B3 done. Epic: **EP-002** (Release 27.1).*
+*Draft 3, 2026-12-20; Track A (A0–A13) and B0–B4 done. Epic: **EP-002** (Release 27.1).*
 
 **Scope:** the full lifecycle of `LLM_type: onDevice` models: check the device, find a model, install it, configure it, test it, use it in a Roster Consultation, and remove it. Hugging Face Hub is the catalog and Ollama on the user's machine runs the models ([HuggingFace_Integration.md](../../docs/HuggingFace_Integration.md)). The client never calls Ollama or Hugging Face directly (A2), honors **Offline Lock**, and shows status as monochrome shapes ([BrandGuidelines.md §8](../../docs/BrandGuidelines.md#8-in-the-app)).
 
@@ -248,8 +248,9 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 - [x] Docs: HuggingFace_Integration.md (split files, the curated list, the lock), `gateway/README.md`.
 
 ### B4. Validation endpoint
-- [ ] The A9 smoke test and metrics.
-- [ ] `pytest`.
+- [x] The A9 smoke test and metrics. `POST /api/v1/device/models/{name}/validate` asks for one sentence (*Reply with exactly this sentence and nothing else: The smoke test passed.*) at temperature 0, with at most 256 tokens, so a template that never stops is cut off (`done_reason: length`). A thinking model answers with thinking off, and any `<think>` text is not counted. It streamed when more than one chunk carried text; it is complete when it stopped cleanly and holds the sentence. Metrics from Ollama's final chunk (load time, prompt time as the time to first token, tokens per second) and `/api/ps` (GPU memory); capabilities from `/api/show`. A failed test is a result with a plain-word `error`, not an HTTP error; it works under Offline Lock. On this machine llama3.1, qwen2.5-coder, gemma2 and deepseek-r1 (thinking) all pass.
+- [x] `pytest`.
+- [x] Docs: HuggingFace_Integration.md (the test prompt), `gateway/README.md`.
 
 ### B5. Secrets
 - [ ] The Hugging Face token in the Gateway's secret store (G6), validated against the Hub, never returned to the client.

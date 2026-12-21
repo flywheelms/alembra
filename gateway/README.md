@@ -5,7 +5,7 @@ The Python backend the Flutter client talks to (FastAPI). It runs in two modes f
 * **Gateway** (default, port 4000): the Knowledge Cloud's single endpoint. Not built yet.
 * **Local Model Gateway** (`--device`, port 4001): runs on the user's machine and serves On Device Knowledge Cloud models: this machine's hardware, the Local Device Doctor, Ollama and the Hugging Face catalog (D41). It is built step by step in [OnDeviceModel_TaskList.md](../SDLC/3-Construction/OnDeviceModel_TaskList.md), Track B, behind the client's `OnDeviceService` contract ([docs/HuggingFace_Integration.md](../docs/HuggingFace_Integration.md#5-local-model-gateway-api)).
 
-**Status (B3):** device mode serves these routes; `GET /healthz` works in both modes. The client still uses its sample data until step B6.
+**Status (B4):** device mode serves these routes; `GET /healthz` works in both modes. The client still uses its sample data until step B6.
 
 | Route | What it does |
 | :--- | :--- |
@@ -16,6 +16,7 @@ The Python backend the Flutter client talks to (FastAPI). It runs in two modes f
 | `GET /api/v1/device/ps` | Models in memory, with GPU memory and when each unloads if idle (none when kept loaded) |
 | `POST /api/v1/device/models/{name}/load` | Optional `{"keepAlive": "5m"}` (`30m`, `-1` to keep it loaded, `0`) |
 | `POST /api/v1/device/models/{name}/unload` | |
+| `POST /api/v1/device/models/{name}/validate` | The smoke test: in Ollama, streams, stops cleanly, complete; load time, time to first token, tokens per second, GPU memory (`loadTimeMs`, `timeToFirstTokenMs`, `tokensPerSecond`, `residentVramGb`); capabilities. Loads the model. A failed test is a 200 with an `error` |
 | `GET /api/v1/device/hardware` | OS, processor, cores, RAM, GPU and its memory (or Apple unified memory), free disk space where Ollama keeps models |
 | `GET /api/v1/device/doctor` | Every Local Device Doctor check: status, measured value, message, fix, and for Ollama a newer release |
 | `POST /api/v1/device/doctor/{checkId}` | One check, run again |
