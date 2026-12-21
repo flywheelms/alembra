@@ -263,6 +263,17 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
     _changed();
   }
 
+  bool _failSmokeTest = false;
+
+  @override
+  bool get failSmokeTest => _failSmokeTest;
+
+  @override
+  set failSmokeTest(bool fail) {
+    _failSmokeTest = fail;
+    _changed();
+  }
+
   /// What a real machine would keep, for the review build to save.
   Map<String, Object?> toJson() => {
     'installed': [
@@ -280,6 +291,7 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
     'checkStatus': {for (final e in checkStatus.entries) e.key: e.value.name},
     'ollamaInstalled': _ollamaInstalled,
     'refuseOllamaUpdate': _refuseOllamaUpdate,
+    'failSmokeTest': _failSmokeTest,
     'localModelGatewayState': _localModelGatewayState.name,
   };
 
@@ -310,6 +322,7 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
     }
     if (json['ollamaInstalled'] case final String v) _ollamaInstalled = v;
     if (json['refuseOllamaUpdate'] case final bool v) _refuseOllamaUpdate = v;
+    if (json['failSmokeTest'] case final bool v) _failSmokeTest = v;
     final state = LocalModelGatewayState.values.asNameMap()[json['localModelGatewayState']];
     if (state != null) _localModelGatewayState = state;
   }
@@ -329,6 +342,7 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
     partialDownloads.clear();
     _ollamaInstalled = ollamaOlder;
     _refuseOllamaUpdate = false;
+    _failSmokeTest = false;
     _localModelGatewayState = LocalModelGatewayState.running;
     _changed();
   }
@@ -624,20 +638,35 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
     if (!_loaded.any((m) => m.providerModelId == providerModelId)) {
       _loaded.add(LoadedModel(providerModelId: providerModelId, vramGb: gb * 1.07));
     }
+    final capabilities = switch (model.family) {
+      'qwen3moe' => {'completion', 'tools'},
+      'gemma3' => {'completion', 'vision'},
+      _ => {'completion'},
+    };
+    if (_failSmokeTest) {
+      return ValidationResult(
+        checkedAt: _clock(),
+        present: true,
+        streamed: true,
+        loadTime: Duration(milliseconds: (gb * 210).round()),
+        timeToFirstToken: Duration(milliseconds: 90 + (gb * 12).round()),
+        capabilities: capabilities,
+        error:
+            'The answer did not stop at the end of the reply, so the chat template may be wrong. '
+            'Try a GGUF from another quantizer.',
+      );
+    }
     return ValidationResult(
       checkedAt: _clock(),
       present: true,
       streamed: true,
       cleanStop: true,
+      complete: true,
       loadTime: Duration(milliseconds: (gb * 210).round()),
       timeToFirstToken: Duration(milliseconds: 90 + (gb * 12).round()),
       tokensPerSecond: double.parse((1400 / (gb + 4)).toStringAsFixed(1)),
       residentVramGb: double.parse((gb * 1.07).toStringAsFixed(1)),
-      capabilities: switch (model.family) {
-        'qwen3moe' => {'completion', 'tools'},
-        'gemma3' => {'completion', 'vision'},
-        _ => {'completion'},
-      },
+      capabilities: capabilities,
     );
   }
 

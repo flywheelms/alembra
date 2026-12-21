@@ -912,6 +912,19 @@ class _Simulator extends StatelessWidget {
                         state.simulateOllamaUpdate(available: v.single != 'current', refused: v.single == 'refused'),
                   ),
                 ),
+                row(
+                  'Smoke test',
+                  SegmentedButton<bool>(
+                    key: const Key('sim-smoke-test'),
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(value: false, label: Text('Passes')),
+                      ButtonSegment(value: true, label: Text('Does not stop')),
+                    ],
+                    selected: {sim.failSmokeTest},
+                    onSelectionChanged: (v) => state.simulateSmokeTestFailure(v.single),
+                  ),
+                ),
                 for (final id in DoctorCheckIds.all)
                   row(
                     DoctorCheckIds.label(id),

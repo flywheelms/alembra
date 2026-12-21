@@ -398,6 +398,119 @@ class _OnDeviceDetailsState extends State<_OnDeviceDetails> {
   }
 }
 
+/// The latest smoke test of an On Device model, marked with its time
+/// (step A9): its checks, metrics and capabilities.
+class _TestResults extends StatelessWidget {
+  const _TestResults({required this.model});
+
+  final RosterModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final theme = Theme.of(context);
+    final test = state.smokeTests[model.id];
+    final running = state.smokeTesting.contains(model.id);
+    Widget check(String label, bool ok, {bool ran = true}) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          CheckShape(!ran ? CheckStatus.skipped : (ok ? CheckStatus.pass : CheckStatus.fail), size: 12),
+          const SizedBox(width: 8),
+          Text(label),
+        ],
+      ),
+    );
+    String ms(Duration? d) => d == null ? '—' : '${d.inMilliseconds} ms';
+    return Section(
+      key: const Key('test-results'),
+      title: 'Test results',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (running)
+            const Row(
+              children: [
+                SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2)),
+                SizedBox(width: 8),
+                Text('Running a short test prompt…'),
+              ],
+            )
+          else if (test == null)
+            Text(
+              state.isOnOtherDevice(model)
+                  ? 'It can be tested on ${model.deviceName ?? 'the device that holds its weights'}.'
+                  : 'Not tested yet. Test connection loads the model and sends it a short test prompt.',
+              style: theme.textTheme.bodySmall,
+            )
+          else ...[
+            Row(
+              key: const Key('test-summary'),
+              children: [
+                CheckShape(test.passed ? CheckStatus.pass : CheckStatus.fail, size: 14),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '${test.passed ? 'Passed' : 'Failed'} · tested ${formatAgo(test.checkedAt)} '
+                    '(${_clockTime(test.checkedAt)})',
+                    style: theme.textTheme.titleSmall,
+                  ),
+                ),
+              ],
+            ),
+            if (test.error case final e?) ...[const SizedBox(height: 6), Text(e, key: const Key('test-error'))],
+            const SizedBox(height: 8),
+            check('In Ollama', test.present),
+            check('Streams its answer', test.streamed, ran: test.present),
+            check('Stops cleanly (chat template)', test.cleanStop, ran: test.present),
+            check('Complete answer', test.complete, ran: test.present),
+            if (test.present) ...[
+              const SizedBox(height: 8),
+              InfoRow('Load time', ms(test.loadTime)),
+              InfoRow('Time to first token', ms(test.timeToFirstToken)),
+              InfoRow(
+                'Tokens per second',
+                test.tokensPerSecond == null ? '—' : test.tokensPerSecond!.toStringAsFixed(1),
+              ),
+              InfoRow(
+                'GPU memory in use',
+                test.residentVramGb == null ? '—' : '${test.residentVramGb!.toStringAsFixed(1)} GB',
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                key: const Key('test-capabilities'),
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final c in const ['completion', 'tools', 'vision', 'thinking'])
+                    Chip(
+                      visualDensity: VisualDensity.compact,
+                      avatar: CheckShape(
+                        test.capabilities.contains(c) ? CheckStatus.pass : CheckStatus.skipped,
+                        size: 10,
+                      ),
+                      label: Text(_capabilityLabel(c)),
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+String _capabilityLabel(String c) => switch (c) {
+  'completion' => 'Chat',
+  'tools' => 'Tools',
+  'vision' => 'Vision',
+  'thinking' => 'Thinking',
+  _ => c,
+};
+
+String _clockTime(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
 /// Ollama `keep_alive` values offered for an On Device model.
 const _keepAliveOptions = [
   ('5m', "5 minutes (Ollama's default)"),
@@ -608,7 +721,10 @@ class RosterDetail extends StatelessWidget {
           subtitle: m.llmType.label,
           actions: [
             TextButton.icon(
-              onPressed: m.health == HealthStatus.checking ? null : () => state.checkHealth(m),
+              key: const Key('test-connection'),
+              onPressed: m.health == HealthStatus.checking || state.smokeTesting.contains(m.id)
+                  ? null
+                  : () => state.testModel(m),
               icon: const Icon(Icons.monitor_heart_outlined, size: 16),
               label: const Text('Test connection'),
             ),
@@ -678,7 +794,7 @@ class _ModelSettingsState extends State<_ModelSettings> {
             ],
           ),
         ),
-        if (m.llmType == LlmType.onDevice) _OnDeviceDetails(model: m),
+        if (m.llmType == LlmType.onDevice) ...[_OnDeviceDetails(model: m), _TestResults(model: m)],
         Section(
           title: 'Training',
           trailing: const OpenQuestionBadge('Q43', tooltip: 'Training modes and schedules: Q43'),

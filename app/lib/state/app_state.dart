@@ -208,6 +208,7 @@ class AppState extends ChangeNotifier {
     pulls.clear();
     installOffers.clear();
     smokeTests.clear();
+    smokeTesting.clear();
     installedHere = null;
     hardwareHere = null;
     ollamaUpdateError = null;
@@ -865,8 +866,9 @@ class AppState extends ChangeNotifier {
   /// the whole result).
   Future<void> runSmokeTest(RosterModel m) async {
     final id = m.providerModelId;
-    if (id == null) return;
+    if (id == null || smokeTesting.contains(m.id)) return;
     smokeTests.remove(m.id);
+    smokeTesting.add(m.id);
     notifyListeners();
     ValidationResult result;
     try {
@@ -874,7 +876,24 @@ class AppState extends ChangeNotifier {
     } catch (e) {
       result = ValidationResult(checkedAt: DateTime.now(), present: false, error: '$e');
     }
+    smokeTesting.remove(m.id);
     smokeTests[m.id] = result;
+    notifyListeners();
+  }
+
+  /// Models whose smoke test is running now, by id.
+  final Set<String> smokeTesting = {};
+
+  /// **Test connection** (step A9): checks [m]'s connection and, for an On
+  /// Device model this device can run, runs the smoke test too.
+  Future<void> testModel(RosterModel m) async {
+    await checkHealth(m);
+    if (m.llmType == LlmType.onDevice && !isOnOtherDevice(m) && deviceBlocker == null) await runSmokeTest(m);
+  }
+
+  /// Simulates a smoke test whose answer does not stop (review build).
+  void simulateSmokeTestFailure(bool fail) {
+    doctorSimulator?.failSmokeTest = fail;
     notifyListeners();
   }
 

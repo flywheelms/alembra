@@ -309,6 +309,7 @@ class ValidationResult {
     required this.present,
     this.streamed = false,
     this.cleanStop = false,
+    this.complete = false,
     this.loadTime,
     this.timeToFirstToken,
     this.tokensPerSecond,
@@ -327,6 +328,9 @@ class ValidationResult {
 
   /// The answer ended cleanly, so the chat template works.
   final bool cleanStop;
+
+  /// The answer is the whole expected answer, not cut off.
+  final bool complete;
   final Duration? loadTime;
   final Duration? timeToFirstToken;
   final double? tokensPerSecond;
@@ -336,7 +340,7 @@ class ValidationResult {
   final Set<String> capabilities;
   final String? error;
 
-  bool get passed => present && streamed && cleanStop && error == null;
+  bool get passed => present && streamed && cleanStop && complete && error == null;
 }
 
 /// A model loaded in memory now.
