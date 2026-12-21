@@ -55,7 +55,7 @@ jobs:
         working-directory: app
         run: |
           flutter pub get
-          flutter build web --release --wasm --dart-define=ALEMBRA_VERSION=$ALEMBRA_VERSION --base-href /app/
+          flutter build web --release --wasm --dart-define=ALEMBRA_VERSION=$ALEMBRA_VERSION --dart-define=ALEMBRA_SAMPLE_DATA=true --base-href /app/
       - name: Assemble the site
         run: |
           mkdir -p _site/assets/branding

@@ -1,6 +1,6 @@
 # On Device Knowledge Cloud Models — Implementation Task List
 
-*Draft 3, 2026-12-20; Track A (A0–A13) and B0–B5 done. Epic: **EP-002** (Release 27.1).*
+*Draft 3, 2026-12-21; Track A (A0–A13) and B0–B6 done. Epic: **EP-002** (Release 27.1).*
 
 **Scope:** the full lifecycle of `LLM_type: onDevice` models: check the device, find a model, install it, configure it, test it, use it in a Roster Consultation, and remove it. Hugging Face Hub is the catalog and Ollama on the user's machine runs the models ([HuggingFace_Integration.md](../../docs/HuggingFace_Integration.md)). The client never calls Ollama or Hugging Face directly (A2), honors **Offline Lock**, and shows status as monochrome shapes ([BrandGuidelines.md §8](../../docs/BrandGuidelines.md#8-in-the-app)).
 
@@ -258,7 +258,9 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 - [x] Docs: HuggingFace_Integration.md, TechnologyStack.md, `gateway/README.md`.
 
 ### B6. Client adapters
-- [ ] A real `OnDeviceService` over `dio` with the Fetch-based SSE adapter, so the same code streams on web and desktop; chosen when a real Local Model Gateway answers at the configured URL, with the mock kept for the sample-data build at alembra.org/app.
+- [x] A real `OnDeviceService` over `dio` with the Fetch-based SSE adapter, so the same code streams on web and desktop; chosen when a real Local Model Gateway answers at the configured URL, with the mock kept for the sample-data build at alembra.org/app. `HttpOnDeviceService` (`app/lib/data/local_model_gateway/`) uses dart:io's client on desktop and `fetch` in a browser (XMLHttpRequest, dio's browser default, does not stream); cancelling a pull's subscription aborts the request, and Ollama stops the download. Errors become the domain's: not reachable (with the browser's Local Network Access refusal read from the Permissions API), Offline Lock, and the Local Model Gateway's own explanation (`LocalModelGatewayException`); a failed update is an `OllamaUpdateException`. At startup the app asks the URL in Settings for `GET /api/v1/device` (1.5 s) and uses the real Local Model Gateway if it answers, else the sample one; the alembra.org/app build (`--dart-define=ALEMBRA_SAMPLE_DATA=true`) never asks, so visitors get no permission prompt. A changed URL in Settings is used at once. Until B7 the desktop app cannot start a Local Model Gateway, so the Doctor shows how to start one.
+- [x] Unit tests against a fake adapter, and a live test (`test/local_model_gateway_live_test.dart`, skipped without `ALEMBRA_LMG_URL`) run against the Python Local Model Gateway over a scratch Ollama on the VM and in Chrome, including a pull cancelled after its first progress.
+- [x] Docs: HuggingFace_Integration.md, TechnologyStack.md, `app/README.md`.
 
 ### B7. Packaging
 - [ ] **Desktop:** the Local Model Gateway is bundled with the Linux build and started and stopped with the app (on a free port if 4001 is taken, reported to the client).

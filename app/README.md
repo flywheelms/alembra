@@ -2,7 +2,7 @@
 
 The Alembra client for **Linux desktop** and **web browsers**, built from one Flutter codebase.
 
-> **UX review build.** Every repository is a mock (`lib/data/mock/`). No Gateway, Ollama, Firestore, or training backend is needed. All data is fictional. Changes to settings, the Model Inventory and this device are kept between launches; the command palette's **Reset sample data** starts again from the sample data.
+> **UX review build.** Every repository is a mock (`lib/data/mock/`), except that On Device models use a real Local Model Gateway when one answers at the URL in Settings (`http://127.0.0.1:4001` by default; see [gateway/README.md](../gateway/README.md)). No Gateway, Ollama, Firestore, or training backend is needed. All data is fictional. Changes to settings, the Model Inventory and this device are kept between launches; the command palette's **Reset sample data** starts again from the sample data.
 
 ## Run it
 
@@ -89,13 +89,14 @@ Change any key in **Settings > Keyboard Shortcuts**, or paste your VS Code `keyb
 
 ```text
 lib/
-├── main.dart                 # Wires mock services into the app
+├── main.dart                 # Wires services into the app: mocks, and a real Local Model Gateway if one answers
 ├── app.dart                  # MaterialApp, dark theme (the app is dark only)
 ├── domain/models.dart        # Plain domain model (CoreLexicon vocabulary)
 ├── domain/on_device.dart     # Local Model Gateway types: hardware, Ollama models, Doctor, Hugging Face
 ├── data/
 │   ├── repositories.dart     # Interfaces: Gateway, Local Model Gateway, stores, training, memory, config
 │   ├── firestore_schema.dart # Firestore documents for configuration (docs/FirestoreSchema.md)
+│   ├── local_model_gateway/  # The real OnDeviceService over dio; Fetch streaming in a browser, SSE parsing
 │   └── mock/                 # Mock implementations, sample data, mock Firestore, the store kept between launches
 ├── state/app_state.dart      # ChangeNotifier holding all client state
 ├── keymap/                   # Shortcut registry, keys in VS Code format, keybindings.json import/export
@@ -115,5 +116,16 @@ lib/
 ```
 
 The UI depends only on the interfaces in `lib/data/repositories.dart`. Replacing the mocks with real Gateway and Firestore implementations needs no UI changes.
+
+At startup the app asks the Local Model Gateway URL in Settings for `GET /api/v1/device`. If a Local Model Gateway answers within 1.5 seconds, On Device models, the Local Device Doctor and the Hugging Face catalog use it (`HttpOnDeviceService`); otherwise they use the sample one, and the Doctor's **Simulate (sample data)** button is shown only then. The web preview at alembra.org/app is built with `--dart-define=ALEMBRA_SAMPLE_DATA=true` and never asks, so a visitor's browser does not ask them for permission to reach their computer. Answers from On Device models in a Roster Consultation are still sample text until inference goes through the Gateway.
+
+To test the real client against a running Local Model Gateway, on the VM or in Chrome:
+
+```bash
+flutter test test/local_model_gateway_live_test.dart --dart-define=ALEMBRA_LMG_URL=http://127.0.0.1:4001
+flutter test --platform chrome test/local_model_gateway_live_test.dart --dart-define=ALEMBRA_LMG_URL=http://127.0.0.1:4001
+```
+
+Add `--dart-define=ALEMBRA_LMG_PULL=qwen3:0.6b` to also pull a small model and cancel it after its first progress report. Without `ALEMBRA_LMG_URL` the live test is skipped.
 
 All configuration data (the Model Inventory and settings) goes through `MockFirestore`, an in-memory store holding the same documents the real Firestore will ([docs/FirestoreSchema.md](../docs/FirestoreSchema.md)). The review build saves it, and the sample Local Model Gateway's state (Ollama's models and version, whether a Hugging Face token is set, and simulated Doctor results), after every change, and restores them at the next launch (`ReviewSampleData`, through `shared_preferences`: the browser's local storage on web, an app data file on desktop). The Hugging Face token itself is never saved, only that one is set, as the real Local Model Gateway's secret store would report (D45). Conversations, Winners and other sample data start fresh at every launch. **Reset sample data**, in the command palette, forgets every change after a confirmation.

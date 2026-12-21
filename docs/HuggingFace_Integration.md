@@ -85,7 +85,7 @@ The estimate is compared with the GPU's **total** memory, or three quarters of R
 
 ## 5. Local Model Gateway API
 
-The client reaches Ollama, the machine's hardware, and Hugging Face only through the Local Model Gateway on the user's machine (D41), the same on web and desktop. The contract is `OnDeviceService` in [`app/lib/data/repositories.dart`](../app/lib/data/repositories.dart); the UX review build uses a mock of it (`app/lib/data/mock/mock_on_device.dart`).
+The client reaches Ollama, the machine's hardware, and Hugging Face only through the Local Model Gateway on the user's machine (D41), the same on web and desktop. The contract is `OnDeviceService` in [`app/lib/data/repositories.dart`](../app/lib/data/repositories.dart). `HttpOnDeviceService` (`app/lib/data/local_model_gateway/`) implements it over `dio`: dart:io's client on desktop, and in a browser the Fetch API, so server-sent events stream in both. The app uses it when a Local Model Gateway answers at the URL in Settings when the app starts, and otherwise the sample one (`app/lib/data/mock/mock_on_device.dart`); the sample-data build at alembra.org/app always uses the sample one, so it never asks a visitor's browser for access to their computer.
 
 | Method | Route | Returns |
 | :--- | :--- | :--- |
@@ -108,4 +108,6 @@ The client reaches Ollama, the machine's hardware, and Hugging Face only through
 | `ollamaPublicKey` | `GET /api/v1/device/ollama/public-key` | The key Ollama signs private-repository pulls with |
 | `setOfflineLock` | `PUT /api/v1/device/offline-lock` | While on, every request that leaves the machine is refused, including every pull |
 
-When the Local Model Gateway does not answer, the desktop app starts its bundled copy (`LocalModelGatewayLauncher`); the web app shows how to install it.
+Errors reach the app as the domain's exceptions: `LocalModelGatewayUnreachableException` when nothing answers (in Chrome, with `localNetworkDenied` when the user refused Local Network Access, read from the Permissions API), `OfflineLockedException` for the Local Model Gateway's 403 under Offline Lock, `OllamaUpdateException` when an update does not finish, and otherwise `LocalModelGatewayException` with the Local Model Gateway's explanation (FastAPI's `detail`, or a stream's `error` event). Cancelling a pull's subscription aborts its request, and Ollama stops the download where it is; the next pull resumes it.
+
+When the Local Model Gateway does not answer, the desktop app starts its bundled copy (`LocalModelGatewayLauncher`, step B7; until then the Doctor shows how to start it); the web app shows how to install it.

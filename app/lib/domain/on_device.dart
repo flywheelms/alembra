@@ -29,6 +29,21 @@ class LocalModelGatewayUnreachableException implements Exception {
       : 'The Local Model Gateway is not reachable';
 }
 
+/// The Local Model Gateway answered, but could not do what was asked, such as
+/// a pull of a model that does not exist or Ollama not running. [message] is
+/// the Local Model Gateway's explanation, written for the user.
+class LocalModelGatewayException implements Exception {
+  const LocalModelGatewayException(this.message, {this.statusCode});
+
+  final String message;
+
+  /// The HTTP status, or null for an error reported inside a stream.
+  final int? statusCode;
+
+  @override
+  String toString() => message;
+}
+
 /// Where an On Device Knowledge Cloud model came from.
 enum ModelSource {
   /// Pulled by tag from the Ollama library (`ollama.com/library`).
