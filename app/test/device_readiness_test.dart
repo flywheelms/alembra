@@ -183,8 +183,18 @@ void main() {
 
     testWidgets('the management page\'s GPU total counts only this device', (tester) async {
       await pumpManaged(tester);
-      // Qwen 18.6 + Gemma 9.8 + Llama 5.6; not the laptop's Mistral (14.4).
-      expect(find.text('34.0 GB for your On Device Knowledge Cloud models'), findsOneWidget);
+      // Qwen, Gemma and Llama, each at its context window; not the laptop's Mistral.
+      final state = appStateOf(tester);
+      final laptop = state.roster.firstWhere(state.isOnOtherDevice);
+      final here = state.roster.where((m) => m.llmType == LlmType.onDevice && !state.isOnOtherDevice(m));
+      expect(state.inventoryVramGb, closeTo(here.fold<double>(0, (t, m) => t + state.estimatedVramOf(m)!), 0.001));
+      expect(here.map((m) => m.id), isNot(contains(laptop.id)));
+      expect(
+        find.textContaining(
+          '${state.inventoryVramGb.toStringAsFixed(1)} GB needed by your On Device Knowledge Cloud models',
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Not on this device · laptop'), findsNWidgets(2)); // inventory and management list
     });
   });

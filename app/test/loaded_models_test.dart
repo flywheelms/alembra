@@ -52,6 +52,44 @@ void main() {
       expect(state.loadedOf(gemma)!.expiresAt!.difference(DateTime.now()).inMinutes, inInclusiveRange(4, 5));
     });
 
+    test('the GPU memory line says what is needed, what is loaded, and the GPU', () async {
+      final state = await ready();
+      expect(
+        state.gpuMemorySummary,
+        '${state.inventoryVramGb.toStringAsFixed(1)} GB needed by your On Device Knowledge Cloud models'
+        ' · 19.8 GB loaded in Ollama now · 24.0 GB on this GPU',
+      );
+
+      // Nothing in the Model Inventory needs memory, though a model is loaded.
+      for (final m in [...state.roster.where((m) => m.llmType == LlmType.onDevice)]) {
+        await state.removeOnDeviceModel(m.id, deleteWeights: false);
+      }
+      expect(
+        state.gpuMemorySummary,
+        startsWith('0.0 GB needed by your On Device Knowledge Cloud models · 19.8 GB loaded'),
+      );
+    });
+
+    test('the GPU memory line without a GPU, with shared memory, and before the hardware is known', () async {
+      final state = await ready();
+      final needed = '${state.inventoryVramGb.toStringAsFixed(1)} GB needed by your On Device Knowledge Cloud models';
+      state.hardwareHere = const HardwareProfile(os: 'linux', arch: 'x86_64', cpuCores: 8, ramGb: 32, diskFreeGb: 100);
+      expect(state.gpuMemorySummary, '$needed · 19.8 GB loaded in Ollama now · no GPU: models run in system memory');
+      state.hardwareHere = const HardwareProfile(
+        os: 'macos',
+        arch: 'arm64',
+        cpuCores: 12,
+        ramGb: 32,
+        diskFreeGb: 100,
+        gpuName: 'Apple M4 Pro',
+        unifiedMemory: true,
+      );
+      expect(state.gpuMemorySummary, '$needed · 19.8 GB loaded in Ollama now · 24.0 GB usable of shared memory');
+      state.hardwareHere = null;
+      state.loadedHere = null;
+      expect(state.gpuMemorySummary, needed);
+    });
+
     test('lists what Ollama has loaded and the GPU memory in use', () async {
       final state = await ready();
       expect(state.loadedHere!.map((l) => l.providerModelId), [_qwenId]);
