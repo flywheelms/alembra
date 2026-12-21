@@ -5,7 +5,7 @@ The Python backend the Flutter client talks to (FastAPI). It runs in two modes f
 * **Gateway** (default, port 4000): the Knowledge Cloud's single endpoint. Not built yet.
 * **Local Model Gateway** (`--device`, port 4001): runs on the user's machine and serves On Device Knowledge Cloud models: this machine's hardware, the Local Device Doctor, Ollama and the Hugging Face catalog (D41). It is built step by step in [OnDeviceModel_TaskList.md](../SDLC/3-Construction/OnDeviceModel_TaskList.md), Track B, behind the client's `OnDeviceService` contract ([docs/HuggingFace_Integration.md](../docs/HuggingFace_Integration.md#5-local-model-gateway-api)).
 
-**Status (B2):** device mode serves these routes; `GET /healthz` works in both modes. The client still uses its sample data until step B6.
+**Status (B3):** device mode serves these routes; `GET /healthz` works in both modes. The client still uses its sample data until step B6.
 
 | Route | What it does |
 | :--- | :--- |
@@ -23,6 +23,11 @@ The Python backend the Flutter client talks to (FastAPI). It runs in two modes f
 | `POST /api/v1/device/ollama/start` | Starts Ollama as this user. A Linux system service needs `sudo`, so the answer is a 409 with the command to copy |
 | `POST /api/v1/device/ollama/update` | Progress as server-sent events: downloading (Ollama keeps running), stopping, installing, starting, done; or an `error` event, with the old version running again |
 | `GET /api/v1/device/ollama/public-key` | The key Ollama signs private-repository pulls with |
+| `GET /api/v1/hf/recommended` | The curated starter models ([data/recommended.json](alembra_gateway/data/recommended.json)), with downloads, date and license from Hugging Face |
+| `GET /api/v1/hf/search?q=&limit=` | GGUF repositories, most downloaded first |
+| `GET /api/v1/hf/models/{owner}/{repo}/files` | Quantizations, with sizes and split flags (Ollama cannot pull split GGUFs) |
+
+Under Offline Lock nothing leaves the machine: every request to the internet is refused before it is sent, and the `/api/v1/hf` routes answer 403.
 
 Names may hold slashes, as in `hf.co/unsloth/phi-4-GGUF:Q4_K_M`. While Ollama does not answer, every Ollama route returns 503.
 

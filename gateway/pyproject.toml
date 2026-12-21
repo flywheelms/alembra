@@ -27,6 +27,9 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools]
 packages = ["alembra_gateway"]
 
+[tool.setuptools.package-data]
+alembra_gateway = ["data/*.json"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 

@@ -12,6 +12,10 @@ from pathlib import Path
 
 import httpx
 
+from .offline import OfflineLocked
+
+__all__ = ["OfflineLocked", "Release", "Releases"]
+
 LATEST_URL = "https://api.github.com/repos/ollama/ollama/releases/latest"
 
 #: Pulling `hf.co/{owner}/{repo}:{quant}` works through Hugging Face's
@@ -59,10 +63,6 @@ class Release:
                 for a in data.get("assets", [])
             },
         )
-
-
-class OfflineLocked(Exception):
-    """Offline Lock is on, so nothing leaves this machine."""
 
 
 class Releases:
