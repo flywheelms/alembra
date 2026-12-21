@@ -535,3 +535,56 @@ String formatPullDetails(PullJob job) {
     if (job.eta case final e?) formatEta(e),
   ].join(' · ');
 }
+
+/// How a model's license treats training on its outputs and models derived
+/// from it (step A12; docs/LicenseConsiderations.md, "Licenses of On Device
+/// models").
+enum ModelLicenseTerms {
+  /// Such as Apache 2.0 or MIT: no conditions on training with its outputs.
+  permissive,
+
+  /// The Llama 2 and Llama 3 licenses: its outputs may not be used to improve
+  /// other large language models.
+  noTrainingOtherModels,
+
+  /// Llama 3.1 and later: a shared model built with it or its outputs must be
+  /// named "Llama…" and show "Built with Llama".
+  llamaAttribution,
+
+  /// The Gemma Terms of Use: a model trained on its outputs is a Gemma model
+  /// derivative and carries Gemma's terms and use restrictions.
+  gemmaDerivative,
+
+  /// Unknown, `other`, or a license Alembra does not recognize.
+  unknown,
+}
+
+ModelLicenseTerms licenseTerms(String? license) {
+  final l = (license ?? '').toLowerCase();
+  return switch (l) {
+    'apache-2.0' || 'mit' || 'bsd-2-clause' || 'bsd-3-clause' => ModelLicenseTerms.permissive,
+    'llama2' || 'llama3' => ModelLicenseTerms.noTrainingOtherModels,
+    _ when l.startsWith('llama') => ModelLicenseTerms.llamaAttribution,
+    'gemma' => ModelLicenseTerms.gemmaDerivative,
+    _ => ModelLicenseTerms.unknown,
+  };
+}
+
+/// A reminder for the BYOM Governance toggle when [license] may restrict
+/// training on the model's outputs or models derived from it; null for a
+/// permissive license. Not legal advice: it points to the license.
+String? licenseReminder(String? license) => switch (licenseTerms(license)) {
+  ModelLicenseTerms.permissive => null,
+  ModelLicenseTerms.noTrainingOtherModels =>
+    'This license does not allow using the model\'s outputs to improve other large language models, so its '
+        'answers should not train your Knowledge Cloud models. Read the license before making it training-eligible.',
+  ModelLicenseTerms.llamaAttribution =>
+    'This license allows training on the model\'s outputs, but a model built with them that you share must have a '
+        'name beginning with "Llama" and show "Built with Llama". Read the license before training on its answers.',
+  ModelLicenseTerms.gemmaDerivative =>
+    'Under the Gemma Terms of Use, a model trained on Gemma\'s outputs is a Gemma model derivative: it carries '
+        'Gemma\'s terms and use restrictions. Read the terms before training on its answers.',
+  ModelLicenseTerms.unknown =>
+    'Alembra does not recognize this license. Check the model card for limits on training with the model\'s '
+        'outputs or on derivative models before training on its answers.',
+};

@@ -19,6 +19,20 @@ Every feature remains available to every user at no cost; there are no license k
 * **Becomes fully open later.** On the **Change Date**, each version converts to the **Change License**. Both are still to be chosen with an IP attorney (see the placeholders in [LICENSE.md](../LICENSE.md)).
 * **Works with patents.** Certain methods are intended to be patented; the license grants no patent license for a commercial competing user interface outside a Commercial License.
 
+## Licenses of On Device models
+
+Models that users download into Ollama carry their own licenses, separate from Alembra's. Alembra cannot decide for the user whether a use is allowed, but where a license may restrict **training on the model's outputs** or **models derived from it**, the BYOM Governance toggle of an On Device model shows the license and a reminder to read it (step A12). The reminder is a warning (▲) while the model is training-eligible, and plain information while it is RAG-only, which keeps its answers out of training. The reminders paraphrase the licenses and are not legal advice.
+
+| License (Hugging Face id) | What the reminder says |
+| :--- | :--- |
+| Apache 2.0, MIT, BSD (`apache-2.0`, `mit`, `bsd-2-clause`, `bsd-3-clause`) | No reminder: these licenses put no conditions on training with the model's outputs. |
+| Llama 2 and Llama 3 (`llama2`, `llama3`) | The license does not allow using the model's outputs to improve other large language models, so its answers should not train your Knowledge Cloud models. |
+| Llama 3.1 and later (`llama3.1`, `llama3.2`, `llama3.3`, `llama4`) | Training on the model's outputs is allowed, but a model built with them that you share must have a name beginning with "Llama" and show "Built with Llama". |
+| Gemma (`gemma`) | Under the Gemma Terms of Use, a model trained on Gemma's outputs is a Gemma model derivative: it carries Gemma's terms and use restrictions. |
+| Anything else, `other`, or unknown | Alembra does not recognize the license: check the model card for limits on training with the model's outputs or on derivative models. |
+
+The same applies to training an On Device model itself (its Training Mode), which makes a derivative model. Licenses change between versions, so this table should be checked when a new model family or license version is added to the recommended list.
+
 ## Trademarks
 
 The license covers copyright, not trademarks. The **Alembra** name and logo are reserved by the project; what others may do with them without asking is in [BrandGuidelines.md](BrandGuidelines.md#9-trademark-use).

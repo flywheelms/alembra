@@ -1,6 +1,6 @@
 # On Device Knowledge Cloud Models — Implementation Task List
 
-*Draft 3, 2026-12-20; A0–A11 done. Epic: **EP-002** (Release 27.1).*
+*Draft 3, 2026-12-20; A0–A12 done. Epic: **EP-002** (Release 27.1).*
 
 **Scope:** the full lifecycle of `LLM_type: onDevice` models: check the device, find a model, install it, configure it, test it, use it in a Roster Consultation, and remove it. Hugging Face Hub is the catalog and Ollama on the user's machine runs the models ([HuggingFace_Integration.md](../../docs/HuggingFace_Integration.md)). The client never calls Ollama or Hugging Face directly (A2), honors **Offline Lock**, and shows status as monochrome shapes ([BrandGuidelines.md §8](../../docs/BrandGuidelines.md#8-in-the-app)).
 
@@ -207,8 +207,9 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 - [x] Docs: HuggingFace_Integration.md (failures in a Roster Consultation).
 
 ### A12. Governance and license
-- [ ] The BYOM Governance toggle on an On Device model shows the license and a reminder when the license may restrict training on outputs or derivative models. The wording is checked against [LicenseConsiderations.md](../../docs/LicenseConsiderations.md).
-- [ ] Tests.
+- [x] The BYOM Governance toggle on an On Device model shows the license and a reminder when the license may restrict training on outputs or derivative models. The wording is checked against [LicenseConsiderations.md](../../docs/LicenseConsiderations.md).
+- [x] Tests.
+- [x] Docs: LicenseConsiderations.md (Licenses of On Device models), which had nothing on model licenses yet.
 
 ### A13. End-to-end review and docs
 - [ ] With Offline Lock on and only On Device models active, run the whole flow in the mock, in the web build and the desktop build: add, install, consult, Winner, Refinement, captured record.

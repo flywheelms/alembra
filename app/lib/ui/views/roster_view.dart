@@ -400,6 +400,49 @@ class _OnDeviceDetailsState extends State<_OnDeviceDetails> {
   }
 }
 
+/// The license of an On Device model beside its BYOM Governance, with a
+/// reminder when it may restrict training on the model's outputs or models
+/// derived from it (step A12). A warning while the model is training-eligible.
+class _LicenseReminder extends StatelessWidget {
+  const _LicenseReminder({required this.model});
+
+  final RosterModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final reminder = licenseReminder(model.license);
+    final eligible = model.governance == Governance.trainingEligible;
+    return Column(
+      key: const Key('license-governance'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        InfoRow('License', model.license == null ? 'Unknown' : licenseLabel(model.license!)),
+        if (reminder != null)
+          Row(
+            key: const Key('license-reminder'),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: eligible
+                    ? const SolidTriangle(key: Key('license-warning'), size: 12)
+                    : const Icon(Icons.info_outline, size: 14),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  eligible ? reminder : '$reminder RAG-only keeps its answers out of training.',
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
 /// Whether an On Device model is in GPU memory now, with **Load now** and
 /// **Unload now** (step A10).
 class _LoadControls extends StatelessWidget {
@@ -866,6 +909,7 @@ class _ModelSettingsState extends State<_ModelSettings> {
                     : 'Responses are archived for Long-Term Memory only and never used for weight training.',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
+              if (m.llmType == LlmType.onDevice) ...[const SizedBox(height: 10), _LicenseReminder(model: m)],
             ],
           ),
         ),
