@@ -8,8 +8,6 @@ The canonical vocabulary used across Alembra documentation, UI copy, and code. W
 | :--- | :--- |
 | **Alembra** | The one and only version of the product: a Flutter client (desktop or web browser) and a source-available backend. Every feature is available to every user. What a user gets depends on which **model categories** they configure, not on an edition. Free and source-available under the Business Source License 1.1 (BSL 1.1). |
 
-There are no editions. The earlier names AlembraPro, AlembraTeam, and AlembraEnterprise are retired.
-
 ## Model Categories
 
 Every Model Inventory entry has exactly one category, stored as its `LLM_type`. Each category has its own color and icon in the app (see [BrandGuidelines.md](BrandGuidelines.md#4-color-the-roster-palette)).
