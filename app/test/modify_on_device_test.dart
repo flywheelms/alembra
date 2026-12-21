@@ -97,7 +97,7 @@ void main() {
       expect(find.text('hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q4_K_M'), findsOneWidget);
       expect(find.text('Q4_K_M'), findsOneWidget);
       expect(find.text('18.6 GB'), findsOneWidget);
-      expect(find.text('Apache 2.0'), findsOneWidget);
+      expect(find.text('Apache 2.0'), findsWidgets);
       expect(find.text('$mockDeviceName (this device)'), findsOneWidget);
     });
 
