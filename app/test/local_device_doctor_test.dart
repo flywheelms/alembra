@@ -170,6 +170,9 @@ void main() {
       expect(opened, ['https://alembra.org/local-model-gateway/']);
       await tapKey(tester, 'copy-curl -fsSL https://alembra.org/local-model-gateway/install.sh | sh');
       expect(clipboard, 'curl -fsSL https://alembra.org/local-model-gateway/install.sh | sh');
+      await tapKey(tester, 'copy-irm https://alembra.org/local-model-gateway/install.ps1 | iex');
+      expect(clipboard, 'irm https://alembra.org/local-model-gateway/install.ps1 | iex');
+      expect(find.textContaining('not available yet'), findsNothing);
     });
 
     testWidgets('web: a refused local-network permission says how to allow it', (tester) async {

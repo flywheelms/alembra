@@ -253,6 +253,43 @@ void main() {
       );
     });
   });
+
+  group('where each desktop build keeps it', () {
+    test('beside the program in lib/ on Linux and Windows, in Contents/Resources on macOS', () {
+      expect(
+        bundledLocalModelGatewayPath('/opt/alembra/alembra', os: 'linux'),
+        '/opt/alembra/lib/alembra-local-model-gateway/alembra-local-model-gateway',
+      );
+      expect(
+        bundledLocalModelGatewayPath(r'C:\Program Files\Alembra\alembra.exe', os: 'windows'),
+        r'C:\Program Files\Alembra\lib\alembra-local-model-gateway\alembra-local-model-gateway.exe',
+      );
+      expect(
+        bundledLocalModelGatewayPath('/Applications/Alembra.app/Contents/MacOS/Alembra', os: 'macos'),
+        '/Applications/Alembra.app/Contents/Resources/alembra-local-model-gateway/alembra-local-model-gateway',
+      );
+    });
+
+    test('its log sits beside the app’s own on each system', () {
+      expect(
+        localModelGatewayLogFile({'HOME': '/home/a'}, os: 'linux')!.path,
+        '/home/a/.local/state/alembra/local-model-gateway.log',
+      );
+      expect(
+        localModelGatewayLogFile({'HOME': '/home/a', 'XDG_STATE_HOME': '/s'}, os: 'linux')!.path,
+        '/s/alembra/local-model-gateway.log',
+      );
+      expect(
+        localModelGatewayLogFile({'HOME': '/Users/a'}, os: 'macos')!.path,
+        '/Users/a/Library/Logs/Alembra/local-model-gateway.log',
+      );
+      expect(
+        localModelGatewayLogFile({'LOCALAPPDATA': r'C:\Users\a\AppData\Local'}, os: 'windows')!.path,
+        r'C:\Users\a\AppData\Local\Alembra\logs\local-model-gateway.log',
+      );
+      expect(localModelGatewayLogFile({}, os: 'windows'), isNull);
+    });
+  });
 }
 
 class _NoLauncher implements LocalModelGatewayLauncher {

@@ -73,30 +73,44 @@
       <p class="lead">Lets Alembra in your browser use the Ollama models on your computer. Install it once; it starts when you log in.</p>
       <p>The Alembra desktop app includes it already: install it only to use On Device models from <a href="https://alembra.org/app/">alembra.org/app</a> in a browser.</p>
 
-      <h2>Install on Linux</h2>
+      <h2>Install on Linux or macOS</h2>
       <p>In a terminal:</p>
       <pre><code>curl -fsSL https://alembra.org/local-model-gateway/install.sh | sh</code></pre>
+
+      <h2>Install on Windows</h2>
+      <p>In PowerShell:</p>
+      <pre><code>irm https://alembra.org/local-model-gateway/install.ps1 | iex</code></pre>
+
       <p>Then, in Alembra, open the <strong>Local Device Doctor</strong> and choose <strong>Re-check</strong>. The first time, Chrome asks once whether alembra.org may reach this computer: choose <strong>Allow</strong>.</p>
-      <p>It needs <a href="https://ollama.com/download">Ollama</a> to run models, and Linux on x86_64.</p>
+      <p>It needs <a href="https://ollama.com/download">Ollama</a> to run models, and Linux on x86_64, a Mac with Apple silicon, or 64-bit Windows.</p>
 
       <h2>What the installer does</h2>
       <ul>
         <li>Downloads the latest release from <a href="https://github.com/flywheelms/alembra/releases/latest">GitHub</a> and checks it against its SHA-256 checksum; on a mismatch it changes nothing.</li>
-        <li>Puts it in <code>~/.local/share/alembra/local-model-gateway</code>, for you only. No root, no password.</li>
-        <li>Runs it as a systemd user service, <code>alembra-local-model-gateway</code>, listening on <code>127.0.0.1:4001</code>.</li>
+        <li>Puts it in your own folders, for you only. No root, no administrator, no password:
+          <code>~/.local/share/alembra/local-model-gateway</code> on Linux,
+          <code>~/Library/Application Support/alembra/local-model-gateway-program</code> on macOS,
+          <code>%LOCALAPPDATA%\Alembra\local-model-gateway</code> on Windows.</li>
+        <li>Starts it when you log in, listening on <code>127.0.0.1:4001</code>: as a systemd user service (<code>alembra-local-model-gateway</code>) on Linux, a LaunchAgent (<code>ai.alembra.local-model-gateway</code>) on macOS, a scheduled task (<em>Alembra Local Model Gateway</em>) on Windows.</li>
       </ul>
+      <p class="note">These builds are not yet signed by Apple or Microsoft. Installed with the commands above, they run without a warning; downloaded by hand, macOS may ask you to allow it in System Settings, Privacy &amp; Security, and Windows SmartScreen may ask you to confirm.</p>
       <p class="note">It listens on 127.0.0.1 only, so nothing else on your network can reach it, and it answers only pages from alembra.org and local builds. Under Offline Lock it sends nothing off this computer. Your Hugging Face token stays in your system's keyring (or a file only you can read) and is never sent to the page.</p>
 
       <h2>Update or remove</h2>
-      <p>To update, run the install command again. To remove it:</p>
+      <p>To update, run the install command again. To remove it, on Linux or macOS:</p>
       <pre><code>curl -fsSL https://alembra.org/local-model-gateway/install.sh | sh -s -- --uninstall</code></pre>
-      <p>Its settings, such as this computer's id, stay in <code>~/.config/alembra/local-model-gateway</code>.</p>
+      <p>On Windows:</p>
+      <pre><code>&amp; ([scriptblock]::Create((irm https://alembra.org/local-model-gateway/install.ps1))) -Uninstall</code></pre>
+      <p>Its settings, such as this computer's id, stay in <code>~/.config/alembra/local-model-gateway</code> on Linux, <code>~/Library/Application Support/alembra/local-model-gateway</code> on macOS, and <code>%APPDATA%\alembra\local-model-gateway</code> on Windows.</p>
 
       <h2>Install by hand</h2>
-      <p>Download <a href="https://github.com/flywheelms/alembra/releases/latest/download/alembra-local-model-gateway-linux-x64.tar.gz">alembra-local-model-gateway-linux-x64.tar.gz</a> and its <a href="https://github.com/flywheelms/alembra/releases/latest/download/alembra-local-model-gateway-linux-x64.tar.gz.sha256">checksum</a>, unpack it anywhere and run <code>alembra-local-model-gateway/alembra-local-model-gateway</code>. Add <code>--port</code> for another port, and set the same URL in Alembra's Settings.</p>
-
-      <h2>macOS and Windows</h2>
-      <p>Not available yet.</p>
+      <p>Download the archive for your computer and its checksum from the <a href="https://github.com/flywheelms/alembra/releases/latest">latest release</a>:</p>
+      <ul>
+        <li>Linux: <a href="https://github.com/flywheelms/alembra/releases/latest/download/alembra-local-model-gateway-linux-x64.tar.gz">alembra-local-model-gateway-linux-x64.tar.gz</a> (<a href="https://github.com/flywheelms/alembra/releases/latest/download/alembra-local-model-gateway-linux-x64.tar.gz.sha256">checksum</a>)</li>
+        <li>macOS: <a href="https://github.com/flywheelms/alembra/releases/latest/download/alembra-local-model-gateway-macos-arm64.tar.gz">alembra-local-model-gateway-macos-arm64.tar.gz</a> (<a href="https://github.com/flywheelms/alembra/releases/latest/download/alembra-local-model-gateway-macos-arm64.tar.gz.sha256">checksum</a>)</li>
+        <li>Windows: <a href="https://github.com/flywheelms/alembra/releases/latest/download/alembra-local-model-gateway-windows-x64.zip">alembra-local-model-gateway-windows-x64.zip</a> (<a href="https://github.com/flywheelms/alembra/releases/latest/download/alembra-local-model-gateway-windows-x64.zip.sha256">checksum</a>)</li>
+      </ul>
+      <p>Unpack it anywhere and run <code>alembra-local-model-gateway</code> in the folder it makes. Add <code>--port</code> for another port, and set the same URL in Alembra's Settings.</p>
     </div>
   </main>
 

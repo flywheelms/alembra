@@ -107,7 +107,29 @@ async def serve(settings: Settings, sock: socket.socket) -> None:
             watcher.cancel()
 
 
+def ensure_streams() -> None:
+    """Gives a program started without a console somewhere to write.
+
+    The Windows build is a windowed program, so starting it at login or from
+    the desktop app opens no console window; started that way without pipes,
+    Python gives it no `sys.stdout` or `sys.stderr`. Its output then goes to
+    `local-model-gateway.log` in its own folder. With pipes, as from the
+    desktop app, both are there and nothing changes."""
+    if sys.stdout is not None and sys.stderr is not None:
+        return
+    from .device import config_dir
+
+    folder = config_dir()
+    folder.mkdir(parents=True, exist_ok=True)
+    log = open(folder / "local-model-gateway.log", "a", buffering=1, encoding="utf-8")
+    if sys.stdout is None:
+        sys.stdout = log
+    if sys.stderr is None:
+        sys.stderr = log
+
+
 def main(argv: list[str] | None = None) -> None:
+    ensure_streams()
     settings = parse_args(argv)
     try:
         sock = bind(settings.host, settings.port, settings.port_fallback)

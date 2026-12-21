@@ -12,7 +12,7 @@ import urllib.request
 import pytest
 
 from alembra_gateway import __version__
-from alembra_gateway.__main__ import bind, exit_with_parent, parse_args, url_of
+from alembra_gateway.__main__ import bind, ensure_streams, exit_with_parent, parse_args, url_of
 from alembra_gateway.settings import LISTENING_PREFIX
 
 
@@ -68,6 +68,12 @@ def _free_port() -> int:
         return s.getsockname()[1]
 
 
+def _systemroot() -> dict[str, str]:
+    import os
+
+    return {"SYSTEMROOT": os.environ["SYSTEMROOT"]} if "SYSTEMROOT" in os.environ else {}
+
+
 def test_end_to_end_the_app_reads_the_url_and_the_gateway_exits_with_it(tmp_path):
     """As the desktop app starts it: on a taken port it falls back, prints its
     URL, answers there, and exits when the app does."""
@@ -90,7 +96,8 @@ def test_end_to_end_the_app_reads_the_url_and_the_gateway_exits_with_it(tmp_path
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
         text=True,
-        env={"ALEMBRA_GATEWAY_HOME": str(tmp_path), "PATH": ""},
+        # Python on Windows cannot start without SYSTEMROOT.
+        env={"ALEMBRA_GATEWAY_HOME": str(tmp_path), "PATH": "", **_systemroot()},
     )
     try:
         line = gateway.stdout.readline().strip()
@@ -130,3 +137,26 @@ def test_one_version_number_with_the_client():
     pyproject = tomllib.loads((repo / "gateway" / "pyproject.toml").read_text())["project"]["version"]
     source_default = re.search(r'__version__ = "([^"]+)"', Path(alembra_gateway.__file__).read_text()).group(1)
     assert pubspec == pyproject == source_default
+
+
+def test_without_a_console_its_output_goes_to_a_log(tmp_path, monkeypatch):
+    """The windowed Windows build, started at login, has no stdout or stderr."""
+    monkeypatch.setenv("ALEMBRA_GATEWAY_HOME", str(tmp_path))
+    monkeypatch.setattr(sys, "stdout", None)
+    monkeypatch.setattr(sys, "stderr", None)
+    ensure_streams()
+    print("listening", file=sys.stdout)
+    print("a warning", file=sys.stderr)
+    sys.stdout.flush()
+    log = sys.stdout
+    monkeypatch.undo()
+    log.close()
+    assert (tmp_path / "local-model-gateway.log").read_text(encoding="utf-8") == "listening\na warning\n"
+
+
+def test_with_streams_nothing_changes(tmp_path, monkeypatch):
+    monkeypatch.setenv("ALEMBRA_GATEWAY_HOME", str(tmp_path))
+    out, err = sys.stdout, sys.stderr
+    ensure_streams()
+    assert (sys.stdout, sys.stderr) == (out, err)
+    assert not (tmp_path / "local-model-gateway.log").exists()

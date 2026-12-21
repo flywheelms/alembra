@@ -4,9 +4,15 @@
     python packaging/build.py [--version 0.2.0] [--archive]
 
 Writes `dist/alembra-local-model-gateway/` (the program and its libraries),
-which the Linux desktop build bundles when it is there (app/linux/CMakeLists.txt),
-and with --archive the standalone download the install script fetches:
-`dist/alembra-local-model-gateway-<os>-<arch>.tar.gz` and its `.sha256`.
+which the desktop builds bundle when it is there (app/linux/CMakeLists.txt,
+app/windows/CMakeLists.txt; the macOS app is assembled in CI), and with
+--archive the standalone download the install scripts fetch:
+`dist/alembra-local-model-gateway-<os>-<arch>.tar.gz` (`.zip` on Windows)
+and its `.sha256`.
+
+It must run on each operating system it packages for: PyInstaller does not
+cross-compile. On Windows it is a windowed program, so starting it opens no
+console window (its output then goes to a log, see `ensure_streams`).
 
 The version defaults to the git tag (`git describe`), as the client's does,
 so both carry one version number.
@@ -21,6 +27,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import zipfile
 from pathlib import Path
 
 NAME = "alembra-local-model-gateway"
@@ -70,6 +77,7 @@ def build(version: str, dist: Path) -> Path:
                 "alembra_gateway",
                 "--collect-data",
                 "alembra_gateway",
+                *(["--noconsole"] if sys.platform == "win32" else []),
                 str(GATEWAY / "packaging" / "local_model_gateway.py"),
             ],
             check=True,
@@ -84,9 +92,15 @@ def build(version: str, dist: Path) -> Path:
 
 
 def archive(dist: Path) -> Path:
-    out = dist / f"{NAME}-{target()}.tar.gz"
-    with tarfile.open(out, "w:gz") as tar:
-        tar.add(dist / NAME, arcname=NAME)
+    if sys.platform == "win32":
+        out = dist / f"{NAME}-{target()}.zip"
+        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+            for f in sorted((dist / NAME).rglob("*")):
+                z.write(f, Path(NAME) / f.relative_to(dist / NAME))
+    else:
+        out = dist / f"{NAME}-{target()}.tar.gz"
+        with tarfile.open(out, "w:gz") as tar:
+            tar.add(dist / NAME, arcname=NAME)
     digest = hashlib.sha256(out.read_bytes()).hexdigest()
     (dist / f"{out.name}.sha256").write_text(f"{digest}  {out.name}\n")
     return out

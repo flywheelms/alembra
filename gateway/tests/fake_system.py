@@ -71,11 +71,13 @@ class FakeSystem(System):
     def home(self) -> Path:
         return Path("/home/ada")
 
+    # Keys are written as POSIX paths (`/home/ada/...`); `as_posix` finds them on
+    # a Windows host too, where `Path("/home/ada")` prints with backslashes.
     def exists(self, path: Path) -> bool:
-        return str(path) in self.paths or str(path) in self.files
+        return path.as_posix() in self.paths or path.as_posix() in self.files
 
     def read_text(self, path: Path) -> str | None:
-        return self.files.get(str(path))
+        return self.files.get(path.as_posix())
 
     def disk_free_bytes(self, path: Path) -> int:
         return self.free_bytes

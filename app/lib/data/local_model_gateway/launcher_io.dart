@@ -5,13 +5,29 @@ import 'dart:io';
 import '../repositories.dart';
 import 'http_on_device_service.dart';
 
-/// The folder and program name the Linux build bundles the Local Model
-/// Gateway under, in the bundle's `lib/` (app/linux/CMakeLists.txt).
+/// The folder and program name the desktop builds bundle the Local Model
+/// Gateway under (see [bundledLocalModelGatewayPath]).
 const bundledLocalModelGatewayName = 'alembra-local-model-gateway';
 
 /// The line the Local Model Gateway prints once it listens, followed by its
 /// URL (gateway/alembra_gateway/settings.py, `LISTENING_PREFIX`).
 const listeningPrefix = 'ALEMBRA_LOCAL_MODEL_GATEWAY_URL=';
+
+/// Where a desktop build whose program is [executable] bundles the Local Model
+/// Gateway: in `lib/` beside the program on Linux (app/linux/CMakeLists.txt)
+/// and Windows (app/windows/CMakeLists.txt), and in the app's
+/// `Contents/Resources` on macOS (assembled in CI, .github/workflows/app.yml).
+String bundledLocalModelGatewayPath(String executable, {required String os}) {
+  final sep = os == 'windows' ? r'\' : '/';
+  String parent(String path) => path.substring(0, path.lastIndexOf(sep));
+  final dir = parent(executable);
+  final name = bundledLocalModelGatewayName;
+  return switch (os) {
+    'macos' => [parent(dir), 'Resources', name, name].join(sep),
+    'windows' => [dir, 'lib', name, '$name.exe'].join(sep),
+    _ => [dir, 'lib', name, name].join(sep),
+  };
+}
 
 /// The Local Model Gateway bundled with this desktop build, or null when the
 /// build has none. `ALEMBRA_LOCAL_MODEL_GATEWAY` names another program to
@@ -20,22 +36,31 @@ LocalModelGatewayLauncher? bundledLocalModelGatewayLauncher() {
   final override = Platform.environment['ALEMBRA_LOCAL_MODEL_GATEWAY'] ?? '';
   final exe = override.isNotEmpty
       ? override
-      : [
-          File(Platform.resolvedExecutable).parent.path,
-          'lib',
-          bundledLocalModelGatewayName,
-          bundledLocalModelGatewayName + (Platform.isWindows ? '.exe' : ''),
-        ].join(Platform.pathSeparator);
+      : bundledLocalModelGatewayPath(Platform.resolvedExecutable, os: Platform.operatingSystem);
   if (!File(exe).existsSync()) return null;
-  return BundledLocalModelGatewayLauncher(exe, logFile: _logFile());
+  return BundledLocalModelGatewayLauncher(
+    exe,
+    logFile: localModelGatewayLogFile(Platform.environment, os: Platform.operatingSystem),
+  );
 }
 
-/// `~/.local/state/alembra/local-model-gateway.log`, beside the app's own logs.
-File? _logFile() {
-  final env = Platform.environment;
-  final state = env['XDG_STATE_HOME'] ?? (env['HOME'] == null ? null : '${env['HOME']}/.local/state');
-  if (state == null) return null;
-  return File('$state/alembra/local-model-gateway.log');
+/// Where the Local Model Gateway the app starts writes its log, beside the
+/// app's own: `~/.local/state/alembra` on Linux, `~/Library/Logs/Alembra` on
+/// macOS, `%LOCALAPPDATA%\Alembra\logs` on Windows. Null when the folder is
+/// unknown.
+File? localModelGatewayLogFile(Map<String, String> env, {required String os}) {
+  const log = 'local-model-gateway.log';
+  switch (os) {
+    case 'windows':
+      final local = env['LOCALAPPDATA'];
+      return local == null ? null : File('$local\\Alembra\\logs\\$log');
+    case 'macos':
+      final home = env['HOME'];
+      return home == null ? null : File('$home/Library/Logs/Alembra/$log');
+    default:
+      final state = env['XDG_STATE_HOME'] ?? (env['HOME'] == null ? null : '${env['HOME']}/.local/state');
+      return state == null ? null : File('$state/alembra/$log');
+  }
 }
 
 /// Starts the Local Model Gateway as a child of this app (step B7): on port

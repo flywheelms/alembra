@@ -3,6 +3,7 @@ throwaway install folder: the new release goes in, or the old one stays."""
 
 import shutil
 import subprocess
+import sys
 import tarfile
 from pathlib import Path
 
@@ -11,7 +12,8 @@ import pytest
 from alembra_gateway.ollama_control import LINUX_INSTALL_SCRIPT
 
 pytestmark = pytest.mark.skipif(
-    not (shutil.which("zstd") and shutil.which("tar") and shutil.which("sh")), reason="needs sh, tar and zstd"
+    sys.platform == "win32" or not (shutil.which("zstd") and shutil.which("tar") and shutil.which("sh")),
+    reason="the Linux install script: needs a POSIX sh, tar and zstd",
 )
 
 

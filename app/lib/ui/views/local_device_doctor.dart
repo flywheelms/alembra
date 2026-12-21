@@ -622,6 +622,9 @@ class _InstallOllama extends StatelessWidget {
   );
 }
 
+/// The Windows install command the Doctor and the install page show.
+const windowsInstallCommand = 'irm https://alembra.org/local-model-gateway/install.ps1 | iex';
+
 /// Web: the Local Model Gateway is installed once, because a web page cannot start
 /// programs (G1). The desktop app bundles it instead.
 class _InstallLocalModelGateway extends StatelessWidget {
@@ -636,9 +639,12 @@ class _InstallLocalModelGateway extends StatelessWidget {
         'Install the Local Model Gateway once on this computer; it then starts when you log in. '
         'Run the same command again to update it. If it is installed, start it and choose Re-check.',
       ),
-      _Command(label: 'Linux', command: 'curl -fsSL https://alembra.org/local-model-gateway/install.sh | sh'),
+      _Command(
+        label: 'Linux and macOS (Apple silicon)',
+        command: 'curl -fsSL https://alembra.org/local-model-gateway/install.sh | sh',
+      ),
+      _Command(label: 'Windows (PowerShell)', command: windowsInstallCommand),
       _Link(label: 'Local Model Gateway download page', url: 'https://alembra.org/local-model-gateway/'),
-      _Note('macOS and Windows: not available yet.'),
     ],
   );
 }

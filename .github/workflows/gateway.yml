@@ -1,5 +1,7 @@
 # CI for the Alembra Gateway and Local Model Gateway (gateway/): lint,
-# format check and tests on every PR and push to main that touches it.
+# format check and tests on every PR and push to main that touches it, on
+# Linux, and the tests on macOS and Windows too, where the Local Model
+# Gateway also runs.
 
 name: Gateway
 
@@ -43,5 +45,26 @@ jobs:
         run: ruff format --check .
       - name: Lint
         run: ruff check .
+      - name: Test
+        run: pytest -q
+
+  test-other-systems:
+    name: Test on ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, name: macOS }
+          - { os: windows-2025, name: Windows }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: gateway/pyproject.toml
+      - run: pip install -e '.[dev]'
       - name: Test
         run: pytest -q

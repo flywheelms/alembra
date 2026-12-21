@@ -1,6 +1,7 @@
 import asyncio
 import hashlib
 import json
+import sys
 
 import httpx
 import pytest
@@ -24,6 +25,10 @@ from .fake_system import FakeProcess, FakeSystem, service
 
 ARCHIVE = b"new ollama" * 1000
 SUMS = f"{hashlib.sha256(ARCHIVE).hexdigest()}  ./ollama-linux-amd64.tar.zst\n"
+
+#: These simulate updating Ollama on Linux, which resolves the real path of
+#: the `ollama` program; on a Windows host that path gains a drive letter.
+simulates_linux = pytest.mark.skipif(sys.platform == "win32", reason="simulates a Linux machine's paths")
 
 
 async def no_sleep(_: float) -> None:
@@ -181,6 +186,7 @@ def test_start_reports_when_ollama_does_not_come_up(machine):
 # Updating ---------------------------------------------------------------------
 
 
+@simulates_linux
 def test_linux_service_update(machine):
     service(machine.system)
     machine.system.script_lines = ["@phase stopping", "@phase installing", "@phase starting", "@done", 0]
@@ -196,6 +202,7 @@ def test_linux_service_update(machine):
     assert pkexec[6].endswith("ollama-linux-amd64.tar.zst")
 
 
+@simulates_linux
 def test_declining_the_password_prompt_keeps_the_old_version(machine):
     service(machine.system)
     machine.system.script_lines = [126]
@@ -203,6 +210,7 @@ def test_declining_the_password_prompt_keeps_the_old_version(machine):
         machine.update()
 
 
+@simulates_linux
 def test_a_failed_install_is_rolled_back_by_the_script(machine):
     service(machine.system)
     machine.system.script_lines = ["@phase stopping", "@phase installing", "@error could not unpack the release", 3]
@@ -210,6 +218,7 @@ def test_a_failed_install_is_rolled_back_by_the_script(machine):
         machine.update()
 
 
+@simulates_linux
 def test_a_users_own_ollama_is_stopped_and_started_again(machine):
     process = FakeProcess()
     machine.system.user_processes = [process]
@@ -220,6 +229,7 @@ def test_a_users_own_ollama_is_stopped_and_started_again(machine):
     assert ["/usr/local/bin/ollama", "serve"] in machine.system.spawned
 
 
+@simulates_linux
 def test_a_users_own_ollama_restarts_when_the_update_is_declined(machine):
     machine.system.script_lines = [127]
     with pytest.raises(OllamaControlError, match="Permission"):
@@ -344,6 +354,7 @@ def test_offline_lock_refuses_pulls_and_updates_and_skips_the_hub(gateway, machi
     assert gateway.post("/api/v1/device/doctor/huggingFace").json()["status"] != "skipped"
 
 
+@simulates_linux
 def test_update_route_streams_progress(gateway, machine):
     service(machine.system)
     machine.system.script_lines = ["@phase stopping", "@phase installing", "@phase starting", "@done", 0]
@@ -351,6 +362,7 @@ def test_update_route_streams_progress(gateway, machine):
     assert events[-1] == ("progress", {"phase": "done", "completedBytes": 0, "totalBytes": 0})
 
 
+@simulates_linux
 def test_update_route_reports_a_declined_prompt_as_an_error_event(gateway, machine):
     service(machine.system)
     machine.system.script_lines = [126]
