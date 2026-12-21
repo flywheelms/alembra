@@ -148,6 +148,11 @@ abstract interface class DoctorSimulator {
   bool get refuseOllamaUpdate;
   set refuseOllamaUpdate(bool refuse);
 
+  /// Whether the smoke test's answer fails to stop, as with a broken chat
+  /// template.
+  bool get failSmokeTest;
+  set failSmokeTest(bool fail);
+
   /// Whether the Local Model Gateway answers, or the browser blocks it.
   LocalModelGatewayState get localModelGatewayState;
   set localModelGatewayState(LocalModelGatewayState state);
