@@ -47,6 +47,7 @@ Alembra is **one product** delivered in four progressive phases using `YY.N` rel
 | 11 | **B8** Verification on Linux desktop and in Chrome against a real Ollama, and the four bugs it found ([verification](../3-Construction/OnDeviceModel_Verification.md)) | Done |
 | 12 | Packaging for macOS (Apple silicon) and Windows: built, smoke tested and installed in CI, bundled with those desktop apps, unsigned | Done |
 | 13 | The checks that need a person: the macOS and Windows builds on real machines, Chrome's permission prompt on alembra.org, the install command from a release, and an Ollama update on a real installation; then signing for macOS and Windows | Next |
+| 14 | Recommended leaves out models too large for the GPU and those already in the Model Inventory, and its list is published on alembra.org so it can change without a release, with every release bundling the latest as its fallback | Done |
 
 Alongside the task list, the review build now keeps its sample data between launches, with **Reset sample data** in the command palette, and the Doctor's Simulator can show the states under review, including an Ollama update, low disk space, a failed smoke test and failed On Device answers. Training on the device stays deferred until Q42 is decided.
 

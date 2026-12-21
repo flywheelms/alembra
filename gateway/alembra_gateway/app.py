@@ -25,6 +25,7 @@ from .hf_token import HfToken, TokenCheckFailed
 from .offline import OfflineLocked, OfflineLockTransport
 from .ollama import OllamaClient, OllamaError, OllamaUnavailable
 from .ollama_control import OllamaControlError, OllamaUpdater, start_ollama
+from .recommended import RecommendedList
 from .releases import Releases
 from .secrets import SecretStore, default_store
 from .settings import LOCAL_ORIGIN_REGEX, Settings, is_loopback
@@ -165,7 +166,8 @@ def _device(
         system, ollama, releases, http, offline=offline, busy=lambda: bool(state.pulls), log=folder / "ollama.log",
         sleep=sleep,
     )  # fmt: skip
-    hf = HuggingFace(http, auth=hf_token.authorization)
+    recommended = RecommendedList(http, folder / "recommended.json")
+    hf = HuggingFace(http, auth=hf_token.authorization, picks=recommended.current)
     return Device(folder, ollama, settings.ollama_url, system, http, state, doctor, updater, hf, hf_token, sleep)
 
 

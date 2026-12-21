@@ -142,7 +142,7 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 
 ### A4. Add On Device Knowledge Cloud model: browsing
 - [x] Replace the tag field with an **Add model** button that opens an **Add On Device Knowledge Cloud model** dialog with three tabs:
-  - [x] **Recommended** (default): 4 to 6 curated models from trusted quantizers (`unsloth`, `bartowski`, official labs), each with its specialty, license, download size and fit badge, sorted so models that fit come first.
+  - [x] **Recommended** (default): 4 to 6 curated models from trusted quantizers (`unsloth`, `bartowski`, official labs), each with its specialty, license, download size and fit badge, sorted so models that fit come first. Models too large for the GPU, or already in the Model Inventory on this device, are left out (see *After B8*).
   - [x] **Search Hugging Face:** GGUF-only search showing author, downloads, last updated and license; an inline Offline Lock banner replaces the results when the lock is on.
   - [x] **Ollama library:** today's tag field and suggestions, for models from `ollama.com/library`, which has no search API.
 - [x] Fit badge (G5) from the heuristic `estimated VRAM = file size + KV cache`, where the KV cache is about 20% of the file size, at least 1.5 GB, at the model's context window. Compare with **total** GPU memory (three quarters of RAM on unified memory), not free VRAM, which changes whenever a model loads or unloads: below 85% **Fits GPU**, up to 100% **Tight fit**, over 100% **Too large** (Ollama then splits it across CPU and GPU, which is slow but works). With no usable GPU the badge reads **No GPU: runs on the CPU** (▲).
@@ -280,6 +280,9 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 - [x] **Remove** always deletes the weights when they are on this device and no other entry uses them (this replaces A8's **Remove from Alembra only**, which the next scan would undo), and cannot be done while Ollama cannot be reached.
 - [x] Tests: `ollama_sync_test.dart`, `remove_on_device_test.dart`, and the real-device integration test's steps.
 - [x] Docs: HuggingFace_Integration.md, FirestoreSchema.md, `app/README.md`.
+- [x] **Recommended** leaves out models too large for this machine's GPU, and those already in the Model Inventory on this device in any quantization (matched by the Hugging Face repository in their Ollama name), and counts them under the list (*Not shown: 2 already in your Model Inventory, 1 too large for this GPU.*). When nothing is left it points to the other two tabs. Tests in `add_on_device_model_test.dart`.
+- [x] The Recommended list changes without a release: the site publishes `recommended.json` at `alembra.org/local-model-gateway/recommended.json`, and the Local Model Gateway (`recommended.py`) checks it every 6 hours, 5 minutes after a failure, keeps the last good copy in its config folder, and uses the highest `version` among that, the download and its own. Unreadable copies are ignored, Offline Lock contacts nothing, and the Hugging Face token is not sent. Tests in `test_recommended.py`. Docs: HuggingFace_Integration.md, `gateway/README.md`, `site.yml`.
+- [x] Every build and release bundles the latest published list as the fallback: CI runs `packaging/refresh_recommended.py` before packaging, which writes the published list over the commit's when its `version` is higher and it is valid, and warns without failing when alembra.org cannot be reached. The desktop builds reuse that packaged Gateway. Tests in `test_recommended.py`.
 
 ---
 

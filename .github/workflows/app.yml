@@ -9,7 +9,9 @@
 #  The Local Model Gateway (gateway/) is packaged with PyInstaller on each
 #      system (it does not cross-compile), smoke tested, installed with its
 #      install script, bundled in that system's desktop build, and published
-#      on its own for the web app's users.
+#      on its own for the web app's users. Before packaging, its fallback
+#      Recommended list is replaced by the one published on alembra.org when
+#      that one has a higher version.
 #  The macOS and Windows builds are not signed yet (no Apple Developer ID
 #      or Windows code-signing certificate): macOS gets an ad-hoc signature.
 #  Release (tag v*): attaches the desktop builds, the web build and the
@@ -99,6 +101,10 @@ jobs:
           v=$(git describe --tags --always)
           echo "ALEMBRA_VERSION=${v#v}" >> "$GITHUB_ENV"
       - run: pip install '.[package]'
+      # The fallback Recommended list: the one published on alembra.org when
+      # it is newer than this commit's, so every release bundles the latest.
+      - name: Bring the bundled Recommended list up to date
+        run: python packaging/refresh_recommended.py
       - run: python packaging/build.py --version "$ALEMBRA_VERSION" --archive
       - name: Smoke test the packaged program
         run: |

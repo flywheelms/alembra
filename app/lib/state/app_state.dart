@@ -432,6 +432,15 @@ class AppState extends ChangeNotifier {
     return m.llmType == LlmType.onDevice && m.deviceId != null && here != null && m.deviceId != here;
   }
 
+  /// The Hugging Face repositories, lowercased, that On Device models in the
+  /// Model Inventory on this device were pulled from, in any quantization: the
+  /// Recommended tab leaves them out. Ollama names them
+  /// `hf.co/{owner}/{repo}:{quant}`.
+  Set<String> get onDeviceRepoIds => {
+    for (final m in roster)
+      if (m.llmType == LlmType.onDevice && !isOnOtherDevice(m)) ?hfRepoOf(m.providerModelId),
+  };
+
   /// Checks the two things On Device models cannot work without: the Device
   /// Gateway, then Ollama. Updates [deviceBlocker].
   Future<void> checkDeviceReadiness({bool recheckModels = true}) async {
