@@ -96,7 +96,8 @@ void main() {
   }, skip: skip != null);
 
   testWidgets(
-    'Doctor, install from each tab, cancel, import, modify, smoke test, load, remove, and an offline consultation',
+    'Doctor, install from each tab, cancel, a model pulled outside Alembra, modify, smoke test, load, remove, '
+    'a model deleted outside Alembra, and an offline consultation',
     (tester) async {
       final state = await launch(tester, url);
 
@@ -179,13 +180,12 @@ void main() {
         timeout: const Duration(minutes: 25),
       );
 
-      // ── Import a model pulled outside Alembra ───────────────────────────
-      step('Import: $importTag');
+      // ── A model pulled outside Alembra is added on its own ──────────────
+      step('Pulled outside Alembra: $importTag');
       state.manageCategory(LlmType.onDevice);
-      await state.refreshInstalled();
+      await state.rescanOllama();
       await frames(tester);
-      expect(find.byKey(const ValueKey('importable-$importTag')), findsOneWidget);
-      await tap(tester, const ValueKey('import-$importTag'));
+      expect(find.text('Already in Ollama'), findsNothing);
       final imported = state.roster.firstWhere((m) => m.providerModelId == importTag);
       expect(imported.source, ModelSource.imported);
       expect(imported.deviceId, state.localModelGateway!.deviceId);
@@ -234,26 +234,39 @@ void main() {
       await tap(tester, const Key('unload-now'));
       await until(tester, () => !(state.loadedOf(qwen) != null), 'unloaded');
 
-      // ── Remove both ways ────────────────────────────────────────────────
-      step('Remove from Alembra only, then with the weights');
+      // ── Remove, which deletes the weights ───────────────────────────────
+      step('Remove');
       state.manageCategory(LlmType.onDevice);
       await frames(tester);
       await tap(tester, ValueKey('remove-${qwen.id}'));
+      expect(find.text('Remove and delete'), findsOneWidget);
       await tap(tester, const Key('confirm-remove'));
-      await until(tester, () => state.modelById(qwen.id) == null, 'removed from Alembra');
-      await until(
-        tester,
-        () => find.byKey(const ValueKey('importable-$ollamaTag')).evaluate().isNotEmpty,
-        'it to reappear under Already in Ollama',
-      );
+      await until(tester, () => state.modelById(qwen.id) == null, 'removed with its weights');
+      await state.rescanOllama();
+      expect(state.installedHere!.map((m) => m.providerModelId), isNot(contains(ollamaTag)));
+      expect(state.roster.where((m) => m.providerModelId == ollamaTag), isEmpty, reason: 'not added again');
 
+      // ── Deleted outside Alembra: kept, offline, until downloaded again ──
+      step('Deleted outside Alembra');
+      await HttpOnDeviceService(baseUrl: url).remove(gemma.providerModelId!);
+      await state.rescanOllama();
+      await frames(tester);
+      expect(state.isMissingFromOllama(gemma), isTrue);
+      await until(tester, () => gemma.health == HealthStatus.offline, 'it to go offline');
+      state.setView(AppView.roster);
+      state.selectModel(gemma.id);
+      await frames(tester);
+      await tap(tester, const Key('download-again'));
+      await until(tester, () => state.pulls.isEmpty && !state.isMissingFromOllama(gemma), 'downloaded again');
+      report('downloaded again', gemma.name);
+
+      state.manageCategory(LlmType.onDevice);
+      await frames(tester);
       await tap(tester, ValueKey('remove-${gemma.id}'));
-      await tap(tester, const Key('remove-delete-weights'));
       await tap(tester, const Key('confirm-remove'));
       await until(tester, () => state.modelById(gemma.id) == null, 'removed with its weights');
-      await state.refreshInstalled();
+      await state.rescanOllama();
       expect(state.installedHere!.map((m) => m.providerModelId), isNot(contains('hf.co/$hfRepo:Q4_K_M')));
-      expect(state.installedHere!.map((m) => m.providerModelId), contains(ollamaTag));
 
       // ── A local-only Roster Consultation under Offline Lock ─────────────
       step('Offline consultation');

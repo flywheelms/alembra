@@ -273,6 +273,15 @@ class _RosterTile extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
         ),
+        _ when state.isMissingFromOllama(model) => Tooltip(
+          message: notInOllamaMessage(model),
+          child: Text(
+            'Not in Ollama on this device',
+            key: ValueKey('not-in-ollama-${model.id}'),
+            style: const TextStyle(fontWeight: FontWeight.w600),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
         HealthStatus.unreachable || HealthStatus.offline => Tooltip(
           message: model.health == HealthStatus.offline ? offlineTooltip(model.name) : unreachableTooltip(model.name),
           child: Text(
@@ -455,7 +464,11 @@ class _LoadControls extends StatelessWidget {
     final state = AppScope.of(context);
     final loaded = state.loadedOf(model);
     final busy = state.loadingModels.contains(model.id);
-    final canRun = !state.isOnOtherDevice(model) && state.deviceBlocker == null && state.loadedHere != null;
+    final canRun =
+        !state.isOnOtherDevice(model) &&
+        !state.isMissingFromOllama(model) &&
+        state.deviceBlocker == null &&
+        state.loadedHere != null;
     return Row(
       key: const Key('load-controls'),
       children: [
@@ -685,6 +698,53 @@ class _NotOnThisDevice extends StatelessWidget {
   }
 }
 
+/// Why [m] is offline: its weights left Ollama on this device.
+String notInOllamaMessage(RosterModel m) =>
+    '${m.name} is no longer in Ollama on this device: its weights were deleted outside Alembra. '
+    'Download it again to consult it.';
+
+/// Downloads again a model whose weights left Ollama outside Alembra, keeping
+/// its entry and settings.
+class _NotInOllama extends StatelessWidget {
+  const _NotInOllama({required this.model});
+
+  final RosterModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final progress = state.pulls[model.name]?.fraction;
+    return Section(
+      key: const Key('not-in-ollama'),
+      title: 'Not in Ollama',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(notInOllamaMessage(model)),
+          const SizedBox(height: 4),
+          Text(
+            'It keeps its settings. Remove it if you no longer want it.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 12),
+          if (progress != null)
+            LinearProgressIndicator(value: progress)
+          else
+            FilledButton.icon(
+              key: const Key('download-again'),
+              // A download leaves the machine, so Offline Lock blocks it too.
+              onPressed: state.deviceBlocker == null && !state.offlineLock ? () => state.downloadAgain(model) : null,
+              icon: const Icon(Icons.download_outlined, size: 16),
+              label: Text(
+                model.fileSizeBytes == null ? 'Download again' : 'Download again (${formatGb(model.fileSizeBytes!)})',
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _HealthDot extends StatelessWidget {
   const _HealthDot(this.health);
 
@@ -863,12 +923,20 @@ class _ModelSettingsState extends State<_ModelSettings> {
       children: [
         if (state.installOffers.contains(m.id)) ...[InstallOffer(model: m), const SizedBox(height: 16)],
         if (state.isOnOtherDevice(m)) _NotOnThisDevice(model: m),
+        if (state.isMissingFromOllama(m)) _NotInOllama(model: m),
         Section(
           title: 'Overview',
           child: Column(
             children: [
               InfoRow('Provider / route', m.provider),
-              InfoRow('Connection', state.isOnOtherDevice(m) ? 'Not on this device' : healthText),
+              InfoRow(
+                'Connection',
+                state.isOnOtherDevice(m)
+                    ? 'Not on this device'
+                    : state.isMissingFromOllama(m)
+                    ? 'Not in Ollama on this device'
+                    : healthText,
+              ),
               if (m.costPer1kTokens > 0)
                 InfoRow('Estimated cost', '\$${m.costPer1kTokens.toStringAsFixed(3)} / 1k tokens'),
               SwitchListTile(

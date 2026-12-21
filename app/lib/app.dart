@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/material.dart';
@@ -38,21 +39,34 @@ class _AlembraAppState extends State<AlembraApp> {
 
   /// Stops the Local Model Gateway the app started when the window closes. It
   /// also exits on its own once the app has gone, should the app be killed.
+  ///
+  /// Ollama is scanned again when the window comes back to the front, and
+  /// every [AppState.ollamaRescanInterval] while the app is open, so models
+  /// pulled or deleted outside Alembra show up in the Model Inventory.
   late final AppLifecycleListener _lifecycle = AppLifecycleListener(
     onExitRequested: () async {
       await _state.stopLocalModelGateway();
       return AppExitResponse.exit;
     },
+    onResume: _rescan,
   );
+
+  late final Timer _rescanTimer = Timer.periodic(AppState.ollamaRescanInterval, (_) => _rescan());
+
+  void _rescan() {
+    if (_state.loaded) unawaited(_state.rescanOllama());
+  }
 
   @override
   void initState() {
     super.initState();
     _lifecycle;
+    _rescanTimer;
   }
 
   @override
   void dispose() {
+    _rescanTimer.cancel();
     _lifecycle.dispose();
     _state.dispose();
     super.dispose();

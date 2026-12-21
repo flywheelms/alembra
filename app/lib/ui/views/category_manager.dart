@@ -33,7 +33,6 @@ class CategoryManager extends StatelessWidget {
                 LlmType.personalKnowledgeCloud => const _ConnectPersonalCloud(),
                 LlmType.sharedKnowledgeCloud => const _JoinSharedCloud(),
               },
-              if (type == LlmType.onDevice && state.notInInventory.isNotEmpty) const _ImportFromOllama(),
               Section(
                 title: 'Your ${type.label} models',
                 child: models.isEmpty
@@ -79,7 +78,11 @@ class _ManagedModelTile extends StatelessWidget {
       leading: Icon(model.llmType.icon, color: model.llmType.outlineColor),
       title: Text(model.name),
       subtitle: Text(
-        state.isOnOtherDevice(model) ? 'Not on this device · ${model.deviceName ?? 'another device'}' : model.provider,
+        state.isOnOtherDevice(model)
+            ? 'Not on this device · ${model.deviceName ?? 'another device'}'
+            : state.isMissingFromOllama(model)
+            ? 'Not in Ollama on this device'
+            : model.provider,
         overflow: TextOverflow.ellipsis,
       ),
       trailing: IconButton(
@@ -94,60 +97,65 @@ class _ManagedModelTile extends StatelessWidget {
 }
 
 /// Asks before removing [m] from the Model Inventory, warning first if it is
-/// being trained. An On Device model also asks whether to delete its weights,
-/// showing the disk space each choice frees (step A8).
+/// being trained. Removing an On Device model whose weights are on this device
+/// deletes them from Ollama too, and the dialog says how much space that frees:
+/// the Model Inventory mirrors Ollama, so weights left behind would add the
+/// model again.
 Future<void> confirmRemoveModel(BuildContext context, RosterModel m) async {
   final state = AppScope.of(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
-  final deleteWeights = await showDialog<bool>(
+  final confirmed = await showDialog<bool>(
     context: context,
     builder: (_) => AppScope(
       state: state,
       child: _RemoveModelDialog(model: m),
     ),
   );
-  if (deleteWeights == null) return;
+  if (confirmed != true) return;
   if (m.llmType != LlmType.onDevice) {
     state.removeModel(m.id);
     return;
   }
+  final deletes = state.removeDeletesWeights(m);
   final size = state.sizeOnDisk(m);
-  final error = await state.removeOnDeviceModel(m.id, deleteWeights: deleteWeights);
-  final freed = deleteWeights && size != null ? ', freeing ${formatGb(size)}' : '';
+  final error = await state.removeOnDeviceModel(m.id);
+  final freed = size != null ? ', freeing ${formatGb(size)}' : '';
   messenger?.showSnackBar(
     SnackBar(
-      content: Text(
-        error ??
-            (deleteWeights
-                ? 'Removed ${m.name} and deleted its weights$freed.'
-                : 'Removed ${m.name}. Its weights stay in Ollama, under Already in Ollama.'),
-      ),
+      content: Text(error ?? (deletes ? 'Removed ${m.name} and deleted its weights$freed.' : 'Removed ${m.name}.')),
     ),
   );
 }
 
-/// Pops true to delete the weights as well, false to remove the entry only,
-/// or null to cancel.
-class _RemoveModelDialog extends StatefulWidget {
+/// Pops true to remove the model, or null to cancel.
+class _RemoveModelDialog extends StatelessWidget {
   const _RemoveModelDialog({required this.model});
 
   final RosterModel model;
 
   @override
-  State<_RemoveModelDialog> createState() => _RemoveModelDialogState();
-}
-
-class _RemoveModelDialogState extends State<_RemoveModelDialog> {
-  bool _deleteWeights = false;
-
-  @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final theme = Theme.of(context);
-    final m = widget.model;
+    final m = model;
     final onDevice = m.llmType == LlmType.onDevice;
-    final whyStay = onDevice ? state.whyWeightsStay(m) : null;
+    final deletes = onDevice && state.removeDeletesWeights(m);
+    final blocked = onDevice ? state.whyCannotRemove(m) : null;
     final size = state.sizeOnDisk(m);
+    final sharing = onDevice ? state.sharingWeights(m) : const <RosterModel>[];
+    final weights = !onDevice
+        ? null
+        : blocked != null
+        ? 'Not available: $blocked'
+        : deletes
+        ? '${size == null ? 'Deletes' : 'Frees ${formatGb(size)} by deleting'} its weights from Ollama on this device, '
+              'for every program that uses Ollama, not only Alembra.'
+        : state.isOnOtherDevice(m)
+        ? 'Its weights stay on ${m.deviceName ?? 'the other device'}, where Alembra adds it again the next time it '
+              'runs there unless they are deleted.'
+        : sharing.isNotEmpty
+        ? 'Its weights stay in Ollama: ${sharing.first.name} uses them.'
+        : 'Its weights are no longer in Ollama on this device.';
     return AlertDialog(
       key: const Key('remove-model-dialog'),
       title: Text('Remove ${m.name}?'),
@@ -181,42 +189,9 @@ class _RemoveModelDialogState extends State<_RemoveModelDialog> {
               'It leaves the Model Inventory, the Model Roster and the Active Roster. '
               'Past consultations keep its responses, and your Refinements are not affected.',
             ),
-            if (onDevice) ...[
+            if (weights != null) ...[
               const SizedBox(height: 12),
-              RadioGroup<bool>(
-                groupValue: _deleteWeights,
-                onChanged: (v) => setState(() => _deleteWeights = v ?? false),
-                child: Column(
-                  children: [
-                    RadioListTile<bool>(
-                      key: const Key('remove-alembra-only'),
-                      value: false,
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Remove from Alembra only'),
-                      subtitle: Text(
-                        state.isOnOtherDevice(m)
-                            ? 'Frees no disk space here. Its weights stay on ${m.deviceName ?? 'the other device'}.'
-                            : 'Frees no disk space. Its weights stay in Ollama, so it can be added again '
-                                  'from Already in Ollama.',
-                      ),
-                    ),
-                    RadioListTile<bool>(
-                      key: const Key('remove-delete-weights'),
-                      value: true,
-                      enabled: whyStay == null,
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Remove and delete the weights'),
-                      subtitle: Text(
-                        whyStay != null
-                            ? 'Not available: $whyStay'
-                            : size == null
-                            ? 'Deletes its weights from Ollama on this device.'
-                            : 'Frees ${formatGb(size)} by deleting its weights from Ollama on this device.',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              Text(weights, key: const Key('remove-weights'), style: theme.textTheme.bodyMedium),
             ],
           ],
         ),
@@ -225,8 +200,8 @@ class _RemoveModelDialogState extends State<_RemoveModelDialog> {
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
         FilledButton(
           key: const Key('confirm-remove'),
-          onPressed: () => Navigator.pop(context, _deleteWeights && whyStay == null),
-          child: Text(_deleteWeights ? 'Remove and delete' : 'Remove'),
+          onPressed: blocked == null ? () => Navigator.pop(context, true) : null,
+          child: Text(deletes ? 'Remove and delete' : 'Remove'),
         ),
       ],
     );
@@ -352,105 +327,6 @@ class _PullOnDeviceModel extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Models already in this device's Ollama but not in the Model Inventory,
-/// such as models pulled outside Alembra, each with **Add** (step A6).
-class _ImportFromOllama extends StatelessWidget {
-  const _ImportFromOllama();
-
-  @override
-  Widget build(BuildContext context) {
-    final state = AppScope.of(context);
-    final theme = Theme.of(context);
-    final models = state.notInInventory;
-    return Section(
-      key: const Key('import-from-ollama'),
-      title: 'Models Already in Ollama',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            models.length == 1
-                ? 'This model is already downloaded in Ollama on this device, but not in the Model Inventory. '
-                      'Add it to the Model Inventory to make it available to consult.'
-                : 'These models are already downloaded in Ollama on this device, but not in the Model Inventory. '
-                      'Add one (or more) to the Model Inventory to make it available to consult.',
-            style: theme.textTheme.bodySmall,
-          ),
-          const SizedBox(height: 4),
-          for (final i in models)
-            ListTile(
-              key: ValueKey('importable-${i.providerModelId}'),
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.inventory_2_outlined, size: 20),
-              title: Text(i.providerModelId),
-              subtitle: Text(
-                [
-                  formatGb(i.sizeBytes),
-                  ?i.quantization,
-                  if (i.parameterSize case final p?) '$p parameters',
-                  'added to Ollama ${formatAgo(i.modifiedAt)}',
-                ].join(' · '),
-              ),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  FilledButton.tonalIcon(
-                    key: ValueKey('import-${i.providerModelId}'),
-                    onPressed: state.deviceBlocker == null ? () => state.importInstalled(i) : null,
-                    icon: const Icon(Icons.add, size: 16),
-                    label: const Text('Add'),
-                  ),
-                  const SizedBox(width: 4),
-                  IconButton(
-                    key: ValueKey('delete-installed-${i.providerModelId}'),
-                    tooltip: 'Delete ${i.providerModelId} from this device',
-                    icon: const Icon(Icons.delete_outline),
-                    onPressed: state.deviceBlocker == null ? () => _confirmDeleteInstalled(context, i) : null,
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Asks before deleting [i]'s weights from Ollama on this device, then says
-/// what happened.
-Future<void> _confirmDeleteInstalled(BuildContext context, InstalledModel i) async {
-  final state = AppScope.of(context);
-  final messenger = ScaffoldMessenger.maybeOf(context);
-  final id = i.providerModelId;
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      key: const Key('delete-installed-dialog'),
-      title: Text('Delete $id from this device?'),
-      content: SizedBox(
-        width: 520,
-        child: Text(
-          'Frees ${formatGb(i.sizeBytes)} by deleting its weights from Ollama on this device, '
-          'for every program that uses Ollama, not only Alembra. To use it again, download it again.',
-        ),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-        FilledButton(
-          key: const Key('confirm-delete-installed'),
-          onPressed: () => Navigator.pop(context, true),
-          child: const Text('Delete'),
-        ),
-      ],
-    ),
-  );
-  if (confirmed != true) return;
-  final error = await state.deleteInstalled(i);
-  messenger?.showSnackBar(
-    SnackBar(content: Text(error ?? 'Deleted $id from this device, freeing ${formatGb(i.sizeBytes)}.')),
-  );
 }
 
 // ── Personal Knowledge Cloud ───────────────────────────────────────────────

@@ -62,7 +62,7 @@ void main() {
 
       // Nothing in the Model Inventory needs memory, though a model is loaded.
       for (final m in [...state.roster.where((m) => m.llmType == LlmType.onDevice)]) {
-        await state.removeOnDeviceModel(m.id, deleteWeights: false);
+        state.removeModel(m.id);
       }
       expect(
         state.gpuMemorySummary,

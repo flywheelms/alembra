@@ -23,25 +23,19 @@ void main() {
       return state;
     }
 
-    test('from Alembra only keeps the weights, so it can be imported again', () async {
+    test('deletes its weights from Ollama, so the next scan does not add it again', () async {
       final state = await ready();
       state.toggleActive('qwen-coder');
-      expect(await state.removeOnDeviceModel('qwen-coder', deleteWeights: false), isNull);
+      expect(state.removeDeletesWeights(state.modelById('qwen-coder')!), isTrue);
+      expect(await state.removeOnDeviceModel('qwen-coder'), isNull);
       expect(state.modelById('qwen-coder'), isNull);
       expect(state.activeRoster.map((m) => m.id), isNot(contains('qwen-coder')));
-      expect(_inOllama(state, _qwenId), isTrue);
-      expect(state.notInInventory.map((i) => i.providerModelId), contains(_qwenId));
-    });
-
-    test('deleting the weights removes them from Ollama', () async {
-      final state = await ready();
-      expect(await state.removeOnDeviceModel('qwen-coder', deleteWeights: true), isNull);
-      expect(state.modelById('qwen-coder'), isNull);
       expect(_inOllama(state, _qwenId), isFalse);
-      expect(state.notInInventory.map((i) => i.providerModelId), isNot(contains(_qwenId)));
+      await state.rescanOllama();
+      expect(state.roster.where((m) => m.providerModelId == _qwenId), isEmpty);
     });
 
-    test('weights another entry still uses are never deleted', () async {
+    test('weights another entry still uses stay', () async {
       final state = await ready();
       final qwen = state.modelById('qwen-coder')!;
       final copy = state.addModel(
@@ -51,27 +45,41 @@ void main() {
         providerModelId: _qwenId,
         fileSizeBytes: qwen.fileSizeBytes,
       );
-      expect(state.whyWeightsStay(qwen), 'Qwen for reviews uses the same weights.');
-      await state.removeOnDeviceModel('qwen-coder', deleteWeights: true);
+      expect(state.removeDeletesWeights(qwen), isFalse);
+      await state.removeOnDeviceModel('qwen-coder');
       expect(state.modelById('qwen-coder'), isNull);
       expect(_inOllama(state, _qwenId), isTrue);
-      // The last entry using them can delete them.
-      expect(state.whyWeightsStay(copy), isNull);
+      // The last entry using them deletes them.
+      expect(state.removeDeletesWeights(copy), isTrue);
     });
 
-    test("a model on another device cannot delete that device's weights", () async {
+    test("a model on another device removes only its entry, never that device's weights", () async {
       final state = await ready();
       final laptop = state.roster.firstWhere(state.isOnOtherDevice);
-      expect(state.whyWeightsStay(laptop), contains('delete them there'));
+      expect(state.removeDeletesWeights(laptop), isFalse);
+      expect(await state.removeOnDeviceModel(laptop.id), isNull);
+      expect(state.modelById(laptop.id), isNull);
     });
 
-    test('weights cannot be deleted while Ollama is down', () async {
+    test('cannot be done while Ollama is down, since its weights must go with it', () async {
       final state = await ready();
       _mock(state).simulateCheck(DoctorCheckIds.ollama, CheckStatus.fail);
       await state.checkDeviceReadiness();
-      expect(state.whyWeightsStay(state.modelById('qwen-coder')!), startsWith('Ollama cannot be reached'));
-      await state.removeOnDeviceModel('qwen-coder', deleteWeights: true);
+      expect(state.whyCannotRemove(state.modelById('qwen-coder')!), startsWith('Its weights must be deleted'));
+      expect(await state.removeOnDeviceModel('qwen-coder'), startsWith('Its weights must be deleted'));
+      expect(state.modelById('qwen-coder'), isNotNull);
       expect(_inOllama(state, _qwenId), isTrue);
+    });
+
+    test('a model no longer in Ollama removes only its entry', () async {
+      final state = await ready();
+      _mock(state).installed.removeWhere((i) => i.providerModelId == _qwenId);
+      await state.rescanOllama();
+      final qwen = state.modelById('qwen-coder')!;
+      expect(state.isMissingFromOllama(qwen), isTrue);
+      expect(state.removeDeletesWeights(qwen), isFalse);
+      expect(await state.removeOnDeviceModel('qwen-coder'), isNull);
+      expect(state.modelById('qwen-coder'), isNull);
     });
   });
 
@@ -89,21 +97,17 @@ void main() {
       return state;
     }
 
-    testWidgets('offers both removals with the disk space each frees', (tester) async {
+    testWidgets('says it deletes the weights and how much space that frees', (tester) async {
       await openRemove(tester, 'qwen-coder');
-      expect(find.text('Remove from Alembra only'), findsOneWidget);
-      expect(find.textContaining('Frees no disk space'), findsOneWidget);
-      expect(find.text('Remove and delete the weights'), findsOneWidget);
-      expect(find.textContaining('Frees 18.6 GB'), findsOneWidget);
+      expect(find.textContaining('Frees 18.6 GB by deleting its weights'), findsOneWidget);
+      expect(find.text('Remove and delete'), findsOneWidget);
+      expect(find.text('Remove from Alembra only'), findsNothing);
       // Qwen is not being trained.
       expect(find.byKey(const Key('remove-training-warning')), findsNothing);
     });
 
     testWidgets('Remove and delete deletes the weights and says what it freed', (tester) async {
       final state = await openRemove(tester, 'qwen-coder');
-      await tester.tap(find.byKey(const Key('remove-delete-weights')));
-      await tester.pumpAndSettle();
-      expect(find.text('Remove and delete'), findsOneWidget);
       await tester.tap(find.byKey(const Key('confirm-remove')));
       await tester.pumpAndSettle();
       expect(state.modelById('qwen-coder'), isNull);
@@ -111,13 +115,12 @@ void main() {
       expect(find.textContaining('deleted its weights, freeing 18.6 GB'), findsOneWidget);
     });
 
-    testWidgets('Remove keeps the weights, and the model reappears under Already in Ollama', (tester) async {
+    testWidgets('Cancel keeps the model and its weights', (tester) async {
       final state = await openRemove(tester, 'qwen-coder');
-      await tester.tap(find.byKey(const Key('confirm-remove')));
+      await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
-      expect(state.modelById('qwen-coder'), isNull);
+      expect(state.modelById('qwen-coder'), isNotNull);
       expect(_inOllama(state, _qwenId), isTrue);
-      expect(find.byKey(const ValueKey('importable-$_qwenId')), findsOneWidget);
     });
 
     testWidgets('warns first when the model is being trained', (tester) async {
@@ -126,11 +129,10 @@ void main() {
       expect(find.textContaining('trained in batches (nightly)'), findsOneWidget);
     });
 
-    testWidgets('a model on another device can only be removed from Alembra', (tester) async {
+    testWidgets("a model on another device is removed without touching that device's weights", (tester) async {
       final state = await openRemove(tester, 'mistral-small');
-      final delete = tester.widget<RadioListTile<bool>>(find.byKey(const Key('remove-delete-weights')));
-      expect(delete.enabled, isFalse);
-      expect(find.textContaining('delete them there'), findsOneWidget);
+      expect(find.textContaining('Its weights stay on laptop'), findsOneWidget);
+      expect(find.text('Remove'), findsOneWidget);
       await tester.tap(find.byKey(const Key('confirm-remove')));
       await tester.pumpAndSettle();
       expect(state.modelById('mistral-small'), isNull);
