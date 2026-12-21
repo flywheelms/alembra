@@ -202,6 +202,16 @@ def test_load_and_unload_set_keep_alive(gateway, ollama):
     assert ("POST", "/api/generate", {"model": PHI, "keep_alive": 0}) in ollama.requests
 
 
+def test_unload_answers_once_ollama_has_let_go(gateway, ollama):
+    """Ollama answers an unload before the model has left `/api/ps` (B8): the
+    Gateway waits, so the client's next listing no longer shows it."""
+    ollama.loaded = [{"name": PHI, "model": PHI, "size_vram": 9 * 10**9, "expires_at": "0001-01-01T00:00:00Z"}]
+    ollama.unload_lag = 3
+    assert gateway.post(f"/api/v1/device/models/{PHI}/unload").status_code == 204
+    assert gateway.get("/api/v1/device/ps").json() == []
+    assert sum(1 for r in ollama.requests if r[:2] == ("GET", "/api/ps")) >= 4
+
+
 def test_loading_a_missing_model_is_a_404(gateway):
     assert gateway.post("/api/v1/device/models/nope:1b/load").status_code == 404
 

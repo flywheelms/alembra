@@ -74,8 +74,11 @@ abstract interface class OnDeviceService {
   /// Models loaded in memory now. `GET /api/v1/device/ps`
   Future<List<LoadedModel>> loaded();
 
+  /// Loads the model into memory. With [keepAlive] (Ollama `keep_alive`, such
+  /// as `30m`, or `-1` to keep it loaded) it stays that long when idle;
+  /// otherwise for Ollama's default of five minutes.
   /// `POST /api/v1/device/models/{name}/load`
-  Future<void> load(String providerModelId);
+  Future<void> load(String providerModelId, {String? keepAlive});
 
   /// `POST /api/v1/device/models/{name}/unload`
   Future<void> unload(String providerModelId);

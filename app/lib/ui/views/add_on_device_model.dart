@@ -457,13 +457,23 @@ class _ModelFilesState extends State<_ModelFiles> {
       final files = await AppScope.of(context).services.onDevice.files(widget.model.repoId);
       if (!mounted) return;
       setState(() => _files = files);
-      if (defaultFile(files) case final f?) _select(f);
+      if (defaultFile(files) case final f?) {
+        _select(f);
+        // A repository can list dozens of quantizations: show the one chosen.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final chosen = _selectedTile.currentContext;
+          if (chosen != null && chosen.mounted) Scrollable.ensureVisible(chosen, alignment: 0.4);
+        });
+      }
     } on OfflineLockedException {
       if (mounted) setState(() => _locked = true);
     }
   }
 
   String _generatedName(GgufFile f) => '${repoDisplayName(widget.model.repoId)} (${f.quantization})';
+
+  /// The default quantization's row, scrolled into view once listed.
+  final _selectedTile = GlobalKey();
 
   void _select(GgufFile f) {
     setState(() {
@@ -547,34 +557,40 @@ class _ModelFilesState extends State<_ModelFiles> {
                   onChanged: (f) {
                     if (f != null) _select(f);
                   },
-                  child: ListView(
+                  // Every row is built, so the chosen one can be scrolled to.
+                  child: SingleChildScrollView(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                    children: [
-                      for (final f in files)
-                        ListTile(
-                          key: ValueKey('quant-${f.quantization}'),
-                          enabled: !f.split,
-                          selected: f == selected,
-                          leading: Radio<GgufFile>(value: f, enabled: !f.split),
-                          title: Text(f.quantization),
-                          subtitle: Text(
-                            f.split ? '${formatGb(f.sizeBytes)} · split into parts' : formatGb(f.sizeBytes),
+                    child: Column(
+                      children: [
+                        for (final f in files)
+                          KeyedSubtree(
+                            key: f == defaultFile(files) ? _selectedTile : null,
+                            child: ListTile(
+                              key: ValueKey('quant-${f.quantization}'),
+                              enabled: !f.split,
+                              selected: f == selected,
+                              leading: Radio<GgufFile>(value: f, enabled: !f.split),
+                              title: Text(f.quantization),
+                              subtitle: Text(
+                                f.split ? '${formatGb(f.sizeBytes)} · split into parts' : formatGb(f.sizeBytes),
+                              ),
+                              trailing: f.split
+                                  ? Tooltip(
+                                      message: 'Split GGUF files cannot be downloaded through Ollama yet.',
+                                      child: Text(
+                                        'Not supported yet',
+                                        key: ValueKey('split-${f.quantization}'),
+                                        style: theme.textTheme.bodySmall,
+                                      ),
+                                    )
+                                  : hw == null
+                                  ? null
+                                  : FitBadge(fitFor(f.sizeBytes, hw)),
+                              onTap: f.split ? null : () => _select(f),
+                            ),
                           ),
-                          trailing: f.split
-                              ? Tooltip(
-                                  message: 'Split GGUF files cannot be downloaded through Ollama yet.',
-                                  child: Text(
-                                    'Not supported yet',
-                                    key: ValueKey('split-${f.quantization}'),
-                                    style: theme.textTheme.bodySmall,
-                                  ),
-                                )
-                              : hw == null
-                              ? null
-                              : FitBadge(fitFor(f.sizeBytes, hw)),
-                          onTap: f.split ? null : () => _select(f),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
         ),

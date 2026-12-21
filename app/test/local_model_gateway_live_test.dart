@@ -5,7 +5,9 @@
 //   flutter test --platform chrome test/local_model_gateway_live_test.dart --dart-define=ALEMBRA_LMG_URL=...
 //
 // ALEMBRA_LMG_PULL names a small model to pull and cancel; it downloads part
-// of it into the Ollama the Local Model Gateway uses.
+// of it into the Ollama the Local Model Gateway uses. ALEMBRA_LMG_VALIDATE
+// names an installed model large enough to take seconds to load, for the
+// smoke test: an answer slower than the connect timeout.
 
 import 'package:alembra/data/local_model_gateway/http_on_device_service.dart';
 import 'package:alembra/domain/on_device.dart';
@@ -13,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 const url = String.fromEnvironment('ALEMBRA_LMG_URL');
 const pullModel = String.fromEnvironment('ALEMBRA_LMG_PULL');
+const validateModel = String.fromEnvironment('ALEMBRA_LMG_VALIDATE');
 
 void main() {
   final skip = url.isEmpty ? 'Set ALEMBRA_LMG_URL to run against a Local Model Gateway' : null;
@@ -82,5 +85,21 @@ void main() {
       expect(installed.map((m) => m.providerModelId), isNot(contains(pullModel)));
     },
     skip: skip ?? (pullModel.isEmpty ? 'Set ALEMBRA_LMG_PULL to pull and cancel a model' : null),
+  );
+
+  test(
+    'an answer slower than the connect timeout is not cut off (step B8)',
+    () async {
+      await service.unload(validateModel);
+      final started = DateTime.now();
+      final result = await service.validate(validateModel);
+      final took = DateTime.now().difference(started);
+      // ignore: avoid_print
+      print('validate $validateModel: ${took.inMilliseconds} ms, load ${result.loadTime?.inMilliseconds} ms');
+      expect(result.present, isTrue);
+      expect(result.error, isNull);
+      expect(took, greaterThan(localModelGatewayConnectTimeout), reason: 'otherwise this proves nothing');
+    },
+    skip: skip ?? (validateModel.isEmpty ? 'Set ALEMBRA_LMG_VALIDATE to a model that takes seconds to load' : null),
   );
 }

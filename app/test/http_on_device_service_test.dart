@@ -256,6 +256,16 @@ void main() {
 
     adapter.on('DELETE', '/api/v1/device/models/gemma3%3A12b', (_, _, _) => noContent());
     await service.remove('gemma3:12b');
+
+    final loads = <String?>[];
+    adapter.on('POST', '/api/v1/device/models/gemma3%3A12b/load', (_, body, _) {
+      loads.add(body);
+      return noContent();
+    });
+    await service.load('gemma3:12b', keepAlive: '-1');
+    await service.load('gemma3:12b');
+    expect(jsonDecode(loads.first!), {'keepAlive': '-1'});
+    expect(loads.last, anyOf(isNull, isEmpty));
   });
 
   test('a pull streams its progress', () async {

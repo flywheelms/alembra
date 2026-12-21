@@ -246,5 +246,16 @@ class OllamaClient:
             body["keep_alive"] = keep_alive
         await self._request("POST", "/api/generate", json=body)
 
-    async def unload(self, name: str) -> None:
+    async def unload(self, name: str, *, timeout: float = 10.0, interval: float = 0.1) -> None:
+        """Unloads [name] from memory. Ollama answers before the model has
+        left: `/api/ps` still lists it for a moment (step B8), so this waits,
+        up to [timeout], until it does not, and the client's next listing is
+        right."""
         await self._request("POST", "/api/generate", json={"model": name, "keep_alive": 0})
+        names = {name, name if ":" in name.rsplit("/", 1)[-1] else f"{name}:latest"}
+        deadline = asyncio.get_running_loop().time() + timeout
+        while asyncio.get_running_loop().time() < deadline:
+            listed = (await self._request("GET", "/api/ps")).json().get("models") or []
+            if not any(m.get("name") in names or m.get("model") in names for m in listed):
+                return
+            await asyncio.sleep(interval)
