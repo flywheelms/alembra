@@ -159,14 +159,14 @@ Never let color be the only signal: pair it with an icon, a label, or a shape (a
   * **Unselected**: a transparent background, a `1.5px` border and icon in the category's outline color, and an off-white `#F8FAFC` label so model names stay legible on dark surfaces.
   * **Blocked by Offline Lock:** a lock icon replaces the category icon and the chip is disabled.
   * **Unreachable:** a solid square after the model name, in the label's color.
-* **Status is monochrome.** Connection health, the Gateway, response, Preference Pair, and Eval Gate status use a distinct shape per state in the normal text color, never a status color. Green and red would read as Local Emerald and Frontier Coral, and the four category colors must keep their one meaning. Each shape has one meaning everywhere (D40):
+* **Status is monochrome.** Connection health, the Gateway, response, Preference Pair, Eval Gate, fit badge, smoke test and download status use a distinct shape per state in the normal text color, never a status color. Green and red would read as Local Emerald and Frontier Coral, and the four category colors must keep their one meaning. Each shape has one meaning everywhere (D40):
 
   | Shape | Meaning | Examples |
   | :--- | :--- | :--- |
-  | Solid circle | OK | Online model, complete response |
-  | Solid triangle | Warning: usable, with a caveat | A Local Device Doctor warning |
-  | Solid square | Error: cannot be used | Unreachable model, failed response, a Local Device Doctor problem |
-  | Empty circle | Not running, or skipped | Offline model, a skipped Doctor check |
+  | Solid circle | OK | Online model, complete response, Fits GPU, a passed smoke test |
+  | Solid triangle | Warning: usable, with a caveat | A Local Device Doctor warning, Tight fit, a license that limits training |
+  | Solid square | Error: cannot be used | Unreachable model, failed response, a Local Device Doctor problem, a failed smoke test, not enough disk for a download |
+  | Empty circle | Not running, or skipped | Offline model, a skipped Doctor check, No GPU |
 
   * The selected Frontier SaaS label is white on Frontier Coral (4.3:1), slightly below the 4.5:1 that WCAG asks for normal-size text. It passes for icons and large text.
 * The mark is drawn natively by `AlembraMark` in `app/lib/ui/brand.dart` (same geometry as the SVG, no SVG package needed) and appears on the loading screen.

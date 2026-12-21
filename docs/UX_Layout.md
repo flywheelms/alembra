@@ -23,7 +23,7 @@ Status: **draft**. The panel structure and the decisions below are agreed. Detai
 │ ⚙  │                  │  │ prompt composer               │       │
 │    │                  │  └───────────────────────────────┘       │
 ├────┴──────────────────┴──────────────────────────────────────────┤
-│ P4 Status Bar: Alembra │ Gateway ● │ GPU 14/24 GB │ $0.04        │
+│ P4 Status Bar: Alembra │ Gateway ● │ GPU 14 / 24 GB │ $0.04      │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
@@ -60,6 +60,8 @@ A view's glyph appears only once that view ships, and only when the user's confi
 
 **Roster view:** details of the selected LLM, including its **per-model settings**: temperature, context window, system prompt, its **Training Mode** (Knowledge Cloud models only: Not training, Continuous, or Batch with a schedule; D36), the BYOM Governance toggle (training-eligible vs. RAG-only), and a **Remove from Model Inventory** button (with a confirmation).
 
+**On Device model details (steps A5–A12):** an editable display name (unique in the Model Inventory), the exact Ollama name, **Keep loaded when idle** (Ollama `keep_alive`), and the estimated GPU memory at the chosen context window, with its fit badge. **Load now** or **Unload now** shows whether the model is in GPU memory. **Test connection** runs the smoke test too, and **Test results** show it, with the time of the test. After a download or an import the details offer **Add to the Model Roster** and **Add to the Active Roster**, or **Test again** when the smoke test fails. Under BYOM Governance the model's license, and a reminder of what it allows for training, with a warning when its terms limit training or use. **Remove from Model Inventory** asks whether to remove it from Alembra only or delete its weights too, with the disk space each frees (see [HuggingFace_Integration.md](HuggingFace_Integration.md#download--roster-activation-ux)).
+
 **Category management pages (D33):** each category needs different information, so each has its own page. Every page lists the category's models (each opens its details or can be removed) above a category-specific way to add one:
 
 | Category | Adding a model |
@@ -95,6 +97,7 @@ The details of each page are open (Q41).
 2. **Model Roster** (the Model Roster bar): one chip per model **checked in the Roster column of the Model Inventory** (unchecked models do not appear). Selecting a chip puts that model in the **Active Roster**, which receives the next prompt, without leaving the Consultation view. So there are two levels: the Roster column decides which models are in the bar, and the bar decides which of them are consulted. Each chip shows the color and icon of the model's category (Frontier SaaS, Personal Knowledge Cloud, On Device Knowledge Cloud, Shared Knowledge Cloud): a solid fill when selected, a colored outline when not (see [BrandGuidelines.md](BrandGuidelines.md#8-in-the-app)). The row is labeled **Model Roster** (the filled chips already show which models are active), with the Model Inventory glyph to its left; glyph and label are one click target that does the same as the Model Inventory glyph in Panel 1 (it opens the Model Inventory).
 3. **Prompt composer:** pinned to the bottom of Panel 3, chat-style.
    * **Voice input (D39):** a microphone inside the right end of the composer turns voice input on. Recognized words go in at the cursor, and the user can keep typing and editing while it listens: words still being recognized update in place, and once the user edits them, only words heard after the edit are added. A ring around the microphone counts down; voice input turns off after **10 seconds** (configurable in Settings: 5–60 seconds), when **Consult** (or `Ctrl+Enter`) sends the prompt, or when the microphone is clicked again. What it heard stays in the prompt.
+   * **GPU turns:** when the Active Roster's On Device models need more GPU memory together than the GPU has, one line above the composer says: *These models will take turns on the GPU, so answers will be slower.*
    * **Where the speech is recognized:** on the web, the browser's speech recognition (the Web Speech API), which may send audio to the browser's speech service, so **Offline Lock** turns voice input off. The desktop preview has no speech engine yet and simulates dictation (Q44).
 
 ### Connection health
@@ -118,6 +121,7 @@ Every model's connection to its provider is checked through the Gateway:
 * **Consult** first checks the models the prompt goes to (the button reads "Checking…"). If some are unreachable, a dialog asks "The ABC model is unreachable. Remove from the Active Roster and continue?" (or "The ABC and XYZ models are unreachable. …"). **Continue** removes them from the Active Roster and sends to the rest; **Cancel** sends nothing. If none is reachable: "No models are reachable. Consultation is not available."
 * **Status bar:** "■ 1 model unreachable" while an Active Roster model is unreachable; clicking it opens the Model Inventory.
 * A response that fails can never be a Winner and makes no Preference Pair: a failure is not a real Loser.
+* **A failed On Device response** (step A11) says why on its Model tab in plain words (out of memory, timeout, or a template error), with Ollama's own message below and quick actions: **Lower the context window** and **Choose a smaller quantization** for out of memory, **Run the Local Device Doctor** for a timeout, **Run the smoke test** for a template error.
 
 ### Panel 4 — Status Bar
 
@@ -125,7 +129,8 @@ A thin bar across the bottom of the window, as in VS Code, showing at a glance:
 
 - **Alembra** (always the first item; see below)
 - Gateway connection state
-- GPU memory needed by On Device Knowledge Cloud models in the Active Roster, against the local GPU's memory
+- GPU memory in use by loaded On Device Knowledge Cloud models, as Ollama reports it, against the local GPU's total (for example **GPU 19.8 / 24 GB**)
+- Downloads (only while an On Device model downloads): **Downloading 1 model · 42%**
 - Knowledge Cloud training progress
 - Unreachable models (only while an Active Roster model is unreachable)
 - Offline Lock state
@@ -148,7 +153,8 @@ Every item in the Status bar dialog ends with a `>` glyph and opens that item's 
 | Item | Details and settings |
 | :--- | :--- |
 | Gateway | Connection status, URL, where API keys live; **Change in Settings**; in this preview, simulate a disconnect or reconnect. |
-| GPU memory | The GPU memory each active On Device Knowledge Cloud model needs; **Manage On Device Knowledge Cloud models**; **Run Local Device Doctor**. |
+| GPU memory | Each loaded On Device Knowledge Cloud model, with its size, when it unloads if idle, and **Unload**; **Manage On Device Knowledge Cloud models**; **Run Local Device Doctor**. |
+| Downloads | Each download, with percent, size, speed, time left and **Cancel** (which asks first). |
 | Knowledge Cloud training | Every model being trained, with its Training Mode (each opens its details); progress, the serving checkpoint, approved pairs; **Train now**; open Knowledge Cloud Training. The status bar shows how many models are training, or the progress of a run. |
 | Unreachable models | Each unreachable Active Roster model, with **Test connection** and **Remove from the Active Roster**; open the Model Inventory. |
 | Offline Lock | An on/off switch, and which Active Roster models it blocks. |
