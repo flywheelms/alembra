@@ -958,56 +958,81 @@ class _ComposerState extends State<_Composer> {
     }
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: CallbackShortcuts(
-              bindings: {
-                for (final b in state.keymap.of(AppShortcut.sendPrompt).nonNulls)
-                  if (!b.isChord) b.strokes.first.activator: () => _send(state),
-              },
-              child: TextField(
-                focusNode: WorkbenchFocus.maybeOf(context)?.composer,
-                key: const Key('composer'),
-                controller: _controller,
-                minLines: 1,
-                maxLines: 6,
-                decoration: InputDecoration(
-                  hintText: [
-                    count == reachable
-                        ? 'Consult with your Active Roster ($count models)…'
-                        : 'Consult with your Active Roster ($reachable of $count reachable)…',
-                    if (state.keymap.first(AppShortcut.sendPrompt) case final k?) '   $k to send',
-                  ].join(),
-                  border: const OutlineInputBorder(),
-                  isDense: true,
-                  suffixIcon: ListenableBuilder(
-                    listenable: _voice,
-                    builder: (context, _) => _VoiceButton(voice: _voice, onPressed: () => _toggleVoice(state)),
+          // One line when the On Device models must share the GPU (step A10).
+          if (state.onDeviceModelsTakeTurns)
+            Padding(
+              key: const Key('gpu-turns-warning'),
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                children: [
+                  const SolidTriangle(size: 12),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      onDeviceTakeTurnsMessage,
+                      style: Theme.of(context).textTheme.bodySmall,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                  prefixIcon: Tooltip(
-                    message: state.ragEnabled
-                        ? 'Long-Term Memory retrieval on (Release 27.3)'
-                        : 'Long-Term Memory retrieval off',
-                    child: IconButton(
-                      icon: Icon(state.ragEnabled ? Icons.psychology : Icons.psychology_outlined, size: 20),
-                      onPressed: state.toggleRag,
+                ],
+              ),
+            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: CallbackShortcuts(
+                  bindings: {
+                    for (final b in state.keymap.of(AppShortcut.sendPrompt).nonNulls)
+                      if (!b.isChord) b.strokes.first.activator: () => _send(state),
+                  },
+                  child: TextField(
+                    focusNode: WorkbenchFocus.maybeOf(context)?.composer,
+                    key: const Key('composer'),
+                    controller: _controller,
+                    minLines: 1,
+                    maxLines: 6,
+                    decoration: InputDecoration(
+                      hintText: [
+                        count == reachable
+                            ? 'Consult with your Active Roster ($count models)…'
+                            : 'Consult with your Active Roster ($reachable of $count reachable)…',
+                        if (state.keymap.first(AppShortcut.sendPrompt) case final k?) '   $k to send',
+                      ].join(),
+                      border: const OutlineInputBorder(),
+                      isDense: true,
+                      suffixIcon: ListenableBuilder(
+                        listenable: _voice,
+                        builder: (context, _) => _VoiceButton(voice: _voice, onPressed: () => _toggleVoice(state)),
+                      ),
+                      prefixIcon: Tooltip(
+                        message: state.ragEnabled
+                            ? 'Long-Term Memory retrieval on (Release 27.3)'
+                            : 'Long-Term Memory retrieval off',
+                        child: IconButton(
+                          icon: Icon(state.ragEnabled ? Icons.psychology : Icons.psychology_outlined, size: 20),
+                          onPressed: state.toggleRag,
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Tooltip(
-            message: keyHint(context, 'Send to the Active Roster', AppShortcut.sendPrompt),
-            child: FilledButton.icon(
-              key: const Key('send'),
-              onPressed: _checking ? null : () => _send(state),
-              icon: Icon(_checking ? Icons.hourglass_top : Icons.send, size: 16),
-              label: Text(_checking ? 'Checking…' : 'Consult'),
-            ),
+              const SizedBox(width: 8),
+              Tooltip(
+                message: keyHint(context, 'Send to the Active Roster', AppShortcut.sendPrompt),
+                child: FilledButton.icon(
+                  key: const Key('send'),
+                  onPressed: _checking ? null : () => _send(state),
+                  icon: Icon(_checking ? Icons.hourglass_top : Icons.send, size: 16),
+                  label: Text(_checking ? 'Checking…' : 'Consult'),
+                ),
+              ),
+            ],
           ),
         ],
       ),

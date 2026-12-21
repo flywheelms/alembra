@@ -209,6 +209,8 @@ class AppState extends ChangeNotifier {
     installOffers.clear();
     smokeTests.clear();
     smokeTesting.clear();
+    loadingModels.clear();
+    loadedHere = null;
     installedHere = null;
     hardwareHere = null;
     ollamaUpdateError = null;
@@ -399,8 +401,10 @@ class AppState extends ChangeNotifier {
     // What Ollama holds can be listed only while it and the Local Model Gateway run.
     if (blocker == null) {
       unawaited(refreshInstalled());
+      unawaited(refreshLoaded());
     } else {
       installedHere = null;
+      loadedHere = null;
     }
     if (blocker == null && hardwareHere == null) unawaited(_loadHardware());
     notifyListeners();
@@ -667,6 +671,7 @@ class AppState extends ChangeNotifier {
       return 'The weights could not be deleted, so ${m.name} is under Already in Ollama: $e';
     }
     await refreshInstalled();
+    await refreshLoaded();
     return null;
   }
 
@@ -879,6 +884,8 @@ class AppState extends ChangeNotifier {
     smokeTesting.remove(m.id);
     smokeTests[m.id] = result;
     notifyListeners();
+    // The test loads the model.
+    unawaited(refreshLoaded());
   }
 
   /// Models whose smoke test is running now, by id.
@@ -964,6 +971,84 @@ class AppState extends ChangeNotifier {
       x.contextWindow = contextWindow;
       if (estimatedVramOf(x) case final gb?) x.vramGb = double.parse(gb.toStringAsFixed(1));
     });
+  }
+
+  /// The models loaded in this device's GPU memory, as last listed; null
+  /// when they cannot be listed (step A10).
+  List<LoadedModel>? loadedHere;
+
+  /// Models being loaded or unloaded now, by id.
+  final Set<String> loadingModels = {};
+
+  /// Lists the models loaded in this device's GPU memory again.
+  Future<void> refreshLoaded() async {
+    try {
+      loadedHere = await services.onDevice.loaded();
+    } catch (_) {
+      loadedHere = null;
+    }
+    notifyListeners();
+  }
+
+  /// What Ollama reports of [m] in GPU memory, or null when it is not loaded.
+  LoadedModel? loadedOf(RosterModel m) {
+    if (m.llmType != LlmType.onDevice || isOnOtherDevice(m)) return null;
+    return loadedHere?.where((l) => l.providerModelId == m.providerModelId).firstOrNull;
+  }
+
+  /// GPU memory in use by loaded models.
+  double get residentVramGb => (loadedHere ?? const []).fold(0, (sum, l) => sum + l.vramGb);
+
+  /// This device's GPU memory, or null when unknown or there is no GPU.
+  double? get gpuTotalGb {
+    final hw = hardwareHere;
+    if (hw == null) return null;
+    final gb = usableGpuMemoryGb(hw);
+    return gb > 0 ? gb : null;
+  }
+
+  /// The GPU memory the Active Roster's On Device models on this device need
+  /// together, from each model's estimate at its context window.
+  double get consultRosterVramGb => consultRoster
+      .where((m) => m.llmType == LlmType.onDevice && !isOnOtherDevice(m))
+      .fold(0, (sum, m) => sum + (estimatedVramOf(m) ?? m.vramGb ?? 0));
+
+  /// Whether the Active Roster's On Device models need more GPU memory
+  /// together than this device has, so Ollama must swap them in and out.
+  bool get onDeviceModelsTakeTurns {
+    final gpu = gpuTotalGb;
+    final models = consultRoster.where((m) => m.llmType == LlmType.onDevice && !isOnOtherDevice(m));
+    return gpu != null && models.length > 1 && consultRosterVramGb > gpu;
+  }
+
+  /// Loads [m] into GPU memory now, or unloads it when [load] is false.
+  Future<void> setLoaded(RosterModel m, {required bool load}) async {
+    final id = m.providerModelId;
+    if (id == null || loadingModels.contains(m.id)) return;
+    loadingModels.add(m.id);
+    notifyListeners();
+    try {
+      if (load) {
+        await services.onDevice.load(id);
+      } else {
+        await services.onDevice.unload(id);
+      }
+    } catch (_) {
+      // The listing below shows what is loaded either way.
+    }
+    loadingModels.remove(m.id);
+    await refreshLoaded();
+  }
+
+  /// Unloads [providerModelId] from GPU memory, whether or not it is in the
+  /// Model Inventory.
+  Future<void> unloadProviderModel(String providerModelId) async {
+    try {
+      await services.onDevice.unload(providerModelId);
+    } catch (_) {
+      // The listing below shows what is loaded either way.
+    }
+    await refreshLoaded();
   }
 
   /// Lists the models in this device's Ollama again.

@@ -37,8 +37,8 @@ Alembra is **one product** delivered in four progressive phases using `YY.N` rel
 | 1 | **A0–A3** Status shapes (D40), the `OnDeviceService` contract and schema, the Local Device Doctor, readiness gating | Done |
 | 2 | **A4–A6** Browse Recommended, Hugging Face and the Ollama library with fit badges; choose and install; import models already in Ollama | Done |
 | 3 | **A7–A9** Modify (name, keep-alive, context-aware GPU estimate); remove with or without the weights; Test connection and the smoke test | Done |
-| 4 | **A10** Loaded models and GPU memory: Load and Unload, resident GPU memory in the status bar, a warning when the Active Roster's models must take turns on the GPU | Next |
-| 5 | **A11** Plain-word failures in a Roster Consultation, with quick actions | To do |
+| 4 | **A10** Loaded models and GPU memory: Load and Unload, resident GPU memory in the status bar, a warning when the Active Roster's models must take turns on the GPU | Done |
+| 5 | **A11** Plain-word failures in a Roster Consultation, with quick actions | Next |
 | 6 | **A12** Governance and license reminders on the BYOM Governance toggle | To do |
 | 7 | **A13** End-to-end review under Offline Lock on web and desktop, and the docs sync | To do |
 | 8 | **B0–B5** The Local Model Gateway: scaffold, Ollama adapter, the Doctor's real checks (including the Ollama version check and one-click update), Hugging Face proxy, validation endpoint, and the Hugging Face token in its secret store | To do, after Track A |

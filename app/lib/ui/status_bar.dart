@@ -108,15 +108,20 @@ List<StatusEntry> statusEntries(AppState state) {
     ),
     StatusEntry(
       id: 'gpu',
-      shown: onDevice.isNotEmpty,
+      barKey: const Key('gpu-status'),
+      shown: onDevice.isNotEmpty || (state.loadedHere?.isNotEmpty ?? false),
       icon: Icons.memory,
       name: 'GPU memory',
-      text: 'GPU ${vram.toStringAsFixed(1)} GB',
+      text: state.loadedHere == null
+          ? 'GPU ${vram.toStringAsFixed(1)} GB'
+          : 'GPU ${state.residentVramGb.toStringAsFixed(1)}'
+                '${state.gpuTotalGb == null ? ' GB' : ' / ${state.gpuTotalGb!.round()} GB'}',
       description:
-          'GPU memory on your own machine needed by the On Device Knowledge Cloud models in the Active Roster. '
-          'Shown only when an On Device Knowledge Cloud model is active. If it exceeds your GPU, models swap in and out of '
-          'memory and responses slow down.',
-      tooltip: 'GPU memory needed by active On Device Knowledge Cloud models',
+          'GPU memory on your own machine in use by loaded On Device Knowledge Cloud models, as Ollama reports it, '
+          'out of what the GPU has. Shown while a model is loaded or an On Device Knowledge Cloud model is active. '
+          'Its details list what is loaded, each with Unload. When the Active Roster needs more than the GPU has, '
+          'Ollama swaps models in and out and responses slow down.',
+      tooltip: 'GPU memory in use by On Device Knowledge Cloud models',
     ),
     StatusEntry(
       id: 'downloads',

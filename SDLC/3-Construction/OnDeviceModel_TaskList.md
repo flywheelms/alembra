@@ -1,6 +1,6 @@
 # On Device Knowledge Cloud Models — Implementation Task List
 
-*Draft 3, 2026-12-20; A0–A9 done. Epic: **EP-002** (Release 27.1).*
+*Draft 3, 2026-12-20; A0–A10 done. Epic: **EP-002** (Release 27.1).*
 
 **Scope:** the full lifecycle of `LLM_type: onDevice` models: check the device, find a model, install it, configure it, test it, use it in a Roster Consultation, and remove it. Hugging Face Hub is the catalog and Ollama on the user's machine runs the models ([HuggingFace_Integration.md](../../docs/HuggingFace_Integration.md)). The client never calls Ollama or Hugging Face directly (A2), honors **Offline Lock**, and shows status as monochrome shapes ([BrandGuidelines.md §8](../../docs/BrandGuidelines.md#8-in-the-app)).
 
@@ -192,10 +192,11 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 - [x] Docs: HuggingFace_Integration.md (Test connection and the smoke test).
 
 ### A10. Loaded models and GPU memory
-- [ ] **Load now** and **Unload now** in the detail pane.
-- [ ] The status bar's GPU item shows *resident* memory from `loaded()` (for example **GPU 7.9 / 12 GB**), and its dialog lists what is loaded, each with **Unload**.
-- [ ] When the Active Roster's On Device models need more VRAM together than the GPU has, the composer shows one line: *These models will take turns on the GPU, so answers will be slower.*
-- [ ] Tests.
+- [x] **Load now** and **Unload now** in the detail pane.
+- [x] The status bar's GPU item shows *resident* memory from `loaded()` (for example **GPU 7.9 / 12 GB**), and its dialog lists what is loaded, each with **Unload**.
+- [x] When the Active Roster's On Device models need more VRAM together than the GPU has, the composer shows one line: *These models will take turns on the GPU, so answers will be slower.*
+- [x] Tests.
+- [x] Docs: HuggingFace_Integration.md (loaded models and GPU memory).
 
 ### A11. Failures in a Roster Consultation
 - [ ] An On Device model's failure in its Model tab reads in plain words, with quick actions:
