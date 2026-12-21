@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlparse
@@ -97,6 +97,18 @@ def public_key_path(system: System) -> Path | None:
     return next((p for p in candidates if system.read_text(p)), None)
 
 
+def ago(seconds: float) -> str:
+    """`just now`, `5 min ago`, `3 h ago`, `2 days ago`."""
+    if seconds < 60:
+        return "just now"
+    if seconds < 3600:
+        return f"{int(seconds // 60)} min ago"
+    if seconds < 86400:
+        return f"{int(seconds // 3600)} h ago"
+    days = int(seconds // 86400)
+    return f"{days} day{'s' if days != 1 else ''} ago"
+
+
 def _short(system: System, path: Path) -> str:
     home = str(system.home())
     text = str(path)
@@ -111,8 +123,11 @@ class DoctorContext:
     releases: Releases
     http: httpx.AsyncClient
     offline: Callable[[], bool]
-    #: `set`, `rejected`, or None when no Hugging Face token is set (step B5).
-    hf_token_status: Callable[[], str | None] = lambda: None
+    #: The Hugging Face token's status (step B5): `set`, `rejected`, or None
+    #: when none is set; and when it was last checked (seconds since the epoch).
+    #: Checked again online; under Offline Lock the last status is shown.
+    hf_token_status: Callable[[bool], Awaitable[tuple[str | None, float | None]]] | None = None
+    clock: Callable[[], float] = time.time
 
 
 class Doctor:
@@ -262,9 +277,12 @@ class Doctor:
         return check("huggingFace", "pass", f"Reachable · {ms} ms", "Ready.")
 
     async def _hfToken(self) -> dict:  # noqa: N802
-        status = self.ctx.hf_token_status()
+        status, checked = (
+            await self.ctx.hf_token_status(not self.ctx.offline()) if self.ctx.hf_token_status else (None, None)
+        )
         if status == "set":
-            return check("hfToken", "pass", "Set · validated", "Gated models can be downloaded.", "setHfToken")
+            when = f" {ago(self.ctx.clock() - checked)}" if checked is not None else ""
+            return check("hfToken", "pass", f"Set · validated{when}", "Gated models can be downloaded.", "setHfToken")
         if status == "rejected":
             return check(
                 "hfToken",

@@ -15,6 +15,7 @@ from alembra_gateway.ollama_control import (
     start_ollama,
 )
 from alembra_gateway.releases import CACHE_SECONDS, OfflineLocked, Releases, parse_version
+from alembra_gateway.secrets import MemoryStore
 from alembra_gateway.settings import Settings
 from alembra_gateway.system import Run
 
@@ -294,6 +295,7 @@ def gateway(machine, tmp_path):
         home=tmp_path,
         ollama=machine.ollama.client(),
         system=machine.system,
+        secrets=MemoryStore(),
         internet=httpx.MockTransport(machine.github.handle),
         sleep=no_sleep,
     )
@@ -369,3 +371,9 @@ def test_public_key_route(gateway, machine):
     assert gateway.get("/api/v1/device/ollama/public-key").status_code == 404
     machine.system.files["/home/ada/.ollama/id_ed25519.pub"] = "ssh-ed25519 AAAA ada\n"
     assert gateway.get("/api/v1/device/ollama/public-key").json() == {"publicKey": "ssh-ed25519 AAAA ada"}
+
+
+def test_an_answer_that_is_not_a_release_counts_as_unreachable(tmp_path):
+    http = httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(200, json=[])))
+    with pytest.raises(httpx.HTTPError):
+        asyncio.run(Releases(http, tmp_path / "latest.json", offline=lambda: False).latest())

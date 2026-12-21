@@ -99,18 +99,27 @@ def recommended_list() -> dict[str, Any]:
 
 
 class HuggingFace:
-    def __init__(self, http: httpx.AsyncClient, clock: Callable[[], float] = time.monotonic) -> None:
+    def __init__(
+        self,
+        http: httpx.AsyncClient,
+        clock: Callable[[], float] = time.monotonic,
+        auth: Callable[[], dict[str, str]] = dict,
+    ) -> None:
         self._http = http
         self._clock = clock
+        #: The Hugging Face token's header, when one is set (step B5), so
+        #: gated and private repositories can be listed.
+        self._auth = auth
         self._cache: dict[str, tuple[float, Any]] = {}
 
     async def _get(self, path: str, params: list[tuple[str, str]] | None = None) -> Any:
-        key = path + "?" + "&".join(f"{k}={v}" for k, v in params or [])
+        headers = self._auth()
+        key = ("auth:" if headers else "") + path + "?" + "&".join(f"{k}={v}" for k, v in params or [])
         now = self._clock()
         if (hit := self._cache.get(key)) and now - hit[0] < CACHE_SECONDS:
             return hit[1]
         try:
-            r = await self._http.get(f"{API}{path}", params=params, timeout=20)
+            r = await self._http.get(f"{API}{path}", params=params, headers=headers, timeout=20)
         except httpx.TransportError as e:
             raise HfUnavailable("Hugging Face did not answer. Installed models keep working.") from e
         # Hugging Face answers 401 for a repository that does not exist, so as

@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from alembra_gateway.app import create_app
+from alembra_gateway.secrets import MemoryStore
 from alembra_gateway.settings import Settings
 from alembra_gateway.smoke import EXPECTED, INCOMPLETE_ERROR, OPTIONS, PROMPT, TEMPLATE_ERROR, validate
 
@@ -143,6 +144,7 @@ def test_ollama_down_is_a_503(ollama, tmp_path):
         home=tmp_path,
         ollama=ollama.client(),
         system=FakeSystem(),
+        secrets=MemoryStore(),
         internet=httpx.MockTransport(lambda r: httpx.Response(200)),
     )
     with TestClient(app, base_url="http://127.0.0.1:4001") as client:
@@ -155,6 +157,7 @@ def test_validate_route(ollama, tmp_path):
         home=tmp_path,
         ollama=ollama.client(),
         system=FakeSystem(),
+        secrets=MemoryStore(),
         internet=httpx.MockTransport(lambda r: httpx.Response(200)),
     )
     with TestClient(app, base_url="http://127.0.0.1:4001") as client:
@@ -172,6 +175,7 @@ def test_works_under_offline_lock(ollama, tmp_path):
         home=tmp_path,
         ollama=ollama.client(),
         system=FakeSystem(),
+        secrets=MemoryStore(),
         internet=httpx.MockTransport(lambda r: httpx.Response(200)),
     )
     with TestClient(app, base_url="http://127.0.0.1:4001") as client:

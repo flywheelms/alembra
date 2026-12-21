@@ -1,6 +1,6 @@
 # On Device Knowledge Cloud Models — Implementation Task List
 
-*Draft 3, 2026-12-20; Track A (A0–A13) and B0–B4 done. Epic: **EP-002** (Release 27.1).*
+*Draft 3, 2026-12-20; Track A (A0–A13) and B0–B5 done. Epic: **EP-002** (Release 27.1).*
 
 **Scope:** the full lifecycle of `LLM_type: onDevice` models: check the device, find a model, install it, configure it, test it, use it in a Roster Consultation, and remove it. Hugging Face Hub is the catalog and Ollama on the user's machine runs the models ([HuggingFace_Integration.md](../../docs/HuggingFace_Integration.md)). The client never calls Ollama or Hugging Face directly (A2), honors **Offline Lock**, and shows status as monochrome shapes ([BrandGuidelines.md §8](../../docs/BrandGuidelines.md#8-in-the-app)).
 
@@ -253,7 +253,9 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 - [x] Docs: HuggingFace_Integration.md (the test prompt), `gateway/README.md`.
 
 ### B5. Secrets
-- [ ] The Hugging Face token in the Gateway's secret store (G6), validated against the Hub, never returned to the client.
+- [x] The Hugging Face token in the Gateway's secret store (G6), validated against the Hub, never returned to the client. `PUT /api/v1/device/hf-token` checks it with Hugging Face's `whoami-v2` and keeps it only if accepted; a rejected token never replaces one that works; an empty one removes it; under Offline Lock it cannot be checked (403) but can be removed. The secret store is the operating system's credential store through `keyring` (Secret Service, Keychain, Credential Manager), tried once before use, or else a file readable only by this user. Only the status and when it was checked are kept beside it. The Doctor checks a stored token again after 10 minutes (a token can be revoked) and shows *Set · validated 5 min ago*; the token also lets the catalog list gated and private repositories. No route returns it.
+- [x] `pytest`, including that no route returns the token.
+- [x] Docs: HuggingFace_Integration.md, TechnologyStack.md, `gateway/README.md`.
 
 ### B6. Client adapters
 - [ ] A real `OnDeviceService` over `dio` with the Fetch-based SSE adapter, so the same code streams on web and desktop; chosen when a real Local Model Gateway answers at the configured URL, with the mock kept for the sample-data build at alembra.org/app.
