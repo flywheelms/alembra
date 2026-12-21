@@ -56,35 +56,31 @@ void main() {
       final state = await ready();
       final qwen = state.modelById('qwen-coder')!;
       final gpu = state.estimatedVramOf(qwen)!.toStringAsFixed(1);
+      // Qwen is loaded in the sample Ollama; the line does not say so.
+      expect(state.loadedOf(qwen), isNotNull);
       expect(state.onDeviceSizes(qwen), '18.6 GB · $gpu GB GPU memory');
-      // Qwen is loaded in the sample Ollama: the management page says so.
-      expect(state.onDeviceSizes(qwen, loaded: true), '18.6 GB · $gpu GB GPU memory · loaded · 19.8 GB');
       expect(state.onDeviceSizes(state.modelById('claude')!), isNull);
     });
 
-    test('the GPU memory line says what is needed, what is loaded, and the GPU', () async {
-      final state = await ready();
-      expect(
-        state.gpuMemorySummary,
-        '${state.inventoryVramGb.toStringAsFixed(1)} GB needed by your On Device Knowledge Cloud models'
-        ' · 19.8 GB loaded in Ollama now · 24.0 GB on this GPU',
-      );
+    String allAtOnce(AppState s) =>
+        '${s.inventoryVramGb.toStringAsFixed(1)} GB would be used if all On Device Knowledge Cloud models were '
+        'loaded at once';
 
-      // Nothing in the Model Inventory needs memory, though a model is loaded.
+    test('the GPU memory lines give the GPU and what all the models would use, not what is loaded', () async {
+      final state = await ready();
+      expect(state.residentVramGb, greaterThan(0));
+      expect(state.gpuMemoryLines, ['24.0 GB total VRAM', allAtOnce(state)]);
+
       for (final m in [...state.roster.where((m) => m.llmType == LlmType.onDevice)]) {
         state.removeModel(m.id);
       }
-      expect(
-        state.gpuMemorySummary,
-        startsWith('0.0 GB needed by your On Device Knowledge Cloud models · 19.8 GB loaded'),
-      );
+      expect(state.gpuMemoryLines.last, startsWith('0.0 GB would be used'));
     });
 
-    test('the GPU memory line without a GPU, with shared memory, and before the hardware is known', () async {
+    test('the GPU memory lines without a GPU, with shared memory, and before the hardware is known', () async {
       final state = await ready();
-      final needed = '${state.inventoryVramGb.toStringAsFixed(1)} GB needed by your On Device Knowledge Cloud models';
       state.hardwareHere = const HardwareProfile(os: 'linux', arch: 'x86_64', cpuCores: 8, ramGb: 32, diskFreeGb: 100);
-      expect(state.gpuMemorySummary, '$needed · 19.8 GB loaded in Ollama now · no GPU: models run in system memory');
+      expect(state.gpuMemoryLines, ['No GPU: models run in system memory', allAtOnce(state)]);
       state.hardwareHere = const HardwareProfile(
         os: 'macos',
         arch: 'arm64',
@@ -94,10 +90,9 @@ void main() {
         gpuName: 'Apple M4 Pro',
         unifiedMemory: true,
       );
-      expect(state.gpuMemorySummary, '$needed · 19.8 GB loaded in Ollama now · 24.0 GB usable of shared memory');
+      expect(state.gpuMemoryLines, ['24.0 GB usable shared memory', allAtOnce(state)]);
       state.hardwareHere = null;
-      state.loadedHere = null;
-      expect(state.gpuMemorySummary, needed);
+      expect(state.gpuMemoryLines, [allAtOnce(state)]);
     });
 
     test('lists what Ollama has loaded and the GPU memory in use', () async {
@@ -214,5 +209,7 @@ void main() {
     state.manageCategory(LlmType.onDevice);
     await tester.pumpAndSettle();
     expect(find.text('Ollama · Q5_K_M · $sizes'), findsOneWidget, reason: 'the management page');
+    expect(find.text('24.0 GB total VRAM'), findsOneWidget);
+    expect(find.textContaining('loaded in Ollama now'), findsNothing);
   });
 }

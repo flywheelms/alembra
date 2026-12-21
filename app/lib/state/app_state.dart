@@ -1077,19 +1077,13 @@ class AppState extends ChangeNotifier {
   }
 
   /// [m]'s size on disk and the GPU memory it needs at its context window, for
-  /// its line in the Model Inventory, such as `5.4 GB · 7.0 GB GPU memory`;
-  /// with [loaded], also what Ollama reports while it is in GPU memory. Null
-  /// for a model that is not On Device or whose size is unknown.
-  String? onDeviceSizes(RosterModel m, {bool loaded = false}) {
+  /// its line in the Model Inventory, such as `5.4 GB · 7.0 GB GPU memory`.
+  /// Null for a model that is not On Device or whose size is unknown.
+  String? onDeviceSizes(RosterModel m) {
     if (m.llmType != LlmType.onDevice) return null;
     final size = sizeOnDisk(m);
     final gpu = estimatedVramOf(m) ?? m.vramGb;
-    final inGpu = loaded ? loadedOf(m) : null;
-    final parts = [
-      if (size != null) formatGb(size),
-      if (gpu != null) '${gpu.toStringAsFixed(1)} GB GPU memory',
-      if (inGpu != null) 'loaded · ${inGpu.vramGb.toStringAsFixed(1)} GB',
-    ];
+    final parts = [if (size != null) formatGb(size), if (gpu != null) '${gpu.toStringAsFixed(1)} GB GPU memory'];
     return parts.isEmpty ? null : parts.join(' · ');
   }
 
@@ -1143,22 +1137,24 @@ class AppState extends ChangeNotifier {
       .where((m) => m.llmType == LlmType.onDevice && !isOnOtherDevice(m))
       .fold(0, (sum, m) => sum + (estimatedVramOf(m) ?? m.vramGb ?? 0));
 
-  /// The GPU memory line on the On Device management page: what the models in
-  /// the Model Inventory need, what is loaded in Ollama now, and the GPU's
-  /// memory, so the estimate is not read as memory in use or left free.
-  String get gpuMemorySummary {
+  /// The **GPU memory** lines on the On Device management page: the GPU's
+  /// memory, then what the On Device models in the Model Inventory would use if
+  /// all were loaded at once, so the user can see whether they fit. What is
+  /// loaded now is left to the status bar and each model's details, where it
+  /// can be acted on.
+  List<String> get gpuMemoryLines {
     final hw = hardwareHere;
     final gpu = gpuTotalGb;
     return [
-      '${inventoryVramGb.toStringAsFixed(1)} GB needed by your On Device Knowledge Cloud models',
-      if (loadedHere != null) '${residentVramGb.toStringAsFixed(1)} GB loaded in Ollama now',
       if (gpu != null)
         hw!.unifiedMemory
-            ? '${gpu.toStringAsFixed(1)} GB usable of shared memory'
-            : '${gpu.toStringAsFixed(1)} GB on this GPU'
+            ? '${gpu.toStringAsFixed(1)} GB usable shared memory'
+            : '${gpu.toStringAsFixed(1)} GB total VRAM'
       else if (hw != null)
-        'no GPU: models run in system memory',
-    ].join(' · ');
+        'No GPU: models run in system memory',
+      '${inventoryVramGb.toStringAsFixed(1)} GB would be used if all On Device Knowledge Cloud models were loaded '
+          'at once',
+    ];
   }
 
   /// The GPU memory the Active Roster's On Device models on this device need

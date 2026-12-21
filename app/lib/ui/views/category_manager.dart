@@ -82,7 +82,7 @@ class _ManagedModelTile extends StatelessWidget {
             ? 'Not on this device · ${model.deviceName ?? 'another device'}'
             : state.isMissingFromOllama(model)
             ? 'Not in Ollama on this device'
-            : [model.provider, ?model.quantization, ?state.onDeviceSizes(model, loaded: true)].join(' · '),
+            : [model.provider, ?model.quantization, ?state.onDeviceSizes(model)].join(' · '),
         overflow: TextOverflow.ellipsis,
       ),
       trailing: IconButton(
@@ -322,9 +322,41 @@ class _PullOnDeviceModel extends StatelessWidget {
           ),
           for (final job in state.pulls.values) ...[const SizedBox(height: 12), DownloadTile(job: job)],
           const SizedBox(height: 12),
-          InfoRow('GPU memory', state.gpuMemorySummary, key: const Key('gpu-memory')),
+          _GpuMemory(lines: state.gpuMemoryLines),
         ],
       ),
+    );
+  }
+}
+
+/// The **GPU memory** heading and its lines: the GPU's memory, and what the
+/// On Device models would use if all were loaded at once.
+class _GpuMemory extends StatelessWidget {
+  const _GpuMemory({required this.lines});
+
+  final List<String> lines;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      key: const Key('gpu-memory'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('GPU memory', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        const SizedBox(height: 4),
+        for (final line in lines)
+          Padding(
+            padding: const EdgeInsets.only(left: 8, bottom: 2),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('•  ', style: theme.textTheme.bodyMedium),
+                Expanded(child: Text(line, style: theme.textTheme.bodyMedium)),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
