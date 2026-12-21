@@ -56,7 +56,8 @@ class DownloadTile extends StatelessWidget {
 }
 
 /// Asks before cancelling [job], saying that Ollama keeps what it has
-/// downloaded and resumes from there the next time.
+/// downloaded and resumes from there the next time, also after a restart
+/// (confirmed in step B1 with Ollama 0.32.1).
 Future<void> confirmCancelDownload(BuildContext context, PullJob job) async {
   final state = AppScope.of(context);
   final kept = job.totalBytes > 0 && job.completedBytes > 0
@@ -69,7 +70,7 @@ Future<void> confirmCancelDownload(BuildContext context, PullJob job) async {
       title: Text('Cancel downloading ${job.label}?'),
       content: Text(
         'Ollama keeps what it has downloaded so far$kept and resumes from there the next time you download '
-        'this model.',
+        'this model, even after Ollama or this computer restarts.',
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep downloading')),
