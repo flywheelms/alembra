@@ -130,3 +130,16 @@ if(NOT CMAKE_BUILD_TYPE MATCHES "Debug")
   install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
     COMPONENT Runtime)
 endif()
+
+# The Local Model Gateway, packaged by gateway/packaging/build.py, which the
+# app starts and stops (step B7). Bundled only when it has been built; without
+# it the app uses a Local Model Gateway already running, or the sample one.
+set(LOCAL_MODEL_GATEWAY_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../gateway/dist/alembra-local-model-gateway")
+if(EXISTS "${LOCAL_MODEL_GATEWAY_DIR}")
+  install(DIRECTORY "${LOCAL_MODEL_GATEWAY_DIR}"
+    DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+    USE_SOURCE_PERMISSIONS
+    COMPONENT Runtime)
+else()
+  message(STATUS "No packaged Local Model Gateway in ${LOCAL_MODEL_GATEWAY_DIR}; the bundle will not include it")
+endif()

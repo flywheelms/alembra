@@ -134,8 +134,17 @@ abstract interface class LocalModelGatewayLauncher {
   /// Whether this platform can start the Local Model Gateway: desktop only.
   bool get canStart;
 
-  /// Starts it and returns once it answers, or throws.
-  Future<void> start();
+  /// Whether the app starts it when it opens, unless one already answers,
+  /// and stops it when it closes.
+  bool get startsWithApp;
+
+  /// Starts it and returns once it answers, or throws. Returns the URL it
+  /// answers at, which differs from the one in Settings when that port was
+  /// taken; null when it is the one in Settings.
+  Future<String?> start();
+
+  /// Stops the copy this app started, if any.
+  Future<void> stop();
 }
 
 /// What the UX review build lets a reviewer simulate on the Local Device

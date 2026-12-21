@@ -6,9 +6,10 @@ name: Gateway
 on:
   push:
     branches: [main]
-    paths: ['gateway/**', '.github/workflows/gateway.yml']
+    # app/pubspec.yaml: the version both share.
+    paths: ['gateway/**', 'app/pubspec.yaml', '.github/workflows/gateway.yml']
   pull_request:
-    paths: ['gateway/**', '.github/workflows/gateway.yml']
+    paths: ['gateway/**', 'app/pubspec.yaml', '.github/workflows/gateway.yml']
   workflow_dispatch:
 
 permissions:

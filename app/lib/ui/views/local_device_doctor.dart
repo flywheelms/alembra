@@ -633,13 +633,12 @@ class _InstallLocalModelGateway extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       _Note(
-        'Install the Local Model Gateway once on this computer; it then starts with your computer. '
-        'If it is installed, start it and choose Re-check.',
+        'Install the Local Model Gateway once on this computer; it then starts when you log in. '
+        'Run the same command again to update it. If it is installed, start it and choose Re-check.',
       ),
-      _Command(label: 'Linux and macOS', command: 'curl -fsSL https://alembra.org/local-model-gateway/install.sh | sh'),
-      _Command(label: 'Windows (PowerShell)', command: 'irm https://alembra.org/local-model-gateway/install.ps1 | iex'),
+      _Command(label: 'Linux', command: 'curl -fsSL https://alembra.org/local-model-gateway/install.sh | sh'),
       _Link(label: 'Local Model Gateway download page', url: 'https://alembra.org/local-model-gateway/'),
-      _Note('Sample instructions: the Local Model Gateway is not released yet.'),
+      _Note('macOS and Windows: not available yet.'),
     ],
   );
 }

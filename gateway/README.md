@@ -49,9 +49,14 @@ curl http://127.0.0.1:4001/api/v1/device
 | :--- | :--- | :--- |
 | `--device` | off | Run as the Local Model Gateway |
 | `--host` | `127.0.0.1` | Loopback only. Another address needs `--allow-remote`, and device mode refuses it |
-| `--port` | 4000, or 4001 with `--device` | |
+| `--port` | 4000, or 4001 with `--device` | `0` for any free port |
+| `--port-fallback` | off | If the port is taken, listen on a free one |
+| `--parent-pid` | | Exit when this process exits (the desktop app that started it) |
 | `--ollama-url` | `http://127.0.0.1:11434` | This machine's Ollama |
 | `--allow-origin` | | Another web origin to allow (repeatable) |
+| `--version` | | Print the version and exit |
+
+Once it listens it prints its URL on one line, such as `ALEMBRA_LOCAL_MODEL_GATEWAY_URL=http://127.0.0.1:4001`, which is how the desktop app learns the port it got.
 
 The device id is made once and kept in `~/.config/alembra/local-model-gateway/device-id` (on macOS under `~/Library/Application Support`, on Windows under `%APPDATA%`); set `ALEMBRA_GATEWAY_HOME` to keep it elsewhere.
 
@@ -68,6 +73,22 @@ The update itself has not yet been run against a real installation; that is step
 ## Secrets
 
 The Hugging Face token (D45) is kept in the operating system's credential store through [`keyring`](https://pypi.org/project/keyring/): Secret Service (GNOME Keyring, KWallet) on Linux, the Keychain on macOS, Credential Manager on Windows, under the service name `alembra-local-model-gateway`. Where none works, as on a headless Linux machine, it is kept in `secrets/` in the Gateway's folder, readable only by this user. Beside it, `hf-token-status.json` holds only whether the token was accepted and when. No route returns the token.
+
+## Packaging
+
+`packaging/build.py` packages the Local Model Gateway with PyInstaller as a standalone program, so the user's machine needs no Python (step B7):
+
+```bash
+.venv/bin/pip install -e '.[package]'
+.venv/bin/python packaging/build.py --archive
+```
+
+It writes `dist/alembra-local-model-gateway/`, a program of that name with its libraries (about 50 MB; always in device mode), and with `--archive` the standalone download `dist/alembra-local-model-gateway-linux-x64.tar.gz` with its `.sha256`. The version comes from the git tag (`git describe`), as the client's does, so a release's client and Local Model Gateway carry one version number; a source checkout is `0.1.0`, as in `app/pubspec.yaml` (a test keeps them in step).
+
+* **Desktop:** when `dist/alembra-local-model-gateway/` exists, the Linux build bundles it in `lib/` ([app/linux/CMakeLists.txt](../app/linux/CMakeLists.txt)). The app starts it when it opens, unless a Local Model Gateway already answers at the URL in Settings, with `--port 4001 --port-fallback --parent-pid <the app>`, uses the URL it reports, and stops it when it closes; should the app be killed, it exits within a second on its own.
+* **Web:** [install/install.sh](install/install.sh), served at `https://alembra.org/local-model-gateway/install.sh` beside the install page ([install/index.html](install/index.html)), downloads the latest release's archive, checks its SHA-256, installs it in `~/.local/share/alembra/local-model-gateway`, and runs it as the systemd user service `alembra-local-model-gateway`, which starts at login. No root. Run it again to update; `sh -s -- --uninstall` removes it. Linux on x86_64 only for now; macOS and Windows are not available yet.
+
+CI packages it on Ubuntu 22.04 (so it runs on older glibc too), starts the packaged program as a smoke test, bundles it into the Linux build, and attaches the archive and its checksum to each release ([.github/workflows/app.yml](../.github/workflows/app.yml)).
 
 ## Web access
 

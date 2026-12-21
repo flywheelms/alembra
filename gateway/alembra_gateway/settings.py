@@ -12,6 +12,10 @@ CLOUD_PORT = 4000
 #: Local Model Gateway URL is http://127.0.0.1:4001.
 DEVICE_PORT = 4001
 
+#: The line printed once the Local Model Gateway listens, followed by its
+#: URL, such as `ALEMBRA_LOCAL_MODEL_GATEWAY_URL=http://127.0.0.1:4001`.
+LISTENING_PREFIX = "ALEMBRA_LOCAL_MODEL_GATEWAY_URL="
+
 #: The web app's origin.
 ALEMBRA_ORIGINS = ("https://alembra.org", "https://www.alembra.org")
 
@@ -40,6 +44,11 @@ class Settings:
     extra_origins: tuple[str, ...] = field(default_factory=tuple)
     #: This machine's Ollama (device mode).
     ollama_url: str = "http://127.0.0.1:11434"
+    #: When [port] is taken, listen on a free port instead (the desktop app's
+    #: bundled copy, which reads the port it got from [LISTENING_PREFIX]).
+    port_fallback: bool = False
+    #: Exit when this process does: the desktop app that started it.
+    parent_pid: int | None = None
 
     @property
     def allowed_origins(self) -> list[str]:

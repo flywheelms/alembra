@@ -16,7 +16,8 @@ import 'state/app_state.dart';
 const sampleDataOnly = bool.fromEnvironment('ALEMBRA_SAMPLE_DATA');
 
 /// Entry point. Every repository is a mock except On Device models, which use
-/// the real Local Model Gateway when one answers at the URL in Settings.
+/// the real Local Model Gateway when the desktop build bundles one (the app
+/// starts it, step B7) or one answers at the URL in Settings.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Configuration (Model Inventory, settings) lives in one mock Firestore. It
@@ -29,9 +30,10 @@ Future<void> main() async {
   final url = (await config.load()).localModelGatewayUrl;
   final OnDeviceService onDevice;
   final LocalModelGatewayLauncher launcher;
-  if (!sampleDataOnly && await HttpOnDeviceService.answers(url)) {
+  final bundled = sampleDataOnly ? null : bundledLocalModelGatewayLauncher();
+  if (bundled != null || (!sampleDataOnly && await HttpOnDeviceService.answers(url))) {
     onDevice = HttpOnDeviceService(baseUrl: url);
-    launcher = const UnbundledLocalModelGatewayLauncher();
+    launcher = bundled ?? const UnbundledLocalModelGatewayLauncher();
   } else {
     onDevice = mock;
     launcher = MockLocalModelGatewayLauncher(mock);

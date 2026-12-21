@@ -17,6 +17,10 @@ dev = [
   "pytest>=8",
   "ruff>=0.8",
 ]
+# packaging/build.py: the standalone Local Model Gateway.
+package = [
+  "pyinstaller>=6.16",
+]
 
 [project.scripts]
 alembra-gateway = "alembra_gateway.__main__:main"

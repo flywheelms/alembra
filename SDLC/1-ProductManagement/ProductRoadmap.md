@@ -43,7 +43,8 @@ Alembra is **one product** delivered in four progressive phases using `YY.N` rel
 | 7 | **A13** End-to-end review under Offline Lock on web and desktop, and the docs sync | Done |
 | 8 | **B0–B5** The Local Model Gateway: scaffold, Ollama adapter, the Doctor's real checks (including the Ollama version check and one-click update), Hugging Face proxy, validation endpoint, and the Hugging Face token in its secret store | Done |
 | 9 | **B6** The client adapter: the real Local Model Gateway over HTTP, streaming on web and desktop, chosen when one answers; the sample data stays for alembra.org/app | Done |
-| 10 | **B7–B8** Packaging for desktop and web, and verification on real devices | Next |
+| 10 | **B7** Packaging for Linux: the Local Model Gateway bundled with the desktop app and started and stopped with it, a one-command install as a user service for the web app, and one version number for both | Done |
+| 11 | **B8** Verification on real devices; then packaging for macOS and Windows | Next |
 
 Alongside the task list, the review build now keeps its sample data between launches, with **Reset sample data** in the command palette, and the Doctor's Simulator can show the states under review, including an Ollama update, low disk space, a failed smoke test and failed On Device answers. Training on the device stays deferred until Q42 is decided.
 
