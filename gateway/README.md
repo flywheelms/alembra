@@ -1,0 +1,47 @@
+# Alembra Gateway
+
+The Python backend the Flutter client talks to (FastAPI). It runs in two modes from one codebase ([docs/TechnologyStack.md](../docs/TechnologyStack.md)):
+
+* **Gateway** (default, port 4000): the Knowledge Cloud's single endpoint. Not built yet.
+* **Local Model Gateway** (`--device`, port 4001): runs on the user's machine and serves On Device Knowledge Cloud models: this machine's hardware, the Local Device Doctor, Ollama and the Hugging Face catalog (D41). It is built step by step in [OnDeviceModel_TaskList.md](../SDLC/3-Construction/OnDeviceModel_TaskList.md), Track B, behind the client's `OnDeviceService` contract ([docs/HuggingFace_Integration.md](../docs/HuggingFace_Integration.md#5-local-model-gateway-api)).
+
+**Status (B0):** the scaffold. Device mode answers `GET /api/v1/device` with its version and this machine's id and name; `GET /healthz` works in both modes. The client still uses its sample data until step B6.
+
+## Run it
+
+Python 3.11 or later:
+
+```bash
+cd gateway
+python3 -m venv .venv
+.venv/bin/pip install -e '.[dev]'
+.venv/bin/alembra-gateway --device        # the Local Model Gateway, at http://127.0.0.1:4001
+curl http://127.0.0.1:4001/api/v1/device
+```
+
+| Option | Default | |
+| :--- | :--- | :--- |
+| `--device` | off | Run as the Local Model Gateway |
+| `--host` | `127.0.0.1` | Loopback only. Another address needs `--allow-remote`, and device mode refuses it |
+| `--port` | 4000, or 4001 with `--device` | |
+| `--allow-origin` | | Another web origin to allow (repeatable) |
+
+The device id is made once and kept in `~/.config/alembra/local-model-gateway/device-id` (on macOS under `~/Library/Application Support`, on Windows under `%APPDATA%`); set `ALEMBRA_GATEWAY_HOME` to keep it elsewhere.
+
+## Web access
+
+The web app at `https://alembra.org` reaches the Local Model Gateway on `127.0.0.1`:
+
+* **CORS** allows `https://alembra.org`, `https://www.alembra.org`, and local builds on `http://localhost`, `http://127.0.0.1` or `http://[::1]` at any port.
+* **Chrome's Local Network Access:** the first time alembra.org reaches the Local Model Gateway, Chrome asks the user to allow access to this device (the loopback network permission). Chrome asks only on HTTPS pages; a local build on `http://localhost` is not a public site and is not asked. The user can change the choice in Chrome's site settings. The deprecated Private Network Access preflight (`Access-Control-Request-Private-Network`) is still answered, for older Chrome releases.
+* **DNS rebinding:** bound to loopback, the Gateway answers only requests addressed to `127.0.0.1`, `localhost` or `[::1]`.
+
+## Check it
+
+```bash
+.venv/bin/ruff format --check .
+.venv/bin/ruff check .
+.venv/bin/pytest
+```
+
+CI runs the same steps on every pull request that changes `gateway/` ([.github/workflows/gateway.yml](../.github/workflows/gateway.yml)).

@@ -1,0 +1,37 @@
+[project]
+name = "alembra-gateway"
+version = "0.1.0"
+description = "The Alembra Gateway and, in device mode, the Local Model Gateway"
+license = "BUSL-1.1"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.120",
+  "uvicorn>=0.32",
+]
+
+[project.optional-dependencies]
+dev = [
+  "httpx>=0.27",
+  "pytest>=8",
+  "ruff>=0.8",
+]
+
+[project.scripts]
+alembra-gateway = "alembra_gateway.__main__:main"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["alembra_gateway"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

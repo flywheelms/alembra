@@ -121,9 +121,10 @@ The full stack, Day-1 web-compatibility constraints, and support matrix are in [
 
 ```text
 alembra/
-├── .github/workflows/    # CI/CD (app.yml: test, Linux + web builds, releases; site.yml: alembra.org)
+├── .github/workflows/    # CI/CD (app.yml: test, Linux + web builds, releases; gateway.yml: Gateway tests; site.yml: alembra.org)
 ├── assets/branding/      # Logo, mark, icons, and social preview (generated; see docs/BrandGuidelines.md)
 ├── app/                  # Flutter client (Linux desktop + Web WASM / PWA); currently a UX review build with mock data
+├── gateway/              # Python Gateway (FastAPI); with --device, the Local Model Gateway on your machine (in progress)
 ├── daemon/               # Python Knowledge Cloud backend: training and eval pipeline (planned)
 ├── config/               # Sample LiteLLM, training, and cloud deployment configurations (planned)
 ├── docs/                 # Product Vision, Core Lexicon, Architecture, and schemas

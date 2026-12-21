@@ -1,6 +1,6 @@
 # On Device Knowledge Cloud Models — Implementation Task List
 
-*Draft 3, 2026-12-20; Track A (A0–A13) done. Epic: **EP-002** (Release 27.1).*
+*Draft 3, 2026-12-20; Track A (A0–A13) and B0 done. Epic: **EP-002** (Release 27.1).*
 
 **Scope:** the full lifecycle of `LLM_type: onDevice` models: check the device, find a model, install it, configure it, test it, use it in a Roster Consultation, and remove it. Hugging Face Hub is the catalog and Ollama on the user's machine runs the models ([HuggingFace_Integration.md](../../docs/HuggingFace_Integration.md)). The client never calls Ollama or Hugging Face directly (A2), honors **Offline Lock**, and shows status as monochrome shapes ([BrandGuidelines.md §8](../../docs/BrandGuidelines.md#8-in-the-app)).
 
@@ -221,8 +221,9 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 ## Track B — Local Model Gateway and real services *(after Track A)*
 
 ### B0. Gateway scaffold
-- [ ] A `gateway/` folder: FastAPI app, `pytest`, a CI job beside the Flutter jobs, a `--device` mode, and loopback-only binding by default.
-- [ ] Web access: CORS for the alembra.org origin and `localhost` builds, and whatever Chrome's Local Network Access requires of the local server (confirm the current requirements when implementing).
+- [x] A `gateway/` folder: FastAPI app, `pytest`, a CI job beside the Flutter jobs, a `--device` mode, and loopback-only binding by default. Device mode serves `GET /api/v1/device` (version, device id and name) and binds to loopback only; another address needs `--allow-remote` and is refused in device mode. A loopback Gateway also refuses other `Host` names, against DNS rebinding.
+- [x] Web access: CORS for the alembra.org origin and `localhost` builds, and whatever Chrome's Local Network Access requires of the local server (confirm the current requirements when implementing). Confirmed 2026-12-20: Chrome asks the user for a one-time Local Network Access permission (loopback network, for 127.0.0.1) and only on HTTPS pages, so alembra.org qualifies and a local `http://localhost` build does not need it; the server needs ordinary CORS. The deprecated Private Network Access preflight is still answered for older Chrome releases.
+- [x] Docs: TechnologyStack.md, `gateway/README.md`, the root README's repository structure.
 
 ### B1. Ollama adapter
 - [ ] List, pull (SSE, with cancellation), delete, `ps`, load and unload (`keep_alive`), and `show`, through Ollama's HTTP API.
