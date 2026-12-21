@@ -861,7 +861,7 @@ class _Simulator extends StatelessWidget {
         key: const Key('doctor-simulator'),
         title: const Text('Simulate (sample data)'),
         content: SizedBox(
-          width: 640,
+          width: 720,
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -923,6 +923,22 @@ class _Simulator extends StatelessWidget {
                     ],
                     selected: {sim.failSmokeTest},
                     onSelectionChanged: (v) => state.simulateSmokeTestFailure(v.single),
+                  ),
+                ),
+                row(
+                  'On Device answers',
+                  SegmentedButton<String>(
+                    key: const Key('sim-on-device-failure'),
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(value: 'none', label: Text('Answer')),
+                      ButtonSegment(value: 'outOfMemory', label: Text('Out of memory')),
+                      ButtonSegment(value: 'timeout', label: Text('Timeout')),
+                      ButtonSegment(value: 'template', label: Text('Template error')),
+                    ],
+                    selected: {sim.onDeviceFailure?.name ?? 'none'},
+                    onSelectionChanged: (v) =>
+                        state.simulateOnDeviceFailure(ResponseFailure.values.asNameMap()[v.single]),
                   ),
                 ),
                 for (final id in DoctorCheckIds.all)

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../domain/models.dart';
@@ -9,6 +11,7 @@ import '../keyboard_shortcuts.dart';
 import '../voice_input.dart';
 import '../workbench.dart';
 import '../widgets/common.dart';
+import 'add_on_device_model.dart' show showAddOnDeviceModel;
 
 // ── Panel 2: Prompt History as a conversation tree ─────────────────────────
 
@@ -653,6 +656,132 @@ class _StatusIcon extends StatelessWidget {
   };
 }
 
+/// A failed response in plain words, with quick actions for an On Device
+/// model (step A11).
+class ResponseFailureCard extends StatelessWidget {
+  const ResponseFailureCard({super.key, required this.response});
+
+  final ModelResponse response;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final theme = Theme.of(context);
+    final m = state.modelById(response.modelId);
+    final name = state.responseLabel(response);
+    final onDevice = m != null && m.llmType == LlmType.onDevice;
+    final failure = response.failure ?? ResponseFailure.other;
+    final (title, explanation) = switch (failure) {
+      ResponseFailure.outOfMemory => (
+        'Not enough GPU memory',
+        onDevice
+            ? '$name needs about ${(state.estimatedVramOf(m) ?? m.vramGb ?? 0).toStringAsFixed(1)} GB at a context '
+                  'window of ${m.contextWindow} tokens'
+                  '${state.gpuTotalGb == null ? '' : ', and the GPU has ${state.gpuTotalGb!.round()} GB'}. '
+                  'A shorter context window or a smaller quantization needs less.'
+            : '$name ran out of memory.',
+      ),
+      ResponseFailure.timeout => (
+        'No answer in time',
+        '$name did not start answering in time. Ollama may be stopped or busy loading another model, '
+            'or the machine may be under heavy load.',
+      ),
+      ResponseFailure.template => (
+        'The answer did not stop cleanly',
+        "$name's answer ran on past its end, so its chat template looks wrong. "
+            'The smoke test checks this; a GGUF from another quantizer may fix it.',
+      ),
+      ResponseFailure.other => ('$name failed', 'The response could not be completed.'),
+    };
+
+    void openDetails() {
+      state.setView(AppView.roster);
+      state.selectModel(m!.id);
+    }
+
+    final lower = onDevice ? state.lowerContextWindowFor(m) : null;
+    final repo = onDevice ? RegExp(r'^hf\.co/([^:]+)').firstMatch(m.providerModelId ?? '')?.group(1) : null;
+    final actions = <Widget>[
+      if (onDevice)
+        ...switch (failure) {
+          ResponseFailure.outOfMemory => [
+            OutlinedButton(
+              key: const Key('failure-lower-context'),
+              onPressed: lower == null
+                  ? null
+                  : () {
+                      state.setContextWindow(m, lower);
+                      showMockSnack(context, '${m.name}: context window lowered to $lower tokens.');
+                    },
+              child: Text(lower == null ? 'Lower the context window' : 'Lower the context window to $lower'),
+            ),
+            OutlinedButton(
+              key: const Key('failure-smaller-quantization'),
+              onPressed: state.offlineLock ? null : () => showAddOnDeviceModel(context, repoId: repo),
+              child: const Text('Choose a smaller quantization'),
+            ),
+          ],
+          ResponseFailure.timeout => [
+            OutlinedButton(
+              key: const Key('failure-doctor'),
+              onPressed: () => state.openDoctor(),
+              child: const Text('Run the Local Device Doctor'),
+            ),
+          ],
+          ResponseFailure.template => [
+            OutlinedButton(
+              key: const Key('failure-smoke-test'),
+              onPressed: () {
+                openDetails();
+                unawaited(state.runSmokeTest(m));
+              },
+              child: const Text('Run the smoke test'),
+            ),
+          ],
+          ResponseFailure.other => [
+            OutlinedButton(
+              key: const Key('failure-doctor'),
+              onPressed: () => state.openDoctor(),
+              child: const Text('Run the Local Device Doctor'),
+            ),
+          ],
+        },
+    ];
+
+    return Container(
+      key: ValueKey('failure-${failure.name}'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.square, size: 12),
+              const SizedBox(width: 8),
+              Expanded(child: Text(title, style: theme.textTheme.titleSmall)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(explanation),
+          if (response.errorDetail case final detail?) ...[
+            const SizedBox(height: 6),
+            SelectableText(
+              '${onDevice ? 'Ollama said' : 'The provider said'}: $detail',
+              key: const Key('failure-detail'),
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+          if (actions.isNotEmpty) ...[const SizedBox(height: 10), Wrap(spacing: 8, runSpacing: 8, children: actions)],
+        ],
+      ),
+    );
+  }
+}
+
 class _ResponseBody extends StatelessWidget {
   const _ResponseBody({required this.response, required this.index, this.compact = false});
 
@@ -684,9 +813,19 @@ class _ResponseBody extends StatelessWidget {
         Expanded(
           child: SingleChildScrollView(
             padding: EdgeInsets.all(compact ? 10 : 16),
-            child: SelectableText(
-              response.text.isEmpty ? 'Waiting for first token…' : response.text,
-              style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (response.status == ResponseStatus.error) ...[
+                  ResponseFailureCard(response: response),
+                  if (response.text.isNotEmpty) const SizedBox(height: 12),
+                ],
+                if (response.text.isNotEmpty || response.status != ResponseStatus.error)
+                  SelectableText(
+                    response.text.isEmpty ? 'Waiting for first token…' : response.text,
+                    style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
+                  ),
+              ],
             ),
           ),
         ),

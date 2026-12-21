@@ -1376,19 +1376,53 @@ class AppState extends ChangeNotifier {
               consultationCost += model.costPer1kTokens / 1000 * 1.3;
               notifyListeners();
             },
-            onDone: () {
-              response.status = ResponseStatus.done;
-              if (turn.responses.every((r) => r.status == ResponseStatus.done || r.status == ResponseStatus.error)) {
-                _runConsultation(turn);
-              }
+            onError: (Object e) {
+              response.status = ResponseStatus.error;
+              response.failure = e is CompletionException ? e.failure : ResponseFailure.other;
+              response.errorDetail = '$e';
+              _finishIfAllArrived(turn);
               notifyListeners();
             },
+            onDone: () {
+              if (response.status != ResponseStatus.error) response.status = ResponseStatus.done;
+              _finishIfAllArrived(turn);
+              notifyListeners();
+            },
+            cancelOnError: true,
           );
       _streams.add(sub);
     }
     if (models.isEmpty) turn.summaryStatus = ResponseStatus.done;
     services.consultations.saveConversation(c);
     return null;
+  }
+
+  /// Runs the Consultation LLM once every response of [turn] has finished or failed.
+  void _finishIfAllArrived(Turn turn) {
+    if (turn.responses.every((r) => r.status == ResponseStatus.done || r.status == ResponseStatus.error)) {
+      _runConsultation(turn);
+    }
+  }
+
+  /// Simulates how On Device models' answers fail (review build).
+  void simulateOnDeviceFailure(ResponseFailure? failure) {
+    doctorSimulator?.onDeviceFailure = failure;
+    notifyListeners();
+  }
+
+  /// The largest context window option below [m]'s whose estimate fits this
+  /// device's GPU, else the next one down; null when none is smaller.
+  int? lowerContextWindowFor(RosterModel m) {
+    final smaller = contextWindowOptions.where((c) => c < m.contextWindow).toList()..sort();
+    if (smaller.isEmpty) return null;
+    final gpu = gpuTotalGb;
+    final size = m.fileSizeBytes;
+    if (gpu != null && size != null) {
+      final kv = kvBytesPerTokenOf(m);
+      final fits = smaller.where((c) => estimatedVramGb(size, contextWindow: c, kvBytesPerToken: kv) <= gpu);
+      if (fits.isNotEmpty) return fits.last;
+    }
+    return smaller.last;
   }
 
   /// Estimated cost per token of a Consultation LLM call (Q38: which model it is).
