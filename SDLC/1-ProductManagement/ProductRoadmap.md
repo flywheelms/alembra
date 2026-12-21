@@ -41,7 +41,7 @@ Alembra is **one product** delivered in four progressive phases using `YY.N` rel
 | 5 | **A11** Plain-word failures in a Roster Consultation, with quick actions | Done |
 | 6 | **A12** Governance and license reminders on the BYOM Governance toggle | Done |
 | 7 | **A13** End-to-end review under Offline Lock on web and desktop, and the docs sync | Done |
-| 8 | **B0–B5** The Local Model Gateway: scaffold, Ollama adapter, the Doctor's real checks (including the Ollama version check and one-click update), Hugging Face proxy, validation endpoint, and the Hugging Face token in its secret store | In progress: B0–B3 done, B4 next |
+| 8 | **B0–B5** The Local Model Gateway: scaffold, Ollama adapter, the Doctor's real checks (including the Ollama version check and one-click update), Hugging Face proxy, validation endpoint, and the Hugging Face token in its secret store | In progress: B0–B4 done, B5 next |
 | 9 | **B6–B8** Client adapters over the real Local Model Gateway, packaging for desktop and web, and verification on real devices | To do |
 
 Alongside the task list, the review build now keeps its sample data between launches, with **Reset sample data** in the command palette, and the Doctor's Simulator can show the states under review, including an Ollama update, low disk space, a failed smoke test and failed On Device answers. Training on the device stays deferred until Q42 is decided.

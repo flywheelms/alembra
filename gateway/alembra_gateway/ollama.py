@@ -193,6 +193,26 @@ class OllamaClient:
         except httpx.TransportError as e:
             raise OllamaUnavailable(str(e)) from e
 
+    async def chat(self, name: str, body: dict[str, Any]) -> AsyncIterator[dict[str, Any]]:
+        """`/api/chat`, streamed: yields each chunk Ollama sends."""
+        try:
+            async with self._http.stream("POST", "/api/chat", json={"model": name, "stream": True, **body}) as r:
+                if r.status_code >= 400:
+                    raw = await r.aread()
+                    try:
+                        message = json.loads(raw).get("error") or raw.decode()
+                    except ValueError:
+                        message = raw.decode()
+                    raise OllamaError(message, status_code=r.status_code)
+                async for line in r.aiter_lines():
+                    if line.strip():
+                        chunk = json.loads(line)
+                        if error := chunk.get("error"):
+                            raise OllamaError(error)
+                        yield chunk
+        except httpx.TransportError as e:
+            raise OllamaUnavailable(str(e)) from e
+
     async def delete(self, name: str) -> None:
         await self._request("DELETE", "/api/delete", json={"model": name})
 
