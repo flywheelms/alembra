@@ -293,7 +293,8 @@ class _RosterTile extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
         ),
-        _ => Text(model.provider, overflow: TextOverflow.ellipsis),
+        // An On Device model shows its size on disk and the GPU memory it needs.
+        _ => Text(state.onDeviceSizes(model) ?? model.provider, overflow: TextOverflow.ellipsis),
       },
       // The Roster column. Checked: shown in the Model Roster. An offline
       // model cannot be checked. Same width and right edge as the header's

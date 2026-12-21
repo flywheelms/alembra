@@ -52,6 +52,16 @@ void main() {
       expect(state.loadedOf(gemma)!.expiresAt!.difference(DateTime.now()).inMinutes, inInclusiveRange(4, 5));
     });
 
+    test("each On Device model's line shows its size on disk and the GPU memory it needs", () async {
+      final state = await ready();
+      final qwen = state.modelById('qwen-coder')!;
+      final gpu = state.estimatedVramOf(qwen)!.toStringAsFixed(1);
+      expect(state.onDeviceSizes(qwen), '18.6 GB · $gpu GB GPU memory');
+      // Qwen is loaded in the sample Ollama: the management page says so.
+      expect(state.onDeviceSizes(qwen, loaded: true), '18.6 GB · $gpu GB GPU memory · loaded · 19.8 GB');
+      expect(state.onDeviceSizes(state.modelById('claude')!), isNull);
+    });
+
     test('the GPU memory line says what is needed, what is loaded, and the GPU', () async {
       final state = await ready();
       expect(
@@ -191,5 +201,18 @@ void main() {
       expect(find.byKey(const Key('gpu-turns-warning')), findsOneWidget);
       expect(find.text(onDeviceTakeTurnsMessage), findsOneWidget);
     });
+  });
+
+  testWidgets('both model lists show the size and GPU memory of On Device models', (tester) async {
+    await pumpApp(tester, size: const Size(1600, 1400));
+    final state = appStateOf(tester)..setView(AppView.roster);
+    await tester.pumpAndSettle();
+    final gemma = state.modelById('gemma-12b')!;
+    final sizes = state.onDeviceSizes(gemma)!;
+    expect(sizes, startsWith('8.4 GB · '));
+    expect(find.text(sizes), findsOneWidget, reason: 'the Model Inventory');
+    state.manageCategory(LlmType.onDevice);
+    await tester.pumpAndSettle();
+    expect(find.text('Ollama · Q5_K_M · $sizes'), findsOneWidget, reason: 'the management page');
   });
 }
