@@ -93,28 +93,144 @@ class _ManagedModelTile extends StatelessWidget {
   }
 }
 
-/// Asks before removing [m] from the Model Inventory.
+/// Asks before removing [m] from the Model Inventory, warning first if it is
+/// being trained. An On Device model also asks whether to delete its weights,
+/// showing the disk space each choice frees (step A8).
 Future<void> confirmRemoveModel(BuildContext context, RosterModel m) async {
   final state = AppScope.of(context);
-  final ok = await showDialog<bool>(
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final deleteWeights = await showDialog<bool>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text('Remove ${m.name}?'),
-      content: const Text(
-        'It leaves the Model Inventory, the Model Roster and the Active Roster. '
-        'Past consultations keep its responses, and your Refinements are not affected.',
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-        FilledButton(
-          key: const Key('confirm-remove'),
-          onPressed: () => Navigator.pop(ctx, true),
-          child: const Text('Remove'),
-        ),
-      ],
+    builder: (_) => AppScope(
+      state: state,
+      child: _RemoveModelDialog(model: m),
     ),
   );
-  if (ok ?? false) state.removeModel(m.id);
+  if (deleteWeights == null) return;
+  if (m.llmType != LlmType.onDevice) {
+    state.removeModel(m.id);
+    return;
+  }
+  final size = state.sizeOnDisk(m);
+  final error = await state.removeOnDeviceModel(m.id, deleteWeights: deleteWeights);
+  final freed = deleteWeights && size != null ? ', freeing ${formatGb(size)}' : '';
+  messenger?.showSnackBar(
+    SnackBar(
+      content: Text(
+        error ??
+            (deleteWeights
+                ? 'Removed ${m.name} and deleted its weights$freed.'
+                : 'Removed ${m.name}. Its weights stay in Ollama, under Already in Ollama.'),
+      ),
+    ),
+  );
+}
+
+/// Pops true to delete the weights as well, false to remove the entry only,
+/// or null to cancel.
+class _RemoveModelDialog extends StatefulWidget {
+  const _RemoveModelDialog({required this.model});
+
+  final RosterModel model;
+
+  @override
+  State<_RemoveModelDialog> createState() => _RemoveModelDialogState();
+}
+
+class _RemoveModelDialogState extends State<_RemoveModelDialog> {
+  bool _deleteWeights = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final theme = Theme.of(context);
+    final m = widget.model;
+    final onDevice = m.llmType == LlmType.onDevice;
+    final whyStay = onDevice ? state.whyWeightsStay(m) : null;
+    final size = state.sizeOnDisk(m);
+    return AlertDialog(
+      key: const Key('remove-model-dialog'),
+      title: Text('Remove ${m.name}?'),
+      content: SizedBox(
+        width: 520,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (m.trainingMode != TrainingMode.off) ...[
+              Row(
+                key: const Key('remove-training-warning'),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(padding: EdgeInsets.only(top: 3), child: SolidTriangle(size: 14)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      m.trainingMode == TrainingMode.continuous
+                          ? '${m.name} is being trained continuously. Removing it stops its training.'
+                          : '${m.name} is trained in batches (${m.batchSchedule.label.toLowerCase()}). '
+                                'Removing it stops its training.',
+                      style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+            ],
+            const Text(
+              'It leaves the Model Inventory, the Model Roster and the Active Roster. '
+              'Past consultations keep its responses, and your Refinements are not affected.',
+            ),
+            if (onDevice) ...[
+              const SizedBox(height: 12),
+              RadioGroup<bool>(
+                groupValue: _deleteWeights,
+                onChanged: (v) => setState(() => _deleteWeights = v ?? false),
+                child: Column(
+                  children: [
+                    RadioListTile<bool>(
+                      key: const Key('remove-alembra-only'),
+                      value: false,
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Remove from Alembra only'),
+                      subtitle: Text(
+                        state.isOnOtherDevice(m)
+                            ? 'Frees no disk space here. Its weights stay on ${m.deviceName ?? 'the other device'}.'
+                            : 'Frees no disk space. Its weights stay in Ollama, so it can be added again '
+                                  'from Already in Ollama.',
+                      ),
+                    ),
+                    RadioListTile<bool>(
+                      key: const Key('remove-delete-weights'),
+                      value: true,
+                      enabled: whyStay == null,
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Remove and delete the weights'),
+                      subtitle: Text(
+                        whyStay != null
+                            ? 'Not available: $whyStay'
+                            : size == null
+                            ? 'Deletes its weights from Ollama on this device.'
+                            : 'Frees ${formatGb(size)} by deleting its weights from Ollama on this device.',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        FilledButton(
+          key: const Key('confirm-remove'),
+          onPressed: () => Navigator.pop(context, _deleteWeights && whyStay == null),
+          child: Text(_deleteWeights ? 'Remove and delete' : 'Remove'),
+        ),
+      ],
+    );
+  }
 }
 
 // ── Frontier SaaS ──────────────────────────────────────────────────────────
