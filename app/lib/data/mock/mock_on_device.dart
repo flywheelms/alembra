@@ -15,6 +15,9 @@ const mockDeviceName = 'workstation';
 const mockLaptopId = 'dev-2b91';
 const mockLaptopName = 'laptop';
 
+/// The sample machines, whose On Device models a real device does not keep.
+const sampleDeviceIds = {mockDeviceId, mockLaptopId};
+
 const _gb = 1000 * 1000 * 1000;
 
 /// Bytes per parameter of each GGUF quantization, near what common repositories ship.
