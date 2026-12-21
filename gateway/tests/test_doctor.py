@@ -1,5 +1,6 @@
 import asyncio
 import json
+from pathlib import Path
 
 import httpx
 import pytest
@@ -175,6 +176,15 @@ def test_disk_space_where_ollama_keeps_models(setup):
     setup.system.environ.clear()
     setup.system.paths.add("/usr/share/ollama/.ollama/models")
     assert setup.run("disk")["measured"] == "400 GB free in /usr/share/ollama/.ollama/models"
+
+
+def test_paths_under_the_home_folder_are_shown_with_a_tilde_in_each_systems_form():
+    from alembra_gateway.doctor import _short
+
+    assert _short(FakeSystem("linux"), Path("/home/ada/.ollama/models")) == "~/.ollama/models"
+    assert _short(FakeSystem("linux"), Path("/data/models")) == "/data/models"
+    # On Windows the separator is a backslash, which the old check missed.
+    assert _short(FakeSystem("windows"), Path("/home/ada/.ollama/models")) == "~\\.ollama\\models"
 
 
 @pytest.mark.parametrize(("free", "status"), [(4, "fail"), (12, "warn"), (20, "pass")])

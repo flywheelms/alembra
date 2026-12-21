@@ -68,6 +68,12 @@ def _free_port() -> int:
         return s.getsockname()[1]
 
 
+def _systemroot() -> dict[str, str]:
+    import os
+
+    return {"SYSTEMROOT": os.environ["SYSTEMROOT"]} if "SYSTEMROOT" in os.environ else {}
+
+
 def test_end_to_end_the_app_reads_the_url_and_the_gateway_exits_with_it(tmp_path):
     """As the desktop app starts it: on a taken port it falls back, prints its
     URL, answers there, and exits when the app does."""
@@ -90,7 +96,8 @@ def test_end_to_end_the_app_reads_the_url_and_the_gateway_exits_with_it(tmp_path
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
         text=True,
-        env={"ALEMBRA_GATEWAY_HOME": str(tmp_path), "PATH": ""},
+        # Python on Windows cannot start without SYSTEMROOT.
+        env={"ALEMBRA_GATEWAY_HOME": str(tmp_path), "PATH": "", **_systemroot()},
     )
     try:
         line = gateway.stdout.readline().strip()

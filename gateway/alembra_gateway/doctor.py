@@ -110,9 +110,15 @@ def ago(seconds: float) -> str:
 
 
 def _short(system: System, path: Path) -> str:
-    home = str(system.home())
-    text = str(path)
-    return "~" + text[len(home) :] if text.startswith(home + "/") or text == home else text
+    """[path] as the user knows it, with the home folder as `~`, in the form
+    of the system it is on: `~/.ollama/models`, or `~\\.ollama\\models` on
+    Windows."""
+    sep = "\\" if system.os == "windows" else "/"
+    try:
+        rest = path.relative_to(system.home()).parts
+    except ValueError:
+        return str(path) if system.os == "windows" else path.as_posix()
+    return sep.join(["~", *rest])
 
 
 @dataclass
