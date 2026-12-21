@@ -627,6 +627,48 @@ class AppState extends ChangeNotifier {
     unawaited(runDoctor());
   }
 
+  /// The other Model Inventory entries on this device that use [m]'s weights
+  /// (the same `providerModelId`), whose weights must never be deleted with
+  /// it (step A8).
+  List<RosterModel> sharingWeights(RosterModel m) => [
+    for (final x in roster)
+      if (x != m && x.llmType == LlmType.onDevice && x.providerModelId == m.providerModelId && !isOnOtherDevice(x)) x,
+  ];
+
+  /// Why [m]'s weights cannot be deleted from here, or null if they can.
+  String? whyWeightsStay(RosterModel m) {
+    if (m.llmType != LlmType.onDevice || m.providerModelId == null) return 'It has no weights on this device.';
+    if (isOnOtherDevice(m)) return 'Its weights are on ${m.deviceName ?? 'another device'}; delete them there.';
+    final sharing = sharingWeights(m);
+    if (sharing.isNotEmpty) return '${sharing.first.name} uses the same weights.';
+    if (deviceBlocker != null) return 'Ollama cannot be reached: ${deviceBlocker!.message}';
+    return null;
+  }
+
+  /// [m]'s size on disk, from the Model Inventory or Ollama.
+  int? sizeOnDisk(RosterModel m) =>
+      m.fileSizeBytes ?? installedHere?.where((i) => i.providerModelId == m.providerModelId).firstOrNull?.sizeBytes;
+
+  /// Removes an On Device model from the Model Inventory and, when
+  /// [deleteWeights], deletes its weights from Ollama too, unless another
+  /// entry still uses them (step A8). Returns an error message, or null.
+  Future<String?> removeOnDeviceModel(String id, {required bool deleteWeights}) async {
+    final m = modelById(id);
+    if (m == null) return null;
+    final providerModelId = m.providerModelId;
+    final canDelete = deleteWeights && whyWeightsStay(m) == null;
+    removeModel(id);
+    if (!canDelete || providerModelId == null) return null;
+    try {
+      await services.onDevice.remove(providerModelId);
+    } catch (e) {
+      await refreshInstalled();
+      return 'The weights could not be deleted, so ${m.name} is under Already in Ollama: $e';
+    }
+    await refreshInstalled();
+    return null;
+  }
+
   /// Removes a model from the Model Inventory, and so from the Model Roster
   /// and the Active Roster. Past turns keep its responses.
   void removeModel(String id) {
@@ -634,6 +676,7 @@ class AppState extends ChangeNotifier {
     if (m == null) return;
     roster.remove(m);
     services.roster.deleteModel(id);
+    installOffers.remove(id);
     if (selectedModelId == id) selectedModelId = null;
     notifyListeners();
   }

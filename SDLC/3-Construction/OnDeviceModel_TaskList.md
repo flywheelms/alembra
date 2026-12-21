@@ -175,10 +175,11 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 - [x] Docs: HuggingFace_Integration.md (the estimate at a context window, and with a known KV cache per token).
 
 ### A8. Remove
-- [ ] **Remove from Model Inventory** on an On Device model asks which kind of removal, showing the disk space each frees: **Remove from Alembra only** (keeps the weights in Ollama, so it reappears under Import), or **Remove and delete the weights**.
-- [ ] Removal takes the model out of the Model Roster and the Active Roster, and warns first if its Training Mode is not **Not training**.
-- [ ] Weights another inventory entry still uses (the same `providerModelId`) are never deleted.
-- [ ] Tests.
+- [x] **Remove from Model Inventory** on an On Device model asks which kind of removal, showing the disk space each frees: **Remove from Alembra only** (keeps the weights in Ollama, so it reappears under Import), or **Remove and delete the weights**.
+- [x] Removal takes the model out of the Model Roster and the Active Roster, and warns first if its Training Mode is not **Not training**.
+- [x] Weights another inventory entry still uses (the same `providerModelId`) are never deleted.
+- [x] Tests.
+- [x] Docs: HuggingFace_Integration.md (Remove).
 
 ### A9. Test and smoke test
 - [ ] **Test connection** on an On Device model runs `validate`:
