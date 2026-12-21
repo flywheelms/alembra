@@ -86,9 +86,10 @@ abstract interface class OnDeviceService {
   Future<void> startOllama();
 
   /// Updates Ollama to the latest release ([DoctorCheck.updateVersion]):
-  /// stops it, downloads the release and checks its SHA-256 against the
-  /// release's checksums, installs it, and starts it again, even if it was
-  /// stopped. Models and settings are kept.
+  /// downloads the release and checks its SHA-256 against the release's
+  /// checksums while Ollama keeps running, then stops it, installs the
+  /// release, and starts it again, even if it was stopped. Models and
+  /// settings are kept.
   ///
   /// - Linux: the release archive, installed by `pkexec`, so the system asks
   ///   for the user's password; a systemd service is restarted.

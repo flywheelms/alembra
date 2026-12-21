@@ -5,7 +5,7 @@ The Python backend the Flutter client talks to (FastAPI). It runs in two modes f
 * **Gateway** (default, port 4000): the Knowledge Cloud's single endpoint. Not built yet.
 * **Local Model Gateway** (`--device`, port 4001): runs on the user's machine and serves On Device Knowledge Cloud models: this machine's hardware, the Local Device Doctor, Ollama and the Hugging Face catalog (D41). It is built step by step in [OnDeviceModel_TaskList.md](../SDLC/3-Construction/OnDeviceModel_TaskList.md), Track B, behind the client's `OnDeviceService` contract ([docs/HuggingFace_Integration.md](../docs/HuggingFace_Integration.md#5-local-model-gateway-api)).
 
-**Status (B1):** device mode serves these routes; `GET /healthz` works in both modes. The client still uses its sample data until step B6.
+**Status (B2):** device mode serves these routes; `GET /healthz` works in both modes. The client still uses its sample data until step B6.
 
 | Route | What it does |
 | :--- | :--- |
@@ -16,6 +16,13 @@ The Python backend the Flutter client talks to (FastAPI). It runs in two modes f
 | `GET /api/v1/device/ps` | Models in memory, with GPU memory and when each unloads if idle (none when kept loaded) |
 | `POST /api/v1/device/models/{name}/load` | Optional `{"keepAlive": "5m"}` (`30m`, `-1` to keep it loaded, `0`) |
 | `POST /api/v1/device/models/{name}/unload` | |
+| `GET /api/v1/device/hardware` | OS, processor, cores, RAM, GPU and its memory (or Apple unified memory), free disk space where Ollama keeps models |
+| `GET /api/v1/device/doctor` | Every Local Device Doctor check: status, measured value, message, fix, and for Ollama a newer release |
+| `POST /api/v1/device/doctor/{checkId}` | One check, run again |
+| `PUT /api/v1/device/offline-lock` | `{"on": true}`: nothing leaves this machine; pulls, updates and the update lookup are refused, the Hub check is skipped |
+| `POST /api/v1/device/ollama/start` | Starts Ollama as this user. A Linux system service needs `sudo`, so the answer is a 409 with the command to copy |
+| `POST /api/v1/device/ollama/update` | Progress as server-sent events: downloading (Ollama keeps running), stopping, installing, starting, done; or an `error` event, with the old version running again |
+| `GET /api/v1/device/ollama/public-key` | The key Ollama signs private-repository pulls with |
 
 Names may hold slashes, as in `hf.co/unsloth/phi-4-GGUF:Q4_K_M`. While Ollama does not answer, every Ollama route returns 503.
 
@@ -40,6 +47,16 @@ curl http://127.0.0.1:4001/api/v1/device
 | `--allow-origin` | | Another web origin to allow (repeatable) |
 
 The device id is made once and kept in `~/.config/alembra/local-model-gateway/device-id` (on macOS under `~/Library/Application Support`, on Windows under `%APPDATA%`); set `ALEMBRA_GATEWAY_HOME` to keep it elsewhere.
+
+## Updating Ollama
+
+`POST /api/v1/device/ollama/update` installs the latest release from GitHub after checking its SHA-256 against the release's `sha256sum.txt`:
+
+* **Linux:** one `pkexec` prompt for the password. A script moves the old Ollama aside, unpacks the release into the same prefix (`/usr/local` for the official installer), checks that the new one runs (and, for the systemd service, answers), and puts the old one back if anything fails. Needs `zstd`.
+* **macOS:** quits the Ollama app, replaces `/Applications/Ollama.app`, and opens it; the old app comes back if the new one does not answer.
+* **Windows:** quits Ollama and runs `OllamaSetup.exe /VERYSILENT`, which rolls itself back if it fails.
+
+The update itself has not yet been run against a real installation; that is step B8.
 
 ## Web access
 

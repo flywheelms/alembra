@@ -56,6 +56,7 @@ class FakeOllama:
         self.pull_lines: list[dict[str, Any]] = []
         self.pull_stream: ClosingStream | None = None
         self.down = False
+        self.version = "0.32.1"
 
     def client(self) -> OllamaClient:
         return OllamaClient("http://ollama.test", transport=httpx.MockTransport(self.handle))
@@ -66,6 +67,8 @@ class FakeOllama:
         body = json.loads(request.content) if request.content else None
         path = request.url.path
         self.requests.append((request.method, path, body))
+        if path == "/api/version":
+            return httpx.Response(200, json={"version": self.version})
         if path == "/api/tags":
             return httpx.Response(
                 200,

@@ -731,8 +731,7 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
     _requireRunning();
     _requireOnline('Updating Ollama');
     if (!ollamaUpdateAvailable) return;
-    yield const OllamaUpdateProgress(phase: OllamaUpdatePhase.stopping);
-    await _tick(2);
+    // Ollama keeps running while the release downloads.
     const total = 1650000000;
     const steps = 10;
     for (var i = 0; i <= steps; i++) {
@@ -743,6 +742,8 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
       );
       await _tick();
     }
+    yield const OllamaUpdateProgress(phase: OllamaUpdatePhase.stopping);
+    await _tick(2);
     yield const OllamaUpdateProgress(phase: OllamaUpdatePhase.installing);
     await _tick(3);
     if (refuseOllamaUpdate) {

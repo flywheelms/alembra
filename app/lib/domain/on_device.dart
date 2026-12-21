@@ -277,8 +277,9 @@ class PullProgress {
       : completedBytes / totalBytes;
 }
 
-/// The steps of updating Ollama, in order.
-enum OllamaUpdatePhase { stopping, downloading, installing, starting, done }
+/// The steps of updating Ollama, in order. Ollama keeps running while the
+/// release downloads (step B2).
+enum OllamaUpdatePhase { downloading, stopping, installing, starting, done }
 
 /// Progress of an Ollama update by the Local Model Gateway.
 class OllamaUpdateProgress {
