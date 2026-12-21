@@ -121,6 +121,13 @@ abstract interface class OnDeviceService {
   Future<void> setOfflineLock(bool on);
 }
 
+/// An [OnDeviceService] that reaches a real Local Model Gateway at the URL set
+/// in Settings ([AppConfig.localModelGatewayUrl]); the app keeps the two in step.
+abstract interface class LocalModelGatewayEndpoint {
+  String get baseUrl;
+  set baseUrl(String url);
+}
+
 /// Starts the Local Model Gateway bundled with the desktop app (G1). The web app
 /// cannot start programs, so there it is not available.
 abstract interface class LocalModelGatewayLauncher {

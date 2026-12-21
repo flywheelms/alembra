@@ -220,6 +220,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> load() async {
     config = await services.config.load();
+    _useLocalModelGatewayUrl();
     _keymap = null;
     blindMode = config.blindModeDefault;
     roster = await services.roster.loadRoster();
@@ -296,6 +297,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> saveConfig(AppConfig next) async {
+    final urlChanged = next.localModelGatewayUrl != config.localModelGatewayUrl;
     config = next;
     _keymap = null;
     await services.config.save(next);
@@ -303,6 +305,17 @@ class AppState extends ChangeNotifier {
       view = AppView.consultation;
     }
     notifyListeners();
+    if (urlChanged) {
+      _useLocalModelGatewayUrl();
+      unawaited(checkDeviceReadiness());
+    }
+  }
+
+  /// Points a real Local Model Gateway client at the URL in Settings.
+  void _useLocalModelGatewayUrl() {
+    if (services.onDevice case final LocalModelGatewayEndpoint endpoint) {
+      endpoint.baseUrl = config.localModelGatewayUrl;
+    }
   }
 
   // ── Roster actions ───────────────────────────────────────────────────────
