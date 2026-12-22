@@ -168,11 +168,11 @@ void main() {
     expect((await service.loaded()).single.expiresAt, isNull);
   });
 
-  test('reads the smoke test durations from milliseconds', () async {
-    adapter.on(
-      'POST',
-      '/api/v1/device/models/hf.co/unsloth/Qwen3-GGUF%3AQ4_K_M/validate',
-      (_, _, _) => json({
+  test('reads the smoke test durations from milliseconds, and sends keepAlive', () async {
+    final bodies = <String?>[];
+    adapter.on('POST', '/api/v1/device/models/hf.co/unsloth/Qwen3-GGUF%3AQ4_K_M/validate', (_, body, _) {
+      bodies.add(body);
+      return json({
         'checkedAt': '2026-12-20T09:00:00Z',
         'present': true,
         'streamed': true,
@@ -184,13 +184,17 @@ void main() {
         'residentVramGb': 18.9,
         'capabilities': ['completion', 'thinking'],
         'error': null,
-      }),
-    );
+      });
+    });
     final r = await service.validate('hf.co/unsloth/Qwen3-GGUF:Q4_K_M');
     expect(r.passed, isTrue);
     expect(r.loadTime, const Duration(microseconds: 2410500));
     expect(r.timeToFirstToken, const Duration(milliseconds: 87));
     expect(r.capabilities, {'completion', 'thinking'});
+    expect(bodies.single, anyOf(isNull, isEmpty));
+
+    await service.validate('hf.co/unsloth/Qwen3-GGUF:Q4_K_M', keepAlive: '30m');
+    expect(jsonDecode(bodies.last!), {'keepAlive': '30m'});
   });
 
   test('an unreachable Local Model Gateway, and one the browser blocks', () async {

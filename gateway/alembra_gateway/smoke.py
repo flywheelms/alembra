@@ -12,7 +12,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
-from .ollama import OllamaClient, OllamaError
+from .ollama import OllamaClient, OllamaError, ollama_keep_alive
 
 PROMPT = "Reply with exactly this sentence and nothing else: The smoke test passed."
 EXPECTED = "the smoke test passed"
@@ -54,6 +54,7 @@ async def validate(
     *,
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
     timeout: float = TIMEOUT_SECONDS,
+    keep_alive: str | int | None = None,
 ) -> dict[str, Any]:
     checked_at = now()
     result: dict[str, Any] = {
@@ -84,6 +85,11 @@ async def validate(
         return result
 
     body: dict[str, Any] = {"messages": [{"role": "user", "content": PROMPT}], "options": OPTIONS}
+    if keep_alive is not None:
+        # The model stays loaded after the test as its **Keep loaded when
+        # idle** setting says; without it, Ollama's default (5 minutes) would
+        # replace a longer one set by Load now.
+        body["keep_alive"] = ollama_keep_alive(keep_alive)
     if "thinking" in capabilities:
         # The answer, not the reasoning, is what is checked; and it is quicker.
         body["think"] = False

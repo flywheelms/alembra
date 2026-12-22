@@ -527,9 +527,18 @@ class _TestResults extends StatelessWidget {
       ),
     );
     String ms(Duration? d) => d == null ? '—' : '${d.inMilliseconds} ms';
+    // Same conditions as Load now: this device holds the weights and can run them.
+    final canTest = !state.isOnOtherDevice(model) && !state.isMissingFromOllama(model) && state.deviceBlocker == null;
     return Section(
       key: const Key('test-results'),
       title: 'Test results',
+      // Loads the model if it is not loaded, tests it, and leaves it loaded
+      // as Keep loaded when idle says.
+      trailing: OutlinedButton(
+        key: const Key('run-test'),
+        onPressed: canTest && !running ? () => state.testModel(model) : null,
+        child: const Text('Test'),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -545,7 +554,8 @@ class _TestResults extends StatelessWidget {
             Text(
               state.isOnOtherDevice(model)
                   ? 'It can be tested on ${model.deviceName ?? 'the device that holds its weights'}.'
-                  : 'Not tested yet. Test connection loads the model and sends it a short test prompt.',
+                  : 'Not tested yet. Test loads the model if it is not loaded, sends it a short test prompt, '
+                        'and leaves it loaded as Keep loaded when idle says.',
               style: theme.textTheme.bodySmall,
             )
           else ...[

@@ -235,8 +235,13 @@ class HttpOnDeviceService implements OnDeviceService, LocalModelGatewayEndpoint 
       _request<void>('DELETE', '/api/v1/device/models/${_model(providerModelId)}');
 
   @override
-  Future<ValidationResult> validate(String providerModelId) async =>
-      validationFromJson(await _object('POST', '/api/v1/device/models/${_model(providerModelId)}/validate'));
+  Future<ValidationResult> validate(String providerModelId, {String? keepAlive}) async => validationFromJson(
+    await _object(
+      'POST',
+      '/api/v1/device/models/${_model(providerModelId)}/validate',
+      data: keepAlive == null ? null : {'keepAlive': keepAlive},
+    ),
+  );
 
   @override
   Future<List<LoadedModel>> loaded() async => (await _list('/api/v1/device/ps')).map(loadedFromJson).toList();

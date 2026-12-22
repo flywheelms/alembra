@@ -239,11 +239,7 @@ class OllamaClient:
         [keep_alive], it stays loaded that long when idle (`-1`: kept loaded)."""
         body: dict[str, Any] = {"model": name}
         if keep_alive is not None:
-            # The client keeps `-1` and `0` as strings; Ollama takes a bare
-            # number as seconds and refuses a string without a unit.
-            if isinstance(keep_alive, str) and keep_alive.lstrip("-").isdigit():
-                keep_alive = int(keep_alive)
-            body["keep_alive"] = keep_alive
+            body["keep_alive"] = ollama_keep_alive(keep_alive)
         await self._request("POST", "/api/generate", json=body)
 
     async def unload(self, name: str, *, timeout: float = 10.0, interval: float = 0.1) -> None:
@@ -259,3 +255,12 @@ class OllamaClient:
             if not any(m.get("name") in names or m.get("model") in names for m in listed):
                 return
             await asyncio.sleep(interval)
+
+
+def ollama_keep_alive(keep_alive: str | int) -> str | int:
+    """[keep_alive] as Ollama takes it. The client keeps `-1` and `0` as
+    strings; Ollama takes a bare number as seconds and refuses a string
+    without a unit, so those become numbers. `30m` stays as it is."""
+    if isinstance(keep_alive, str) and keep_alive.lstrip("-").isdigit():
+        return int(keep_alive)
+    return keep_alive

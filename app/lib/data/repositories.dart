@@ -68,8 +68,11 @@ abstract interface class OnDeviceService {
   /// Deletes the weights from Ollama. `DELETE /api/v1/device/models/{name}`
   Future<void> remove(String providerModelId);
 
-  /// Tests the model end to end. `POST /api/v1/device/models/{name}/validate`
-  Future<ValidationResult> validate(String providerModelId);
+  /// Tests the model end to end, loading it if it is not loaded. It then
+  /// stays loaded for [keepAlive] when idle (Ollama `keep_alive`: `30m`, `-1`
+  /// to keep it loaded), or Ollama's default without it.
+  /// `POST /api/v1/device/models/{name}/validate`
+  Future<ValidationResult> validate(String providerModelId, {String? keepAlive});
 
   /// Models loaded in memory now. `GET /api/v1/device/ps`
   Future<List<LoadedModel>> loaded();

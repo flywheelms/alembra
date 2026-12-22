@@ -181,3 +181,29 @@ def test_works_under_offline_lock(ollama, tmp_path):
     with TestClient(app, base_url="http://127.0.0.1:4001") as client:
         client.put("/api/v1/device/offline-lock", json={"on": True})
         assert client.post(f"/api/v1/device/models/{LLAMA}/validate").json()["complete"] is True
+
+
+@pytest.mark.parametrize("keep_alive,sent", [("-1", -1), ("30m", "30m"), ("0", 0)])
+def test_the_model_stays_loaded_as_its_setting_says(ollama, keep_alive, sent):
+    run(ollama, keep_alive=keep_alive)
+    assert ollama.chat_bodies[-1]["keep_alive"] == sent
+
+
+def test_without_a_setting_ollamas_default_applies(ollama):
+    run(ollama)
+    assert "keep_alive" not in ollama.chat_bodies[-1]
+
+
+def test_the_validate_route_passes_keep_alive(ollama, tmp_path):
+    app = create_app(
+        Settings(device=True, port=4001),
+        home=tmp_path,
+        ollama=ollama.client(),
+        system=FakeSystem(),
+        secrets=MemoryStore(),
+        internet=httpx.MockTransport(lambda r: httpx.Response(200)),
+    )
+    with TestClient(app, base_url="http://127.0.0.1:4001") as client:
+        r = client.post(f"/api/v1/device/models/{LLAMA}/validate", json={"keepAlive": "-1"})
+        assert r.json()["complete"] is True
+    assert ollama.chat_bodies[-1]["keep_alive"] == -1
