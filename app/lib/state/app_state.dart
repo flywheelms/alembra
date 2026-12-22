@@ -178,6 +178,17 @@ class AppState extends ChangeNotifier {
   final List<StreamSubscription<String>> _streams = [];
   int _ids = 1000;
 
+  /// Starts new ids (`m1003`, `c1004`, …) above every id in [ids], so a model,
+  /// consultation or pair made after a restart never takes the id of a saved
+  /// one: two models with one id would share a saved entry, and a click on
+  /// one would act on the other.
+  void _idsAbove(Iterable<String> ids) {
+    for (final id in ids) {
+      final n = int.tryParse(RegExp(r'^[a-z]+(\d+)$').firstMatch(id)?.group(1) ?? '');
+      if (n != null && n >= _ids) _ids = n + 1;
+    }
+  }
+
   // ── Dataset ──────────────────────────────────────────────────────────────
   List<PreferencePair> pairs = [];
   PairFilter pairFilter = PairFilter.all;
@@ -239,6 +250,8 @@ class AppState extends ChangeNotifier {
     _keymap = null;
     blindMode = config.blindModeDefault;
     roster = await services.roster.loadRoster();
+    // Before anything adds a model: syncing with Ollama below can.
+    _idsAbove(roster.map((m) => m.id));
     await _startWithApp();
     // Before health checks, so On Device models read as offline when this
     // device cannot run them.
@@ -249,6 +262,12 @@ class AppState extends ChangeNotifier {
     memorySources = await services.memory.loadSources();
     baseModelFeed = await services.memory.loadBaseModelFeed();
     stewardQueue = await services.stewardship.loadQueue();
+    _idsAbove([
+      for (final c in conversations) ...[c.id, for (final t in c.turns) t.id],
+      for (final p in pairs) p.id,
+      for (final s in memorySources) s.id,
+      for (final i in stewardQueue) i.id,
+    ]);
     selectedModelId = roster.firstOrNull?.id;
     selectedConversationId = conversations.firstOrNull?.id;
     if (selectedConversationId != null) _touchConversation(selectedConversationId!);
