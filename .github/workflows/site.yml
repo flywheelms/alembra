@@ -4,7 +4,11 @@
 #   /assets/branding/ logos, icons and the social preview image
 #   /app/             the Flutter web preview (UX review build, sample data)
 #   /local-model-gateway/  the Local Model Gateway's install page and
-#                     install scripts, install.sh and install.ps1 (gateway/install/)
+#                     install scripts, install.sh and install.ps1 (gateway/install/),
+#                     and the Recommended list, recommended.json
+#                     (gateway/alembra_gateway/data/), which each Local
+#                     Model Gateway downloads so the list can change
+#                     without a release
 #
 # To turn it on: Settings → Pages → Source = "GitHub Actions" (the custom
 # domain stays alembra.org), then set the repository variable
@@ -21,6 +25,7 @@ on:
       - assets/branding/**
       - app/**
       - gateway/install/**
+      - gateway/alembra_gateway/data/recommended.json
       - .github/workflows/site.yml
   workflow_dispatch:
 
@@ -68,6 +73,7 @@ jobs:
           cp -r app/build/web _site/app
           mkdir -p _site/local-model-gateway
           cp gateway/install/index.html gateway/install/install.sh gateway/install/install.ps1 _site/local-model-gateway/
+          cp gateway/alembra_gateway/data/recommended.json _site/local-model-gateway/
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v5
         with:

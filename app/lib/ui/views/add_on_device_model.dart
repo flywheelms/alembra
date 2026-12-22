@@ -195,6 +195,8 @@ class _OfflineLockBanner extends StatelessWidget {
 }
 
 /// Tab 1: curated models from trusted quantizers, those that fit first.
+/// Models too large for the GPU, and those already in the Model Inventory on
+/// this device, are left out and counted below the list.
 class _Recommended extends StatefulWidget {
   const _Recommended({required this.hardware, required this.onChoose});
 
@@ -239,20 +241,28 @@ class _RecommendedState extends State<_Recommended> {
     final models = _models;
     if (models == null) return const Center(child: CircularProgressIndicator());
     final hw = widget.hardware;
-    final sorted = [...models]
-      ..sort((a, b) {
-        if (hw == null || a.$2 == null || b.$2 == null) return 0;
-        return fitFor(a.$2!.sizeBytes, hw).index.compareTo(fitFor(b.$2!.sizeBytes, hw).index);
-      });
+    final have = state.onDeviceRepoIds;
+    final owned = models.where((e) => have.contains(e.$1.repoId.toLowerCase())).length;
+    final tooLarge = models
+        .where((e) => !have.contains(e.$1.repoId.toLowerCase()) && _fit(e.$2, hw) == FitStatus.tooLarge)
+        .length;
+    final shown = [
+      for (final e in models)
+        if (!have.contains(e.$1.repoId.toLowerCase()) && _fit(e.$2, hw) != FitStatus.tooLarge) e,
+    ]..sort((a, b) => (_fit(a.$2, hw)?.index ?? 0).compareTo(_fit(b.$2, hw)?.index ?? 0));
+    final hidden = [
+      if (owned > 0) '$owned already in your Model Inventory',
+      if (tooLarge > 0) '$tooLarge too large for this GPU',
+    ];
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
         Text(
-          'Popular open-weight models from trusted quantizers, sized for this machine.',
+          'Popular open-weight models from trusted quantizers that fit this machine.',
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 8),
-        for (final (m, file) in sorted)
+        for (final (m, file) in shown)
           _ModelTile(
             model: m,
             details: [
@@ -260,12 +270,33 @@ class _RecommendedState extends State<_Recommended> {
               licenseLabel(m.license),
               if (file != null) '${formatGb(file.sizeBytes)} (${file.quantization})',
             ],
-            fit: hw == null || file == null ? null : fitFor(file.sizeBytes, hw),
+            fit: _fit(file, hw),
             onTap: () => widget.onChoose(m),
+          ),
+        if (shown.isEmpty)
+          Padding(
+            key: const Key('recommended-empty'),
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(
+              'No more recommendations for this machine. Search Hugging Face or the Ollama library for others.',
+            ),
+          ),
+        if (hidden.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              'Not shown: ${hidden.join(', ')}.',
+              key: const Key('recommended-hidden'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           ),
       ],
     );
   }
+
+  /// [file]'s fit on [hw]; null when either is unknown, so nothing is hidden.
+  static FitStatus? _fit(GgufFile? file, HardwareProfile? hw) =>
+      hw == null || file == null ? null : fitFor(file.sizeBytes, hw);
 }
 
 /// The quantization a model is offered in by default: `Q4_K_M` when present

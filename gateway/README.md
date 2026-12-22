@@ -25,9 +25,11 @@ The Python backend the Flutter client talks to (FastAPI). It runs in two modes f
 | `POST /api/v1/device/ollama/update` | Progress as server-sent events: downloading (Ollama keeps running), stopping, installing, starting, done; or an `error` event, with the old version running again |
 | `GET /api/v1/device/ollama/public-key` | The key Ollama signs private-repository pulls with |
 | `PUT /api/v1/device/hf-token` | `{"token": "hf_…"}`: checked with Hugging Face and kept if accepted; `""` removes it. Answers `{"accepted": true}` or `false`; the token is never sent back |
-| `GET /api/v1/hf/recommended` | The curated starter models ([data/recommended.json](alembra_gateway/data/recommended.json)), with downloads, date and license from Hugging Face |
+| `GET /api/v1/hf/recommended` | The curated starter models, with downloads, date and license from Hugging Face. The list is [data/recommended.json](alembra_gateway/data/recommended.json); the site publishes it at `https://alembra.org/local-model-gateway/recommended.json`, and the Gateway uses the highest `version` among that copy (checked every 6 hours, 5 minutes after a failure), the last one it downloaded (`recommended.json` in its config folder) and its own |
 | `GET /api/v1/hf/search?q=&limit=` | GGUF repositories, most downloaded first |
 | `GET /api/v1/hf/models/{owner}/{repo}/files` | Quantizations, with sizes and split flags (Ollama cannot pull split GGUFs) |
+
+To change the Recommended list, edit `data/recommended.json`, bump its `version`, and merge to main: the site publishes it, and every Gateway picks it up within 6 hours. A copy with a lower `version` than a Gateway's own is ignored, so a new release never goes back to an older list. Before packaging, CI runs `packaging/refresh_recommended.py`, which bundles the published list when its `version` is higher than the commit's, so every release ships the latest list as its fallback, even one tagged on an older commit. If alembra.org cannot be reached, the build keeps the commit's list and shows a warning.
 
 Under Offline Lock nothing leaves the machine: every request to the internet is refused before it is sent, and the `/api/v1/hf` routes answer 403.
 

@@ -26,6 +26,42 @@ class _ManyQuantizations extends MockOnDeviceService {
   ];
 }
 
+/// A machine with a small GPU, so some recommended models are too large.
+class _SmallGpu extends MockOnDeviceService {
+  _SmallGpu(this.vramGb) : super(stepInterval: const Duration(milliseconds: 1));
+
+  final double vramGb;
+
+  @override
+  Future<HardwareProfile> hardwareProfile() async => _gpu(vramGb);
+}
+
+/// Starts the app with [device] in place of the usual mock.
+Future<AppState> _pumpWith(WidgetTester tester, MockOnDeviceService device) async {
+  tester.view.physicalSize = const Size(1600, 1000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final base = fastServices();
+  await tester.pumpWidget(
+    AlembraApp(
+      services: Services(
+        gateway: base.gateway,
+        onDevice: device,
+        launcher: MockLocalModelGatewayLauncher(device, stepInterval: const Duration(milliseconds: 1)),
+        roster: base.roster,
+        consultations: base.consultations,
+        preferences: base.preferences,
+        training: base.training,
+        memory: base.memory,
+        stewardship: base.stewardship,
+        config: base.config,
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return appStateOf(tester);
+}
+
 const _gb = 1000000000;
 
 HardwareProfile _gpu(double? vram, {bool unified = false, double ram = 64}) => HardwareProfile(
@@ -69,6 +105,13 @@ void main() {
       expect(fitFor(21 * _gb, mac), FitStatus.tooLarge);
     });
 
+    test('the Hugging Face repository an Ollama name was pulled from', () {
+      expect(hfRepoOf('hf.co/unsloth/phi-4-GGUF:Q4_K_M'), 'unsloth/phi-4-gguf');
+      expect(hfRepoOf('huggingface.co/bartowski/google_gemma-3-12b-it-GGUF'), 'bartowski/google_gemma-3-12b-it-gguf');
+      expect(hfRepoOf('gemma3:12b'), isNull);
+      expect(hfRepoOf(null), isNull);
+    });
+
     test('names read like model names', () {
       expect(repoDisplayName('bartowski/google_gemma-3-12b-it-GGUF'), 'Google Gemma 3 12B It');
       expect(repoDisplayName('bartowski/Llama-3.3-70B-Instruct-GGUF'), 'Llama 3.3 70B Instruct');
@@ -91,15 +134,47 @@ void main() {
       return state;
     }
 
-    testWidgets('has three tabs, and Recommended shows fit badges', (tester) async {
+    testWidgets('has three tabs, and Recommended skips models already in the Model Inventory', (tester) async {
       await openDialog(tester);
       for (final k in ['tab-recommended', 'tab-search', 'tab-ollama']) {
         expect(find.byKey(Key(k)), findsOneWidget);
       }
       expect(find.byKey(const Key('hf-unsloth/phi-4-GGUF')), findsOneWidget);
-      expect(find.byKey(const ValueKey('fit-fits')), findsWidgets);
-      // Qwen3 Coder 30B at Q4_K_M is tight on a 24 GB card.
-      expect(find.byKey(const ValueKey('fit-tight')), findsOneWidget);
+      expect(find.byKey(const Key('hf-bartowski/Meta-Llama-3.1-8B-Instruct-GGUF')), findsOneWidget);
+      // Qwen3 Coder and Gemma 3 (at Q5_K_M) are in the sample inventory on this device.
+      for (final repo in ['unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF', 'bartowski/google_gemma-3-12b-it-GGUF']) {
+        expect(find.byKey(Key('hf-$repo')), findsNothing, reason: repo);
+      }
+      // Mistral Small is on the sample laptop, so it is still offered here.
+      expect(find.byKey(const Key('hf-unsloth/Mistral-Small-3.2-24B-Instruct-2506-GGUF')), findsOneWidget);
+      expect(find.text('Not shown: 2 already in your Model Inventory.'), findsOneWidget);
+    });
+
+    testWidgets('Recommended hides models too large for the GPU', (tester) async {
+      final state = await _pumpWith(tester, _SmallGpu(8));
+      state.checkDeviceReadiness();
+      await tester.pumpAndSettle();
+      state.manageCategory(LlmType.onDevice);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('add-on-device')));
+      await tester.pumpAndSettle();
+      // Llama 3.1 8B fits 8 GB; Phi 4 (14.7B) and Mistral Small (24B) do not.
+      expect(find.byKey(const Key('hf-bartowski/Meta-Llama-3.1-8B-Instruct-GGUF')), findsOneWidget);
+      expect(find.byKey(const Key('hf-unsloth/phi-4-GGUF')), findsNothing);
+      expect(find.byKey(const ValueKey('fit-tooLarge')), findsNothing);
+      expect(find.text('Not shown: 2 already in your Model Inventory, 2 too large for this GPU.'), findsOneWidget);
+    });
+
+    testWidgets('Recommended says so when nothing is left', (tester) async {
+      final state = await _pumpWith(tester, _SmallGpu(2));
+      state.checkDeviceReadiness();
+      await tester.pumpAndSettle();
+      state.manageCategory(LlmType.onDevice);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('add-on-device')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('recommended-empty')), findsOneWidget);
+      expect(find.byKey(const Key('hf-unsloth/phi-4-GGUF')), findsNothing);
     });
 
     testWidgets('search finds Hugging Face repos', (tester) async {
@@ -114,29 +189,7 @@ void main() {
     });
 
     testWidgets('a long list of quantizations shows the one chosen', (tester) async {
-      tester.view.physicalSize = const Size(1600, 1000);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final base = fastServices();
-      final device = _ManyQuantizations();
-      await tester.pumpWidget(
-        AlembraApp(
-          services: Services(
-            gateway: base.gateway,
-            onDevice: device,
-            launcher: MockLocalModelGatewayLauncher(device, stepInterval: const Duration(milliseconds: 1)),
-            roster: base.roster,
-            consultations: base.consultations,
-            preferences: base.preferences,
-            training: base.training,
-            memory: base.memory,
-            stewardship: base.stewardship,
-            config: base.config,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      final state = appStateOf(tester);
+      final state = await _pumpWith(tester, _ManyQuantizations());
       state.checkDeviceReadiness();
       await tester.pumpAndSettle();
       state.manageCategory(LlmType.onDevice);

@@ -604,3 +604,14 @@ String? licenseReminder(String? license) => switch (licenseTerms(license)) {
     'Alembra does not recognize this license. Check the model card for limits on training with the model\'s '
         'outputs or on derivative models before training on its answers.',
 };
+
+/// The Hugging Face repository, lowercased, that an Ollama name such as
+/// `hf.co/unsloth/phi-4-GGUF:Q4_K_M` was pulled from; null for other names.
+/// Ollama also accepts `huggingface.co/…`.
+String? hfRepoOf(String? providerModelId) {
+  final match = RegExp(
+    r'^(?:hf\.co|huggingface\.co)/([^/:]+/[^/:]+)',
+    caseSensitive: false,
+  ).firstMatch(providerModelId ?? '');
+  return match?.group(1)!.toLowerCase();
+}

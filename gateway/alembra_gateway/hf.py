@@ -5,14 +5,14 @@ Recommended list. Returns the client's `HfModel` and `GgufFile` shapes."""
 from __future__ import annotations
 
 import asyncio
-import json
 import re
 import time
-from collections.abc import Callable
-from importlib import resources
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 import httpx
+
+from .recommended import bundled
 
 API = "https://huggingface.co/api"
 
@@ -94,8 +94,9 @@ def gguf_files(tree: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def recommended_list() -> dict[str, Any]:
-    """The curated list, a versioned file shipped with the Gateway."""
-    return json.loads(resources.files("alembra_gateway").joinpath("data/recommended.json").read_text())
+    """The curated list shipped with the Gateway: the fallback for the one
+    published on alembra.org (`recommended.py`)."""
+    return bundled()
 
 
 class HuggingFace:
@@ -104,12 +105,15 @@ class HuggingFace:
         http: httpx.AsyncClient,
         clock: Callable[[], float] = time.monotonic,
         auth: Callable[[], dict[str, str]] = dict,
+        picks: Callable[[], Awaitable[dict[str, Any]]] | None = None,
     ) -> None:
         self._http = http
         self._clock = clock
         #: The Hugging Face token's header, when one is set (step B5), so
         #: gated and private repositories can be listed.
         self._auth = auth
+        #: The curated list to look up: by default the bundled one.
+        self._picks = picks
         self._cache: dict[str, tuple[float, Any]] = {}
 
     async def _get(self, path: str, params: list[tuple[str, str]] | None = None) -> Any:
@@ -155,7 +159,7 @@ class HuggingFace:
     async def recommended(self) -> list[dict[str, Any]]:
         """The curated list, with each model's downloads, date and license
         from Hugging Face. A model that cannot be found is left out."""
-        picks = recommended_list()["models"]
+        picks = (await self._picks() if self._picks else recommended_list())["models"]
         found = await asyncio.gather(*(self.model(p["repoId"], p["specialty"]) for p in picks), return_exceptions=True)
         for result in found:
             if isinstance(result, HfUnavailable):
