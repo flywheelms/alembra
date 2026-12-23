@@ -1,0 +1,297 @@
+# Consultation — Implementation Task List
+
+*Draft 2, 2026-12-23. Epics: **EP-003** (Roster Consultation UX & Parallel Execution) and **EP-004** (Zero-Friction Preference Capture), Release 27.1.*
+
+**Scope:** fully implement the Consultation view's Panel 2 (**Model Collaboration**: Active, Pinned and History) and Panel 3 (the **Models**, **Summary** and **Refinement** tabs), using the On Device Knowledge Cloud that is already built ([OnDeviceModel_TaskList.md](OnDeviceModel_TaskList.md)) as the user's first real Knowledge Cloud:
+
+* remove every trace of **Winner**;
+* resolve the open questions that are specific to the Consultation;
+* define and configure the user's Knowledge Cloud;
+* capture every Consultation, for the long term, in that Knowledge Cloud's **Preference Store**;
+* manage the state of the Model tabs in the Models tab;
+* generate the Summary with AI;
+* pin, archive and restore consultations in Panel 2;
+* edit the Refinement, including highlighting and the Contribution Record.
+
+The user can always return to a consultation, review it and continue it at any time, unless it is archived.
+
+**Out of scope:**
+* **Training**, in any form: [ModelTraining_TaskList.md](ModelTraining_TaskList.md).
+* **Analytics**, including the cost meter: [ModelAnalytics_TaskList.md](ModelAnalytics_TaskList.md).
+
+Capture is in scope. D36 makes it independent of training, so everything captured now can be analyzed, and can train a model configured later.
+
+---
+
+## How to use this list
+
+* **One step is one branch and one PR.** Each step leaves the app working, adds tests, and passes the checks:
+  * `dart format`, `flutter analyze` and `flutter test`;
+  * the Gateway's `pytest` and `ruff`, when it changes.
+
+  Each step updates the docs it changes in the same PR.
+* **Real data first.** Real On Device answers and the real Preference Store come right after the contract (C2 to C4). Every later step is then built and judged on real answers, real Summaries and real captured history.
+  * **Sample data stays for three things:**
+    * Frontier SaaS models, until the cloud Gateway exists (K10);
+    * tests;
+    * the public preview at alembra.org/app, which has no Local Model Gateway.
+* **Step C1 defines the contract.** The `KnowledgeCloudService` interface and the chat call written in C1 are the API the Local Model Gateway implements. Later, a Personal Knowledge Cloud's Gateway implements the same API. A mock of it backs the tests and the public preview.
+* **Web and desktop, fully.** Every step works the same in the web app (Chrome) and the desktop app (Linux first). Where the platforms differ, the step says how each one works.
+* **Decisions** below are proposed. Confirm or change them before C1 starts; each confirmed one is recorded in [OutstandingQuestions.md](../../docs/OutstandingQuestions.md) as a D-number.
+
+## What already exists
+
+| Area | Today | File |
+| :--- | :--- | :--- |
+| Panel 2 | **Collaboration History**: a tree of conversations that expand to their turns; search with `Ctrl+Shift+F`. No tabs, pinning, archive or delete. | `app/lib/ui/views/consultation_view.dart` |
+| Panel 3 heading | The consultation's description: a text box with the hint *New consultation* until one is given, then the description with a pencil. | `consultation_view.dart` (`_ConsultationTitle`) |
+| Vertical tabs | **Models**, **Summary** and **Refinement** (D38), in Tabbed or Split-Grid View. Models reopens on the Model tab last shown; that is remembered once for the whole app, not per turn. | `consultation_view.dart`, `app_state.dart` |
+| Streaming | `GatewayClient.streamCompletion(model, prompt)` sends a single prompt with no conversation history. **Only a mock implements it**, for every category including On Device. Failures are simulated: out of memory, timeout, template, and other. | `app/lib/data/repositories.dart`, `app/lib/data/mock/mock_repositories.dart` |
+| Summary | `streamConsultation` (mock) runs automatically once every response has finished or failed, with blind labels as keys. Shown as plain text. | `app_state.dart` (`_runConsultation`) |
+| Winner | About 200 references in the app and 60 in the docs. The main ones:<br>• `ModelResponse.winner`, `toggleWinner` and *None acceptable*;<br>• `Refinement.baseModelId`, `refinedWinner` and `refinementLosers`;<br>• `PreferencePair.winner` and `winnerModelId`.<br>Pairs are built only from a Refinement of a marked Winner. | `app/lib/domain/models.dart`, `app_state.dart` and others |
+| Refinement | A text editor. Saving needs a marked Winner and an edit to it. No highlighting, no Contribution Record, no versions. | `consultation_view.dart` |
+| Storage | `ConsultationRepository` (load, save) and `PreferenceRepository`: in-memory mocks only. | `repositories.dart`, `mock_repositories.dart` |
+| Markdown | Responses and the Summary are shown as plain text; the app has no Markdown renderer. | — |
+| Local Model Gateway | Ollama adapter with a streaming `chat()` that only the smoke test uses; secret store; a config directory per device; Offline Lock. No consultation or storage endpoints. | `gateway/alembra_gateway/ollama.py`, `app.py`, `device.py` |
+| Account view | Lists Personal and Shared Knowledge Clouds as placeholders, with *Deploy to Google Cloud*. | `app/lib/ui/views/account_view.dart` |
+
+---
+
+## Decisions
+
+Proposed 2026-12-23. **K** numbers are local to this list; each becomes a D-number when confirmed.
+
+| # | Question | Proposal | Used in |
+| :--- | :--- | :--- | :--- |
+| **K1** | **No Winner** | **Decided 2026-12-23.** Partly supersedes D28 and D30, and replaces Q19's ★ and Q39's *Winners* bullet.<br>• **No answer is ever marked best.** AI, usually a custom Knowledge Cloud model, writes the **Summary**. The user's **Refinement** can build on the Summary or not reference it at all.<br>• **None acceptable goes too.** A turn without a saved Refinement simply has no training material.<br>• **Refined Winner becomes Refinement** everywhere: the lexicon, the vision, the roadmap, the UX and the brand.<br>• **Memory Amber** marks a saved Refinement and retained memory, no longer Winners. | C0 |
+| **K2** | **How Preference Pairs are formed** (Q3, Q38 *How many per turn*) | • **One Refinement per turn.** Its **latest saved version** is the chosen side of a DPO pair against **every response that finished**. Failed responses never take part.<br>• **The Summary is not paired**, because it is not a Roster response and is often the user's own model. What it contributed is kept in the Contribution Record (K6).<br>• **New names:** B1's `(prompt, winner, loser)` becomes **`(prompt, chosen, rejected)`**, the usual DPO terms. SFT records are `(prompt, refinement)`. | C0, C8 |
+| **K3** | **What qualifies a Refinement as training material for now** (Q37 criteria) | Saved, not empty, and not identical (ignoring whitespace) to any one response or to the Summary. Stricter criteria stay open in Q37. The Refinement tab says whether the current text qualifies, and why not. | C8 |
+| **K4** | **The user's Knowledge Cloud in 27.1, and where Consultation History is stored** (Q2; the storage parts of Q25, Q32 and Q42) | • **The first Knowledge Cloud** is the **On Device Knowledge Cloud**, run by the Local Model Gateway.<br>• **Its Preference Store** is a SQLite database in the Local Model Gateway's data directory. It holds every consultation, turn, response, Summary, Refinement version, Contribution Record and Preference Pair, and works with no network and under Offline Lock.<br>• **The browser is never the only copy:** the client keeps only an outbox of writes not yet acknowledged.<br>• **Later:** a Personal Knowledge Cloud (27.2) serves the same API. How the two sync is deferred. | C1, C3, C4, C5 |
+| **K5** | **The Consultation LLM** (Q38: which model, when it runs, what it produces, cost) | • **Which model:** chosen on the Knowledge Cloud page (C5). The default is the user's own On Device Knowledge Cloud model marked as their Consultation LLM, otherwise the largest On Device model that fits this device. "Purpose-built" means a versioned prompt template plus the user's model, not a separately trained model.<br>• **When:** automatically, once every response has finished or failed, or a set time (default 60 s) after the first one finishes, whichever comes first. A late response marks the Summary *out of date*, with **Regenerate**, which can also use another model.<br>• **What:** Markdown in fixed sections, citing responses by blind label: *Where they agree*, *Where they differ*, *Likely errors*, *Strongest elements*, and a merged *Draft*. It never names a best answer.<br>• **Blind:** it always sees blind labels, so it can never reveal which model wrote what.<br>• **Cost:** included in the status bar's Consultation cost (0 for On Device). Detailed metering belongs to Model Analytics.<br>• **Offline Lock:** only On Device models can be chosen. | C5, C7 |
+| **K6** | **Highlighting and the Contribution Record** (Q39) | • **Making a highlight:** select text in a Model tab or the Summary, then choose **Add to Refinement**: a floating button, a key (proposed `Ctrl+Shift+Enter`) or the context menu.<br>• **Where it goes:** it is inserted at the Refinement's cursor, or at the end. Submitted text stays shaded in its source, and the same text can be added again. Removing it from the Refinement does not remove the record that it was added.<br>• **What is recorded:**<br>&nbsp;&nbsp;◦ the source: a response, by model id and blind label, or the Summary, with its model;<br>&nbsp;&nbsp;◦ the text and its character range;<br>&nbsp;&nbsp;◦ when it was added, and in what order;<br>&nbsp;&nbsp;◦ where it was inserted;<br>&nbsp;&nbsp;◦ how much of it survives in the saved Refinement, computed on each save.<br>• **Storage:** kept with the turn and exported with it. | C9 |
+| **K7** | **Continuing a consultation** (Q4) | • **Any consultation that is not archived can be reopened and continued at any time.** Archived consultations can be read but not continued until restored.<br>• **Each model keeps its own thread.** When a turn has a saved Refinement, it **replaces each model's answer** in the history every model sees on the next turn, so the user's knowledge carries forward.<br>• The composer says which history is sent. A per-consultation choice can come later. | C2, C11 |
+| **K8** | **Panel 2: Active, Pinned and History** (new; extends D4) | • **The heading** changes from *Collaboration History* to **Model Collaboration**. Three tabs sit at its top:<br>&nbsp;&nbsp;◦ **Active:** the consultations the user is working on, like VS Code's Open Editors. A consultation is Active from when it is created or opened until the user closes it (× on its row, or **Close**). Closing never archives: the consultation stays in History. A consultation still streaming is always Active.<br>&nbsp;&nbsp;◦ **Pinned:** the consultations the user pinned, in the order they arrange. Pinned stays pinned until unpinned, whether or not it is Active.<br>&nbsp;&nbsp;◦ **History:** every consultation that is not archived, by last activity and grouped by date (Today, Yesterday, This week, Older), with search. A collapsed **Archived (n)** section sits at its bottom.<br>• **The same consultation** can appear in all three tabs; selecting it in any of them opens it in Panel 3. Each consultation still expands to its turns.<br>• **Archive** removes a consultation from Active and Pinned. Archived consultations stay captured, exportable and usable for training: archiving only tidies the lists.<br>• **Delete permanently** is offered only on archived consultations. It needs confirmation and removes the consultation, its Contribution Records and its Preference Pairs from the Preference Store.<br>• **Active and Pinned** are stored with the consultation, so they follow the user to every device. | C10 |
+| **K9** | **Model tab state** (extends D38) | • **Per turn:** which vertical tab and Model tab were shown, and the scroll positions. Restored when the turn is shown again, and kept in local preferences, not the Preference Store.<br>• **Streams keep running** when the user moves to another turn or consultation.<br>• **Each Model tab** shows its status shape and live counters. **Stop** and **Retry** work per response and for the whole turn.<br>• **Tab order** is the Active Roster order when the prompt was sent. A model removed from the inventory later still shows under the name stored with the response. | C6 |
+| **K10** | **Sample responses in a real store** | • **Frontier SaaS models stay sample data** in this scope, because the cloud Gateway does not exist yet. A mixed roster streams real On Device answers and sample Frontier answers.<br>• **Every sample response** is captured with `sample: true`, is never training material, and is left out of exports unless the user asks for it. | C1, C3 |
+| **K11** | **The capture format** (adopts P6 for consultations) | • **One versioned JSON document per turn** (`schemaVersion: 1`), the same in the client, the Gateway's API and the JSONL export.<br>• **Every record keeps its provenance:** model, provider, route, `LLM_type`, BYOM Governance, quantization, temperature, timestamps and `sample`. This lets data that a provider's terms make ineligible be filtered out later (Q5), and gives Model Analytics what it measures. | C1, C3, C14 |
+
+**Left open by this list**, to resolve when the step that needs them starts:
+* Blind Mode timing (Q7);
+* the Frontier SaaS terms (Q5);
+* stricter Refinement criteria (Q37);
+* Split-Grid View with the Refinement beside the models (Q38);
+* keys for the Summary and the Refinement (Q38).
+
+---
+
+## Steps
+
+### C0. Remove Winner *(K1, K2)*
+
+- [ ] **Domain and state:**
+  - Remove `ModelResponse.winner`, `toggleWinner`, `noneAcceptable` and `markNoneAcceptable`.
+  - Remove `Refinement.baseModelId`, `refinedWinner` and `refinementLosers`.
+  - Rename `PreferencePair.winner`, `winnerModelId` and `loserModelId` to `chosen` and `rejectedModelId` (K2).
+  - Build pairs from the Refinement against every response that finished.
+- [ ] **UI:**
+  - Remove the Winner and *None acceptable* buttons, the ★ markers, the Q3 badge and the Winner hint texts from the Consultation view.
+  - Update the Dataset, Training, Stewardship and Memory views, the status bar ("Approved Refinements") and the About dialog.
+  - Remove the keymap's Winner commands.
+- [ ] **Sample data and tests:** update `mock_data.dart`, `mock_repositories.dart`, `review_sample_data.dart` and every test that marks Winners.
+- [ ] **Docs:**
+  - Update CoreLexicon (Refined Winner becomes Refinement; drop Winner and Loser).
+  - Update Alembra_ProductVision, ProductRoadmap (EP-004, EP-005), UX_Layout, BrandGuidelines (Memory Amber), TechnologyStack, FirestoreSchema, README and app/README.
+  - In OutstandingQuestions, record K1 and K2 as D-numbers, mark Q3 and Q19 resolved, and reword Q5, Q8, Q34, Q37 to Q39, P1 and P3.
+- [ ] **Check:** `grep -ri winner` finds nothing in `app/` or `docs/` except the history in the Resolved table.
+
+### C1. The contract *(K4, K10, K11)*
+
+- [ ] **`KnowledgeCloudService`:**
+  - information about the Knowledge Cloud: kind, device, storage used, counts;
+  - list consultations by tab (Active, Pinned, History, Archived), a page at a time;
+  - load a consultation;
+  - create, rename, open, close, pin, unpin, reorder pins, archive, restore and delete a consultation;
+  - append a turn;
+  - record a response's final state and the Summary;
+  - save a Refinement version, and append contributions;
+  - search and export.
+- [ ] **The chat call:** `GatewayClient.streamCompletion` takes the conversation's messages, the model's settings (system prompt, temperature, context window, `keep_alive`) and a cancel token, rather than a bare prompt.
+- [ ] **Domain:**
+  - `Conversation` gains `updatedAt`, `activeSince`, `pinnedOrder` and `archivedAt`.
+  - `Turn` gains the Summary's model, template version and state (`outOfDate`), Refinement versions, and contributions.
+  - `ModelResponse` stores the model's name and provenance at send time (K11), and `sample` (K10).
+- [ ] **Serialization:** JSON at `schemaVersion: 1`, with round-trip tests.
+- [ ] **The mock:** `MockKnowledgeCloudService` replaces `MockConsultationRepository` and `MockPreferenceRepository`, for tests and the public preview.
+
+### C2. Real On Device answers *(K7)*
+
+- [ ] **`POST /models/{name}/chat` in the Local Model Gateway:** an SSE stream wrapping Ollama's `/api/chat`.
+  - It sends the model's system prompt, temperature, context window and `keep_alive`, and the conversation's messages.
+  - Closing the connection stops generation.
+- [ ] **Failures** map to `ResponseFailure`: out of memory, timeout, template (runaway output stopped), and other.
+- [ ] **Token counts and timings** come from Ollama's final chunk.
+- [ ] **`HttpGatewayClient`** routes On Device models here, and everything else to the sample Gateway (K10). From this step on, the desktop app and the web app with a Local Model Gateway consult real On Device models.
+
+### C3. The Preference Store *(K4, K10, K11)*
+
+- [ ] **SQLite** in the Local Model Gateway's data directory (`device.py`):
+  - tables for consultations, turns, responses, Summaries, Refinement versions, contributions and Preference Pairs;
+  - write-ahead logging, schema migrations, and a full-text index of prompts, responses and Refinements.
+- [ ] **Endpoints under `/knowledge-cloud`** implement C1's contract.
+  - Writes are idempotent, using client-generated ids, so retrying is always safe.
+  - Works under Offline Lock.
+- [ ] **Tests** run on temporary directories, never the user's real data directory. They cover a crash between writes and a migration from each earlier schema.
+
+### C4. Capturing every consultation *(K4)*
+
+- [ ] **`HttpKnowledgeCloudService`.** The app loads Model Collaboration from the Knowledge Cloud on startup, a page at a time.
+- [ ] **What is written, and when:**
+  - every turn, when it is sent;
+  - every response, when it ends, with its text, tokens, latency, failure and provenance.
+- [ ] **An outbox** of writes not yet acknowledged, kept on disk on desktop and in IndexedDB on web, and replayed in order when the Local Model Gateway comes back.
+- [ ] **Tests:**
+  - a whole consultation round-trips through the store;
+  - restarting the app or the Local Model Gateway mid-stream loses at most the unfinished response;
+  - the outbox drains in order.
+
+### C5. The user's Knowledge Cloud *(K4, K5)*
+
+- [ ] **A Your Knowledge Cloud page** in the Account view's Panel 3. It shows:
+  - the Knowledge Cloud's kind: On Device now, with Personal and Shared marked *27.2* and *27.4*;
+  - the device, and the Local Model Gateway's state, linking to the Doctor when it is not ready;
+  - where the Preference Store lives and how much space it uses;
+  - counts of consultations, turns, Refinements and Preference Pairs.
+- [ ] **Consultation LLM settings:** the model; *Run automatically*, with the wait in seconds, or *On demand*; the template version.
+- [ ] **Export and Back up**, wired up in C14. Each Knowledge Cloud model's Training Mode stays where it is, on the model.
+- [ ] **A Knowledge Cloud status bar item** with its own dialog (D34): the Knowledge Cloud's state, unsaved writes waiting in the outbox, and a link to the page.
+- [ ] **With no Local Model Gateway,** consultations still work, and a notice says they are not being kept, linking to the Doctor. On web, the Doctor guides installing the Local Model Gateway; on desktop it starts with the app.
+
+### C6. Model tab state *(K9)*
+
+- [ ] **Per-turn view state** (vertical tab, Model tab, scroll positions), restored when the turn is shown again and kept in local preferences.
+- [ ] **Streams continue** while another turn or consultation is shown. Panel 2 shows a spinner on turns still streaming.
+- [ ] **Stop and Retry**, for one response and for the whole turn. A retried response replaces the earlier one, which is kept in history.
+- [ ] **Live counters:** status shape, tokens, tokens per second and latency on each Model tab and in Split-Grid View.
+- [ ] **Keys:** `Alt+1..N` and `Ctrl+PageDown`/`Ctrl+PageUp` follow the stored tab order.
+- [ ] **Markdown:** responses render Markdown (code blocks with copy, tables, lists) in Model tabs, Split-Grid View and the Summary, identically on web and desktop. Choose the package in this step.
+
+### C7. The Summary *(K5)*
+
+- [ ] **`POST /knowledge-cloud/summary`:** the Local Model Gateway builds the prompt from the versioned template, using blind labels only, streams the Consultation LLM's answer, and stores it with its model and template version.
+  - The template lives in the Gateway codebase, so a Personal Knowledge Cloud uses the same one.
+- [ ] **States:**
+  - waiting for *n* responses, with the time left before it runs;
+  - writing;
+  - done;
+  - failed, with the reason and **Retry**;
+  - *out of date*, when a response arrives or is retried after it ran.
+- [ ] **Regenerate,** with a model picker. The model and template version that wrote it are shown, and earlier Summaries of the turn are kept.
+- [ ] **Rendering:** the fixed sections render as Markdown, and blind labels are links that open their Model tab.
+- [ ] **Tests** cover the sections, failed responses, and that no model name or provider ever reaches the prompt.
+
+### C8. Editing the Refinement *(K2, K3)*
+
+- [ ] **Starting points:** it starts empty, with **Start from the Summary's draft** (copies the *Draft* section) and **Start from a response**. Writing from scratch is just as valid.
+- [ ] **Saving:**
+  - a draft is autosaved locally while typing;
+  - **Save** creates a new version in the Preference Store;
+  - **Discard changes** returns to the last saved version;
+  - **Delete Refinement** removes it and its pairs.
+- [ ] **Edit after saving,** at any time while the consultation is not archived. Earlier versions are listed and can be restored; only the latest is training material.
+- [ ] **Compare** shows the Refinement against the Summary or any response, as a diff.
+- [ ] **A line under the editor** says whether the text qualifies (K3), and how many Preference Pairs saving it will make.
+- [ ] **The Refinement vertical tab** turns Memory Amber when a saved version exists.
+
+### C9. Highlighting and the Contribution Record *(K6)*
+
+- [ ] **Add to Refinement:** select text in a Model tab or the Summary, then use the floating button, the key or the context menu.
+  - It is inserted at the Refinement's cursor, or appended.
+  - The Refinement tab shows a count of new additions.
+- [ ] **Shading:** submitted text stays shaded in its source, with a tooltip saying when it was added. The shading also shows in Split-Grid View.
+- [ ] **A Contributions list** beside the editor shows each addition, its source and how much of it survives. Clicking one shows it in its source.
+- [ ] **The Contribution Record** is saved with each Refinement version.
+
+### C10. Model Collaboration: Active, Pinned and History *(K8)*
+
+- [ ] **The heading** becomes **MODEL COLLABORATION**, with **Active**, **Pinned** and **History** tabs at its top.
+  - The command *Search Collaboration History* becomes *Search Model Collaboration*.
+  - Update the keymap, the command palette, UX_Layout and the tests.
+- [ ] **Active:**
+  - × and **Close** on each row;
+  - **Close others** and **Close all**;
+  - a new consultation, or one opened from History, becomes Active.
+- [ ] **Pinned:** **Pin** and **Unpin** from the context menu, the command palette and a key; drag to reorder.
+- [ ] **History:**
+  - grouped by date, with search;
+  - **Archive** from the context menu, the command palette and a key (proposed `Delete`), with **Undo** in a toast;
+  - **Archived (n)** at the bottom, with **Restore** and **Delete permanently**. Delete is confirmed and names what is lost.
+- [ ] **An archived consultation** opens read-only in Panel 3, with **Restore to continue** in place of the composer.
+- [ ] **Which tab is shown** and the expanded rows are kept in local preferences.
+
+### C11. Continuing a consultation *(K7)*
+
+- [ ] **Reopening:** a consultation reopened from any tab shows its last turn, ready for a follow-up prompt.
+- [ ] **Follow-up prompts** go to the current Active Roster:
+  - each model that took part keeps its own thread, with any saved Refinement in place of the models' answers;
+  - a model new to the consultation gets the shared history: prompts and Refinements only.
+- [ ] **Above the composer,** a line says what history is sent. For example: "Each model sees its own answers, with your Refinement of turn 2 in their place".
+- [ ] **Earlier turns stay editable:** their Refinements can be revised at any time. Revising one changes the history only for turns sent after the change.
+
+### C12. Search and history at scale
+
+- [ ] **`Ctrl+Shift+F`** uses the store's full-text index, including archived consultations when asked.
+- [ ] **Performance:** Panel 2 and search stay responsive with 10,000 turns, tested on a generated database.
+
+### C13. Durability
+
+- [ ] **Capture** of Summaries, Refinement versions and their Contribution Records is complete. Preference Pairs are rebuilt from the latest version, and sample responses are never paired.
+- [ ] **Recovery:**
+  - the Local Model Gateway stopped mid-turn;
+  - Ollama stopped;
+  - the disk full;
+  - two windows open on the same Knowledge Cloud: the last write wins per field, and the other window is refreshed.
+
+### C14. Export, backup and restore *(K11)*
+
+- [ ] **Export** the Consultation History and the Preference Pairs as versioned JSONL. The user can include or leave out archived consultations and sample responses; by default archived ones are included and sample responses are left out.
+- [ ] **Back up** writes a consistent copy of the database; **Restore** replaces it after confirmation. Both are offered on the Knowledge Cloud page.
+
+### C15. Real-device verification
+
+- [ ] **On Linux desktop and in Chrome,** with the user's real Ollama models (read-only use) and a temporary Local Model Gateway data directory:
+  - several consultations with a mixed roster, continued on another day;
+  - a Summary from an On Device model;
+  - Refinements built from highlights;
+  - pin, close, archive, restore and delete;
+  - export;
+  - a restart in the middle of a stream.
+- [ ] **Record the results** in a `Consultation_Verification.md`.
+- [ ] **Smoke test** the Windows and macOS builds in CI.
+- [ ] **Update** the docs and the roadmap.
+
+---
+
+## Sequencing
+
+1. **C0 first.** Removing Winner touches the domain, state, views, tests and docs that every later step changes.
+2. **C1, then C2 to C4: the contract, then real data.** After C4, every consultation is a real one: real On Device answers, captured in the user's Knowledge Cloud.
+3. **C5 to C11 on real data.**
+   * C6 (Model tabs and Markdown) comes before C7 and C9, which render inside it.
+   * C8 comes before C9, which inserts into the editor.
+   * C10 depends only on C4, so it can be done at any point after it, as a small step between larger ones.
+4. **C12 to C15** harden what is built, and verify it on real machines.
+
+**Possible later additions,** not in this draft:
+* **Reason tags** on a Refinement (P2).
+* **Forking a turn** into a new consultation, to try a different direction without changing the original.
+
+---
+
+## Deferred
+
+* **Training** in any form: [ModelTraining_TaskList.md](ModelTraining_TaskList.md).
+* **Analytics**, including the per-consultation cost meter (Q12) and contribution rates: [ModelAnalytics_TaskList.md](ModelAnalytics_TaskList.md).
+* **Personal and Shared Knowledge Clouds:** deploying them, and syncing the On Device Preference Store with them (Q31, Q33, Q35, Q42).
+* **Real Frontier SaaS answers:** the cloud Gateway and provider keys (Q25 to Q30).
+* **Blind Mode** (Q7). The Summary and the Contribution Record already use blind labels, so Blind Mode can be added without changing captured data.
+* **Stricter Refinement criteria** (Q37), and reviewing captured data in the Dataset view beyond what C0 changes (EP-005, see [ModelTraining_TaskList.md](ModelTraining_TaskList.md)).
