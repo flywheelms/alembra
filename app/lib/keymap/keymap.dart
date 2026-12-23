@@ -38,7 +38,7 @@ enum AppShortcut {
   quickOpen(
     category: ShortcutCategory.general,
     action: 'Go to conversation',
-    description: 'Jump to a conversation in Prompt History by typing part of its title.',
+    description: 'Jump to a conversation in Collaboration History by typing part of its title.',
     defaultKeys: ['ctrl+p'],
     command: 'workbench.action.quickOpen',
     vsCodeAction: 'Go to File (Quick Open)',
@@ -54,7 +54,7 @@ enum AppShortcut {
   ),
   searchHistory(
     category: ShortcutCategory.general,
-    action: 'Search Prompt History',
+    action: 'Search Collaboration History',
     description: 'Search the prompts and responses of every conversation.',
     defaultKeys: ['ctrl+shift+f'],
     command: 'workbench.action.findInFiles',
@@ -105,7 +105,7 @@ enum AppShortcut {
   showConsultation(
     category: ShortcutCategory.views,
     action: 'Show Consultation',
-    description: 'Open the Consultation view and its Prompt History.',
+    description: 'Open the Consultation view and its Collaboration History.',
     defaultKeys: ['ctrl+shift+e'],
     command: 'workbench.view.explorer',
     vsCodeAction: 'Show Explorer',

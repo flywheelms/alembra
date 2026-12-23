@@ -13,7 +13,7 @@ import '../workbench.dart';
 import '../widgets/common.dart';
 import 'add_on_device_model.dart' show showAddOnDeviceModel;
 
-// ── Panel 2: Prompt History as a conversation tree ─────────────────────────
+// ── Panel 2: Collaboration History as a conversation tree ──────────────────
 
 class ConversationTree extends StatefulWidget {
   const ConversationTree({super.key});
@@ -32,7 +32,7 @@ class _ConversationTreeState extends State<ConversationTree> {
     return Column(
       children: [
         PanelHeader(
-          title: 'Prompt History',
+          title: 'Collaboration History',
           actions: [
             const OpenQuestionBadge('Q4', tooltip: 'How turns carry history forward is open: Q4'),
             IconButton(
