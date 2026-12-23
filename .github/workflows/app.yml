@@ -13,9 +13,10 @@
 #  The Local Model Gateway (gateway/) is packaged with PyInstaller on each
 #      system (it does not cross-compile), smoke tested, installed with its
 #      install script, bundled in that system's desktop build, and published
-#      on its own for the web app's users. Before packaging, its fallback
-#      Recommended list is replaced by the one published on alembra.org when
-#      that one has a higher version.
+#      on its own for the web app's users; each desktop build waits only for
+#      its own system's package (package-local-model-gateway.yml). Before
+#      packaging, its fallback Recommended list is replaced by the one
+#      published on alembra.org when that one has a higher version.
 #  The macOS and Windows builds are not signed yet (no Apple Developer ID
 #      or Windows code-signing certificate): macOS gets an ad-hoc signature.
 #  Release (tag v*): attaches the desktop builds, the web build and the
@@ -28,9 +29,9 @@ on:
   push:
     branches: [main]
     tags: ['v*']
-    paths: ['app/**', 'gateway/**', '.github/workflows/app.yml']
+    paths: ['app/**', 'gateway/**', '.github/workflows/app.yml', '.github/workflows/package-local-model-gateway.yml']
   pull_request:
-    paths: ['app/**', 'gateway/**', '.github/workflows/app.yml']
+    paths: ['app/**', 'gateway/**', '.github/workflows/app.yml', '.github/workflows/package-local-model-gateway.yml']
   workflow_dispatch:
 
 permissions:
@@ -72,98 +73,30 @@ jobs:
           path: app/coverage/lcov.info
           retention-days: 14
 
-  build-local-model-gateway:
-    name: Package the Local Model Gateway (${{ matrix.name }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        # Linux (on the oldest supported runner, so the program runs on older
-        # glibc too), macOS and Windows; macOS is left out on PRs (see the note
-        # at the top). Both lists are written out because a matrix entry
-        # cannot be dropped by condition, and env is not available here.
-        include: >-
-          ${{ fromJSON(github.event_name == 'pull_request'
-          && '[{"os":"ubuntu-22.04","name":"Linux","target":"linux-x64","archive":"tar.gz","exe":""},{"os":"windows-2025","name":"Windows","target":"windows-x64","archive":"zip","exe":".exe"}]'
-          || '[{"os":"ubuntu-22.04","name":"Linux","target":"linux-x64","archive":"tar.gz","exe":""},{"os":"macos-15","name":"macOS","target":"macos-arm64","archive":"tar.gz","exe":""},{"os":"windows-2025","name":"Windows","target":"windows-x64","archive":"zip","exe":".exe"}]') }}
-    env:
-      PROGRAM: dist/alembra-local-model-gateway/alembra-local-model-gateway${{ matrix.exe }}
-      ARCHIVE: alembra-local-model-gateway-${{ matrix.target }}.${{ matrix.archive }}
-    defaults:
-      run:
-        working-directory: gateway
-        shell: bash
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0 # tags: one version number with the client
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
-          cache: pip
-          cache-dependency-path: gateway/pyproject.toml
-      - name: Set the version
-        run: |
-          v=$(git describe --tags --always)
-          echo "ALEMBRA_VERSION=${v#v}" >> "$GITHUB_ENV"
-      - run: pip install '.[package]'
-      # The fallback Recommended list: the one published on alembra.org when
-      # it is newer than this commit's, so every release bundles the latest.
-      - name: Bring the bundled Recommended list up to date
-        run: python packaging/refresh_recommended.py
-      - run: python packaging/build.py --version "$ALEMBRA_VERSION" --archive
-      - name: Smoke test the packaged program
-        run: |
-          home=$(mktemp -d)
-          ALEMBRA_GATEWAY_HOME=$home "$PROGRAM" --port 0 > "$home/out" 2> "$home/log" &
-          pid=$!
-          for i in $(seq 1 100); do grep -q URL= "$home/out" && break; sleep 0.3; done
-          url=$(sed -n 's/^ALEMBRA_LOCAL_MODEL_GATEWAY_URL=//p' "$home/out" | tr -d '\r')
-          [ -n "$url" ] || { cat "$home/log"; exit 1; }
-          curl -fsS "$url/api/v1/device" | grep -F "\"version\":\"$ALEMBRA_VERSION\""
-          curl -fsS "$url/api/v1/device/hardware"; echo
-          curl -fsS "$url/api/v1/device/doctor" > /dev/null
-          kill "$pid" 2>/dev/null || true
-          if [ "$RUNNER_OS" = Windows ]; then taskkill //F //IM alembra-local-model-gateway.exe > /dev/null 2>&1 || true; fi
-      - name: Install it with install.sh
-        if: runner.os != 'Windows'
-        run: |
-          export ALEMBRA_LMG_DOWNLOAD_URL="file://$PWD/dist/$ARCHIVE" ALEMBRA_LMG_PORT=4011
-          sh install/install.sh --no-service
-          sh install/install.sh   # with the service: systemd user session (Linux, if any) or LaunchAgent (macOS)
-          if [ "$RUNNER_OS" = macOS ]; then curl -fsS http://127.0.0.1:4011/api/v1/device > /dev/null; fi
-          sh install/install.sh --uninstall
-          if [ "$RUNNER_OS" = macOS ]; then
-            sleep 2
-            ! curl -fsS http://127.0.0.1:4011/api/v1/device > /dev/null 2>&1
-            test ! -e "$HOME/Library/LaunchAgents/ai.alembra.local-model-gateway.plist"
-          fi
-      - name: Install it with install.ps1
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $env:ALEMBRA_LMG_DOWNLOAD_URL = (Resolve-Path "dist/$env:ARCHIVE").Path
-          $env:ALEMBRA_LMG_PORT = '4011'
-          ./install/install.ps1 -NoService
-          ./install/install.ps1
-          Invoke-WebRequest -UseBasicParsing http://127.0.0.1:4011/api/v1/device | Out-Null
-          if (-not (Get-ScheduledTask -TaskName 'Alembra Local Model Gateway' -ErrorAction SilentlyContinue)) { throw 'no scheduled task' }
-          ./install/install.ps1 -Uninstall
-          if (Get-ScheduledTask -TaskName 'Alembra Local Model Gateway' -ErrorAction SilentlyContinue) { throw 'the scheduled task is still there' }
-          if (Test-Path "$env:LOCALAPPDATA\Alembra\local-model-gateway") { throw 'the program is still there' }
-      - uses: actions/upload-artifact@v7
-        with:
-          # An archive keeps the program's executable bit; artifacts do not.
-          name: alembra-local-model-gateway-${{ matrix.target }}
-          path: |
-            gateway/dist/${{ env.ARCHIVE }}
-            gateway/dist/${{ env.ARCHIVE }}.sha256
-          retention-days: 30
+  # One job per system, so each desktop build waits only for its own
+  # system's package (package-local-model-gateway.yml holds the steps).
+  # Linux runs on the oldest supported runner, so the program runs on older
+  # glibc too.
+  package-gateway-linux:
+    name: Package the Local Model Gateway (Linux)
+    uses: ./.github/workflows/package-local-model-gateway.yml
+    with: { os: ubuntu-22.04, target: linux-x64, archive: tar.gz }
+
+  package-gateway-macos:
+    name: Package the Local Model Gateway (macOS)
+    # Not on PRs: see the note at the top.
+    if: github.event_name != 'pull_request'
+    uses: ./.github/workflows/package-local-model-gateway.yml
+    with: { os: macos-15, target: macos-arm64, archive: tar.gz }
+
+  package-gateway-windows:
+    name: Package the Local Model Gateway (Windows)
+    uses: ./.github/workflows/package-local-model-gateway.yml
+    with: { os: windows-2025, target: windows-x64, archive: zip, exe: .exe }
 
   build-linux:
     name: Build Linux desktop
-    needs: [check, build-local-model-gateway]
+    needs: [check, package-gateway-linux]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -205,7 +138,7 @@ jobs:
 
   build-macos:
     name: Build macOS desktop
-    needs: [check, build-local-model-gateway]
+    needs: [check, package-gateway-macos]
     # Not on PRs: see the note at the top. Main, tags and manual runs build it.
     if: github.event_name != 'pull_request'
     runs-on: macos-15
@@ -262,7 +195,7 @@ jobs:
 
   build-windows:
     name: Build Windows desktop
-    needs: [check, build-local-model-gateway]
+    needs: [check, package-gateway-windows]
     runs-on: windows-2025
     timeout-minutes: 40
     defaults:
@@ -344,7 +277,7 @@ jobs:
 
   release:
     name: Publish release
-    needs: [build-linux, build-macos, build-windows, build-web, build-local-model-gateway]
+    needs: [build-linux, build-macos, build-windows, build-web, package-gateway-linux, package-gateway-macos, package-gateway-windows]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     permissions:
