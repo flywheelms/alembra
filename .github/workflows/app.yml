@@ -7,7 +7,9 @@
 #      desktop build and the Local Model Gateway's macOS package): macOS
 #      runners are often unavailable, and a job that never gets one is
 #      cancelled and blocks the PR. They run on main, release tags and
-#      manual runs, so a macOS problem shows up after merging.
+#      manual runs, so a macOS problem shows up after merging. When no macOS
+#      machine takes Build macOS desktop there, retry-macos.yml re-runs it,
+#      at most twice.
 #  The web site (alembra.org, with this app's preview at /app/) is deployed
 #      by site.yml.
 #  The Local Model Gateway (gateway/) is packaged with PyInstaller on each
