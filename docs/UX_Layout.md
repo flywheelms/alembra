@@ -37,7 +37,7 @@ A narrow vertical bar of glyphs that selects the active view. The active view's 
 | :--- | :--- | :--- | :--- |
 | *(top)* Alembra logo | **About Alembra** | 27.1 | Opens a **modal window**: tagline, version, four key benefits, and share buttons (email, text message, LinkedIn, copy link). Also the command **Help: About Alembra**. |
 | Roster | **Model Inventory** | 27.1 | Panel 2: list of LLMs, with a Roster column of checkboxes and a Manage button per category. Panel 3: details and per-model settings of the selected LLM, or a category's management page. |
-| Consultation | **Roster Consultation** | 27.1 | Panel 2: Prompt History as a conversation tree. Panel 3: the selected turn's responses, the Active Roster button row, and the prompt composer. |
+| Consultation | **Roster Consultation** | 27.1 | Panel 2: **Collaboration History** as a conversation tree. Panel 3: the selected turn's responses, the Active Roster button row, and the prompt composer. |
 | Dataset | **Dataset review & curation** (EP-005) | 27.1 | Detailed UX later. |
 | Training | **Knowledge Cloud training** (EP-006 – EP-008) | 27.2 | Detailed UX later. |
 | Memory | **Long-Term Memory** (EP-009, EP-010) | 27.3 | Detailed UX later. |
@@ -55,7 +55,7 @@ A view's glyph appears only once that view ships, and only when the user's confi
   - **On Device sizes:** an On Device model's second line shows its size on disk and the GPU memory it needs at its context window, such as *5.4 GB · 7.0 GB GPU memory*, instead of the provider. On the management page the line reads *Ollama · Q4_0 · 5.4 GB · 7.0 GB GPU memory*. Neither says whether the model is loaded now: that changes by the minute and is shown where it can be acted on, in the status bar and the model's details.
   - **Not on this device (D42):** an On Device model whose weights are on another of the user's machines is offline here, and its second line reads *Not on this device · laptop*. Its details start with **Install here**, which pulls it and adds an entry for this device with the same settings; the other device's entry stays. Each management page is also a command palette entry (`Model Inventory: Manage … models`).
   - **Training indicator (D36):** a Knowledge Cloud model being trained shows a monochrome glyph after its name: an infinity sign (∞) for **Continuous** training, a repeating calendar for **Batch** training; its tooltip names the mode and schedule. A model that is not training shows nothing. Panel 2 starts wide enough to show every category name in full beside its Manage button (at least 300 px, measured in the app's font); dragging its edge still resizes it.
-- **Consultation view:** **Prompt History as a tree of conversations.** Each conversation expands to its turns; selecting a turn shows it in Panel 3. How a turn's history carries into the next turn depends on Q4.
+- **Consultation view:** **Collaboration History, a tree of conversations.** Each conversation expands to its turns; selecting a turn shows it in Panel 3. How a turn's history carries into the next turn depends on Q4.
 
 ### Panel 3 — Details
 
@@ -191,7 +191,7 @@ VS Code's editor area already supports tabs and side-by-side split groups, which
 | **Tabbed View** (default for 3+ models) | Tabs in a single editor group |
 | **Split-Grid View** | Split editor groups |
 | Active Roster button row + prompt composer | Chat input pinned below the editor |
-| Prompt History conversation tree | Explorer tree |
+| Collaboration History conversation tree | Explorer tree |
 | Status Bar | Status Bar |
 
 ---
@@ -233,7 +233,7 @@ Settings > Keyboard Shortcuts (or `Ctrl+K Ctrl+S`) shows the current list in the
 | `Ctrl+Shift+P`, `F1` | Show all commands (command palette) | Show All Commands |
 | `Ctrl+P` | Go to conversation | Go to File (Quick Open) |
 | `Ctrl+Tab` | Recent conversations: hold Ctrl, press Tab to move, release to open | Quick Open Previous Recently Used Editor |
-| `Ctrl+Shift+F` | Search Prompt History (prompts and responses) | Search: Find in Files |
+| `Ctrl+Shift+F` | Search Collaboration History (prompts and responses) | Search: Find in Files |
 | `Ctrl+,` | Open Settings | Open Settings |
 | `Ctrl+K Ctrl+S` | Show keyboard shortcuts | Keyboard Shortcuts |
 | `Ctrl+B` | Show or hide Panel 2 | Toggle Primary Side Bar |

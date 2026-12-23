@@ -34,7 +34,7 @@ Future<void> openView(WidgetTester tester, String tooltipPrefix) async {
 void main() {
   testWidgets('workbench shows all four panels', (tester) async {
     await pumpApp(tester);
-    expect(find.text('PROMPT HISTORY'), findsOneWidget);
+    expect(find.text('COLLABORATION HISTORY'), findsOneWidget);
     expect(find.text('Model Roster'), findsOneWidget);
     // The Model Roster glyph sits to the left of the Model Roster label.
     final row = find.ancestor(of: find.text('Model Roster'), matching: find.byType(Row)).first;
@@ -342,10 +342,10 @@ void main() {
 
   testWidgets('narrow windows show Panel 2 as an overlay', (tester) async {
     await pumpApp(tester, size: const Size(700, 900));
-    expect(find.text('PROMPT HISTORY'), findsOneWidget);
+    expect(find.text('COLLABORATION HISTORY'), findsOneWidget);
     await tester.tapAt(const Offset(650, 450));
     await tester.pumpAndSettle();
-    expect(find.text('PROMPT HISTORY'), findsNothing);
+    expect(find.text('COLLABORATION HISTORY'), findsNothing);
   });
 
   group('keyboard shortcuts', () {
@@ -407,7 +407,7 @@ void main() {
       await press(tester, LogicalKeyboardKey.keyX, control: true, shift: true);
       expect(find.text('MODEL INVENTORY'), findsOneWidget);
       await press(tester, LogicalKeyboardKey.keyE, control: true, shift: true);
-      expect(find.text('PROMPT HISTORY'), findsOneWidget);
+      expect(find.text('COLLABORATION HISTORY'), findsOneWidget);
     });
 
     testWidgets('Ctrl+P goes to a conversation', (tester) async {

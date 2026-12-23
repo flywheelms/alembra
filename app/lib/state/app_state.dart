@@ -1546,7 +1546,7 @@ class AppState extends ChangeNotifier {
       ..insert(0, id);
   }
 
-  /// Conversations, most recently used first, then the rest in Prompt History order.
+  /// Conversations, most recently used first, then the rest in Collaboration History order.
   List<Conversation> get recentConversations {
     final byId = {for (final c in conversations) c.id: c};
     return [
