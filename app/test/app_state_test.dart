@@ -114,59 +114,47 @@ void main() {
     expect(state.activeResponseIndex, n - 1);
   });
 
-  test('only a Refined Winner is training material (D28)', () async {
+  test('only a saved Refinement is training material, paired against every finished response', () async {
     final state = await loadedState();
     state.newConversation();
-    state.sendPrompt('Pick the best');
+    state.sendPrompt('Explain it');
     await waitForStreams(state);
     final turn = state.selectedTurn!;
     final n = turn.responses.length;
     List<PreferencePair> turnPairs() => state.pairs.where((p) => p.turnId == turn.id).toList();
 
-    // Marking a Winner alone records no training material.
-    state.toggleWinner(0);
+    // Nothing is training material until a Refinement is saved.
     expect(turnPairs(), isEmpty);
-    final base = turn.responses[0];
 
-    // A Refinement needs a Winner and an edit; for now any edit qualifies.
-    expect(state.saveRefinement('Mine', turn.responses[1].modelId), contains('Mark a Winner'));
-    expect(state.saveRefinement(base.text, base.modelId), contains('Refine the Winner first'));
-    expect(state.saveRefinement('${base.text}!', base.modelId), isNull);
+    // A Refinement can be written from scratch, but not be empty, a response
+    // as it is, or the Summary as it is.
+    expect(state.saveRefinement('   '), contains('empty'));
+    expect(state.saveRefinement(' ${turn.responses[1].text}  '), contains('response as it is'));
+    if (turn.summary.isNotEmpty) expect(state.saveRefinement(turn.summary), contains('Summary as it is'));
+    expect(state.saveRefinement('My own answer.'), isNull);
 
-    // Paired against the original Winner and every other response.
+    // The Refinement is the chosen side against every finished response.
     expect(turnPairs(), hasLength(n));
-    expect(turnPairs().every((p) => p.winner == '${base.text}!' && p.winnerModelId == base.modelId), isTrue);
-    expect(turnPairs().where((p) => p.loserModelId == base.modelId).single.loser, base.text);
+    expect(turnPairs().every((p) => p.chosen == 'My own answer.'), isTrue);
+    expect(turnPairs().map((p) => p.rejectedModelId).toSet(), turn.responses.map((r) => r.modelId).toSet());
 
-    // Another Winner is not a Loser.
-    state.toggleWinner(1);
-    expect(turnPairs(), hasLength(n - 1));
-
-    // Unmarking the refined Winner removes its pairs; marking it again restores them.
-    state.toggleWinner(0);
-    expect(turnPairs(), isEmpty);
-    state.toggleWinner(0);
-    expect(turnPairs(), hasLength(n - 1));
-
-    state.markNoneAcceptable();
-    expect(turnPairs(), isEmpty);
-    expect(turn.responses.any((r) => r.winner), isFalse);
-
-    state.markNoneAcceptable();
-    state.toggleWinner(0);
+    // Saving again replaces the pairs; discarding removes them.
+    expect(state.saveRefinement('${turn.responses[0].text} Refined.'), isNull);
+    expect(turnPairs(), hasLength(n));
+    expect(turnPairs().every((p) => p.chosen.endsWith('Refined.')), isTrue);
     state.discardRefinement();
     expect(turn.refinement, isNull);
     expect(turnPairs(), isEmpty);
   });
 
-  test('sample Preference Pairs all come from Refined Winners', () async {
+  test('sample Preference Pairs all come from saved Refinements', () async {
     final state = await loadedState();
     expect(state.pairs, isNotEmpty);
     final turns = {for (final c in state.conversations) ...c.turns}.toList();
     for (final p in state.pairs) {
       final t = turns.firstWhere((t) => t.id == p.turnId);
       expect(t.refinement, isNotNull);
-      expect(p.winner, t.refinement!.text);
+      expect(p.chosen, t.refinement!.text);
     }
   });
 

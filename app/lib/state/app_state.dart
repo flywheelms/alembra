@@ -1636,6 +1636,7 @@ class AppState extends ChangeNotifier {
             },
             onDone: () {
               if (response.status != ResponseStatus.error) response.status = ResponseStatus.done;
+              if (turn.refinement != null) _rebuildPairsFor(turn);
               _finishIfAllArrived(turn);
               notifyListeners();
             },
@@ -1733,56 +1734,35 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
-  /// Toggles the Winner mark on response [index] of the selected turn. Only a
-  /// finished response can become a Winner; an error never can.
-  void toggleWinner([int? index]) {
-    final t = selectedTurn;
-    if (t == null) return;
-    final i = index ?? activeResponseIndex;
-    if (i < 0 || i >= t.responses.length) return;
-    if (!t.responses[i].winner && t.responses[i].status != ResponseStatus.done) return;
-    t.responses[i].winner = !t.responses[i].winner;
-    if (t.responses[i].winner) t.noneAcceptable = false;
-    _rebuildPairsFor(t);
-    notifyListeners();
-  }
-
-  /// Marks every response in the selected turn as unacceptable (see Q3).
-  void markNoneAcceptable() {
-    final t = selectedTurn;
-    if (t == null) return;
-    t.noneAcceptable = !t.noneAcceptable;
-    if (t.noneAcceptable) {
-      for (final r in t.responses) {
-        r.winner = false;
-      }
-    }
-    _rebuildPairsFor(t);
-    notifyListeners();
-  }
-
-  /// Why [text] cannot be saved as the Refinement of [baseModelId]'s Winner in
-  /// the selected turn, or null if it can. For now any edit qualifies (Q37).
-  String? validateRefinement(String text, String? baseModelId) {
+  /// Why [text] cannot be saved as the selected turn's Refinement, or null if
+  /// it can. The Refinement can build on the Summary and on elements of any
+  /// response, or reference neither; for now it qualifies unless it is
+  /// identical, ignoring whitespace, to a response or to the Summary (Q37).
+  String? validateRefinement(String text) {
     final t = selectedTurn;
     if (t == null) return 'Select a turn first.';
-    if (t.noneAcceptable) return 'This turn is marked "none acceptable". Undo that and mark a Winner first.';
-    final base = t.responses.where((r) => r.modelId == baseModelId && r.winner).firstOrNull;
-    if (base == null) return 'Mark a Winner first: a Refinement draws on elements from the best answers.';
-    if (text.trim().isEmpty) return 'The Refinement is empty.';
-    if (text.trim() == base.text.trim()) {
-      return 'Refine the Winner first: a selected answer is never training material without your Refinement.';
+    final mine = _normalized(text);
+    if (mine.isEmpty) return 'The Refinement is empty.';
+    if (t.summary.isNotEmpty && mine == _normalized(t.summary)) {
+      return 'This is the Summary as it is. Refine it with your own knowledge and judgment first.';
+    }
+    for (final r in t.responses) {
+      if (r.text.isNotEmpty && mine == _normalized(r.text)) {
+        return 'This is ${responseLabel(r)}\'s response as it is. Refine it with your own knowledge and judgment first.';
+      }
     }
     return null;
   }
 
-  /// Saves [text] as the Refinement of [baseModelId]'s Winner in the selected
-  /// turn. Returns an error message, or null.
-  String? saveRefinement(String text, String? baseModelId) {
-    final error = validateRefinement(text, baseModelId);
+  static String _normalized(String text) => text.trim().replaceAll(RegExp(r'\s+'), ' ');
+
+  /// Saves [text] as the selected turn's Refinement. Returns an error
+  /// message, or null.
+  String? saveRefinement(String text) {
+    final error = validateRefinement(text);
     if (error != null) return error;
     final t = selectedTurn!;
-    t.refinement = Refinement(text: text.trim(), baseModelId: baseModelId!, savedAt: DateTime.now());
+    t.refinement = Refinement(text: text.trim(), savedAt: DateTime.now());
     _rebuildPairsFor(t);
     services.consultations.saveConversation(selectedConversation!);
     notifyListeners();
@@ -1798,25 +1778,23 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Rebuilds [t]'s Preference Pairs. Only a Refined Winner is training
-  /// material (D28): the Refinement is paired against its original Winner and
-  /// every response that is not a Winner. A turn without a Refinement, or whose
-  /// refined Winner is no longer marked, has none.
+  /// Rebuilds [t]'s Preference Pairs: its saved Refinement, the chosen side,
+  /// against every response that finished. A turn without a Refinement has
+  /// none.
   void _rebuildPairsFor(Turn t) {
     pairs.removeWhere((p) => p.turnId == t.id);
     final refinement = t.refinement;
     if (refinement != null) {
-      for (final l in t.refinementLosers) {
+      for (final r in t.refinementRejected) {
         pairs.insert(
           0,
           PreferencePair(
             id: 'p${_ids++}',
             turnId: t.id,
             prompt: t.prompt,
-            winnerModelId: refinement.baseModelId,
-            winner: refinement.text,
-            loserModelId: l.modelId,
-            loser: l.text,
+            chosen: refinement.text,
+            rejectedModelId: r.modelId,
+            rejected: r.text,
             createdAt: refinement.savedAt,
           ),
         );

@@ -24,7 +24,7 @@ abstract final class AlembraColors {
   /// Frontier Coral: Frontier models.
   static const frontier = Color(0xFFDE3F4C);
 
-  /// Memory Amber: retained memory, Winners, and primary actions; the app's seed color.
+  /// Memory Amber: retained memory, saved Refinements, and primary actions; the app's seed color.
   static const memory = Color(0xFFF7AA2A);
 
   /// Memory Amber Deep: the drop's Preference Pair facet.

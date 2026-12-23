@@ -92,7 +92,6 @@ class _WorkbenchState extends State<Workbench> {
       AppShortcut.nextResponse => (_) => inConsultation(() => state.cycleResponse(1)),
       AppShortcut.previousResponse => (_) => inConsultation(() => state.cycleResponse(-1)),
       AppShortcut.toggleLayout => (_) => inConsultation(state.toggleLayout),
-      AppShortcut.markWinner => (_) => inConsultation(state.toggleWinner),
       AppShortcut.zoomIn => (_) => state.zoomBy(1),
       AppShortcut.zoomOut => (_) => state.zoomBy(-1),
       AppShortcut.zoomReset => (_) => state.resetZoom(),

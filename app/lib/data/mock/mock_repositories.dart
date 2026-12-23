@@ -123,7 +123,7 @@ class MockPreferenceRepository implements PreferenceRepository {
 
   @override
   Future<String> exportJsonl(List<PreferencePair> pairs) async =>
-      pairs.map((p) => jsonEncode({'prompt': p.prompt, 'chosen': p.winner, 'rejected': p.loser})).join('\n');
+      pairs.map((p) => jsonEncode({'prompt': p.prompt, 'chosen': p.chosen, 'rejected': p.rejected})).join('\n');
 }
 
 class MockTrainingService implements TrainingService {

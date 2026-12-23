@@ -97,7 +97,7 @@ void main() {
       expect(state.modelById('gemma-12b')!.healthCheckedAt!.isAfter(before), isFalse);
     });
 
-    test('an error response is never a Winner and makes no Preference Pair', () async {
+    test('a failed response makes no Preference Pair', () async {
       final state = await checkedState();
       state.newConversation();
       state.sendPrompt('Hello');
@@ -106,14 +106,11 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 5));
       }
       turn.responses[1].status = ResponseStatus.error;
-      state.toggleWinner(1);
-      expect(turn.responses[1].winner, isFalse);
-      state.toggleWinner(0);
-      expect(state.saveRefinement('${turn.responses[0].text} (edited)', turn.responses[0].modelId), isNull);
+      expect(state.saveRefinement('${turn.responses[0].text} (edited)'), isNull);
       final pairs = state.pairs.where((p) => p.turnId == turn.id);
-      // The original Winner and every response but the failed one.
+      // Every response but the failed one.
       expect(pairs, hasLength(turn.responses.length - 1));
-      expect(pairs.map((p) => p.loserModelId), isNot(contains(turn.responses[1].modelId)));
+      expect(pairs.map((p) => p.rejectedModelId), isNot(contains(turn.responses[1].modelId)));
     });
   });
 

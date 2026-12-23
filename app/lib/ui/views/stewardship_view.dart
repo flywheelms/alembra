@@ -95,8 +95,8 @@ class StewardDetail extends StatelessWidget {
                       child: _Redacted(text: s.prompt, redactions: s.redactions),
                     ),
                     Section(
-                      title: 'Winner (after redaction)',
-                      child: _Redacted(text: s.winner, redactions: s.redactions),
+                      title: 'Refinement (after redaction)',
+                      child: _Redacted(text: s.refinement, redactions: s.redactions),
                     ),
                     Section(
                       title: 'Automated PII / entity redaction',

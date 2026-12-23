@@ -35,9 +35,9 @@ The mark is an **A** formed by three of the model categories (`LLM_type`) in a R
 | Left leg | Team Cobalt | **Shared Knowledge Cloud**: a hosted LLM continually trained on your team's or organization's judgment |
 | Right leg | Local Emerald | **On Device Knowledge Cloud**: open-weight models on your own machine |
 | Apex | Frontier Coral | **Frontier SaaS**: third-party hosted frontier models |
-| Drop | Memory Amber | **Retained memory**: what is distilled from every Winner you refine |
-| Drop, left facet | Memory Amber | Refined Winners, the supervised fine-tuning (SFT) signal |
-| Drop, right facet | Memory Amber Deep | Preference Pairs (Refined Winner, Loser), the DPO signal |
+| Drop | Memory Amber | **Retained memory**: what is distilled from every Refinement you create |
+| Drop, left facet | Memory Amber | Refinements, the supervised fine-tuning (SFT) signal |
+| Drop, right facet | Memory Amber Deep | Preference Pairs (your Refinement against each response), the DPO signal |
 
 The drop also nods to the name: *Alembra* recalls the *alembic*, a distillation still, and *lembrar*, Portuguese for "to remember" (see [Naming.md](Naming.md)).
 
@@ -80,7 +80,7 @@ Every model in the Model Inventory has a model category, stored as its `LLM_type
 | `alembra-personal` | Personal Violet | `#7C3AED` | **Personal Knowledge Cloud** models (fills). Not part of the mark |
 | `alembra-local` | Local Emerald | `#1FCB95` | **On Device Knowledge Cloud** models, offline-ready indicators |
 | `alembra-team` | Team Cobalt | `#2F62F0` | **Shared Knowledge Cloud** models (fills) |
-| `alembra-memory` | Memory Amber | `#F7AA2A` | Reserved for retained memory, Winners, and primary actions such as **Consult**; the app's seed color. Never use it for a model category |
+| `alembra-memory` | Memory Amber | `#F7AA2A` | Reserved for retained memory, saved Refinements, and primary actions such as **Consult**; the app's seed color. Never use it for a model category |
 | `alembra-memory-deep` | Memory Amber Deep | `#CF7A0A` | The drop's second facet; amber on light backgrounds |
 | `alembra-ink` | Ink | `#0F172A` | Dark surfaces; wordmark on light backgrounds |
 | `alembra-paper` | Paper | `#FFFFFF` | Light surfaces; wordmark on dark backgrounds |
@@ -144,7 +144,7 @@ Never let color be the only signal: pair it with an icon, a label, or a shape (a
 ## 8. In the app
 
 * **The app is dark only**, so these chip colors, which are specified for dark surfaces, always apply. There is no light theme or theme setting.
-* The Flutter theme is generated from **Memory Amber** (`ColorScheme.fromSeed`), so Winners, primary actions (such as **Consult**), and the status bar share the memory color. No model category uses Memory Amber.
+* The Flutter theme is generated from **Memory Amber** (`ColorScheme.fromSeed`), so saved Refinements, primary actions (such as **Consult**), and the status bar share the memory color. No model category uses Memory Amber.
 * **Active Roster chips** use the color of the model's category, and always show its icon too (Frontier SaaS: cloud, Personal Knowledge Cloud: person, On Device Knowledge Cloud: computer, Shared Knowledge Cloud: group), so color is never the only signal:
 
 | Category | Selected: solid fill | Unselected: outline (dark surfaces) |

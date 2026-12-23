@@ -53,7 +53,7 @@ List<RosterModel> mockRoster() => [
     llmType: LlmType.personalKnowledgeCloud,
     inRosterBar: true,
     active: true,
-    systemPrompt: 'You are my personal assistant, trained on my Refined Winners.',
+    systemPrompt: 'You are my personal assistant, trained on my Refinements.',
     trainingMode: TrainingMode.continuous,
   ),
   RosterModel(
@@ -193,36 +193,30 @@ String mockSummaryFor(String prompt, Map<String, String> responses) {
     'Summary of ${responses.length} responses.',
     'Agreement: the responses broadly agree on the approach; they differ in detail and emphasis.',
     for (final e in responses.entries) 'Response ${e.key} (${words(e.value)} words): ${firstSentence(e.value)}',
-    'Strongest: Response $strongest, the most complete answer. Mark the best answers as Winners, then pick '
-        'elements from them in the Refinement tab: only a Refined Winner becomes training material.',
+    'Strongest elements: Response $strongest gives the most complete answer. Build on these elements, or write '
+        'your own answer, in the Refinement tab: only your Refinement becomes training material.',
   ].join('\n\n');
 }
 
-/// Sample Refinements: turn id to (refined model, the user's edited text).
-final _refinements = <String, (String, String)>{
-  't1': (
-    'claude',
-    'I would separate this into three layers. The domain layer holds plain models with no Flutter imports. The data '
-        'layer defines repository interfaces, with a mock implementation for review builds and a Gateway '
-        'implementation later. The UI layer depends only on those interfaces. Ship it as three small pull '
-        'requests: interfaces, mocks, then the Gateway client.',
-  ),
-  't3': (
-    'gemini',
-    'Outline: 1. Where we are (revenue, utilization, pipeline). 2. What changed this quarter. 3. Three priorities for '
-        'next quarter, each with an owner and a measure. 4. Risks and what we will do about them. 5. Decisions '
-        'needed from the partners.',
-  ),
+/// Sample Refinements: turn id to the user's own answer.
+final _refinements = <String, String>{
+  't1':
+      'I would separate this into three layers. The domain layer holds plain models with no Flutter imports. The data '
+      'layer defines repository interfaces, with a mock implementation for review builds and a Gateway '
+      'implementation later. The UI layer depends only on those interfaces. Ship it as three small pull '
+      'requests: interfaces, mocks, then the Gateway client.',
+  't3':
+      'Outline: 1. Where we are (revenue, utilization, pipeline). 2. What changed this quarter. 3. Three priorities for '
+      'next quarter, each with an owner and a measure. 4. Risks and what we will do about them. 5. Decisions '
+      'needed from the partners.',
 };
 
 List<Conversation> mockConversations() {
-  ModelResponse done(String modelId, String label, {bool winner = false}) =>
-      ModelResponse(modelId: modelId, blindLabel: label)
-        ..text = _responses[modelId]!
-        ..status = ResponseStatus.done
-        ..tokens = _responses[modelId]!.split(' ').length
-        ..latency = Duration(milliseconds: 600 + label.codeUnitAt(0) * 9)
-        ..winner = winner;
+  ModelResponse done(String modelId, String label) => ModelResponse(modelId: modelId, blindLabel: label)
+    ..text = _responses[modelId]!
+    ..status = ResponseStatus.done
+    ..tokens = _responses[modelId]!.split(' ').length
+    ..latency = Duration(milliseconds: 600 + label.codeUnitAt(0) * 9);
 
   final conversations = [
     Conversation(
@@ -233,18 +227,13 @@ List<Conversation> mockConversations() {
           id: 't1',
           prompt: 'How should I structure the data layer of a Flutter app that must run on desktop and web?',
           createdAt: _now.subtract(const Duration(hours: 2)),
-          responses: [
-            done('qwen-coder', 'A'),
-            done('alembra-personal', 'B', winner: true),
-            done('claude', 'C', winner: true),
-            done('gemini', 'D'),
-          ],
+          responses: [done('qwen-coder', 'A'), done('alembra-personal', 'B'), done('claude', 'C'), done('gemini', 'D')],
         ),
         Turn(
           id: 't2',
           prompt: 'Which of those approaches is easiest to test?',
           createdAt: _now.subtract(const Duration(hours: 1, minutes: 50)),
-          responses: [done('qwen-coder', 'A', winner: true), done('claude', 'B'), done('gemini', 'C')],
+          responses: [done('qwen-coder', 'A'), done('claude', 'B'), done('gemini', 'C')],
         ),
       ],
     ),
@@ -256,7 +245,7 @@ List<Conversation> mockConversations() {
           id: 't3',
           prompt: 'Draft an outline for a quarterly strategy memo for a 30-person consultancy.',
           createdAt: _now.subtract(const Duration(days: 1)),
-          responses: [done('alembra-personal', 'A'), done('claude', 'B'), done('gemini', 'C', winner: true)],
+          responses: [done('alembra-personal', 'A'), done('claude', 'B'), done('gemini', 'C')],
         ),
       ],
     ),
@@ -268,7 +257,7 @@ List<Conversation> mockConversations() {
           id: 't4',
           prompt: 'Explain Direct Preference Optimization to a non-technical executive in three sentences.',
           createdAt: _now.subtract(const Duration(days: 3)),
-          responses: [done('gemma-12b', 'A'), done('claude', 'B', winner: true)],
+          responses: [done('gemma-12b', 'A'), done('claude', 'B')],
         ),
       ],
     ),
@@ -277,12 +266,8 @@ List<Conversation> mockConversations() {
     for (final t in c.turns) {
       t.summary = mockSummaryFor(t.prompt, {for (final r in t.responses) r.blindLabel: r.text});
       t.summaryStatus = ResponseStatus.done;
-      if (_refinements[t.id] case (final modelId, final text)) {
-        t.refinement = Refinement(
-          text: text,
-          baseModelId: modelId,
-          savedAt: t.createdAt.add(const Duration(minutes: 4)),
-        );
+      if (_refinements[t.id] case final text?) {
+        t.refinement = Refinement(text: text, savedAt: t.createdAt.add(const Duration(minutes: 4)));
       }
     }
   }
@@ -294,19 +279,18 @@ List<PreferencePair> mockPairs() {
   var n = 0;
   for (final c in mockConversations()) {
     for (final t in c.turns) {
-      // Only a Refined Winner is training material (D28).
+      // Only a saved Refinement is training material.
       final refinement = t.refinement;
       if (refinement == null) continue;
-      for (final l in t.refinementLosers) {
+      for (final r in t.refinementRejected) {
         n++;
         pairs.add(
           PreferencePair(
             id: 'p$n',
             prompt: t.prompt,
-            winnerModelId: refinement.baseModelId,
-            winner: refinement.text,
-            loserModelId: l.modelId,
-            loser: l.text,
+            chosen: refinement.text,
+            rejectedModelId: r.modelId,
+            rejected: r.text,
             createdAt: refinement.savedAt,
             turnId: t.id,
             status: n % 4 == 0 ? PairStatus.excluded : (n % 3 == 0 ? PairStatus.pending : PairStatus.approved),
@@ -414,7 +398,7 @@ List<StewardItem> mockStewardQueue() => [
     submitter: 'J. Rivera',
     role: 'Principal',
     prompt: 'Summarize the risks in the Northwind Logistics migration plan.',
-    winner:
+    refinement:
         'The main risks for Northwind Logistics are the cut-over weekend, data quality in the legacy ERP, '
         'and the dependency on Dana Lee approving the vendor contract by March.',
     redactions: ['Northwind Logistics', 'Dana Lee'],
@@ -424,7 +408,7 @@ List<StewardItem> mockStewardQueue() => [
     submitter: 'P. Chen',
     role: 'Associate',
     prompt: 'Write a status update template for weekly client reports.',
-    winner:
+    refinement:
         'Status: green, amber, or red. Highlights: three bullets. Risks: owner and date for each. '
         'Next steps: what happens before the next report.',
     redactions: [],
@@ -434,7 +418,7 @@ List<StewardItem> mockStewardQueue() => [
     submitter: 'A. Okafor',
     role: 'Senior Consultant',
     prompt: 'Draft an email to Contoso about the delayed deliverable.',
-    winner:
+    refinement:
         'Hi team at Contoso, the analysis deliverable will move to Friday, 14 March, because the source '
         'data arrived late. Call me at 555-0142 if this affects your board meeting.',
     redactions: ['Contoso', '555-0142'],

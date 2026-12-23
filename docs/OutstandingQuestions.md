@@ -24,23 +24,18 @@ To let Alembra run in a browser (decision A3) with a fully decoupled UX (decisio
 - Should the client also keep an offline cache (for example, `drift` on desktop) that syncs to the backend?
 - Where are Preference Pairs stored in Release 27.1, before the user has a Knowledge Cloud (see Q25)?
 
-### Q3. Multiple Winners and how Preference Pairs are formed
-When a user selects two Winners out of four responses:
-- Is every Winner × Loser combination a DPO pair (2 × 2 = 4 pairs), or only the top Winner against each Loser?
-- How are ties recorded, and how is "all responses are bad" recorded? (That is useful negative signal and could prompt the user to write or edit a better answer.)
-
 ### Q4. Multi-turn Roster Consultations
-After a Winner is selected in turn 1, what history does each model see in turn 2?
-- **Winner carries forward:** every model continues from the winning response (one shared thread).
+After turn 1, what history does each model see in turn 2?
+- **Refinement carries forward:** every model continues from the user's saved Refinement (one shared thread).
 - **Parallel threads:** each model continues its own conversation.
 - **User choice per consultation.**
 
 ### Q5. Frontier SaaS terms of service and training eligibility
-OpenAI, Anthropic, and Google terms restrict using model outputs to develop competing models. The core loop trains Knowledge Cloud LLMs on Refined Winners, which often start as Frontier SaaS outputs, and a Shared Knowledge Cloud trains them into a model used by a whole organization.
-- Alembra trains only on Refined Winners (D28): a selected answer is never training material without the user's edit. How far does that answer the restriction, and does it differ by provider? Does the answer depend on how much was edited (Q37)?
-- DPO pairs still place unedited model output on the rejected side (the original Winner and the Losers). Is that acceptable under each provider's terms?
+OpenAI, Anthropic, and Google terms restrict using model outputs to develop competing models. The core loop trains Knowledge Cloud LLMs on the user's Refinements, which often build on Frontier SaaS outputs, and a Shared Knowledge Cloud trains them into a model used by a whole organization.
+- Alembra trains only on saved Refinements (D46, D48): model output is never training material as it is. How far does that answer the restriction, and does it differ by provider? Does the answer depend on how much of the Refinement the user wrote (Q37)?
+- DPO pairs still place unedited model output on the rejected side: every response that finished (D47). Is that acceptable under each provider's terms?
 - Should BYOM Governance default each frontier provider to *RAG-only* according to its terms, with users opting in to *training-eligible*?
-- Should every Preference Pair record its provider, model, timestamp, and how much the Winner was edited, so ineligible data can be filtered out later?
+- Should every Preference Pair record its provider, model, timestamp, and how much of the Refinement came from it, so ineligible data can be filtered out later?
 - Seek legal review before marketing Knowledge Clouds as learning from Frontier SaaS models.
 
 ### Q6. Open-weight base model licenses
@@ -54,7 +49,7 @@ Llama, Gemma, and other base models have their own terms for fine-tuned derivati
 The North Star metric (Knowledge Cloud LLM win rate in blind consultations) cannot be measured until EP-015 in Release 27.4. Should Blind Mode (hidden model names, shuffled order) move into Release 27.1 and perhaps become the default? It would also remove brand bias from the training data.
 
 ### Q8. Eval Gate contents
-What does the "regression benchmark suite" contain? A proposal: a held-out slice (about 10%) of the user's own consultations as the primary promotion test (the Knowledge Cloud LLM's win rate against prior Winners), plus a small general benchmark to catch catastrophic forgetting.
+What does the "regression benchmark suite" contain? A proposal: a held-out slice (about 10%) of the user's own consultations as the primary promotion test (how the Knowledge Cloud LLM's answers compare with the user's prior Refinements), plus a small general benchmark to catch catastrophic forgetting.
 
 ### Q9. macOS for On Device Knowledge Cloud models
 Decision A4 required a 24 GB NVIDIA GPU, which removed Apple Silicon from the audience. Training now runs in Knowledge Clouds (D26), so a Mac only needs to run On Device Knowledge Cloud models, which Ollama supports on Apple Silicon. Should macOS become a thoroughly tested target for On Device Knowledge Cloud models, and in which release?
@@ -77,7 +72,7 @@ All provider access goes through the Gateway (A2), and API keys are stored only 
 - **(b)** A **lightweight Gateway built into the desktop app** for Frontier SaaS models only. No hosted service is needed, but the web app is not covered, and there are two Gateway implementations to keep in step.
 - **(c)** An **Alembra-funded trial** on the starter Gateway: a few free consultations with no sign-in at all. This has the least friction, but Alembra pays for the tokens and has to prevent abuse.
 
-Also decide: where Winners and Preference Pairs from first-run consultations are stored before the user has a Knowledge Cloud, and whether they move to its Preference Store when one is connected (see Q2).
+Also decide: where Refinements and Preference Pairs from first-run consultations are stored before the user has a Knowledge Cloud, and whether they move to its Preference Store when one is connected (see Q2).
 
 ### Q26. Existing subscriptions and vendor terms
 Consumer chat subscriptions (ChatGPT Plus, Claude Pro, Gemini subscriptions) do not include API access, and some vendors restrict third-party apps from using a consumer login. A user whose login is used against the terms may lose their account.
@@ -121,12 +116,12 @@ Knowledge Clouds run in the user's or organization's own cloud account, or Alemb
 - In which release does it ship? It may also provide the starter Gateway (Q25).
 
 ### Q32. Reaching On Device Knowledge Cloud models
-*(Resolved by D41: a Local Model Gateway, option (a). Still open: how Winners from On Device Knowledge Cloud responses reach the Preference Store, especially under Offline Lock.)* The Gateway runs in the Knowledge Cloud (D26), but On Device Knowledge Cloud models run in Ollama on the user's machine, which a cloud Gateway cannot reach. Options:
+*(Resolved by D41: a Local Model Gateway, option (a). Still open: how consultations with On Device Knowledge Cloud responses reach the Preference Store, especially under Offline Lock.)* The Gateway runs in the Knowledge Cloud (D26), but On Device Knowledge Cloud models run in Ollama on the user's machine, which a cloud Gateway cannot reach. Options:
 - **(a)** A **local Gateway** on the user's machine for On Device Knowledge Cloud models, beside the Knowledge Cloud's Gateway. The client then talks to two Gateways.
 - **(b)** The desktop client calls Ollama on `localhost` directly, as a documented exception to Gateway-only access (A2). The web app would need Ollama to allow its origin (CORS).
 - **(c)** A secure tunnel from the user's machine to the cloud Gateway.
 
-Also decide: how Winners from On Device Knowledge Cloud responses reach the Preference Store, and how On Device Knowledge Cloud consultations work under Offline Lock with no Gateway at all.
+Also decide: how consultations with On Device Knowledge Cloud responses reach the Preference Store, and how On Device Knowledge Cloud consultations work under Offline Lock with no Gateway at all.
 
 ### Q33. Google Cloud services and cost
 Which Google Cloud services make up a Knowledge Cloud?
@@ -138,14 +133,14 @@ Which Google Cloud services make up a Knowledge Cloud?
 - Is Google Cloud the only target, or should the design stay portable to other clouds?
 
 ### Q34. Continual Training
-- **Cadence:** after every N approved Refined Winners, nightly, or on demand only?
+- **Cadence:** after every N approved Refinements, nightly, or on demand only?
 - **Method:** a LoRA adapter on a fixed base model (cheap to train and swap, see P5), or merged full checkpoints?
 - **Base model:** which open-weight base and size does a new Knowledge Cloud start from, and under what license (Q6)?
 - **Promotion:** every checkpoint passes the Eval Gate (Q8) before serving; how many checkpoints are kept for rollback?
 
 ### Q35. Shared Knowledge Cloud guardrails
 A Shared Knowledge Cloud belongs to a team or organization; its guardrails are still to be decided. Carried over from the earlier AlembraEnterprise design:
-- **Curation:** Data Steward approval, weighted voting by role (P8), or trust every member's Winners?
+- **Curation:** Data Steward approval, weighted voting by role (P8), or trust every member's Refinements?
 - **Confidentiality:** automated PII and client-entity redaction before shared training; client-specific facts kept in access-controlled RAG rather than the shared weights?
 - **Membership:** who can create a Shared Knowledge Cloud, invite and remove members, and see its data?
 - **Contribution:** does every member Consultation feed the shared model, or only those the member marks as shareable? One Consultation can train several Knowledge Clouds (D35), such as the member's On Device and the Shared Knowledge Cloud; how that choice is made is Q42.
@@ -154,13 +149,13 @@ A Shared Knowledge Cloud belongs to a team or organization; its guardrails are s
 *(Folded into Q42 by D35.)* Should a Personal or Shared Knowledge Cloud LLM be exportable (for example, as a GGUF file) to run in the user's On Device Knowledge Cloud, for outage readiness (EP-015) and privacy? This depends on the base model's license (Q6), and for a Shared Knowledge Cloud, on its guardrails (Q35).
 
 ### Q37. Refinement UX and qualifying criteria
-For now, any edit to a Winner qualifies it as a Refined Winner and makes it training material (D28). Still open:
+For now, a saved Refinement is training material unless it is identical to a response or to the Summary (D48). Still open:
 - **Criteria:** what will eventually qualify an edit: a minimum amount of change, excluding whitespace and typo fixes, a substantive-change check, or a reviewer's approval? How is that shown to the user?
 - The editor is the Refinement tab (D29). Is there a key to open it?
 - Can the user refine after the turn, for example from the Training Data Review workspace (EP-005), and is that the same Refinement?
-- Should the original and the Refined Winner be shown as a diff?
+- Should the Refinement be shown as a diff against the Summary or a response it built on?
 - In Blind Mode, is refining allowed before model identities are revealed?
-- Should the Training Data Review workspace show unrefined Winners as "needs refinement", so a user can turn them into training material later?
+- Should the Training Data Review workspace show turns without a Refinement as "needs refinement", so a user can turn them into training material later?
 
 ### Q38. The Summary tab and Refinement tab
 The Consultation panel has a Model tab for each Active Roster model, a Summary tab, and a Refinement tab (D29), grouped by vertical tabs on the right: Models, Summary and Refinement (D38).
@@ -168,20 +163,19 @@ The Consultation panel has a Model tab for each Active Roster model, a Summary t
 **Consultation LLM**
 - **Which model:** a model chosen in Settings, the user's Knowledge Cloud LLM, a Frontier SaaS model, or one model shipped for the purpose? Is "purpose-built" a system prompt, or a model trained for the job?
 - **When it runs:** automatically once every response has arrived, or on demand? Does it wait for slow models, and how does it treat a response that failed?
-- **What it produces:** a comparison, points of agreement and disagreement, likely errors, a recommended Winner, or a merged draft (P3)?
+- **What it produces:** a comparison, points of agreement and disagreement, likely errors, the strongest elements, or a merged draft (P3)? It never names a best answer (D46).
 - **Blind Mode:** its analysis must not reveal which model wrote which response.
 - **Cost:** it is one more model call per turn; is it shown in the status bar cost?
 - Does it count against Frontier SaaS terms when it reads Frontier SaaS responses (Q5)?
 
 **Refinement tab**
-- **Starting text:** empty until the first highlight is submitted (D31), or seeded with a Winner or the Consultation LLM's merged draft?
-- **How many per turn:** one Refinement per turn, or one per Winner? Since a Refinement can draw on elements highlighted in several responses and the Summary (D30, D31), should it be paired against every response it drew on, or against every response? The Contribution Record (Q39) shows exactly which responses contributed what.
+- **Starting text:** empty until the first highlight is submitted (D31), or seeded with a response or the Consultation LLM's merged draft? *(For now it starts empty, with **Start from** to copy in the Summary or a response.)*
+- **How many per turn:** *(Resolved by D47: one Refinement per turn, paired against every response that finished.)*
 - **Keys and layout:** `Alt+1..N` show Model tabs, and `Ctrl+PageDown`/`Ctrl+PageUp` cycle through the Model tabs, Summary and Refinement. Should Summary and Refinement have their own keys? The Split-Grid View now shows only the models (D38); should it also offer the Refinement beside the models, so highlights can be placed while the responses are in view?
 
 ### Q39. Highlighting and the Contribution Record
 The user highlights the elements they agree with in each response or in the Summary, and submits them to the Refinement tab, where they are moved around and edited (D31).
 - **Highlighting:** how is a highlight made and submitted (select and press a button, a key, or a context menu)? Can one highlight be submitted more than once, or removed? Are highlights shown on the response after they are submitted?
-- **Winners:** does highlighting an element make its response a Winner, or is marking Winners a separate act? Is a response with no highlights a Loser?
 - **Consultation highlights:** the Consultation LLM's output is model output, not a Roster response. How do its highlights count in the Contribution Record and in Preference Pairs?
 - **Contribution Record:** what exactly is recorded for each contribution (source tab and model, the highlighted text and its position, the order submitted, where it was placed, every edit, timestamps)? Where is it stored (the Preference Store, alongside the turn), and is it exported with the JSONL?
 - **Analysis:** what analysis of the Consultation does the Contribution Record enable (for example, per-model contribution rates instead of win rates, or how much the user added), and how does it generate more highly refined training data, such as element-level preference pairs?
@@ -210,7 +204,7 @@ The On Device category is now the **On Device Knowledge Cloud**: LLMs on the use
 
 ### Q43. Training modes and decoupled capture
 Capture is always on and decoupled from training (D36). Still open:
-- **Continuous training:** what "continuous" means in practice: a micro-batch after every Refined Winner, or every N; how it fits the Eval Gate (Q8) and the cost of cloud GPU compute.
+- **Continuous training:** what "continuous" means in practice: a micro-batch after every Refinement, or every N; how it fits the Eval Gate (Q8) and the cost of cloud GPU compute.
 - **Batch schedules:** nightly, weekly, and when enough new data arrives are the starting set; are custom schedules or manual-only runs needed? Does Q34's cadence question become per model?
 - **Training data selection:** with several models training at once, does each get every captured Refinement, or only those from Consultations it took part in, a date range, or tagged conversations? How does this relate to Shared Knowledge Cloud guardrails (Q35)?
 - **Training later:** how a model configured later is trained on data captured before it existed (overlapping with Re-Hydration), and how far back it goes.
@@ -243,8 +237,8 @@ The set of Panel 1 views is decided (see [UX_Layout.md](UX_Layout.md)). What ord
 ### Q18. Settings: modal or view?
 Settings opens in a modal today. A modal blocks watching a response stream while it is open, and VS Code itself moved settings into a tab. Keep the modal, or make Settings a view that uses Panels 2 and 3?
 
-### Q19. Winner and Blind Mode markers
-Proposed: a ★ on Winner tabs; A/B/C tab labels in place of model names in Blind Mode.
+### Q19. Blind Mode markers
+Proposed: A/B/C tab labels in place of model names in Blind Mode.
 
 ### Q21. Narrow-window behavior
 Proposed: Panel 2 collapses on narrow browser windows while Panel 1 stays visible. What is the minimum supported window width?
@@ -262,9 +256,9 @@ These ideas came out of the consistency review. Each needs a yes, no, or later d
 
 | # | Proposal | Benefit |
 | :--- | :--- | :--- |
-| P1 | **Edit the Winner during the consultation** (not only in EP-005 curation). *Adopted as Refinement (D28).* | Produces a better training example than any model generated |
+| P1 | **Edit an answer during the consultation** (not only in EP-005 curation). *Adopted as Refinement (D28), the user's own answer since D46.* | Produces a better training example than any model generated |
 | P2 | **One-tap reason tags** (correct, concise, tone, format, code works) | Richer training signal; faster Data Steward review |
-| P3 | **Merge mode:** a model combines the best parts of several responses; the approved result becomes a Winner, which, like any Winner, must be refined to become training material | Better training examples |
+| P3 | **Merge mode:** a model combines the best parts of several responses; the result is a starting point the user can build their Refinement on, and must be refined to become training material | Better training examples |
 | P4 | **Roster recommendations** from win rates by task type, eventually answering locally first and consulting frontier models only on request | Lower cost; directly advances the North Star |
 | P5 | **LoRA adapters per domain or client** instead of one merged model | Cheaper retraining; stronger client isolation in Shared Knowledge Clouds |
 | P6 | **Published open preference-dataset format** (versioned JSONL schema with provenance) | Makes "zero lock-in" concrete; supports Q5 and Re-Hydration |
@@ -288,7 +282,7 @@ These ideas came out of the consistency review. Each needs a yes, no, or later d
 | A2 | The UX stays fully decoupled and configurable so it can run in a modern web browser; all backend access goes through the Gateway. | 2026-12-16 |
 | A3 | Alembra runs in a web browser or on the desktop; **Chrome** and **Linux desktop** are the initial thoroughly tested targets. | 2026-12-16 |
 | A4 | *(Superseded by D26.)* AlembraPro requires a **24 GB NVIDIA GPU**, either local or on a remote/cloud server. | 2026-12-16 |
-| B1 | Preference Pair terminology is **`(prompt, winner, loser)`**. | 2026-12-16 |
+| B1 | *(Superseded by D47.)* Preference Pair terminology is **`(prompt, winner, loser)`**. | 2026-12-16 |
 | B2 | *(Superseded by D24.)* Product names follow [Alembra_ProductVision.md](Alembra_ProductVision.md): AlembraPro, AlembraTeam, AlembraEnterprise. | 2026-12-16 |
 | B3 | [CoreLexicon.md](CoreLexicon.md) is the canonical vocabulary and has been expanded. | 2026-12-16 |
 | C1 | Firestore stores all configuration data (scope and offline behavior still open; see Q1). | 2026-12-16 |
@@ -306,7 +300,7 @@ These ideas came out of the consistency review. Each needs a yes, no, or later d
 | D12 | The Alembra logo sits at the top of Panel 1 and opens **About Alembra**: the tagline, the version (from the git tag in CI builds), four key benefits, and share buttons for email, text message, LinkedIn, and copy link. The palette command **Help: About Alembra** opens it too. See [UX_Layout.md](UX_Layout.md#panel-1--activity-bar). | 2026-12-17 |
 | D13 | The domain is **alembra.org**. Share buttons and Copy link send potential users to the web site; Star on GitHub goes to the repository. | 2026-12-17 |
 | D14 | Share links carry a source tag (was Q23): `?ref=app-email`, `app-sms`, `app-linkedin`, and `app-copy` from the About dialog; `site-email` and `site-linkedin` from the web site. Analytics to read them is a separate decision (Q24). | 2026-12-18 |
-| D15 | *(Names superseded by D25; colors unchanged.)* Every Model Inventory entry has an `LLM_type`: **Frontier** (Frontier Coral), **Personal Cloud** (Personal Violet, new), **On Device** (Local Emerald), or **Shared Cloud** (Team Cobalt). Active Roster chips are filled in the type's color when selected and outlined when not; Memory Amber stays reserved for Winners, retained memory, and primary actions. The mark is unchanged. AlembraTeam shows no On Device or Personal Cloud models. See [BrandGuidelines.md](BrandGuidelines.md#4-color-the-roster-palette). | 2026-12-18 |
+| D15 | *(Names superseded by D25; colors unchanged; Memory Amber marks saved Refinements, not Winners, since D46.)* Every Model Inventory entry has an `LLM_type`: **Frontier** (Frontier Coral), **Personal Cloud** (Personal Violet, new), **On Device** (Local Emerald), or **Shared Cloud** (Team Cobalt). Active Roster chips are filled in the type's color when selected and outlined when not; Memory Amber stays reserved for Winners, retained memory, and primary actions. The mark is unchanged. AlembraTeam shows no On Device or Personal Cloud models. See [BrandGuidelines.md](BrandGuidelines.md#4-color-the-roster-palette). | 2026-12-18 |
 | D16 | All configuration data (Model Inventory, Model Roster, settings) is stored in Firestore, and is mocked in memory with the same documents to support UX design, implementation, and sign-off. See [FirestoreSchema.md](FirestoreSchema.md). | 2026-12-18 |
 | D17 | The app is dark only: no light theme and no theme setting. | 2026-12-18 |
 | D18 | Connection health is checked on startup, when a model is added to the Model Inventory, the Model Roster, or the Active Roster, and on every prompt. An unreachable model cannot be added to the Active Roster; Consult asks to remove unreachable models and continue, or says consultation is not available if none is reachable. Unreachable is shown with an error icon (see D19). See [UX_Layout.md](UX_Layout.md#connection-health). | 2026-12-18 |
@@ -319,9 +313,9 @@ These ideas came out of the consistency review. Each needs a yes, no, or later d
 | D25 | *(On Device renamed On Device Knowledge Cloud by D35.)* **Four model categories**, stored as `LLM_type`: **Frontier SaaS** (`frontierSaas`, Frontier Coral), **On Device** (`onDevice`, Local Emerald), **Personal Knowledge Cloud** (`personalKnowledgeCloud`, Personal Violet), and **Shared Knowledge Cloud** (`sharedKnowledgeCloud`, Team Cobalt). The two Knowledge Cloud categories are hosted LLMs continually trained with the knowledge acquired during Roster Consultations: one user's, or a team's or organization's. See [CoreLexicon.md](CoreLexicon.md#model-categories). | 2026-12-19 |
 | D26 | *(Partly superseded by D35: an On Device Knowledge Cloud runs on the user's machine and can learn.)* **Knowledge Clouds run in the cloud, not on a local GPU.** A Knowledge Cloud runs in the user's or organization's own cloud account with virtual compute, **Google Cloud first (and possibly only)**, or as an Alembra-hosted option (Q31). Training and serving happen there. On Device models are inference only, and no GPU workstation is required (supersedes A4). Shared Knowledge Clouds are for teams and organizations; their guardrails are still to be decided (Q35). | 2026-12-19 |
 | D27 | The three product vision documents are merged into one [Alembra_ProductVision.md](Alembra_ProductVision.md); AlembraProductSuite.md, AlembraPro_ProductVision.md, and AlembraTeam_ProductVision.md are removed (was Q11). | 2026-12-19 |
-| D28 | **Refinement.** In a Roster Consultation the user picks, and edits or enhances, the best answer. **A selected answer cannot be training material without editing:** only a **Refined Winner**, the user's personal knowledge, is trained on, with DPO pairs against the original Winner and the Losers. Unrefined Winners are kept as preference records only. For now, any edit qualifies; stricter criteria will be defined and implemented later (Q37). Knowledge Cloud LLMs train on this human-in-the-loop knowledge refinement, not on raw model output (see Q5). | 2026-12-19 |
+| D28 | *(Partly superseded by D46 and D48.)* **Refinement.** In a Roster Consultation the user picks, and edits or enhances, the best answer. **A selected answer cannot be training material without editing:** only a **Refined Winner**, the user's personal knowledge, is trained on, with DPO pairs against the original Winner and the Losers. Unrefined Winners are kept as preference records only. For now, any edit qualifies; stricter criteria will be defined and implemented later (Q37). Knowledge Cloud LLMs train on this human-in-the-loop knowledge refinement, not on raw model output (see Q5). | 2026-12-19 |
 | D29 | **Consultation panel tabs.** The Consultation panel has three kinds of tab, in order: a **Model tab** for each Active Roster model; a **Summary tab** for the **Consultation LLM**, a purpose-built LLM that aggregates and analyzes the responses; and a **Refinement tab** for the user's Refinement (details in Q38). | 2026-12-19 |
-| D30 | **Refinement draws on elements from the best answers.** The user picks elements from the best answers (one or more Winners) and refines them with their own knowledge and judgment, rather than improving a single answer. How Preference Pairs are formed from such a Refinement is open (Q38). The elements are highlighted (D31). | 2026-12-19 |
+| D30 | *(Partly superseded by D46.)* **Refinement draws on elements from the best answers.** The user picks elements from the best answers (one or more Winners) and refines them with their own knowledge and judgment, rather than improving a single answer. How Preference Pairs are formed from such a Refinement is open (Q38). The elements are highlighted (D31). | 2026-12-19 |
 | D31 | **Highlighting and the Contribution Record.** The user literally highlights the elements they agree with in each response or in the Summary tab. As highlights are submitted, they appear in the Refinement tab, where they are moved around and edited. Alembra keeps a detailed **Contribution Record** of each contribution to the Refinement, to enable later in-depth analysis of the Consultation and the generation of more highly refined training data (details in Q39). | 2026-12-19 |
 | D32 | **Business Source License 1.1** (supersedes A1). Alembra is free and source-available under BSL 1.1, with an Additional Use Grant permitting production use by individuals and organizations and commercially hosted Alembra Knowledge Clouds. A commercial competing user interface, a white-labeled client, or a commercial patent license needs a separate Commercial License (`licensing@alembra.org`). The Change Date and Change License are still to be chosen. See [LicenseConsiderations.md](LicenseConsiderations.md). | 2026-12-19 |
 | D33 | **Each model category is managed from its own page.** The Model Inventory panel header has no add button. Each category's section header keeps its category icon and ends with a **Manage** button (a "tune" icon) that opens the category's management page in Panel 3, because adding a Frontier SaaS model, pulling an On Device Knowledge Cloud model, connecting a Personal Knowledge Cloud and joining a Shared Knowledge Cloud each need different information. All four categories are always shown. A model is removed from its details page. See [UX_Layout.md](UX_Layout.md#panel-3--details); details in Q41. | 2026-12-19 |
@@ -337,3 +331,6 @@ These ideas came out of the consistency review. Each needs a yes, no, or later d
 | D43 | **No separate "enabled" state.** A model is in the Model Inventory or not, in the Model Roster or not, and in the Active Roster or not. Whether an On Device model is loaded in memory is runtime state from Ollama, with Load and Unload actions, not a stored switch. | 2026-12-20 |
 | D44 | **Training targets use Training Mode.** An On Device Knowledge Cloud model is trained, or not, through its Training Mode (D36), like any Knowledge Cloud model; there is no single "training target". Linking a base model for training, training preflight and versioning trained models wait for Q42. | 2026-12-20 |
 | D45 | **The Hugging Face token lives in the Local Model Gateway.** A Hugging Face access token, for gated models, is sent once to the Local Model Gateway, which validates it with Hugging Face and keeps it in its secret store. It is never stored in Firestore or the app, on web or desktop, and the app sees only whether a token is set and validated. | 2026-12-20 |
+| D46 | **No Winner.** No answer is ever marked best. AI, usually the user's own custom Knowledge Cloud model, writes the **Summary**; the user's **Refinement**, their own answer refined with their own knowledge and judgment, can build on the Summary and on elements of any response, or reference neither. *None acceptable* is gone too: a turn without a saved Refinement simply has no training material. **Refined Winner** is now **Refinement** everywhere, and Memory Amber marks saved Refinements and retained memory. Partly supersedes D28 and D30; removes Q19's Winner marker and Q39's Winners question. | 2026-12-23 |
+| D47 | **Preference Pairs from a Refinement** (was Q3). One Refinement per turn. Its latest saved version is the **chosen** side of a DPO pair against **every response that finished**; failed responses never take part. The Summary is not paired. Records are named **`(prompt, chosen, rejected)`** (supersedes B1), and each Refinement also yields an SFT record `(prompt, refinement)`. | 2026-12-23 |
+| D48 | **What qualifies a Refinement, for now** (part of Q37). A saved Refinement is training material unless it is empty or identical, ignoring whitespace, to one of the turn's responses or to the Summary. The Refinement tab says why when it does not qualify. Stricter criteria stay open in Q37. | 2026-12-23 |

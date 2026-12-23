@@ -88,10 +88,10 @@ The details of each page are open (Q41).
 **Consultation view**, from top to bottom:
 
 0. **Heading: the consultation's description.** A new consultation's heading is a text box in edit mode with the hint *New consultation*; Enter or clicking away saves what was typed. Once it has a description, the heading shows it like any panel heading, with a pencil to its right that turns it back into a text box (Escape leaves it unchanged). If a prompt is sent before a description is given, the prompt's opening words become the description. Collaboration History lists a consultation without one as *New consultation*.
-1. **Response area (the Consultation panel):** three **vertical tabs** run down its right edge, **Models**, **Summary** and **Refinement**, so the models are kept apart from the Summary and the Refinement (D38). A newly submitted prompt opens on **Models**; Models reopens on the Model tab last shown. Each vertical tab shows a spinner while its content is still arriving, and Refinement turns the Winner color once a Refinement is saved.
+1. **Response area (the Consultation panel):** three **vertical tabs** run down its right edge, **Models**, **Summary** and **Refinement**, so the models are kept apart from the Summary and the Refinement (D38). A newly submitted prompt opens on **Models**; Models reopens on the Model tab last shown. Each vertical tab shows a spinner while its content is still arriving, and Refinement turns Memory Amber once a Refinement is saved.
    * **Models → Model tabs:** one per Active Roster model, in a row of tabs in the **Tabbed View** (the default for 3+ models), or side by side in the **Split-Grid View**, which shows only the models. Choosing either view shows Models. Each Model tab shows that model's streamed response. Its status glyph uses the same monochrome shapes as connection status: a spinner while the response streams, ● when it is complete, ■ if it failed.
-   * **Summary:** the output of the **Consultation LLM**, a purpose-built LLM that aggregates and analyzes the Model tabs' responses: where they agree and disagree, likely errors, and which answer is strongest. Its output is model output: it is never training material unless refined (D28).
-   * **Refinement:** where the user builds the **Refinement** from elements they highlight in the best answers, refined with their own knowledge and judgment. Only what is saved here becomes training material (D28).
+   * **Summary:** the output of the **Consultation LLM**, AI (usually the user's own custom Knowledge Cloud model) that compares, analyzes and summarizes the Model tabs' responses: where they agree and disagree, likely errors, and their strongest elements. It never names a best answer (D46). Its output is model output: it is never training material on its own.
+   * **Refinement:** where the user writes their own answer, refined with their own knowledge and judgment. It starts empty; **Start from** copies in the Summary or a finished response to build on, or the user writes from scratch. Only a saved Refinement becomes training material, and for now it qualifies unless it is identical to a response or to the Summary (D48). Saving pairs it against every response that finished (D47); **Discard** removes it and its Preference Pairs.
 
    **Highlighting (D31):** in any Model tab or the Summary tab, the user literally highlights the elements they agree with. Each highlight they submit appears in the Refinement tab, where it can be moved around and edited. Alembra keeps a **Contribution Record** of every contribution to the Refinement: which tab and model it came from, the highlighted text, where it was placed, and how it was edited.
 
@@ -122,7 +122,7 @@ Every model's connection to its provider is checked through the Gateway:
 * **Selecting an unreachable chip** (adding it to the Active Roster) is refused with a dialog: "The ABC model is unreachable and cannot be added to the Active Roster at this time."
 * **Consult** first checks the models the prompt goes to (the button reads "Checking…"). If some are unreachable, a dialog asks "The ABC model is unreachable. Remove from the Active Roster and continue?" (or "The ABC and XYZ models are unreachable. …"). **Continue** removes them from the Active Roster and sends to the rest; **Cancel** sends nothing. If none is reachable: "No models are reachable. Consultation is not available."
 * **Status bar:** "■ 1 model unreachable" while an Active Roster model is unreachable; clicking it opens the Model Inventory.
-* A response that fails can never be a Winner and makes no Preference Pair: a failure is not a real Loser.
+* A response that fails is never paired with the Refinement: it makes no Preference Pair.
 * **A failed On Device response** (step A11) says why on its Model tab in plain words (out of memory, timeout, or a template error), with Ollama's own message below and quick actions: **Lower the context window** and **Choose a smaller quantization** for out of memory, **Run the Local Device Doctor** for a timeout, **Run the smoke test** for a template error.
 
 ### Panel 4 — Status Bar
@@ -140,7 +140,7 @@ A thin bar across the bottom of the window, as in VS Code, showing at a glance:
 - Running cost of the current Consultation
 - Zoom (only when it is not 100%)
 - A waiting chord (only after the first key of a two-key shortcut)
-- Approved Refined Winners
+- Approved Preference Pairs
 
 #### Alembra
 
@@ -200,8 +200,7 @@ VS Code's editor area already supports tabs and side-by-side split groups, which
 
 Still open. Each has a matching question in [OutstandingQuestions.md](OutstandingQuestions.md).
 
-1. **Winner and Blind Mode markers on Model tabs:** a ★ on Winner tabs, and A/B/C labels in place of model names in Blind Mode. *(Q19)*
-2. **Responsive collapse:** on narrow browser windows, Panel 2 collapses while Panel 1 stays visible. *(Q21)*
+1. **Responsive collapse:** on narrow browser windows, Panel 2 collapses while Panel 1 stays visible. *(Q21)*
 
 ---
 

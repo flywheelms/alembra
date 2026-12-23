@@ -178,13 +178,6 @@ enum AppShortcut {
     command: 'workbench.action.splitEditor',
     vsCodeAction: 'Split Editor',
   ),
-  markWinner(
-    category: ShortcutCategory.consultation,
-    action: 'Mark Winner',
-    description: 'Mark or unmark the shown response as a Winner.',
-    defaultKeys: ['alt+w'],
-    command: 'alembra.consultation.markWinner',
-  ),
   zoomIn(
     category: ShortcutCategory.window,
     action: 'Zoom in',

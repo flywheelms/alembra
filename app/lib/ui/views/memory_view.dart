@@ -114,7 +114,7 @@ class MemoryDetail extends StatelessWidget {
                   children: [
                     Text(
                       'New open-weight base models for your Knowledge Cloud. Re-Hydration replays your approved '
-                      'Refined Winners onto the new base model on cloud GPU compute.',
+                      'Refinements onto the new base model on cloud GPU compute.',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                     const SizedBox(height: 8),

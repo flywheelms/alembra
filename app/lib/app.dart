@@ -7,7 +7,7 @@ import 'state/app_state.dart';
 import 'ui/brand.dart';
 import 'ui/workbench.dart';
 
-/// Memory Amber: the brand color for retained memory and Winners (docs/BrandGuidelines.md).
+/// Memory Amber: the brand color for retained memory and saved Refinements (docs/BrandGuidelines.md).
 const _seed = AlembraColors.memory;
 
 /// Alembra is dark only: the Roster Palette's chip and outline colors are

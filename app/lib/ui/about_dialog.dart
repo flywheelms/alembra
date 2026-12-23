@@ -144,14 +144,14 @@ class _AboutAlembraDialogState extends State<AboutAlembraDialog> {
                       icon: Icons.star_outline,
                       title: 'Your refinements become training data',
                       body:
-                          'Highlight elements from the best answers and refine them with your own knowledge and judgment. '
-                          'Only Refined Winners are training material.',
+                          'Build on the Summary and the answers, or start from scratch, and refine them with your own '
+                          'knowledge and judgment. Only your Refinements are training material.',
                     ),
                     const _Feature(
                       icon: Icons.model_training,
                       title: 'Your own model keeps learning',
                       body:
-                          'Your Knowledge Cloud continually trains your own hosted model on your Refined Winners, '
+                          'Your Knowledge Cloud continually trains your own hosted model on your Refinements, '
                           'so it answers more like you.',
                     ),
                     const _Feature(
