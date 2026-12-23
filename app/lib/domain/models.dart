@@ -16,7 +16,7 @@ enum LlmType {
   frontierSaas,
 
   /// The user's own hosted LLM in their Personal Knowledge Cloud, continually
-  /// trained on their Refined Winners.
+  /// trained on their Refinements.
   personalKnowledgeCloud,
 
   /// LLMs running on the user's own machine (Ollama), in their On Device
@@ -25,7 +25,7 @@ enum LlmType {
   onDevice,
 
   /// A hosted LLM shared by a team or organization in its Shared Knowledge
-  /// Cloud, continually trained on its members' Refined Winners.
+  /// Cloud, continually trained on its members' Refinements.
   sharedKnowledgeCloud,
 }
 
@@ -219,7 +219,6 @@ class ModelResponse {
   ResponseStatus status = ResponseStatus.waiting;
   int tokens = 0;
   Duration? latency;
-  bool winner = false;
 
   /// Why the response failed, when [status] is [ResponseStatus.error].
   ResponseFailure? failure;
@@ -268,52 +267,38 @@ class Turn {
   final DateTime createdAt;
   final List<ModelResponse> responses;
 
-  /// The user marked every response as unacceptable (see Q3).
-  bool noneAcceptable = false;
-
   /// The Consultation LLM's analysis of the responses, shown in the
   /// Summary tab. Model output: never training material.
   String summary = '';
   ResponseStatus summaryStatus = ResponseStatus.waiting;
 
   /// The user's saved Refinement, from the Refinement tab, or null. Only a
-  /// Refined Winner is training material (D28).
+  /// saved Refinement is training material.
   Refinement? refinement;
 }
 
 extension TurnTraining on Turn {
-  /// The Winner the saved Refinement was made from, if it is still marked.
-  ModelResponse? get refinedWinner {
-    final r = refinement;
-    if (r == null || noneAcceptable) return null;
-    return responses.where((x) => x.modelId == r.baseModelId && x.winner).firstOrNull;
-  }
-
-  /// The responses the saved Refinement is paired against for DPO: the
-  /// original Winner and every response that is not a Winner. A failed response
-  /// is never a Loser. Empty when there is no Refinement or its Winner is no
-  /// longer marked, so an unrefined Winner produces no training record.
-  List<ModelResponse> get refinementLosers {
-    final base = refinedWinner;
-    if (base == null) return const [];
+  /// The responses the saved Refinement is paired against for DPO: every
+  /// response that finished. A failed or unfinished response never takes
+  /// part. Empty when there is no Refinement.
+  List<ModelResponse> get refinementRejected {
+    if (refinement == null) return const [];
     return [
-      base,
       for (final x in responses)
-        if (!x.winner && x.status != ResponseStatus.error) x,
+        if (x.status == ResponseStatus.done) x,
     ];
   }
 }
 
-/// Elements the user picked from the best answers, refined with their own
-/// knowledge and judgment: a Refined Winner. One
-/// per turn (Q38). For now any edit qualifies (Q37).
+/// The user's own answer to a turn, refined with their own knowledge and
+/// judgment. It can build on the Summary and on elements of any response, or
+/// reference neither. One per turn; only a saved Refinement is training
+/// material, and for now it qualifies unless it is identical to a response or
+/// to the Summary (Q37).
 class Refinement {
-  Refinement({required this.text, required this.baseModelId, required this.savedAt});
+  Refinement({required this.text, required this.savedAt});
 
   final String text;
-
-  /// The model whose Winner the user refined: the "original Winner".
-  final String baseModelId;
   final DateTime savedAt;
 }
 
@@ -336,18 +321,16 @@ class Conversation {
 
 enum PairStatus { pending, approved, excluded }
 
-/// A DPO Preference Pair `(prompt, refined winner, loser)`. The chosen side is
-/// always a Refined Winner: a selected answer is never training material
-/// without the user's edit (D28). The rejected side is the original Winner
-/// (when [loserModelId] equals [winnerModelId]) or another response.
+/// A DPO Preference Pair `(prompt, chosen, rejected)`. The chosen side is
+/// always the user's saved Refinement; the rejected side is a response that
+/// finished. Model output is never the chosen side.
 class PreferencePair {
   PreferencePair({
     required this.id,
     required this.prompt,
-    required this.winnerModelId,
-    required this.winner,
-    required this.loserModelId,
-    required this.loser,
+    required this.chosen,
+    required this.rejectedModelId,
+    required this.rejected,
     required this.createdAt,
     this.turnId,
     this.status = PairStatus.pending,
@@ -360,13 +343,12 @@ class PreferencePair {
   final String? turnId;
   final String prompt;
 
-  /// The model whose Winner the user refined.
-  final String winnerModelId;
+  /// The user's Refinement: their own answer.
+  final String chosen;
 
-  /// The Refined Winner's text: the user's own version.
-  final String winner;
-  final String loserModelId;
-  final String loser;
+  /// The model whose response is the rejected side.
+  final String rejectedModelId;
+  final String rejected;
   final DateTime createdAt;
   PairStatus status;
   final List<String> tags;
@@ -434,7 +416,7 @@ class StewardItem {
     required this.submitter,
     required this.role,
     required this.prompt,
-    required this.winner,
+    required this.refinement,
     required this.redactions,
     this.decision = StewardDecision.pending,
   });
@@ -443,7 +425,9 @@ class StewardItem {
   final String submitter;
   final String role;
   final String prompt;
-  final String winner;
+
+  /// The member's Refinement.
+  final String refinement;
 
   /// Substrings that automated PII/entity redaction would remove.
   final List<String> redactions;

@@ -18,11 +18,11 @@ Future<void> _until(bool Function() done) async {
 }
 
 /// Step A13: the whole On Device flow with Offline Lock on and only On
-/// Device models active: add, install, consult, Winner, Refinement and the
+/// Device models active: add, install, consult, Refinement and the
 /// captured record. It runs on the desktop VM and on Chrome
 /// (`flutter test --platform chrome`), for web parity.
 void main() {
-  test('add, install, consult, Winner, Refinement and the captured record, offline', () async {
+  test('add, install, consult, Refinement and the captured record, offline', () async {
     final state = AppState(fastServices());
     await state.load();
     await state.checkDeviceReadiness();
@@ -51,20 +51,18 @@ void main() {
     expect(turn.responses.every((r) => r.status == ResponseStatus.done), isTrue);
     expect(turn.summaryStatus, ResponseStatus.done);
 
-    // Winner and Refinement.
+    // A Refinement built on Phi 4's response.
     final i = turn.responses.indexWhere((r) => r.modelId == phi.id);
-    state.toggleWinner(i);
-    final winner = turn.responses[i];
-    expect(winner.winner, isTrue);
-    final refined = '${winner.text}\n\nRefined offline.';
-    expect(state.saveRefinement(refined, phi.id), isNull);
+    final base = turn.responses[i];
+    final refined = '${base.text}\n\nRefined offline.';
+    expect(state.saveRefinement(refined), isNull);
 
-    // The captured record: a Preference Pair against every other response.
+    // The captured record: a Preference Pair against every response.
     final pairs = state.pairs.where((p) => p.turnId == turn.id).toList();
     expect(pairs, hasLength(turn.responses.length));
-    expect(pairs.every((p) => p.winner == refined.trim() && p.winnerModelId == phi.id), isTrue);
-    expect(pairs.where((p) => p.loserModelId == phi.id).single.loser, winner.text);
-    expect(pairs.every((p) => state.modelById(p.loserModelId)!.llmType == LlmType.onDevice), isTrue);
+    expect(pairs.every((p) => p.chosen == refined.trim()), isTrue);
+    expect(pairs.where((p) => p.rejectedModelId == phi.id).single.rejected, base.text);
+    expect(pairs.every((p) => state.modelById(p.rejectedModelId)!.llmType == LlmType.onDevice), isTrue);
     final jsonl = await state.services.preferences.exportJsonl(pairs);
     final first = jsonDecode(jsonl.split('\n').first) as Map<String, dynamic>;
     expect(first['prompt'], 'Explain the repository pattern');
@@ -102,8 +100,7 @@ void main() {
     await pumpUntil(() => !state.isStreaming);
     final turn = state.selectedTurn!;
     final i = turn.responses.indexWhere((r) => r.modelId == phi.id);
-    state.toggleWinner(i);
-    expect(state.saveRefinement('${turn.responses[i].text} (refined)', phi.id), isNull);
+    expect(state.saveRefinement('${turn.responses[i].text} (refined)'), isNull);
     await pumpUntil(() => true);
     await tester.pumpAndSettle();
 

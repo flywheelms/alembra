@@ -32,7 +32,7 @@ void main() {
       expect(t.selectedForegroundColor, AlembraColors.paper);
     }
 
-    // Memory Amber stays reserved for Winners, retained memory, and primary actions.
+    // Memory Amber stays reserved for saved Refinements, retained memory, and primary actions.
     expect(LlmType.values.map((t) => t.fillColor), isNot(contains(AlembraColors.memory)));
   });
 

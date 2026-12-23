@@ -81,15 +81,13 @@ class _ConversationTreeState extends State<ConversationTree> {
                       title: Text(t.prompt, maxLines: 2, overflow: TextOverflow.ellipsis),
                       subtitle: Text(
                         [
-                          '${t.responses.where((r) => r.winner).length} winner(s)',
-                          if (t.refinedWinner != null) 'refined',
+                          '${t.responses.length} responses',
+                          if (t.refinement != null) 'refined',
                           formatAgo(t.createdAt),
                         ].join(' · '),
                       ),
-                      trailing: t.noneAcceptable
-                          ? const Icon(Icons.block, size: 14)
-                          : t.responses.any((r) => r.winner)
-                          ? Icon(Icons.star, size: 14, color: Colors.amber.shade600)
+                      trailing: t.refinement != null
+                          ? const Icon(Icons.edit_note, size: 16, color: AlembraColors.memory)
                           : null,
                       onTap: () => state.selectTurn(c.id, t.id),
                     ),
@@ -241,18 +239,6 @@ class ConsultationDetail extends StatelessWidget {
                   label: const Text('Stop'),
                 ),
               ),
-            if (turn != null) ...[
-              Tooltip(
-                message: 'Record that no response is acceptable',
-                child: TextButton.icon(
-                  onPressed: state.markNoneAcceptable,
-                  icon: Icon(turn.noneAcceptable ? Icons.block : Icons.block_outlined, size: 16),
-                  label: const Text('None acceptable'),
-                ),
-              ),
-              const OpenQuestionBadge('Q3', tooltip: 'Multi-Winner pairing and "none acceptable" are open: Q3'),
-              const SizedBox(width: 8),
-            ],
             IconButton(
               tooltip: state.blindMode ? 'Blind Mode on: show model names' : 'Blind Mode off: hide model names',
               isSelected: state.blindMode,
@@ -321,11 +307,6 @@ class _TurnView extends StatelessWidget {
             ],
           ),
         ),
-        if (turn.noneAcceptable)
-          MaterialBanner(
-            content: const Text('Marked as "none acceptable". No Preference Pairs are recorded for this turn.'),
-            actions: [TextButton(onPressed: state.markNoneAcceptable, child: const Text('Undo'))],
-          ),
         Expanded(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -376,14 +357,14 @@ class _SectionRail extends StatelessWidget {
                 ConsultationSection.models => 'Each model\'s response, in tabs or Split-Grid View',
                 ConsultationSection.summary => 'The Consultation LLM\'s analysis of the responses',
                 ConsultationSection.refinement =>
-                  'Highlight elements from the best answers and refine them with your own knowledge and judgment: the only training material',
+                  'Your own answer, refined with your own knowledge and judgment: the only training material',
               },
               busy: switch (s) {
                 ConsultationSection.models => turn.responses.any((r) => running(r.status)),
                 ConsultationSection.summary => turn.summaryStatus == ResponseStatus.streaming,
                 ConsultationSection.refinement => false,
               },
-              marked: s == ConsultationSection.refinement && turn.refinedWinner != null,
+              marked: s == ConsultationSection.refinement && turn.refinement != null,
               onTap: () => state.selectSection(s),
             ),
         ],
@@ -407,7 +388,7 @@ class _SectionTab extends StatelessWidget {
   final String tooltip;
   final bool busy;
 
-  /// Shows the Winner color: a Refinement is saved.
+  /// Shows Memory Amber: a Refinement is saved.
   final bool marked;
   final VoidCallback onTap;
 
@@ -484,9 +465,7 @@ class _TabbedResponses extends StatelessWidget {
             ],
           ),
         ),
-        Expanded(
-          child: _ResponseBody(response: turn.responses[index], index: index),
-        ),
+        Expanded(child: _ResponseBody(response: turn.responses[index])),
       ],
     );
   }
@@ -549,8 +528,10 @@ class _SummaryBody extends StatelessWidget {
   }
 }
 
-/// The Refinement tab: the user highlights elements from the best answers and refines them. Only a saved Refinement, a
-/// Refined Winner, becomes training material (D28); any edit qualifies (Q37).
+/// The Refinement tab: the user's own answer, refined with their own knowledge
+/// and judgment. It can start from the Summary or a response, or from scratch.
+/// Only a saved Refinement becomes training material; for now it qualifies
+/// unless it is identical to a response or to the Summary (Q37).
 class _RefinementBody extends StatefulWidget {
   const _RefinementBody({super.key, required this.turn});
 
@@ -563,17 +544,15 @@ class _RefinementBody extends StatefulWidget {
 class _RefinementBodyState extends State<_RefinementBody> {
   late final TextEditingController _controller;
 
-  /// The Winner being refined.
-  String? _baseModelId;
+  /// What "Start from" copies: [summarySource], or a response's model id.
+  String? _source;
+
+  static const summarySource = 'summary';
 
   @override
   void initState() {
     super.initState();
-    final t = widget.turn;
-    final saved = t.refinement;
-    final winner = t.responses.where((r) => r.winner).firstOrNull;
-    _baseModelId = saved?.baseModelId ?? winner?.modelId;
-    _controller = TextEditingController(text: saved?.text ?? winner?.text ?? '');
+    _controller = TextEditingController(text: widget.turn.refinement?.text ?? '');
     _controller.addListener(() => setState(() {}));
   }
 
@@ -583,9 +562,13 @@ class _RefinementBodyState extends State<_RefinementBody> {
     super.dispose();
   }
 
-  void _startFrom(ModelResponse winner) {
-    _baseModelId = winner.modelId;
-    _controller.text = winner.text;
+  /// The text "Start from" would copy, or null when [_source] has none yet.
+  String? _sourceText(Turn t) {
+    if (_source == summarySource) {
+      return t.summaryStatus == ResponseStatus.done && t.summary.isNotEmpty ? t.summary : null;
+    }
+    final r = t.responses.where((r) => r.modelId == _source && r.status == ResponseStatus.done).firstOrNull;
+    return r?.text;
   }
 
   @override
@@ -593,15 +576,16 @@ class _RefinementBodyState extends State<_RefinementBody> {
     final state = AppScope.of(context);
     final theme = Theme.of(context);
     final t = widget.turn;
-    final winners = t.responses.where((r) => r.winner).toList();
-    final base = winners.where((r) => r.modelId == _baseModelId).firstOrNull;
+    final finished = t.responses.where((r) => r.status == ResponseStatus.done).toList();
+    final summaryReady = t.summaryStatus == ResponseStatus.done && t.summary.isNotEmpty;
+    final sourceText = _sourceText(t);
     final saved = t.refinement;
-    final isSaved = saved != null && saved.text == _controller.text.trim() && saved.baseModelId == _baseModelId;
-    final error = state.validateRefinement(_controller.text, _baseModelId);
+    final isSaved = saved != null && saved.text == _controller.text.trim();
+    final error = state.validateRefinement(_controller.text);
     final pairCount = state.pairs.where((p) => p.turnId == t.id).length;
-    final status = isSaved && t.refinedWinner != null
-        ? 'Saved: a Refined Winner with $pairCount Preference Pairs.'
-        : error ?? 'Unsaved changes. Saving makes this a Refined Winner: training material.';
+    final status = isSaved
+        ? 'Saved: training material, with $pairCount Preference Pairs.'
+        : error ?? 'Unsaved changes. Saving makes this Refinement training material.';
     return Column(
       key: const ValueKey('refinement-body'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -613,41 +597,40 @@ class _RefinementBodyState extends State<_RefinementBody> {
             children: [
               const Icon(Icons.edit_note, size: 18),
               const SizedBox(width: 6),
-              if (winners.isEmpty)
-                const Expanded(
-                  child: Text('Refinement: mark the best answers as Winners, then highlight elements in them'),
-                )
-              else ...[
-                const Text('Starting from'),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: DropdownButton<String>(
-                    key: const ValueKey('refinement-base'),
-                    value: base?.modelId,
-                    hint: const Text('Choose a Winner'),
-                    isDense: true,
-                    isExpanded: true,
-                    underline: const SizedBox(),
-                    items: [
-                      for (final w in winners)
-                        DropdownMenuItem(
-                          value: w.modelId,
-                          child: Text(state.responseLabel(w), overflow: TextOverflow.ellipsis),
-                        ),
-                    ],
-                    onChanged: (id) => setState(() => _baseModelId = id),
-                  ),
+              const Text('Start from'),
+              const SizedBox(width: 8),
+              Flexible(
+                child: DropdownButton<String>(
+                  key: const ValueKey('refinement-source'),
+                  value: _source,
+                  hint: const Text('the Summary or a response'),
+                  isDense: true,
+                  isExpanded: true,
+                  underline: const SizedBox(),
+                  items: [
+                    if (summaryReady) const DropdownMenuItem(value: summarySource, child: Text('Summary')),
+                    for (final r in finished)
+                      DropdownMenuItem(
+                        value: r.modelId,
+                        child: Text(state.responseLabel(r), overflow: TextOverflow.ellipsis),
+                      ),
+                  ],
+                  onChanged: (id) => setState(() => _source = id),
                 ),
-                const SizedBox(width: 8),
-                Tooltip(
-                  message: 'Replace your text with the chosen Winner\'s',
-                  child: TextButton(
-                    onPressed: base == null ? null : () => _startFrom(base),
-                    child: const Text('Start from Winner'),
-                  ),
+              ),
+              const SizedBox(width: 8),
+              Tooltip(
+                message: 'Replace your text with the chosen text, to refine it',
+                child: TextButton(
+                  key: const ValueKey('refinement-start-from'),
+                  onPressed: sourceText == null ? null : () => _controller.text = sourceText,
+                  child: const Text('Copy in'),
                 ),
-              ],
-              const OpenQuestionBadge('Q37', tooltip: 'For now any edit qualifies; stricter criteria come later: Q37'),
+              ),
+              const OpenQuestionBadge(
+                'Q37',
+                tooltip: 'For now a Refinement qualifies unless it is identical to a response or the Summary: Q37',
+              ),
             ],
           ),
         ),
@@ -663,7 +646,7 @@ class _RefinementBodyState extends State<_RefinementBody> {
               style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
               decoration: const InputDecoration(
                 hintText:
-                    'Highlight elements from the best answers and refine them with your own knowledge and judgment: correct them, add what only you know.',
+                    'Your own answer, refined with your own knowledge and judgment: build on the Summary or any response, or write it from scratch.',
                 border: OutlineInputBorder(),
               ),
             ),
@@ -689,7 +672,7 @@ class _RefinementBodyState extends State<_RefinementBody> {
                   key: const ValueKey('discard-refinement'),
                   onPressed: () {
                     state.discardRefinement();
-                    if (base != null) _startFrom(base);
+                    _controller.clear();
                   },
                   child: const Text('Discard'),
                 ),
@@ -699,7 +682,7 @@ class _RefinementBodyState extends State<_RefinementBody> {
                 onPressed: error != null || isSaved
                     ? null
                     : () {
-                        final e = state.saveRefinement(_controller.text, _baseModelId);
+                        final e = state.saveRefinement(_controller.text);
                         if (e != null) showMockSnack(context, e);
                       },
                 icon: const Icon(Icons.check, size: 16),
@@ -740,10 +723,6 @@ class _ResponseTab extends StatelessWidget {
               _StatusIcon(response: response),
               const SizedBox(width: 6),
               Text(state.responseLabel(response)),
-              if (response.winner) ...[
-                const SizedBox(width: 6),
-                Icon(Icons.star, size: 15, color: Colors.amber.shade600),
-              ],
             ],
           ),
         ),
@@ -895,10 +874,9 @@ class ResponseFailureCard extends StatelessWidget {
 }
 
 class _ResponseBody extends StatelessWidget {
-  const _ResponseBody({required this.response, required this.index, this.compact = false});
+  const _ResponseBody({super.key, required this.response, this.compact = false});
 
   final ModelResponse response;
-  final int index;
   final bool compact;
 
   @override
@@ -918,7 +896,6 @@ class _ResponseBody extends StatelessWidget {
                 _StatusIcon(response: response),
                 const SizedBox(width: 6),
                 Expanded(child: Text(state.responseLabel(response), overflow: TextOverflow.ellipsis)),
-                if (response.winner) Icon(Icons.star, size: 15, color: Colors.amber.shade600),
               ],
             ),
           ),
@@ -955,20 +932,6 @@ class _ResponseBody extends StatelessWidget {
                   style: theme.textTheme.labelSmall,
                 ),
               ),
-              Tooltip(
-                message: keyHint(context, response.winner ? 'Unmark Winner' : 'Mark Winner', AppShortcut.markWinner),
-                child: response.winner
-                    ? FilledButton.tonalIcon(
-                        onPressed: () => state.toggleWinner(index),
-                        icon: const Icon(Icons.star, size: 16),
-                        label: const Text('Winner'),
-                      )
-                    : OutlinedButton.icon(
-                        onPressed: response.status == ResponseStatus.done ? () => state.toggleWinner(index) : null,
-                        icon: const Icon(Icons.star_border, size: 16),
-                        label: Text(compact ? 'Winner' : 'Mark Winner'),
-                      ),
-              ),
             ],
           ),
         ),
@@ -986,7 +949,7 @@ class _GridResponses extends StatelessWidget {
   Widget build(BuildContext context) {
     final cells = <Widget>[
       for (var i = 0; i < turn.responses.length; i++)
-        _ResponseBody(response: turn.responses[i], index: i, compact: true),
+        _ResponseBody(key: ValueKey('grid-cell-$i'), response: turn.responses[i], compact: true),
     ];
     final n = cells.length;
     final columns = n <= 3 ? n : (n <= 6 ? 3 : 4);

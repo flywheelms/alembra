@@ -181,7 +181,7 @@ List<StatusEntry> statusEntries(AppState state) {
       name: 'Blind Mode',
       text: state.blindMode ? 'Blind Mode ON' : 'Blind Mode off',
       description:
-          'Hides model names while you pick Winners and highlight elements, so brand does not bias the training data.',
+          'Hides model names while you review the responses and refine them, so brand does not bias the training data.',
       tooltip: 'Blind Mode hides model names',
     ),
     StatusEntry(
@@ -224,8 +224,8 @@ List<StatusEntry> statusEntries(AppState state) {
       name: 'Approved pairs',
       text: '${state.approvedPairCount} approved pairs',
       description:
-          'Preference Pairs approved for training. Every pair comes from a Refined Winner: a selected answer is '
-          'never training material without your edit.',
+          'Preference Pairs approved for training. Every pair comes from your saved Refinement: model output is '
+          'never training material on its own.',
       tooltip: 'Preference Pairs approved for training',
     ),
   ];

@@ -60,8 +60,8 @@ class TrainingDetail extends StatelessWidget {
 
   static const _phases = [
     'Unload inference weights from Ollama',
-    'QLoRA SFT on (prompt, winner)',
-    'DPO on (prompt, winner, loser)',
+    'QLoRA SFT on (prompt, refinement)',
+    'DPO on (prompt, chosen, rejected)',
     'Pre-promotion Eval Gate',
     'Export merged GGUF and reload into Ollama',
   ];
@@ -78,7 +78,7 @@ class TrainingDetail extends StatelessWidget {
       children: [
         PanelHeader(
           title: 'Continual Training',
-          subtitle: 'Your Knowledge Cloud LLM, trained on approved Refined Winners',
+          subtitle: 'Your Knowledge Cloud LLM, trained on approved Refinements',
           actions: [
             const ReleaseBadge('27.2'),
             const SizedBox(width: 8),

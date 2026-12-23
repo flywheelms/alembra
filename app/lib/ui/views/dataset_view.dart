@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/models.dart';
 import '../../state/app_state.dart';
+import '../brand.dart';
 import '../widgets/common.dart';
 
 const _tagOptions = ['architecture', 'writing', 'code', 'strategy', 'style'];
@@ -61,8 +62,7 @@ class PairList extends StatelessWidget {
                         leading: _StatusIcon(p.status),
                         title: Text(p.prompt, maxLines: 2, overflow: TextOverflow.ellipsis),
                         subtitle: Text(
-                          '${state.modelById(p.winnerModelId)?.name ?? p.winnerModelId} › '
-                          '${state.modelById(p.loserModelId)?.name ?? p.loserModelId}',
+                          'Your Refinement › ${state.modelById(p.rejectedModelId)?.name ?? p.rejectedModelId}',
                           overflow: TextOverflow.ellipsis,
                         ),
                         onTap: () => state.selectPair(p.id),
@@ -165,28 +165,28 @@ class PairDetail extends StatelessWidget {
                 ),
                 LayoutBuilder(
                   builder: (context, c) {
-                    final winner = _ResponseCard(
-                      key: ValueKey('${p.id}-winner'),
-                      title: 'Winner · ${state.modelById(p.winnerModelId)?.name ?? p.winnerModelId}',
-                      text: p.winner,
-                      winner: true,
+                    final chosen = _ResponseCard(
+                      key: ValueKey('${p.id}-chosen'),
+                      title: 'Chosen · your Refinement',
+                      text: p.chosen,
+                      chosen: true,
                     );
-                    final loser = _ResponseCard(
-                      key: ValueKey('${p.id}-loser'),
-                      title: 'Loser · ${state.modelById(p.loserModelId)?.name ?? p.loserModelId}',
-                      text: p.loser,
-                      winner: false,
+                    final rejected = _ResponseCard(
+                      key: ValueKey('${p.id}-rejected'),
+                      title: 'Rejected · ${state.modelById(p.rejectedModelId)?.name ?? p.rejectedModelId}',
+                      text: p.rejected,
+                      chosen: false,
                     );
                     return c.maxWidth > 700
                         ? Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Expanded(child: winner),
+                              Expanded(child: chosen),
                               const SizedBox(width: 12),
-                              Expanded(child: loser),
+                              Expanded(child: rejected),
                             ],
                           )
-                        : Column(children: [winner, loser]);
+                        : Column(children: [chosen, rejected]);
                   },
                 ),
                 Section(
@@ -214,16 +214,22 @@ class PairDetail extends StatelessWidget {
 }
 
 class _ResponseCard extends StatelessWidget {
-  const _ResponseCard({super.key, required this.title, required this.text, required this.winner});
+  const _ResponseCard({super.key, required this.title, required this.text, required this.chosen});
 
   final String title;
   final String text;
-  final bool winner;
+
+  /// The chosen side: the user's Refinement, in Memory Amber.
+  final bool chosen;
 
   @override
   Widget build(BuildContext context) => Section(
     title: title,
-    trailing: Icon(winner ? Icons.star : Icons.star_border, size: 16, color: winner ? Colors.amber.shade600 : null),
+    trailing: Icon(
+      chosen ? Icons.edit_note : Icons.smart_toy_outlined,
+      size: 16,
+      color: chosen ? AlembraColors.memory : null,
+    ),
     child: TextFormField(
       initialValue: text,
       minLines: 3,

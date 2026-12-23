@@ -132,22 +132,21 @@ void main() {
     expect(find.text('Waiting for first token…'), findsOneWidget);
     await tester.pumpAndSettle(const Duration(milliseconds: 50));
     expect(find.text('Waiting for first token…'), findsNothing);
-    expect(find.textContaining('Mark Winner'), findsOneWidget);
     // Completed responses show the solid-circle status glyph, not a check mark.
     expect(find.byKey(const ValueKey('response-done')), findsWidgets);
     expect(find.byIcon(Icons.check_circle_outline), findsNothing);
-
-    await tester.tap(find.textContaining('Mark Winner'));
-    await tester.pumpAndSettle();
-    expect(find.widgetWithText(FilledButton, 'Winner'), findsOneWidget);
+    // No answer is marked best (D46).
+    expect(find.textContaining('Winner'), findsNothing);
   });
 
   testWidgets('Split-Grid View shows every response at once', (tester) async {
     await pumpApp(tester);
     await tester.tap(find.byTooltip(r'Split-Grid View (Ctrl+\)'));
     await tester.pumpAndSettle();
-    final turnResponses = 2; // the preselected mock turn has 3 responses, 1 already a Winner
-    expect(find.widgetWithText(OutlinedButton, 'Winner'), findsNWidgets(turnResponses));
+    final turnResponses = appStateOf(tester).selectedTurn!.responses.length;
+    expect(find.byKey(const ValueKey('grid-cell-0')), findsOneWidget);
+    expect(find.byKey(ValueKey('grid-cell-${turnResponses - 1}')), findsOneWidget);
+    expect(find.byKey(ValueKey('grid-cell-$turnResponses')), findsNothing);
   });
 
   testWidgets('vertical tabs on the right: Models, then Summary, then Refinement (D38)', (tester) async {
@@ -168,7 +167,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('section-summary')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('summary-body')), findsOneWidget);
-    expect(find.textContaining('Strongest: Response'), findsOneWidget);
+    expect(find.textContaining('Strongest elements: Response'), findsOneWidget);
     expect(find.byKey(const ValueKey('response-done')), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('section-models')));
@@ -190,18 +189,30 @@ void main() {
     expect(find.byKey(const ValueKey('refinement-body')), findsNothing);
   });
 
-  testWidgets('a Winner becomes training material only once it is edited and saved', (tester) async {
+  testWidgets('a Refinement becomes training material once it is saved, and can start from the Summary', (
+    tester,
+  ) async {
     await pumpApp(tester);
     final state = AppScope.of(tester.element(find.byType(ConsultationDetail)));
     final turn = state.selectedTurn!;
-    expect(turn.refinement, isNull); // the preselected sample turn has a Winner but no Refinement
+    expect(turn.refinement, isNull); // the preselected sample turn has no Refinement
     await tester.tap(find.byKey(const ValueKey('section-refinement')));
     await tester.pumpAndSettle();
     FilledButton save() => tester.widget<FilledButton>(find.byKey(const ValueKey('save-refinement')));
 
-    // The editor starts from the Winner: unedited, it cannot be saved.
+    // The editor starts empty: nothing to save yet.
     expect(save().onPressed, isNull);
-    expect(find.textContaining('never training material without your Refinement'), findsOneWidget);
+    expect(find.textContaining('The Refinement is empty'), findsOneWidget);
+
+    // Copying in the Summary as it is cannot be saved: it must be refined first.
+    await tester.tap(find.byKey(const ValueKey('refinement-source')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Summary').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('refinement-start-from')));
+    await tester.pump();
+    expect(save().onPressed, isNull);
+    expect(find.textContaining('Summary as it is'), findsOneWidget);
 
     await tester.enterText(find.byKey(const ValueKey('refinement-editor')), 'My own, better answer.');
     await tester.pump();
@@ -210,7 +221,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(turn.refinement!.text, 'My own, better answer.');
     expect(state.pairs.where((p) => p.turnId == turn.id), hasLength(turn.responses.length));
-    expect(find.textContaining('Saved: a Refined Winner'), findsOneWidget);
+    expect(find.textContaining('Saved: training material'), findsOneWidget);
   });
 
   testWidgets('Split-Grid View shows only the models; choosing it from Summary returns to Models', (tester) async {
@@ -423,9 +434,9 @@ void main() {
     testWidgets('Ctrl+\\ toggles Split-Grid and Ctrl+PageDown cycles responses', (tester) async {
       await pumpApp(tester);
       await press(tester, LogicalKeyboardKey.backslash, control: true);
-      expect(find.widgetWithText(OutlinedButton, 'Winner'), findsNWidgets(2));
+      expect(find.byKey(const ValueKey('grid-cell-0')), findsOneWidget);
       await press(tester, LogicalKeyboardKey.backslash, control: true);
-      expect(find.widgetWithText(OutlinedButton, 'Winner'), findsNothing);
+      expect(find.byKey(const ValueKey('grid-cell-0')), findsNothing);
     });
 
     testWidgets('a key the user changes takes effect and shows in hints', (tester) async {

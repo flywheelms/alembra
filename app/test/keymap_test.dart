@@ -73,7 +73,7 @@ void main() {
   { "key": "ctrl+e", "command": "workbench.action.quickOpen", "when": "!inQuickOpen" },
   { "key": "alt+0", "command": "workbench.action.openEditorAtIndex9" },
   { "key": "ctrl+shift+h", "command": "workbench.view.search" },
-  { "key": "ctrl+alt+w", "command": "alembra.consultation.markWinner" },
+  { "key": "ctrl+alt+w", "command": "alembra.consultation.stop" },
   { "key": "ctrl+d", "command": "editor.action.addSelectionToNextFindMatch" },
   { "key": "ctrl+oem_8", "command": "workbench.action.zoomIn" },
 ]
@@ -87,7 +87,7 @@ void main() {
     expect(k.label(AppShortcut.quickOpen), 'Ctrl+P or Ctrl+E');
     expect(k.of(AppShortcut.responseAtIndex)[8]?.label, 'Alt+0');
     expect(k.label(AppShortcut.searchHistory), 'Ctrl+Shift+F or Ctrl+Shift+H');
-    expect(k.label(AppShortcut.markWinner), 'Alt+W or Ctrl+Alt+W');
+    expect(k.label(AppShortcut.stopResponses), 'Escape or Ctrl+Alt+W');
   });
 
   test('rejects text that is not a keybindings array', () {
