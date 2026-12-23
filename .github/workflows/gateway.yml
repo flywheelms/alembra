@@ -1,7 +1,9 @@
 # CI for the Alembra Gateway and Local Model Gateway (gateway/): lint,
 # format check and tests on every PR and push to main that touches it, on
 # Linux, and the tests on macOS and Windows too, where the Local Model
-# Gateway also runs.
+# Gateway also runs. The macOS tests run on main and manual runs, not on PRs:
+# macOS runners are often unavailable, and a job that never gets one is
+# cancelled and blocks the PR.
 
 name: Gateway
 
@@ -55,9 +57,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: macos-15, name: macOS }
-          - { os: windows-2025, name: Windows }
+        # macOS is left out on PRs (see the note at the top).
+        include: >-
+          ${{ fromJSON(github.event_name == 'pull_request'
+          && '[{"os":"windows-2025","name":"Windows"}]'
+          || '[{"os":"macos-15","name":"macOS"},{"os":"windows-2025","name":"Windows"}]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
