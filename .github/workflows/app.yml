@@ -3,7 +3,10 @@
 #  CI  (every PR and push to main): format check, static analysis, tests,
 #      desktop builds for Linux, macOS (Apple silicon) and Windows, and the
 #      web (WASM) build. Builds are uploaded as workflow artifacts so
-#      reviewers can download them.
+#      reviewers can download them. The macOS desktop build runs only on
+#      main, release tags and manual runs, not on PRs: macOS runners are
+#      often unavailable, and a job that never gets one blocks the PR. PRs
+#      still package, smoke test and install the Local Model Gateway on macOS.
 #  The web site (alembra.org, with this app's preview at /app/) is deployed
 #      by site.yml.
 #  The Local Model Gateway (gateway/) is packaged with PyInstaller on each
@@ -199,6 +202,8 @@ jobs:
   build-macos:
     name: Build macOS desktop
     needs: [check, build-local-model-gateway]
+    # Not on PRs: see the note at the top. Main, tags and manual runs build it.
+    if: github.event_name != 'pull_request'
     runs-on: macos-15
     timeout-minutes: 40
     steps:
