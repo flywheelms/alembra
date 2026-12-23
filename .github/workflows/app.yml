@@ -131,7 +131,11 @@ jobs:
       - name: Check the bundle includes the Local Model Gateway
         run: test -x build/linux/x64/release/bundle/lib/alembra-local-model-gateway/alembra-local-model-gateway
       - name: Package bundle
-        run: tar -czf alembra-linux-x64.tar.gz -C build/linux/x64/release/bundle .
+        # With its README (how to run, test and install it) and its icon.
+        run: |
+          cp packaging/desktop/README.linux.md build/linux/x64/release/bundle/README.md
+          cp ../assets/branding/png/alembra-app-icon-512.png build/linux/x64/release/bundle/alembra.png
+          tar -czf alembra-linux-x64.tar.gz -C build/linux/x64/release/bundle .
       - uses: actions/upload-artifact@v7
         with:
           name: alembra-linux-x64
@@ -188,7 +192,12 @@ jobs:
           for i in $(seq 1 10); do curl -fsS http://127.0.0.1:4001/api/v1/device > /dev/null 2>&1 || break; sleep 1; done
           ! curl -fsS http://127.0.0.1:4001/api/v1/device > /dev/null 2>&1
       - name: Package the app
-        run: ditto -c -k --keepParent build/macos/Build/Products/Release/Alembra.app alembra-macos-arm64.zip
+        # A folder with the app and its README (how to install, run and test it).
+        run: |
+          mkdir -p package/Alembra
+          ditto build/macos/Build/Products/Release/Alembra.app package/Alembra/Alembra.app
+          cp packaging/desktop/README.macos.md package/Alembra/README.md
+          ditto -c -k --keepParent package/Alembra alembra-macos-arm64.zip
       - uses: actions/upload-artifact@v7
         with:
           name: alembra-macos-arm64
@@ -240,7 +249,10 @@ jobs:
           for ($i = 0; $i -lt 10 -and (Answers); $i++) { Start-Sleep -Seconds 1 }
           if (Answers) { throw 'the Local Model Gateway outlived the app' }
       - name: Package the app
-        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath alembra-windows-x64.zip
+        # With its README (how to run, test and install it).
+        run: |
+          Copy-Item packaging/desktop/README.windows.md build/windows/x64/runner/Release/README.md
+          Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath alembra-windows-x64.zip
       - uses: actions/upload-artifact@v7
         with:
           name: alembra-windows-x64
