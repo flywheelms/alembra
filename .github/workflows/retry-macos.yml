@@ -1,0 +1,62 @@
+# Re-runs Build macOS desktop when GitHub found no macOS machine for it.
+#
+# GitHub's Apple-silicon runners are often short: the job then waits 15
+# minutes and is cancelled with "The job was not acquired by Runner of type
+# hosted even after multiple attempts", before any step runs. A run cannot be
+# re-run while it is in progress, so this workflow starts when an App run
+# completes, and re-runs its failed and cancelled jobs (and the release,
+# which waits for them) when:
+#   - the run was not for a PR (PRs run no macOS job),
+#   - Build macOS desktop was cancelled with that annotation, not for
+#     another reason such as a newer push,
+#   - the run is still the latest on main (a re-run joins the App
+#     concurrency group and would cancel a newer run), or it is a tag,
+#   - it is the first or second attempt, so it retries at most twice.
+
+name: Retry the macOS build
+
+on:
+  workflow_run:
+    workflows: [App]
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+  contents: read
+
+jobs:
+  retry:
+    name: Re-run Build macOS desktop if no machine took it
+    if: >-
+      github.event.workflow_run.event != 'pull_request'
+      && github.event.workflow_run.conclusion != 'success'
+      && github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Re-run it when no macOS machine took it
+        run: |
+          job=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs" \
+            --jq '.jobs[] | select(.name == "Build macOS desktop" and .conclusion == "cancelled") | .id')
+          if [ -z "$job" ]; then
+            echo "Build macOS desktop was not cancelled: nothing to do."
+            exit 0
+          fi
+          if ! gh api "repos/$GH_REPO/check-runs/$job/annotations" --jq '.[].message' | grep -q 'not acquired by Runner'; then
+            echo "Build macOS desktop was cancelled for another reason, such as a newer push: not re-running."
+            exit 0
+          fi
+          if [ "$BRANCH" = main ] && [ "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" != "$SHA" ]; then
+            echo "main has moved on, and its newer run builds macOS: not re-running."
+            exit 0
+          fi
+          echo "::notice::No macOS machine took Build macOS desktop on attempt $ATTEMPT: re-running it."
+          gh run rerun "$RUN_ID" --failed
