@@ -103,10 +103,12 @@ class _GlyphButton extends StatelessWidget {
         onTap: onTap,
         child: Container(
           height: 48,
+          // The active view: Memory Amber bar, icon and faint fill.
           decoration: BoxDecoration(
-            border: Border(left: BorderSide(color: selected ? scheme.primary : Colors.transparent, width: 2)),
+            color: selected ? AlembraColors.memory.withValues(alpha: 0.12) : null,
+            border: Border(left: BorderSide(color: selected ? AlembraColors.memory : Colors.transparent, width: 2)),
           ),
-          child: Center(child: Icon(icon, size: 26, color: selected ? scheme.onSurface : scheme.onSurfaceVariant)),
+          child: Center(child: Icon(icon, size: 26, color: selected ? AlembraColors.memory : scheme.onSurfaceVariant)),
         ),
       ),
     );
