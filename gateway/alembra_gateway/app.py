@@ -360,10 +360,11 @@ def _device_router(device: Device) -> APIRouter:
         return Response(status_code=204)
 
     @router.post("/models/{name:path}/validate")
-    async def validate_model(name: str) -> dict:
+    async def validate_model(name: str, body: LoadRequest | None = None) -> dict:
         """`OnDeviceService.validate`: the smoke test and its metrics (step B4).
-        It loads the model; a failed test is a result, not an HTTP error."""
-        return await validate(ollama, name)
+        It loads the model, which then stays loaded as `keepAlive` says; a
+        failed test is a result, not an HTTP error."""
+        return await validate(ollama, name, keep_alive=body.keepAlive if body else None)
 
     @router.post("/models/{name:path}/unload", status_code=204)
     async def unload(name: str) -> Response:

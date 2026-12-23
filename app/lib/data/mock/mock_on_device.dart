@@ -659,7 +659,7 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
   }
 
   @override
-  Future<ValidationResult> validate(String providerModelId) async {
+  Future<ValidationResult> validate(String providerModelId, {String? keepAlive}) async {
     _requireRunning();
     await _tick(6);
     final model = installed.where((m) => m.providerModelId == providerModelId).firstOrNull;
@@ -667,9 +667,11 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
       return ValidationResult(checkedAt: _clock(), present: false, error: 'The model is not in Ollama.');
     }
     final gb = model.sizeBytes / _gb;
-    if (!_loaded.any((m) => m.providerModelId == providerModelId)) {
-      _loaded.add(LoadedModel(providerModelId: providerModelId, vramGb: gb * 1.07, expiresAt: _idleExpiry()));
-    }
+    // Loaded if it was not; either way it stays loaded as [keepAlive] says
+    // from now, as Ollama counts idle time from the last request.
+    _loaded
+      ..removeWhere((m) => m.providerModelId == providerModelId)
+      ..add(LoadedModel(providerModelId: providerModelId, vramGb: gb * 1.07, expiresAt: _idleExpiry(keepAlive)));
     final capabilities = switch (model.family) {
       'qwen3moe' => {'completion', 'tools'},
       'gemma3' => {'completion', 'vision'},

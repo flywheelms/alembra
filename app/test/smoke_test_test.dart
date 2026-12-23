@@ -114,6 +114,37 @@ void main() {
       }
     });
 
+    testWidgets('Test loads the model, tests it and leaves it loaded as its setting says', (tester) async {
+      final state = await openQwen(tester);
+      final qwen = state.modelById('qwen-coder')!;
+      await state.setLoaded(qwen, load: false);
+      qwen.keepAlive = '-1';
+      await tester.pumpAndSettle();
+      expect(state.loadedOf(qwen), isNull);
+
+      await tester.tap(find.byKey(const Key('run-test')));
+      for (var i = 0; i < 200 && state.smokeTesting.isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 1));
+      }
+      // The button waits while the test runs.
+      expect(tester.widget<OutlinedButton>(find.byKey(const Key('run-test'))).onPressed, isNull);
+      await _pumpFor(tester, 200);
+      await tester.pumpAndSettle();
+
+      expect(state.smokeTests[qwen.id]?.passed, isTrue);
+      final loaded = state.loadedOf(qwen);
+      expect(loaded, isNotNull, reason: 'left loaded');
+      expect(loaded!.expiresAt, isNull, reason: 'kept loaded, as Keep loaded when idle says');
+      expect(find.text('Loaded · ${loaded.vramGb.toStringAsFixed(1)} GB'), findsOneWidget);
+    });
+
+    testWidgets('Test cannot run for a model on another device', (tester) async {
+      final state = await openQwen(tester);
+      state.selectModel(state.roster.firstWhere(state.isOnOtherDevice).id);
+      await tester.pumpAndSettle();
+      expect(tester.widget<OutlinedButton>(find.byKey(const Key('run-test'))).onPressed, isNull);
+    });
+
     testWidgets('a failed test says why', (tester) async {
       final state = await openQwen(tester);
       _mock(state).failSmokeTest = true;

@@ -1015,7 +1015,8 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     ValidationResult result;
     try {
-      result = await services.onDevice.validate(id);
+      // Leaves it loaded as its **Keep loaded when idle** setting says.
+      result = await services.onDevice.validate(id, keepAlive: m.keepAlive);
     } catch (e) {
       result = ValidationResult(checkedAt: DateTime.now(), present: false, error: '$e');
     }
