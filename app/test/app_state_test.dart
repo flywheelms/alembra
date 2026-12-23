@@ -39,6 +39,20 @@ void main() {
     expect(state.selectedConversation!.title, 'Hello roster');
   });
 
+  test('a description given before the first prompt is kept; a blank one changes nothing', () async {
+    final state = await loadedState();
+    state.newConversation();
+    expect(state.selectedConversation!.title, isEmpty);
+    expect(state.selectedConversation!.displayTitle, 'New consultation');
+    state.describeConsultation('   ');
+    expect(state.selectedConversation!.title, isEmpty);
+    state.describeConsultation('  Pricing research  ');
+    expect(state.selectedConversation!.title, 'Pricing research');
+    expect(state.sendPrompt('Hello roster'), isNull);
+    expect(state.selectedConversation!.title, 'Pricing research');
+    state.stopStreaming();
+  });
+
   test('sendPrompt rejects empty prompts and a disconnected Gateway', () async {
     final state = await loadedState();
     expect(state.sendPrompt('   '), isNotNull);

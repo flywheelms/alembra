@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 
 /// Header row used at the top of Panels 2 and 3.
 class PanelHeader extends StatelessWidget {
-  const PanelHeader({super.key, required this.title, this.subtitle, this.actions = const []});
+  const PanelHeader({super.key, required this.title, this.titleWidget, this.subtitle, this.actions = const []});
 
   final String title;
+
+  /// Shown in place of [title] when given, such as an editable heading.
+  final Widget? titleWidget;
   final String? subtitle;
   final List<Widget> actions;
 
@@ -24,11 +27,13 @@ class PanelHeader extends StatelessWidget {
               children: [
                 Flexible(
                   flex: 3,
-                  child: Text(
-                    title.toUpperCase(),
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelMedium?.copyWith(letterSpacing: 0.8, fontWeight: FontWeight.w600),
-                  ),
+                  child:
+                      titleWidget ??
+                      Text(
+                        title.toUpperCase(),
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelMedium?.copyWith(letterSpacing: 0.8, fontWeight: FontWeight.w600),
+                      ),
                 ),
                 if (subtitle != null) ...[
                   const SizedBox(width: 8),

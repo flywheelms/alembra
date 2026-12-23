@@ -140,14 +140,15 @@ void _openConversation(AppState s, String id) {
 
 List<_Command> _conversations(AppState state, String q, ShortcutRunner? _) => [
   for (final c in state.conversations)
-    if (_has(c.title, q)) _Command(c.title, (_, s) => _openConversation(s, c.id), detail: '${c.turns.length} turn(s)'),
+    if (_has(c.displayTitle, q))
+      _Command(c.displayTitle, (_, s) => _openConversation(s, c.id), detail: '${c.turns.length} turn(s)'),
 ];
 
 List<_Command> _recent(AppState state, String q, ShortcutRunner? _) => [
   for (final c in state.recentConversations)
-    if (_has(c.title, q))
+    if (_has(c.displayTitle, q))
       _Command(
-        c.title,
+        c.displayTitle,
         (_, s) => _openConversation(s, c.id),
         detail: c.id == state.selectedConversationId ? 'Current' : '${c.turns.length} turn(s)',
       ),
@@ -172,7 +173,7 @@ List<_Command> _searchHistory(AppState state, String q, ShortcutRunner? _) {
           _Command(_snippet(t.prompt, q), (_, s) {
             if (s.view != AppView.consultation) s.setView(AppView.consultation);
             s.selectTurn(c.id, t.id);
-          }, detail: '${c.title} · prompt'),
+          }, detail: '${c.displayTitle} · prompt'),
         for (final (i, r) in t.responses.indexed)
           if (_has(r.text, q))
             _Command(
@@ -183,7 +184,7 @@ List<_Command> _searchHistory(AppState state, String q, ShortcutRunner? _) {
                 s.selectResponse(i);
               },
               detail:
-                  '${c.title} · '
+                  '${c.displayTitle} · '
                   '${state.blindMode ? 'Response ${r.blindLabel}' : (state.modelById(r.modelId)?.name ?? r.modelId)}',
             ),
       ],
