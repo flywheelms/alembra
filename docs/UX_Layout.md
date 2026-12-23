@@ -31,7 +31,7 @@ Glyphs shown are placeholders; final glyphs are not yet chosen.
 
 ### Panel 1 — Activity Bar
 
-A narrow vertical bar of glyphs that selects the active view. VS Code puts global items at the bottom of the bar; Alembra does the same. The Alembra logo sits at the top and opens About Alembra.
+A narrow vertical bar of glyphs that selects the active view. The active view's glyph is highlighted in Memory Amber: an amber icon, an amber bar on its left edge and a faint amber fill. VS Code puts global items at the bottom of the bar; Alembra does the same. The Alembra logo sits at the top and opens About Alembra.
 
 | Glyph | View | Release | Panels 2 and 3 show |
 | :--- | :--- | :--- | :--- |

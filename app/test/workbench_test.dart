@@ -1,6 +1,7 @@
 import 'package:alembra/app.dart';
 import 'package:alembra/state/app_state.dart';
 import 'package:alembra/ui/activity_bar.dart';
+import 'package:alembra/ui/brand.dart';
 import 'package:alembra/ui/keyboard_shortcuts.dart';
 import 'package:alembra/ui/views/consultation_view.dart';
 import 'package:alembra/ui/workbench.dart';
@@ -70,6 +71,17 @@ void main() {
     await openView(tester, 'Long-Term Memory');
     expect(find.text('BASE MODEL RE-HYDRATION'.toLowerCase()), findsNothing);
     expect(find.text('Base Model Re-Hydration'), findsOneWidget);
+  });
+
+  testWidgets('the active view\'s glyph in Panel 1 is highlighted in Memory Amber', (tester) async {
+    await pumpApp(tester);
+    Color? glyphColor(IconData icon) =>
+        tester.widget<Icon>(find.descendant(of: find.byType(ActivityBar), matching: find.byIcon(icon))).color;
+    expect(glyphColor(Icons.forum_outlined), AlembraColors.memory);
+    expect(glyphColor(Icons.hub_outlined), isNot(AlembraColors.memory));
+    await openView(tester, 'Model Inventory');
+    expect(glyphColor(Icons.hub_outlined), AlembraColors.memory);
+    expect(glyphColor(Icons.forum_outlined), isNot(AlembraColors.memory));
   });
 
   testWidgets('consulting the roster streams responses into tabs', (tester) async {
