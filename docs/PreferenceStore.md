@@ -1,0 +1,109 @@
+# Preference Store
+
+The **Preference Store** keeps every Roster Consultation for the long term, in the user's Knowledge Cloud. For each consultation it holds:
+* every turn, and every response with its provenance;
+* the Summary;
+* every Refinement version, with its Contribution Record;
+* the Preference Pairs derived from them.
+
+Capture is always on and independent of training (D36). The data can be analyzed, exported, or trained into a model configured later.
+
+In Release 27.1 the user's Knowledge Cloud is the **On Device Knowledge Cloud**: the Preference Store is a database run by the Local Model Gateway on the user's machine. It works offline and under Offline Lock (Consultation K4; built in [Consultation C3](../SDLC/3-Construction/Consultation_TaskList.md#c3-the-preference-store)). A Personal Knowledge Cloud serves the same contract later. Until C3, the client uses an in-memory mock seeded with the sample consultations.
+
+## The contract
+
+The client reaches the Preference Store only through `KnowledgeCloudService` ([`app/lib/data/repositories.dart`](../app/lib/data/repositories.dart)). The same contract is implemented by the mock ([`mock_knowledge_cloud.dart`](../app/lib/data/mock/mock_knowledge_cloud.dart)), by the Local Model Gateway's `/knowledge-cloud` endpoints (C3), and later by a Personal Knowledge Cloud's Gateway.
+
+| Group | Operations |
+| :--- | :--- |
+| The Knowledge Cloud | `info`: kind (On Device, Personal or Shared), device, where the store lives, storage used, and counts of consultations, turns, Refinements and pairs |
+| Lists | `listConsultations`: one page of a Panel 2 tab (Active, Pinned, History or Archived; Consultation K8), with a cursor for the next page. `loadConsultation`: a whole consultation with its turns |
+| A consultation | `createConsultation` (only once a consultation is described or sent a prompt), `renameConsultation`, `setActive`, `setPinned`, `reorderPins`, `archive`, `restore`, `delete` (archived consultations only) |
+| A turn | `appendTurn` (when the prompt is sent), `recordResponse` (when a response ends), `recordSummary`, `saveRefinement` (a new version with its Contribution Record), `deleteRefinement` |
+| Finding and exporting | `search` (prompts, responses and Refinements; archived ones when asked), `exportConsultations` (JSONL, one consultation per line) |
+| Preference Pairs | `listPairs`, `updatePair` (review status and tags), `deletePair`, `exportPairs` (training JSONL) |
+
+These rules apply to every implementation:
+
+* **Writes are safe to repeat.** Records are named by client-generated ids, so sending a write again changes nothing.
+* **Archived means read-only.** An archived consultation can be read, but not continued, opened or pinned until it is restored. It stays captured, exportable and usable for training.
+* **The store derives Preference Pairs itself** (D47), whenever a Refinement is saved or deleted or a response is recorded. It uses the same rule as the client, `preferencePairsFor` in [`app/lib/domain/consultation.dart`](../app/lib/domain/consultation.dart):
+  * the latest saved Refinement is the chosen side;
+  * every response that finished is a rejected side;
+  * pair ids are `<turnId>~<modelId>`, so the client and the store name each pair the same way.
+* **Sample responses are never training material** (Consultation K10). A response from the review build's mock Gateway, which still serves Frontier SaaS models, is captured with `sample: true`. Its pairs are marked `sample`. Exports leave sample responses and pairs out unless asked for.
+
+## What each model is sent
+
+A follow-up prompt sends each model the conversation so far (Consultation K7; `chatHistoryFor` in [`app/lib/domain/consultation.dart`](../app/lib/domain/consultation.dart)):
+* each earlier turn's prompt;
+* then the user's saved Refinement of that turn, or, without one, the model's own answer;
+* earlier turns the model did not answer, and the user did not refine, are left out.
+
+So a model new to a consultation sees only prompts and Refinements. The model's own settings (system prompt, temperature, context window, `keep_alive`) are applied by the Gateway that serves it. Cancelling the response stream stops the answer.
+
+## The capture format, version 1
+
+Defined in [`app/lib/data/consultation_json.dart`](../app/lib/data/consultation_json.dart). It is the same in the client, the Knowledge Cloud's API and the JSONL export (Consultation K11).
+* **Times** are UTC ISO 8601 strings.
+* **Enumerations** are written by name. A name this client does not know reads as a safe default.
+* **Versions:** documents carry `schemaVersion`. A document from a newer version is refused rather than misread.
+
+### Consultation
+
+| Field | Type | Notes |
+| :--- | :--- | :--- |
+| `schemaVersion` | integer | `1` |
+| `id` | string | Client-generated |
+| `title` | string | The description the user gave it, or the first prompt's opening words; may be empty |
+| `createdAt`, `updatedAt` | string | `updatedAt` changes with every turn, response, Summary and Refinement |
+| `activeSince` | string or null | When it was opened in the Active tab; null when closed |
+| `pinnedOrder` | integer or null | Its place in the Pinned tab; null when not pinned |
+| `archivedAt` | string or null | When it was archived; null when not |
+| `turns` | array of turns | Oldest first |
+
+### Turn
+
+| Field | Type | Notes |
+| :--- | :--- | :--- |
+| `schemaVersion` | integer | `1` |
+| `id`, `prompt`, `createdAt` | string | |
+| `responses` | array of responses | In the Active Roster order when the prompt was sent |
+| `summary` | object | `text`, `status` (`waiting`, `streaming`, `done`, `error`), `modelId` (the Consultation LLM), `templateVersion` (the prompt template it was given), `outOfDate` (a response arrived or was retried after it ran) |
+| `refinementVersions` | array of Refinements | Oldest first; only the latest is training material |
+
+### Response
+
+| Field | Type | Notes |
+| :--- | :--- | :--- |
+| `modelId`, `blindLabel` | string | The Model Inventory id, and the A, B, C… label used in Blind Mode and by the Summary |
+| `text`, `status` | string | `status`: `waiting`, `streaming`, `done` or `error` |
+| `tokens` | integer | |
+| `latencyMs` | integer or null | Time to the first token |
+| `failure`, `errorDetail` | string or null | Why it failed (`outOfMemory`, `timeout`, `template`, `other`), and the provider's own message |
+| `sample` | boolean | Sample text, never training material |
+| `provenance` | object or null | The model as it was when the prompt was sent: `modelName`, `provider`, `llmType`, `governance`, `temperature`, `contextWindow`, `providerModelId` and `quantization` (On Device) |
+
+### Refinement
+
+| Field | Type | Notes |
+| :--- | :--- | :--- |
+| `version` | integer | 1, 2, 3… |
+| `text`, `savedAt` | string | |
+| `contributions` | array | The Contribution Record (D31, Consultation K6). Each entry has:<br>• `id`;<br>• `source`: `response` or `summary`;<br>• `modelId`, and `blindLabel` for a response;<br>• the highlighted `text`, with its `start` and `end` in the source;<br>• `addedAt`, and its `order`;<br>• `insertedAt`: where it was inserted in the Refinement;<br>• `survivingChars`: how much of it survives in the saved text. |
+
+### Preference Pair
+
+| Field | Type | Notes |
+| :--- | :--- | :--- |
+| `schemaVersion` | integer | `1` |
+| `id` | string | `<turnId>~<rejectedModelId>` |
+| `turnId`, `prompt` | string | |
+| `chosen` | string | The user's Refinement |
+| `rejectedModelId`, `rejected` | string | A response that finished |
+| `createdAt` | string | When the Refinement was saved |
+| `status` | string | `pending`, `approved` or `excluded` |
+| `tags` | array of strings | |
+| `sample` | boolean | The rejected side is a sample response |
+
+**Training export.** A pair exports as one JSONL line with the common DPO fields only: `{"prompt": …, "chosen": …, "rejected": …}`.

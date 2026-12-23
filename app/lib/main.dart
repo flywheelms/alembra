@@ -4,6 +4,7 @@ import 'app.dart';
 import 'data/local_model_gateway/http_on_device_service.dart';
 import 'data/local_model_gateway/launcher.dart';
 import 'data/mock/mock_on_device.dart';
+import 'data/mock/mock_knowledge_cloud.dart';
 import 'data/mock/mock_repositories.dart';
 import 'data/mock/review_sample_data.dart';
 import 'data/mock/review_store.dart';
@@ -51,8 +52,7 @@ Future<void> main() async {
         onDevice: onDevice,
         launcher: launcher,
         roster: MockRosterRepository(firestore: firestore),
-        consultations: MockConsultationRepository(),
-        preferences: MockPreferenceRepository(),
+        knowledgeCloud: MockKnowledgeCloudService(),
         training: MockTrainingService(),
         memory: MockMemoryService(),
         stewardship: MockStewardshipRepository(),

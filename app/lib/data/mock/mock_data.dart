@@ -1,6 +1,7 @@
 /// Sample data for the UX review build. All names and content are fictional.
 library;
 
+import '../../domain/consultation.dart';
 import '../../domain/models.dart';
 import 'mock_on_device.dart';
 
@@ -216,11 +217,14 @@ List<Conversation> mockConversations() {
     ..text = _responses[modelId]!
     ..status = ResponseStatus.done
     ..tokens = _responses[modelId]!.split(' ').length
-    ..latency = Duration(milliseconds: 600 + label.codeUnitAt(0) * 9);
+    ..latency = Duration(milliseconds: 600 + label.codeUnitAt(0) * 9)
+    // Sample text, never training material (Consultation K10).
+    ..sample = true;
 
   final conversations = [
     Conversation(
       id: 'c1',
+      createdAt: _now.subtract(const Duration(hours: 2)),
       title: 'Structuring the Flutter data layer',
       turns: [
         Turn(
@@ -239,6 +243,7 @@ List<Conversation> mockConversations() {
     ),
     Conversation(
       id: 'c2',
+      createdAt: _now.subtract(const Duration(days: 1)),
       title: 'Quarterly strategy memo outline',
       turns: [
         Turn(
@@ -251,6 +256,7 @@ List<Conversation> mockConversations() {
     ),
     Conversation(
       id: 'c3',
+      createdAt: _now.subtract(const Duration(days: 3)),
       title: 'Explain DPO to an executive',
       turns: [
         Turn(
@@ -266,10 +272,14 @@ List<Conversation> mockConversations() {
     for (final t in c.turns) {
       t.summary = mockSummaryFor(t.prompt, {for (final r in t.responses) r.blindLabel: r.text});
       t.summaryStatus = ResponseStatus.done;
+      t.summaryModelId = 'alembra-personal';
+      t.summaryTemplateVersion = 'sample';
       if (_refinements[t.id] case final text?) {
-        t.refinement = Refinement(text: text, savedAt: t.createdAt.add(const Duration(minutes: 4)));
+        t.addRefinementVersion(text, savedAt: t.createdAt.add(const Duration(minutes: 4)));
       }
     }
+    final last = c.turns.last;
+    c.updatedAt = last.refinement?.savedAt ?? last.createdAt;
   }
   return conversations;
 }
@@ -280,23 +290,12 @@ List<PreferencePair> mockPairs() {
   for (final c in mockConversations()) {
     for (final t in c.turns) {
       // Only a saved Refinement is training material.
-      final refinement = t.refinement;
-      if (refinement == null) continue;
-      for (final r in t.refinementRejected) {
+      for (final p in preferencePairsFor(t)) {
         n++;
-        pairs.add(
-          PreferencePair(
-            id: 'p$n',
-            prompt: t.prompt,
-            chosen: refinement.text,
-            rejectedModelId: r.modelId,
-            rejected: r.text,
-            createdAt: refinement.savedAt,
-            turnId: t.id,
-            status: n % 4 == 0 ? PairStatus.excluded : (n % 3 == 0 ? PairStatus.pending : PairStatus.approved),
-            tags: n.isEven ? ['architecture'] : ['writing'],
-          ),
-        );
+        p
+          ..status = n % 4 == 0 ? PairStatus.excluded : (n % 3 == 0 ? PairStatus.pending : PairStatus.approved)
+          ..tags.add(n.isEven ? 'architecture' : 'writing');
+        pairs.add(p);
       }
     }
   }

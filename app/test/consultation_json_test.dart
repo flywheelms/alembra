@@ -1,0 +1,127 @@
+import 'dart:convert';
+
+import 'package:alembra/data/consultation_json.dart';
+import 'package:alembra/data/mock/mock_data.dart';
+import 'package:alembra/domain/models.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// A consultation that uses every field of the capture format.
+Conversation fullConsultation() {
+  final at = DateTime.utc(2026, 12, 23, 10);
+  final ok = ModelResponse(modelId: 'gemma-12b', blindLabel: 'A')
+    ..text = 'Use a repository.'
+    ..status = ResponseStatus.done
+    ..tokens = 4
+    ..latency = const Duration(milliseconds: 820)
+    ..provenance = const ResponseProvenance(
+      modelName: 'Gemma 3 12B',
+      provider: 'Ollama',
+      llmType: LlmType.onDevice,
+      governance: Governance.trainingEligible,
+      temperature: 0.7,
+      contextWindow: 8192,
+      providerModelId: 'gemma3:12b',
+      quantization: 'Q4_K_M',
+    );
+  final failed = ModelResponse(modelId: 'claude', blindLabel: 'B')
+    ..status = ResponseStatus.error
+    ..failure = ResponseFailure.timeout
+    ..errorDetail = 'timed out'
+    ..sample = true;
+  final turn = Turn(id: 't1', prompt: 'How?', createdAt: at, responses: [ok, failed])
+    ..summary = 'Where they agree: …'
+    ..summaryStatus = ResponseStatus.done
+    ..summaryModelId = 'gemma-12b'
+    ..summaryTemplateVersion = '1'
+    ..summaryOutOfDate = true;
+  turn.addRefinementVersion('First', savedAt: at.add(const Duration(minutes: 1)));
+  turn.addRefinementVersion(
+    'Use a repository, behind an interface.',
+    savedAt: at.add(const Duration(minutes: 2)),
+    contributions: [
+      Contribution(
+        id: 'k1',
+        source: ContributionSource.response,
+        modelId: 'gemma-12b',
+        blindLabel: 'A',
+        text: 'Use a repository',
+        start: 0,
+        end: 16,
+        addedAt: at.add(const Duration(seconds: 30)),
+        order: 1,
+        insertedAt: 0,
+        survivingChars: 16,
+      ),
+    ],
+  );
+  return Conversation(
+    id: 'c1',
+    title: 'Data layer',
+    turns: [turn],
+    createdAt: at,
+    updatedAt: at.add(const Duration(minutes: 2)),
+    activeSince: at,
+    pinnedOrder: 2,
+    archivedAt: at.add(const Duration(days: 1)),
+  );
+}
+
+void main() {
+  test('a consultation round-trips through the capture format, through JSON text', () {
+    final c = fullConsultation();
+    final json = conversationToJson(c);
+    expect(json['schemaVersion'], 1);
+    final back = conversationFromJson((jsonDecode(jsonEncode(json)) as Map).cast<String, Object?>());
+
+    // Writing it again gives the same document: nothing is lost.
+    expect(conversationToJson(back), json);
+    expect(back.pinnedOrder, 2);
+    expect(back.isArchived, isTrue);
+    final t = back.turns.single;
+    expect(t.responses.first.provenance!.providerModelId, 'gemma3:12b');
+    expect(t.responses.first.latency, const Duration(milliseconds: 820));
+    expect(t.responses.last.failure, ResponseFailure.timeout);
+    expect(t.responses.last.sample, isTrue);
+    expect(t.summaryOutOfDate, isTrue);
+    expect(t.refinementVersions.map((r) => r.version), [1, 2]);
+    expect(t.refinement!.contributions.single.survivingChars, 16);
+  });
+
+  test('every sample consultation round-trips', () {
+    for (final c in mockConversations()) {
+      final json = conversationToJson(c);
+      expect(conversationToJson(conversationFromJson(json)), json, reason: c.id);
+    }
+  });
+
+  test('a document from a newer version of the format is refused, not misread', () {
+    final json = conversationToJson(fullConsultation())..['schemaVersion'] = 2;
+    expect(() => conversationFromJson(json), throwsFormatException);
+  });
+
+  test('values this client does not know read as safe defaults', () {
+    final json = turnToJson(fullConsultation().turns.single);
+    (json['responses']! as List<Object?>)[0] = {
+      ...((json['responses']! as List<Object?>)[0]! as Map<String, Object?>),
+      'status': 'paused',
+    };
+    expect(turnFromJson(json).responses.first.status, ResponseStatus.waiting);
+  });
+
+  test('a Preference Pair round-trips, and its training line has only prompt, chosen and rejected', () {
+    final p = PreferencePair(
+      id: 't1~gemma-12b',
+      turnId: 't1',
+      prompt: 'How?',
+      chosen: 'Mine',
+      rejectedModelId: 'gemma-12b',
+      rejected: 'Theirs',
+      createdAt: DateTime.utc(2026, 12, 23),
+      status: PairStatus.approved,
+      tags: ['code'],
+      sample: true,
+    );
+    expect(pairToJson(pairFromJson(pairToJson(p))), pairToJson(p));
+    expect(pairToTrainingJson(p), {'prompt': 'How?', 'chosen': 'Mine', 'rejected': 'Theirs'});
+  });
+}

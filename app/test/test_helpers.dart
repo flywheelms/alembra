@@ -1,5 +1,6 @@
 import 'package:alembra/data/mock/mock_firestore.dart';
 import 'package:alembra/data/mock/mock_on_device.dart';
+import 'package:alembra/data/mock/mock_knowledge_cloud.dart';
 import 'package:alembra/data/mock/mock_repositories.dart';
 import 'package:alembra/data/mock/review_sample_data.dart';
 import 'package:alembra/data/mock/review_store.dart';
@@ -25,8 +26,7 @@ Services fastServices({MockFirestore? firestore, ReviewStore? store}) {
     onDevice: onDevice,
     launcher: MockLocalModelGatewayLauncher(onDevice, stepInterval: const Duration(milliseconds: 1)),
     roster: MockRosterRepository(firestore: db),
-    consultations: MockConsultationRepository(),
-    preferences: MockPreferenceRepository(),
+    knowledgeCloud: MockKnowledgeCloudService(),
     training: MockTrainingService(stepInterval: const Duration(milliseconds: 1)),
     memory: MockMemoryService(),
     stewardship: MockStewardshipRepository(),

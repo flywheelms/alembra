@@ -225,6 +225,53 @@ class ModelResponse {
 
   /// The provider's own error message, for the details.
   String? errorDetail;
+
+  /// Which model answered, and with which settings, as they were when the
+  /// prompt was sent (Consultation K11). The model can be renamed or removed
+  /// later; the response keeps this. Null only for responses captured before
+  /// provenance was recorded.
+  ResponseProvenance? provenance;
+
+  /// Sample text from the review build's mock Gateway, not a real model's
+  /// answer (Consultation K10). A sample response is never training material.
+  bool sample = false;
+}
+
+/// A model and its settings as they were when it answered (Consultation K11).
+class ResponseProvenance {
+  const ResponseProvenance({
+    required this.modelName,
+    required this.provider,
+    required this.llmType,
+    required this.governance,
+    required this.temperature,
+    required this.contextWindow,
+    this.providerModelId,
+    this.quantization,
+  });
+
+  ResponseProvenance.of(RosterModel m)
+    : this(
+        modelName: m.name,
+        provider: m.provider,
+        llmType: m.llmType,
+        governance: m.governance,
+        temperature: m.temperature,
+        contextWindow: m.contextWindow,
+        providerModelId: m.providerModelId,
+        quantization: m.quantization,
+      );
+
+  final String modelName;
+  final String provider;
+  final LlmType llmType;
+  final Governance governance;
+  final double temperature;
+  final int contextWindow;
+
+  /// On Device models: the exact Ollama name.
+  final String? providerModelId;
+  final String? quantization;
 }
 
 /// The context windows a model can be set to, in tokens.
@@ -272,22 +319,35 @@ class Turn {
   String summary = '';
   ResponseStatus summaryStatus = ResponseStatus.waiting;
 
-  /// The user's saved Refinement, from the Refinement tab, or null. Only a
-  /// saved Refinement is training material.
-  Refinement? refinement;
-}
+  /// The model that wrote [summary], and the version of the prompt template
+  /// it was given (Consultation K5). Null until it has run.
+  String? summaryModelId;
+  String? summaryTemplateVersion;
 
-extension TurnTraining on Turn {
-  /// The responses the saved Refinement is paired against for DPO: every
-  /// response that finished. A failed or unfinished response never takes
-  /// part. Empty when there is no Refinement.
-  List<ModelResponse> get refinementRejected {
-    if (refinement == null) return const [];
-    return [
-      for (final x in responses)
-        if (x.status == ResponseStatus.done) x,
-    ];
+  /// A response arrived or was retried after the Summary ran.
+  bool summaryOutOfDate = false;
+
+  /// Every saved version of the user's Refinement, oldest first. Only the
+  /// latest is training material.
+  final List<Refinement> refinementVersions = [];
+
+  /// The latest saved Refinement, or null.
+  Refinement? get refinement => refinementVersions.lastOrNull;
+
+  /// Saves [text] as a new version of the Refinement.
+  Refinement addRefinementVersion(String text, {required DateTime savedAt, List<Contribution>? contributions}) {
+    final r = Refinement(
+      text: text,
+      savedAt: savedAt,
+      version: (refinement?.version ?? 0) + 1,
+      contributions: contributions,
+    );
+    refinementVersions.add(r);
+    return r;
   }
+
+  /// Deletes the Refinement, every version of it.
+  void clearRefinement() => refinementVersions.clear();
 }
 
 /// The user's own answer to a turn, refined with their own knowledge and
@@ -296,15 +356,79 @@ extension TurnTraining on Turn {
 /// material, and for now it qualifies unless it is identical to a response or
 /// to the Summary (Q37).
 class Refinement {
-  Refinement({required this.text, required this.savedAt});
+  Refinement({required this.text, required this.savedAt, this.version = 1, List<Contribution>? contributions})
+    : contributions = contributions ?? [];
 
   final String text;
   final DateTime savedAt;
+
+  /// 1 for the first saved version, then 2, 3...
+  final int version;
+
+  /// What the user added to this version from the responses and the Summary
+  /// (the Contribution Record, Consultation K6).
+  final List<Contribution> contributions;
+}
+
+/// Where a contribution to a Refinement came from.
+enum ContributionSource { response, summary }
+
+/// One element the user added to their Refinement from a response or the
+/// Summary: an entry in the Contribution Record (D31, Consultation K6).
+class Contribution {
+  const Contribution({
+    required this.id,
+    required this.source,
+    required this.text,
+    required this.start,
+    required this.end,
+    required this.addedAt,
+    required this.order,
+    required this.insertedAt,
+    this.modelId,
+    this.blindLabel,
+    this.survivingChars,
+  });
+
+  final String id;
+  final ContributionSource source;
+
+  /// The response's model, or the model that wrote the Summary.
+  final String? modelId;
+
+  /// The response's blind label; null for the Summary.
+  final String? blindLabel;
+
+  /// The highlighted text, and where it was in its source.
+  final String text;
+  final int start;
+  final int end;
+  final DateTime addedAt;
+
+  /// 1 for the first element added to this Refinement, then 2, 3...
+  final int order;
+
+  /// Where in the Refinement it was inserted.
+  final int insertedAt;
+
+  /// How many of its characters survive in the saved Refinement; null until
+  /// computed.
+  final int? survivingChars;
 }
 
 /// A conversation: a sequence of Roster Consultation turns.
 class Conversation {
-  Conversation({required this.id, required this.title, required this.turns});
+  Conversation({
+    required this.id,
+    required this.title,
+    required this.turns,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    this.activeSince,
+    this.pinnedOrder,
+    this.archivedAt,
+  }) : createdAt = createdAt ?? DateTime.now(),
+       updatedAt = updatedAt ?? createdAt ?? DateTime.now();
 
   final String id;
 
@@ -312,6 +436,22 @@ class Conversation {
   /// Empty until either: Panel 3 then shows it as a text box.
   String title;
   final List<Turn> turns;
+  final DateTime createdAt;
+
+  /// The last time a turn, a response, the Summary or a Refinement changed.
+  DateTime updatedAt;
+
+  /// When it was opened in the Active tab; null when closed (Consultation K8).
+  DateTime? activeSince;
+
+  /// Its place in the Pinned tab; null when not pinned.
+  int? pinnedOrder;
+
+  /// When it was archived; null when not. An archived consultation can be
+  /// read but not continued until it is restored.
+  DateTime? archivedAt;
+
+  bool get isArchived => archivedAt != null;
 
   /// What lists show: [title], or "New consultation" while it has none.
   String get displayTitle => title.trim().isEmpty ? newConversationTitle : title;
@@ -333,6 +473,7 @@ class PreferencePair {
     required this.rejected,
     required this.createdAt,
     this.turnId,
+    this.sample = false,
     this.status = PairStatus.pending,
     List<String>? tags,
   }) : tags = tags ?? [];
@@ -349,6 +490,10 @@ class PreferencePair {
   /// The model whose response is the rejected side.
   final String rejectedModelId;
   final String rejected;
+
+  /// The rejected side is a sample response (Consultation K10): never
+  /// training material, and left out of exports unless asked for.
+  final bool sample;
   final DateTime createdAt;
   PairStatus status;
   final List<String> tags;
@@ -483,4 +628,117 @@ class AppConfig {
     voiceInputSeconds: voiceInputSeconds,
     localModelGatewayUrl: localModelGatewayUrl,
   );
+}
+
+// ── Chat and the Knowledge Cloud ─────────────────────────────────────────────
+
+enum ChatRole { user, assistant }
+
+/// One message of the conversation a model is sent.
+class ChatMessage {
+  const ChatMessage(this.role, this.content);
+
+  final ChatRole role;
+  final String content;
+
+  @override
+  bool operator ==(Object other) => other is ChatMessage && other.role == role && other.content == content;
+
+  @override
+  int get hashCode => Object.hash(role, content);
+
+  @override
+  String toString() => '${role.name}: $content';
+}
+
+/// The tabs at the top of Panel 2 (Consultation K8).
+enum ConsultationTab { active, pinned, history, archived }
+
+/// What lists of consultations show, without the turns.
+class ConsultationHeader {
+  const ConsultationHeader({
+    required this.id,
+    required this.title,
+    required this.createdAt,
+    required this.updatedAt,
+    required this.turnCount,
+    this.activeSince,
+    this.pinnedOrder,
+    this.archivedAt,
+  });
+
+  ConsultationHeader.of(Conversation c)
+    : this(
+        id: c.id,
+        title: c.title,
+        createdAt: c.createdAt,
+        updatedAt: c.updatedAt,
+        turnCount: c.turns.length,
+        activeSince: c.activeSince,
+        pinnedOrder: c.pinnedOrder,
+        archivedAt: c.archivedAt,
+      );
+
+  final String id;
+  final String title;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final int turnCount;
+  final DateTime? activeSince;
+  final int? pinnedOrder;
+  final DateTime? archivedAt;
+}
+
+/// One page of a consultation list; [nextCursor] fetches the next, and is null
+/// on the last page.
+class ConsultationPage {
+  const ConsultationPage(this.items, {this.nextCursor});
+
+  final List<ConsultationHeader> items;
+  final String? nextCursor;
+}
+
+/// A turn that matches a search.
+class SearchHit {
+  const SearchHit({required this.consultationId, required this.turnId, required this.snippet});
+
+  final String consultationId;
+  final String turnId;
+
+  /// The matching text, with some context.
+  final String snippet;
+}
+
+/// Which kind of Knowledge Cloud holds the user's Preference Store.
+enum KnowledgeCloudKind { onDevice, personal, shared }
+
+/// The user's Knowledge Cloud: where its Preference Store is and what it holds.
+class KnowledgeCloudInfo {
+  const KnowledgeCloudInfo({
+    required this.kind,
+    required this.sample,
+    required this.storageBytes,
+    required this.consultations,
+    required this.turns,
+    required this.refinements,
+    required this.pairs,
+    this.deviceName,
+    this.location,
+  });
+
+  final KnowledgeCloudKind kind;
+
+  /// The review build's sample Preference Store, kept in memory.
+  final bool sample;
+
+  /// The machine that runs it (On Device Knowledge Cloud).
+  final String? deviceName;
+
+  /// Where the Preference Store lives, such as a file path.
+  final String? location;
+  final int storageBytes;
+  final int consultations;
+  final int turns;
+  final int refinements;
+  final int pairs;
 }
