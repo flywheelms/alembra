@@ -3,10 +3,11 @@
 #  CI  (every PR and push to main): format check, static analysis, tests,
 #      desktop builds for Linux, macOS (Apple silicon) and Windows, and the
 #      web (WASM) build. Builds are uploaded as workflow artifacts so
-#      reviewers can download them. The macOS desktop build runs only on
-#      main, release tags and manual runs, not on PRs: macOS runners are
-#      often unavailable, and a job that never gets one blocks the PR. PRs
-#      still package, smoke test and install the Local Model Gateway on macOS.
+#      reviewers can download them. No macOS job runs on PRs (the macOS
+#      desktop build and the Local Model Gateway's macOS package): macOS
+#      runners are often unavailable, and a job that never gets one is
+#      cancelled and blocks the PR. They run on main, release tags and
+#      manual runs, so a macOS problem shows up after merging.
 #  The web site (alembra.org, with this app's preview at /app/) is deployed
 #      by site.yml.
 #  The Local Model Gateway (gateway/) is packaged with PyInstaller on each
@@ -78,11 +79,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          # The oldest supported Linux runner, so the program runs on older glibc too.
-          - { os: ubuntu-22.04, name: Linux, target: linux-x64, archive: tar.gz, exe: '' }
-          - { os: macos-15, name: macOS, target: macos-arm64, archive: tar.gz, exe: '' }
-          - { os: windows-2025, name: Windows, target: windows-x64, archive: zip, exe: .exe }
+        # Linux (on the oldest supported runner, so the program runs on older
+        # glibc too), macOS and Windows; macOS is left out on PRs (see the note
+        # at the top). Both lists are written out because a matrix entry
+        # cannot be dropped by condition, and env is not available here.
+        include: >-
+          ${{ fromJSON(github.event_name == 'pull_request'
+          && '[{"os":"ubuntu-22.04","name":"Linux","target":"linux-x64","archive":"tar.gz","exe":""},{"os":"windows-2025","name":"Windows","target":"windows-x64","archive":"zip","exe":".exe"}]'
+          || '[{"os":"ubuntu-22.04","name":"Linux","target":"linux-x64","archive":"tar.gz","exe":""},{"os":"macos-15","name":"macOS","target":"macos-arm64","archive":"tar.gz","exe":""},{"os":"windows-2025","name":"Windows","target":"windows-x64","archive":"zip","exe":".exe"}]') }}
     env:
       PROGRAM: dist/alembra-local-model-gateway/alembra-local-model-gateway${{ matrix.exe }}
       ARCHIVE: alembra-local-model-gateway-${{ matrix.target }}.${{ matrix.archive }}
