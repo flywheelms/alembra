@@ -221,7 +221,7 @@
     <section class="hero" id="top">
       <div class="wrap">
         <div>
-          <div class="status"><span class="dot" aria-hidden="true"></span> UX preview · v0.1.1 · not ready for daily use yet</div>
+          <div class="status"><span class="dot" aria-hidden="true"></span> UX preview · v0.1.2 · not ready for daily use yet</div>
           <h1>Models change.<br><span class="soft">You retain and build on what you learn.</span></h1>
           <p class="sub">Alembra asks several AI models the same question, side by side. You highlight elements from the best answers and <b>refine them with your own knowledge and judgment</b>, creating new knowledge that is better than any model's answer. Every refinement continually trains your own AI model, hosted in your own <b>Knowledge Cloud</b>.</p>
           <div class="ctas">
@@ -311,16 +311,16 @@
         <p class="lede">Alembra doesn't just record which answer you liked. You highlight elements in the best answers and refine them with your own knowledge and judgment: correct what they got wrong, add what only you know, and decide what matters for your work. The result is new knowledge, better than any model produced on its own, and it is the <b>only</b> thing your own AI model learns from.</p>
         <ol class="flow" aria-label="From model answer to your model">
           <li><b>Several models answer</b><span>Frontier, On Device Knowledge Cloud and your own</span></li>
-          <li><b>You highlight elements</b><span>In the answers and the Consultation</span></li>
+          <li><b>You highlight elements</b><span>In the answers and the Summary</span></li>
           <li class="you"><b>You refine them</b><span>With your knowledge and judgment</span></li>
           <li><b>Your model learns it</b><span>New knowledge, not their output</span></li>
         </ol>
         <div class="grid g3">
-          <div class="card"><h3>You create better knowledge</h3><p>An answer you pick but don't refine is never used for training. When you combine elements from the best answers and refine them with what you know, the result is better than anything the models produced. That new knowledge becomes the training target, so your own model learns what you know, not what a vendor's model wrote.</p></div>
+          <div class="card"><h3>You create better knowledge</h3><p>Reading an answer or the Summary never creates training data. When you build on the Summary and elements from the answers, or write your own answer from scratch, with what you know, the result is better than anything the models produced. That new knowledge becomes the training target, so your own model learns what you know, not what a vendor's model wrote.</p></div>
           <div class="card"><h3>Every correction teaches twice</h3><p>Alembra records that your answer beat the answers you drew elements from, and every other answer too. Small corrections are some of the most valuable training data there is.</p></div>
           <div class="card"><h3>Knowledge that is truly yours</h3><p>Your model is built from human-in-the-loop refinement: your knowledge and judgment, rather than a copy of any one model's output. Every example it learns from has passed through your hands.</p></div>
         </div>
-        <p class="note">Picking without refining still records your preference, so Alembra can show which models win for you, but only answers you have refined become training material. Today any edit counts; the rules may be tightened as Alembra matures.</p>
+        <p class="note">The Summary is a starting point you can use or set aside; only answers you have refined become training material. Today any edit counts; the rules may be tightened as Alembra matures.</p>
       </div>
     </section>
 
@@ -337,7 +337,7 @@
           </div>
           <div class="card step">
             <h3>Highlight elements and refine them</h3>
-            <p>Read the answers and the Summary tab's analysis of them, and highlight the elements you agree with. Each one you submit appears in the Refinement tab, where you arrange them and refine them with your own knowledge and judgment. Your <b>Refinement</b> becomes training data, and Alembra keeps a record of every contribution to it, so your refinement can be analyzed in depth and turned into ever more refined training data.</p>
+            <p>Read the answers and the Summary tab's analysis of them, and highlight the elements you agree with. Each one you submit appears in the Refinement tab, where you arrange them and refine them with your own knowledge and judgment, starting from the Summary or without it. Your <b>Refinement</b> becomes training data, and Alembra keeps a record of every contribution to it, so your refinement can be analyzed in depth and turned into ever more refined training data.</p>
           </div>
           <div class="card step">
             <h3>Your model keeps learning</h3>
@@ -358,7 +358,7 @@
               <li><span class="sw" style="background:var(--team)"></span><div><b>Team Cobalt</b> <span>— Shared Knowledge Cloud models, trained on your team's knowledge and judgment</span></div></li>
               <li><span class="sw" style="background:var(--local)"></span><div><b>Local Emerald</b> <span>— On Device Knowledge Cloud models, running on your own machine</span></div></li>
               <li><span class="sw" style="background:var(--frontier)"></span><div><b>Frontier Coral</b> <span>— Frontier SaaS models</span></div></li>
-              <li><span class="sw" style="background:linear-gradient(90deg,var(--memory) 50%,var(--memory-deep) 50%)"></span><div><b>Memory Amber</b> <span>— what you retain: every Winner you refine, and every Preference Pair it creates</span></div></li>
+              <li><span class="sw" style="background:linear-gradient(90deg,var(--memory) 50%,var(--memory-deep) 50%)"></span><div><b>Memory Amber</b> <span>— what you retain: every Refinement you create, and every Preference Pair it creates</span></div></li>
             </ul>
           </div>
         </div>
@@ -372,9 +372,9 @@
         <h2>Built for people who use AI all day.</h2>
         <p class="lede">Release numbers show when each feature is planned to ship; features marked “In the preview” can be tried today. See the <a href="#roadmap">roadmap</a>.</p>
         <div class="grid g3">
-          <div class="card"><h3>Refine in place, review later</h3><p>Refine any Winner right where it appears; only refined answers become training data. Later, browse, search, edit, approve or exclude every record, and export it all as standard JSONL.</p><span class="tag">27.1</span></div>
+          <div class="card"><h3>Refine in place, review later</h3><p>Refine any Summary right where it appears; only refined answers become training data. Later, browse, search, edit, approve or exclude every record, and export it all as standard JSONL.</p><span class="tag">27.1</span></div>
           <div class="card"><h3>One inventory, every model</h3><p>Frontier SaaS models through your own accounts, On Device Knowledge Cloud models through Ollama, and your <em>Knowledge Cloud</em> models, in one Model Inventory. Put the ones you use in your Model Roster, and turn any of them on or off for the next prompt.</p><span class="tag">27.1</span></div>
-          <div class="card"><h3>Answers, analysis, your refinement</h3><p>A tab for each model's answer as it streams in, a <b>Consultation</b> tab where a purpose-built AI compares and analyzes them, and a <b>Refinement</b> tab where you improve the best one with your own knowledge and judgment. Use tabs, or split the screen on a wide monitor.</p><span class="tag">27.1</span></div>
+          <div class="card"><h3>Answers, analysis, your refinement</h3><p>A tab for each model's answer as it streams in, a <b>Summary</b> tab where AI, usually your own custom Knowledge Cloud model, compares and summarizes them, and a <b>Refinement</b> tab where you write your own answer with your own knowledge and judgment, building on the Summary or not. Use tabs, or split the screen on a wide monitor.</p><span class="tag">27.1</span></div>
           <div class="card"><h3>Keyboard-first, like VS Code</h3><p>Command palette, quick open and familiar VS Code shortcuts. Change any key, or import your VS Code keybindings.</p><span class="tag">In the preview</span></div>
           <div class="card"><h3>Continual training with a safety gate</h3><p>Automatic QLoRA fine-tuning and DPO in your Knowledge Cloud, a regression test before any new model goes live, and instant rollback.</p><span class="tag">27.2</span></div>
           <div class="card"><h3>Long-term memory</h3><p>Import your Claude and Gemini history and past consultations into your Knowledge Cloud's search index, so any model you use knows your context.</p><span class="tag">27.3</span></div>
@@ -472,10 +472,10 @@
       <div class="wrap">
         <p class="eyebrow">Roadmap</p>
         <h2>Where Alembra is today.</h2>
-        <p class="lede">Releases are numbered year.release; 27.1 is the first release of 2027. Today's v0.1.1 is an interactive preview of the interface with sample data, so you can try the design and tell us what you think.</p>
+        <p class="lede">Releases are numbered year.release; 27.1 is the first release of 2027. Today's v0.1.2 is an interactive preview of the interface with sample data, so you can try the design and tell us what you think.</p>
         <div class="timeline">
           <div class="card rel"><div><span class="num">0.1</span><span class="now">Available now</span></div><div><h3>Interface preview</h3><p>The full planned layout with sample data, in your browser or as a desktop app for Linux, Windows or macOS: roster, consultations, dataset review, training and memory screens, command palette and keyboard shortcuts.</p></div></div>
-          <div class="card rel"><div><span class="num">27.1</span></div><div><h3>Consult and capture</h3><p>Configure Frontier SaaS and On Device Knowledge Cloud models, run real Roster Consultations, pick and refine Winners, and review and export your training data.</p></div></div>
+          <div class="card rel"><div><span class="num">27.1</span></div><div><h3>Consult and capture</h3><p>Configure Frontier SaaS and On Device Knowledge Cloud models, run real Roster Consultations, refine Summaries, and review and export your training data.</p></div></div>
           <div class="card rel"><div><span class="num">27.2</span></div><div><h3><em>Personal Knowledge Cloud</em></h3><p>Your own hosted model in your Google Cloud account, continually trained on your refinements, with a regression test before promotion and rollback.</p></div></div>
           <div class="card rel"><div><span class="num">27.3</span></div><div><h3>Long-term memory and re-hydration</h3><p>Import your Claude and Gemini history, memory search with citations, and one-click moves to new base models.</p></div></div>
           <div class="card rel"><div><span class="num">27.4</span></div><div><h3>Shared Knowledge Cloud and offline mode</h3><p>A model shared by your team or organization, continually trained on its members' refinements; Offline Lock and blind win-rate tracking.</p></div></div>
@@ -493,10 +493,9 @@
           <div><dt>Model Inventory</dt><dd>Every model you've set up: Frontier SaaS, On Device Knowledge Cloud, and Personal and Shared Knowledge Cloud models.</dd></div>
           <div><dt>Model Roster</dt><dd>The models you've picked from your Model Inventory, shown as a row above the prompt.</dd></div>
           <div><dt>Active Roster</dt><dd>The models in your Model Roster switched on to receive your next prompt.</dd></div>
-          <div><dt>Roster Consultation</dt><dd>Sending one prompt to your Active Roster, comparing the answers, picking the Winner(s), and refining elements from them.</dd></div>
-          <div><dt>Winner</dt><dd>An answer you mark as best. You can pick more than one, or none.</dd></div>
-          <div><dt>Summary tab</dt><dd>A tab where a purpose-built AI model compares and analyzes the answers from your Active Roster.</dd></div>
-          <div><dt>Refinement</dt><dd>Elements you pick from the best answers, refined with your own knowledge and judgment: new knowledge, better than any model's answer. Only refined answers train your own AI model.</dd></div>
+          <div><dt>Roster Consultation</dt><dd>Sending one prompt to your Active Roster, comparing the answers, reviewing the Summary, and writing your Refinement.</dd></div>
+          <div><dt>Summary tab</dt><dd>A tab where AI, usually your own custom Knowledge Cloud model, compares, analyzes and summarizes the answers from your Active Roster.</dd></div>
+          <div><dt>Refinement</dt><dd>Your own answer, refined with your own knowledge and judgment. It can build on the Summary and on elements of any answer, or reference neither: new knowledge, better than any model's answer. Only refined answers train your own AI model.</dd></div>
           <div><dt>Preference Pair</dt><dd>A record that one answer beat another for a prompt: the training signal Alembra learns from.</dd></div>
           <div><dt><em>Knowledge Cloud</em></dt><dd>Your own hosted model, continually trained with the knowledge from your consultations: Personal for you, Shared for your team or organization.</dd></div>
           <div><dt>Re-hydration</dt><dd>Retraining a newly released base model on everything you've taught Alembra so far.</dd></div>
@@ -517,7 +516,7 @@
         </details>
         <details>
           <summary>Can I use it today?</summary>
-          <p>You can try the interface. v0.1.1 is a preview with sample data: it shows how Alembra will look and work, but doesn't yet connect to real models. <a href="https://alembra.org/app/">Open it in your browser</a>, or <a href="#download">download the desktop app</a> for Linux, Windows or macOS. The first working release, 27.1, works with Frontier SaaS and On Device Knowledge Cloud models.</p>
+          <p>You can try the interface. v0.1.2 is a preview with sample data: it shows how Alembra will look and work, but doesn't yet connect to real models. <a href="https://alembra.org/app/">Open it in your browser</a>, or <a href="#download">download the desktop app</a> for Linux, Windows or macOS. The first working release, 27.1, works with Frontier SaaS and On Device Knowledge Cloud models.</p>
         </details>
         <details>
           <summary>Do I need a GPU?</summary>
@@ -533,7 +532,7 @@
         </details>
         <details>
           <summary>Why would I refine an answer?</summary>
-          <p>Because refining is how new knowledge is created. The models only propose answers; you know what is right for your work. When you highlight elements from the best answers and correct, complete or improve them with your own knowledge and judgment, the result is better than any of the models' answers, and that is what your own model learns from. Alembra also records that your refinement beat the models' answers. An answer you only pick, without refining it, is never used for training.</p>
+          <p>Because refining is how new knowledge is created. The models only propose answers; you know what is right for your work. When you highlight elements from the best answers and correct, complete or improve them with your own knowledge and judgment, the result is better than any of the models' answers, and that is what your own model learns from. Alembra also records that your refinement beat the models' answers. An answer or Summary you only read, without refining it, is never used for training.</p>
         </details>
         <details>
           <summary>What happens when a better model comes out?</summary>
