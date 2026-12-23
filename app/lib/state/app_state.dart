@@ -1475,7 +1475,7 @@ class AppState extends ChangeNotifier {
   }
 
   void newConversation() {
-    final c = Conversation(id: 'c${_ids++}', title: 'New consultation', turns: []);
+    final c = Conversation(id: 'c${_ids++}', title: '', turns: []);
     conversations.insert(0, c);
     _touchConversation(c.id);
     selectedConversationId = c.id;
@@ -1483,6 +1483,18 @@ class AppState extends ChangeNotifier {
     activeResponseIndex = 0;
     _lastModelIndex = 0;
     view = AppView.consultation;
+    notifyListeners();
+  }
+
+  /// Sets the selected consultation's description, starting a consultation
+  /// when none is selected. A blank [description] changes nothing.
+  void describeConsultation(String description) {
+    final text = description.trim();
+    if (text.isEmpty) return;
+    if (selectedConversation == null) newConversation();
+    final c = selectedConversation!;
+    c.title = text;
+    services.consultations.saveConversation(c);
     notifyListeners();
   }
 
@@ -1579,7 +1591,8 @@ class AppState extends ChangeNotifier {
       newConversation();
       c = selectedConversation!;
     }
-    if (c.turns.isEmpty) {
+    // A description the user gave is kept; otherwise the first prompt names it.
+    if (c.turns.isEmpty && c.title.trim().isEmpty) {
       c.title = text.length > 48 ? '${text.substring(0, 48)}…' : text;
     }
 

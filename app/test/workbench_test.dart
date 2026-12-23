@@ -84,6 +84,41 @@ void main() {
     expect(glyphColor(Icons.forum_outlined), isNot(AlembraColors.memory));
   });
 
+  testWidgets('Panel 3\'s heading is a description box until it has one, then the description and a pencil', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    appStateOf(tester).newConversation();
+    await tester.pumpAndSettle();
+    final field = find.byKey(const Key('consultation-title-field'));
+    expect(field, findsOneWidget);
+    expect(find.descendant(of: field, matching: find.text('New consultation')), findsOneWidget); // the hint
+    expect(find.byKey(const Key('edit-consultation-title')), findsNothing);
+
+    await tester.enterText(field, 'Pricing research');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(field, findsNothing);
+    expect(find.text('PRICING RESEARCH'), findsOneWidget);
+    expect(find.text('Pricing research'), findsOneWidget); // in Collaboration History
+
+    // The pencil edits it; Escape leaves it as it was.
+    await tester.tap(find.byKey(const Key('edit-consultation-title')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(field).controller!.text, 'Pricing research');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('PRICING RESEARCH'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('edit-consultation-title')));
+    await tester.pumpAndSettle();
+    await tester.enterText(field, 'Pricing research, Q1');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.text('PRICING RESEARCH, Q1'), findsOneWidget);
+    expect(appStateOf(tester).selectedConversation!.title, 'Pricing research, Q1');
+  });
+
   testWidgets('consulting the roster streams responses into tabs', (tester) async {
     await pumpApp(tester);
     await tester.tap(find.byTooltip('New conversation (Ctrl+N)'));

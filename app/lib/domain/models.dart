@@ -322,8 +322,16 @@ class Conversation {
   Conversation({required this.id, required this.title, required this.turns});
 
   final String id;
+
+  /// The description the user gave it, or the first prompt's opening words.
+  /// Empty until either: Panel 3 then shows it as a text box.
   String title;
   final List<Turn> turns;
+
+  /// What lists show: [title], or "New consultation" while it has none.
+  String get displayTitle => title.trim().isEmpty ? newConversationTitle : title;
+
+  static const newConversationTitle = 'New consultation';
 }
 
 enum PairStatus { pending, approved, excluded }

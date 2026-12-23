@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../domain/models.dart';
 import '../../platform/speech_input.dart';
@@ -59,7 +60,7 @@ class _ConversationTreeState extends State<ConversationTree> {
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            c.title,
+                            c.displayTitle,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontWeight: c.id == state.selectedConversationId ? FontWeight.w600 : FontWeight.normal,
@@ -108,6 +109,116 @@ class _ConversationTreeState extends State<ConversationTree> {
 
 // ── Panel 3: responses, Active Roster row, prompt composer ──────────────────
 
+/// Panel 3's heading: the consultation's description. A text box with the
+/// hint "New consultation" until it has one; then the description, as
+/// headings show, with a pencil to its right to edit it.
+class _ConsultationTitle extends StatefulWidget {
+  const _ConsultationTitle();
+
+  @override
+  State<_ConsultationTitle> createState() => _ConsultationTitleState();
+}
+
+class _ConsultationTitleState extends State<_ConsultationTitle> {
+  final _controller = TextEditingController();
+  final _focus = FocusNode();
+
+  /// Editing a description the consultation already has (after the pencil).
+  bool _editing = false;
+  String? _conversationId;
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() {
+      if (!_focus.hasFocus && _editing) _commit();
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _commit() {
+    final state = AppScope.of(context);
+    state.describeConsultation(_controller.text);
+    setState(() => _editing = false);
+  }
+
+  void _startEditing(String title) {
+    setState(() {
+      _editing = true;
+      _controller.text = title;
+      _controller.selection = TextSelection(baseOffset: 0, extentOffset: title.length);
+    });
+    _focus.requestFocus();
+  }
+
+  void _cancel() {
+    setState(() => _editing = false);
+    _controller.clear();
+    _focus.unfocus();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final theme = Theme.of(context);
+    final c = state.selectedConversation;
+    // Another consultation: leave any edit of the previous one.
+    if (c?.id != _conversationId) {
+      _conversationId = c?.id;
+      _editing = false;
+      _controller.clear();
+    }
+    final title = c?.title.trim() ?? '';
+    final style = theme.textTheme.labelMedium?.copyWith(letterSpacing: 0.8, fontWeight: FontWeight.w600);
+
+    if (title.isNotEmpty && !_editing) {
+      return Row(
+        children: [
+          Flexible(
+            child: Text(
+              title.toUpperCase(),
+              key: const Key('consultation-title'),
+              overflow: TextOverflow.ellipsis,
+              style: style,
+            ),
+          ),
+          IconButton(
+            key: const Key('edit-consultation-title'),
+            tooltip: 'Edit description',
+            icon: const Icon(Icons.edit_outlined, size: 16),
+            visualDensity: VisualDensity.compact,
+            onPressed: () => _startEditing(title),
+          ),
+        ],
+      );
+    }
+    return CallbackShortcuts(
+      bindings: {const SingleActivator(LogicalKeyboardKey.escape): _cancel},
+      child: TextField(
+        key: const Key('consultation-title-field'),
+        controller: _controller,
+        focusNode: _focus,
+        style: theme.textTheme.bodyMedium,
+        decoration: const InputDecoration(
+          hintText: Conversation.newConversationTitle,
+          isDense: true,
+          border: InputBorder.none,
+          contentPadding: EdgeInsets.symmetric(vertical: 8),
+        ),
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => _commit(),
+        onTapOutside: (_) => _focus.unfocus(),
+      ),
+    );
+  }
+}
+
 class ConsultationDetail extends StatelessWidget {
   const ConsultationDetail({super.key});
 
@@ -118,7 +229,8 @@ class ConsultationDetail extends StatelessWidget {
     return Column(
       children: [
         PanelHeader(
-          title: state.selectedConversation?.title ?? 'Roster Consultation',
+          title: state.selectedConversation?.displayTitle ?? Conversation.newConversationTitle,
+          titleWidget: const _ConsultationTitle(),
           actions: [
             if (state.isStreaming)
               Tooltip(
