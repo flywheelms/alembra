@@ -23,6 +23,8 @@ abstract final class SetupLinks {
   static const createProject = 'https://console.cloud.google.com/projectcreate';
   static const driveApi = 'https://console.cloud.google.com/apis/library/drive.googleapis.com';
   static const authPlatform = 'https://console.cloud.google.com/auth/overview';
+  static const audience = 'https://console.cloud.google.com/auth/audience';
+  static const dataAccess = 'https://console.cloud.google.com/auth/scopes';
   static const createClient = 'https://console.cloud.google.com/auth/clients/create';
 }
 
@@ -33,6 +35,9 @@ const setupScopes = [
   'https://www.googleapis.com/auth/userinfo.profile',
   GoogleScopes.driveFile,
 ];
+
+/// [setupScopes] as one line, for the console's **Manually add scopes** box.
+final setupScopesLine = setupScopes.join(', ');
 
 class _InitialSetupScreenState extends State<InitialSetupScreen> {
   final _clientId = TextEditingController();
@@ -135,11 +140,62 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
                   number: 3,
                   title: 'Set up Google sign-in for the project',
                   body:
-                      'In Google Auth Platform, give the app a name (Alembra) and your email address, choose '
-                      'External as the audience, and add your own Google account as a test user. Under Data access, '
-                      'add these scopes:',
-                  link: ('Open Google Auth Platform', SetupLinks.authPlatform),
-                  extra: Column(children: [for (final s in setupScopes) _Copyable(s)]),
+                      'Three short parts in Google Auth Platform. Check that the project picker at the top of the '
+                      'console shows the project from step 1.',
+                  extra: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _Part(
+                        key: const Key('setup-3a'),
+                        label: 'a',
+                        title: 'Describe the app',
+                        actions: const [
+                          'Click **Get started**.',
+                          'App information: for **App name**, paste the name below. For **User support email**, '
+                              'choose your email address. Click **Next**.',
+                          'Audience: choose **External**. Click **Next**.',
+                          'Contact information: type your email address. Click **Next**.',
+                          'Finish: agree to the Google API Services User Data Policy, then click **Continue** and '
+                              '**Create**.',
+                        ],
+                        extraAfter: 1,
+                        extra: const _Copyable('Alembra'),
+                        note: 'If you see an overview instead of Get started, this part is already done.',
+                        link: ('Open Google Auth Platform', SetupLinks.authPlatform),
+                      ),
+                      _Part(
+                        key: const Key('setup-3b'),
+                        label: 'b',
+                        title: 'Add yourself as a test user',
+                        actions: const [
+                          'Under **Test users**, click **Add users**.',
+                          'Type the email address of the Google account you will sign in to Alembra with. Click '
+                              '**Save**.',
+                        ],
+                        note:
+                            'While the app is in Testing, only its test users can sign in, so leave it in Testing: '
+                            'there is nothing to publish.',
+                        link: ('Open Audience', SetupLinks.audience),
+                      ),
+                      _Part(
+                        key: const Key('setup-3c'),
+                        label: 'c',
+                        title: 'Add the scopes Alembra asks for',
+                        actions: const [
+                          'Click **Add or remove scopes**.',
+                          'At the bottom of the panel, paste the line below into **Manually add scopes**, and click '
+                              '**Add to table**.',
+                          'Click **Update**, then **Save** at the bottom of the page.',
+                        ],
+                        extraAfter: 1,
+                        extra: _Copyable(setupScopesLine, key: const Key('setup-scopes')),
+                        note:
+                            'Your identity, and only the files Alembra creates in your Drive. All four are '
+                            'non-sensitive, so Google does not need to review the app.',
+                        link: ('Open Data Access', SetupLinks.dataAccess),
+                      ),
+                    ],
+                  ),
                 ),
                 _Step(
                   number: 4,
@@ -289,6 +345,91 @@ class _Step extends StatelessWidget {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One part of a step: what to click in the console, in order, with the
+/// console's own labels in bold (`**label**`).
+class _Part extends StatelessWidget {
+  const _Part({
+    super.key,
+    required this.label,
+    required this.title,
+    required this.actions,
+    this.extra,
+    this.extraAfter,
+    this.note,
+    this.link,
+  });
+
+  final String label;
+  final String title;
+  final List<String> actions;
+  final Widget? extra;
+
+  /// The index of the action [extra] belongs under; the last one if null.
+  final int? extraAfter;
+  final String? note;
+  final (String, String)? link;
+
+  /// [text] with each `**label**` in bold.
+  static List<TextSpan> spans(String text) => [
+    for (final (i, piece) in text.split('**').indexed)
+      TextSpan(
+        text: piece,
+        style: i.isOdd ? const TextStyle(fontWeight: FontWeight.w600) : null,
+      ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
+      decoration: BoxDecoration(
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('$label.  $title', style: theme.textTheme.titleSmall),
+          if (link case (final label, final url))
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                onPressed: () => urlOpener(url),
+                icon: const Icon(Icons.open_in_new, size: 16),
+                label: Text(label),
+              ),
+            ),
+          for (final (i, action) in actions.indexed) ...[
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(width: 22, child: Text('${i + 1}.', style: muted)),
+                  Expanded(
+                    child: Text.rich(TextSpan(children: spans(action)), style: muted),
+                  ),
+                ],
+              ),
+            ),
+            if (i == (extraAfter ?? actions.length - 1) && extra != null)
+              Padding(padding: const EdgeInsets.only(left: 22, bottom: 8), child: extra),
+          ],
+          if (note case final note?)
+            Padding(
+              padding: const EdgeInsets.only(top: 6, bottom: 6),
+              child: Text(note, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            ),
         ],
       ),
     );
