@@ -120,7 +120,7 @@ class SignInScreen extends StatelessWidget {
 const createGoogleAccountUrl = 'https://accounts.google.com/signup';
 
 /// A thin band across the top of the workbench when no one is signed in:
-/// the public preview at alembra.org/app (G6), and the non-functional UX
+/// the public preview at alembra.org/preview (G6), and the non-functional UX
 /// review chosen on Initial Setup. Both run on sample data and save nothing.
 class PreviewBanner extends StatelessWidget {
   const PreviewBanner({super.key, this.message = previewMessage, this.action});

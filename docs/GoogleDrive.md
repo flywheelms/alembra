@@ -22,7 +22,7 @@ This document covers signing in, what is stored where, how it is laid out in Dri
 | **G3** | **Hybrid logical clocks** order the records. Where two devices change the same field, the later change wins. Turns, responses, Summaries and Refinement versions are never overwritten: all of them are kept. | Proposed |
 | **G4** | **A full local copy on every device:** IndexedDB on web and a file in the app's data folder on desktop, through one Dart database that works on both (proposed: `sembast`). Writes go through a local **outbox**. | Proposed |
 | **G5** | **Polling for changes** with Drive's changes feed, every 15 seconds while the app is in front, and at once when it regains focus, comes back online or leaves Offline Lock. Drive's push notifications need a public web server, which Alembra doesn't have. | Proposed |
-| **G6** | **The public preview** at alembra.org/app keeps working without sign-in. It shows sample data, saves nothing, and says so in a banner. | Proposed |
+| **G6** | **The public preview** at alembra.org/preview (alembra.org/app until it became the real app) keeps working without sign-in. It shows sample data, saves nothing, and says so in a banner. | Proposed |
 | **G7** | **Device settings and secrets stay on the device** (see [What is stored where](#what-is-stored-where)). | Proposed |
 
 ---

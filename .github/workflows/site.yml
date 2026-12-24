@@ -2,7 +2,10 @@
 #
 #   /                 the landing page (index.html)
 #   /assets/branding/ logos, icons and the social preview image
-#   /app/             the Flutter web preview (UX review build, sample data)
+#   /app/             the Alembra web app: signs in with Google, keeps the
+#                     user's data in their own Google Drive, and uses the
+#                     Local Model Gateway on the visitor's computer
+#   /preview/         the public preview: sample data, no sign-in (G6)
 #   /local-model-gateway/  the Local Model Gateway's install page and
 #                     install scripts, install.sh and install.ps1 (gateway/install/),
 #                     and the Recommended list, recommended.json
@@ -13,6 +16,13 @@
 # To turn it on: Settings → Pages → Source = "GitHub Actions" (the custom
 # domain stays alembra.org), then set the repository variable
 # DEPLOY_SITE=true. The repository is public, so the site is public too.
+#
+# /app/ signs in with Alembra's Web OAuth client, from the repository secret
+# ALEMBRA_GOOGLE_WEB_CLIENT_ID (Consultation C3). A Web client ID is not a
+# secret, since every page that signs in shows it, but keeping it with the
+# Desktop client's secrets keeps them in one place. Its Authorized JavaScript
+# origins must include https://alembra.org. Without the secret, /app/ opens on
+# Initial Setup, where each visitor can enter a client of their own.
 
 name: Site
 
@@ -61,18 +71,30 @@ jobs:
         run: |
           v=$(git describe --tags --always)
           echo "ALEMBRA_VERSION=${v#v}" >> "$GITHUB_ENV"
-      - name: Build the web preview for /app/
+      - run: flutter pub get
         working-directory: app
-        run: |
-          flutter pub get
-          flutter build web --release --wasm --dart-define=ALEMBRA_VERSION=$ALEMBRA_VERSION --dart-define=ALEMBRA_SAMPLE_DATA=true --base-href /app/
+      - name: Build the web app for /app/
+        working-directory: app
+        env:
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.ALEMBRA_GOOGLE_WEB_CLIENT_ID }}
+        run: >-
+          flutter build web --release --wasm --dart-define=ALEMBRA_VERSION=$ALEMBRA_VERSION
+          --dart-define=ALEMBRA_GOOGLE_WEB_CLIENT_ID=$GOOGLE_WEB_CLIENT_ID
+          --base-href /app/ --output "$GITHUB_WORKSPACE/app/build/site-app"
+      - name: Build the public preview for /preview/
+        working-directory: app
+        run: >-
+          flutter build web --release --wasm --dart-define=ALEMBRA_VERSION=$ALEMBRA_VERSION
+          --dart-define=ALEMBRA_SAMPLE_DATA=true
+          --base-href /preview/ --output "$GITHUB_WORKSPACE/app/build/site-preview"
       - name: Assemble the site
         run: |
           mkdir -p _site/assets/branding
           cp index.html privacy.html terms.html CNAME _site/
           cp assets/branding/*.svg _site/assets/branding/
           cp -r assets/branding/png _site/assets/branding/
-          cp -r app/build/web _site/app
+          cp -r app/build/site-app _site/app
+          cp -r app/build/site-preview _site/preview
           mkdir -p _site/local-model-gateway
           cp gateway/install/index.html gateway/install/install.sh gateway/install/install.ps1 _site/local-model-gateway/
           cp gateway/alembra_gateway/data/recommended.json _site/local-model-gateway/
