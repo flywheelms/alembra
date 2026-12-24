@@ -28,9 +28,18 @@ class SignInScreen extends StatelessWidget {
                 const SizedBox(height: 16),
                 Text('Alembra', style: theme.textTheme.headlineMedium),
                 const SizedBox(height: 24),
+                Text('Why sign in with Google?', key: const Key('why-google'), style: theme.textTheme.titleMedium),
+                const SizedBox(height: 8),
                 Text(
-                  'Sign in with your Google account. Alembra keeps your consultations in a folder it '
-                  'creates in your Google Drive, and cannot see any of your other files.',
+                  'Alembra needs somewhere to save your work, and it has no server of its own. It saves your '
+                  'consultations, Refinements and training data in your own Google Drive, in an Alembra folder it '
+                  'creates there, so your data stays yours and is on every device you sign in on.',
+                  textAlign: TextAlign.center,
+                  style: muted,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Signing in gives Alembra access to that folder only. It cannot see any of your other files.',
                   textAlign: TextAlign.center,
                   style: muted,
                 ),
@@ -50,6 +59,20 @@ class SignInScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (!state.signingIn) ...[
+                  const SizedBox(height: 16),
+                  Text('No Google account?', style: muted),
+                  TextButton(
+                    key: const Key('create-google-account'),
+                    onPressed: () => urlOpener(createGoogleAccountUrl),
+                    child: const Text('Create a Google account'),
+                  ),
+                  Text(
+                    'Google opens in your browser. When your account is ready, come back and sign in.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  ),
+                ],
                 if (state.signingIn) ...[
                   const SizedBox(height: 20),
                   const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
@@ -95,6 +118,10 @@ class SignInScreen extends StatelessWidget {
 /// Alembra's privacy policy and terms of service, which Google's consent
 /// screen also links to.
 const privacyUrl = 'https://alembra.org/privacy.html';
+
+/// Google's page for creating an account. A free Google account includes
+/// 15 GB of Drive storage, where Alembra keeps the user's consultations.
+const createGoogleAccountUrl = 'https://accounts.google.com/signup';
 const termsUrl = 'https://alembra.org/terms.html';
 
 /// A thin band across the top of the public preview at alembra.org/app: it

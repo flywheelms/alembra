@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 
 import '../data/auth/auth_service.dart';
+import '../data/drive/drive_client.dart';
+import '../data/drive/drive_root.dart';
 import '../data/repositories.dart';
 import '../domain/consultation.dart';
 import '../domain/models.dart';
@@ -46,6 +48,27 @@ extension AppViewInfo on AppView {
 
 enum ResponseLayout { tabbed, grid }
 
+/// Whether Alembra can use the user's Google Drive (D50).
+enum DriveStatus {
+  /// Not signed in, or not tried yet.
+  notConnected,
+  connecting,
+
+  /// The `Alembra` folder is found or created.
+  ready,
+
+  /// Google needs the user again: on the web after an hour or a reload, or
+  /// when the user removed Alembra's access.
+  accessNeeded,
+
+  /// No network.
+  offline,
+
+  /// Offline Lock is on.
+  offlineLock,
+  failed,
+}
+
 enum PairFilter { all, pending, approved, excluded }
 
 /// All repositories the client depends on.
@@ -62,6 +85,7 @@ class Services {
     required this.config,
     this.sampleData,
     this.auth = const UnavailableAuth(),
+    this.driveRoot,
     this.publicPreview = false,
   });
 
@@ -87,6 +111,10 @@ class Services {
 
   /// Google sign-in, the only account Alembra needs (D49).
   final AuthService auth;
+
+  /// Finds or creates the `Alembra` folder in the user's Google Drive (G1);
+  /// null without Google sign-in.
+  final DriveRoot? driveRoot;
 
   /// The public preview at alembra.org/app: sample data, no sign-in, and
   /// nothing saved (G6).
@@ -118,6 +146,48 @@ class AppState extends ChangeNotifier {
   /// public preview never asks (G6).
   bool get signInRequired => services.auth.available && !services.publicPreview && account == null;
 
+  /// Whether Alembra can use the user's Google Drive now.
+  DriveStatus driveStatus = DriveStatus.notConnected;
+
+  /// The `Alembra` folder in the user's Drive, once found or created.
+  DriveFile? driveFolder;
+
+  /// Why Drive could not be used, when [driveStatus] is [DriveStatus.failed].
+  String? driveError;
+
+  /// Finds the `Alembra` folder in the user's Drive, creating it when it
+  /// does not exist. With [interactive] (from a click) it may first ask
+  /// Google for access again, which the web needs after an hour or a reload.
+  /// Waits while Offline Lock is on, since Drive is on the network.
+  Future<void> connectDrive({bool interactive = false}) async {
+    final root = services.driveRoot;
+    if (root == null || account == null || driveStatus == DriveStatus.connecting) return;
+    if (offlineLock) {
+      driveStatus = DriveStatus.offlineLock;
+      notifyListeners();
+      return;
+    }
+    driveStatus = DriveStatus.connecting;
+    driveError = null;
+    notifyListeners();
+    try {
+      if (interactive) await services.auth.accessToken(interactive: true);
+      driveFolder = await root.ensure();
+      driveStatus = DriveStatus.ready;
+    } on DriveAccessNeeded {
+      driveStatus = DriveStatus.accessNeeded;
+    } on DriveUnreachable {
+      driveStatus = DriveStatus.offline;
+    } on DriveException catch (e) {
+      driveStatus = DriveStatus.failed;
+      driveError = e.message;
+    } on SignInException catch (e) {
+      driveStatus = e.cancelled ? DriveStatus.accessNeeded : DriveStatus.failed;
+      driveError = e.cancelled ? null : e.message;
+    }
+    notifyListeners();
+  }
+
   /// Changes made on this device and not yet uploaded to Drive. The outbox
   /// arrives with the Drive store (step C4); until then nothing waits.
   int get pendingUploads => 0;
@@ -131,6 +201,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     try {
       account = await services.auth.signIn();
+      unawaited(connectDrive());
     } on SignInException catch (e) {
       signInError = e.cancelled ? null : e.message;
     } finally {
@@ -148,6 +219,9 @@ class AppState extends ChangeNotifier {
     await services.auth.signOut();
     account = null;
     signInError = null;
+    driveStatus = DriveStatus.notConnected;
+    driveFolder = null;
+    driveError = null;
     notifyListeners();
   }
 
@@ -346,6 +420,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     // Connection health is checked on startup (docs/UX_Layout.md, Connection health).
     unawaited(checkAllHealth());
+    if (account != null) unawaited(connectDrive());
   }
 
   // ── Workbench actions ────────────────────────────────────────────────────
@@ -389,6 +464,9 @@ class AppState extends ChangeNotifier {
     unawaited(
       services.onDevice.setOfflineLock(offlineLock).then((_) => doctorOpen ? runDoctor() : null).catchError((_) {}),
     );
+    // Drive waits under the lock, and is reached again when it is lifted.
+    if (offlineLock && driveStatus != DriveStatus.notConnected) driveStatus = DriveStatus.offlineLock;
+    if (!offlineLock && driveStatus == DriveStatus.offlineLock) unawaited(connectDrive());
     notifyListeners();
   }
 

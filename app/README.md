@@ -106,6 +106,7 @@ lib/
 ├── data/
 │   ├── repositories.dart     # Interfaces: Gateway, Local Model Gateway, stores, training, memory, config
 │   ├── auth/                 # Google sign-in: AuthService, the desktop's loopback flow, the web's Google Identity Services
+│   ├── drive/                # Google Drive's REST API (DriveClient) and the Alembra folder (DriveRoot)
 │   ├── firestore_schema.dart # Firestore documents for configuration (docs/FirestoreSchema.md)
 │   ├── local_model_gateway/  # The real OnDeviceService and On Device answers (HttpGatewayClient) over dio; Fetch streaming in a browser, SSE parsing
 │   └── mock/                 # Mock implementations, sample data, mock Firestore, the store kept between launches

@@ -5,13 +5,17 @@ import 'dart:async';
 
 import 'package:alembra/app.dart';
 import 'package:alembra/data/auth/auth_service.dart';
+import 'package:alembra/data/drive/drive_client.dart';
+import 'package:alembra/data/drive/drive_root.dart';
 import 'package:alembra/state/app_state.dart';
 import 'package:alembra/ui/links.dart';
 import 'package:alembra/ui/sign_in_screen.dart';
 import 'package:alembra/ui/workbench.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fake_drive.dart';
 import 'test_helpers.dart';
 
 const ada = GoogleAccount(id: '1234567890', email: 'ada@example.com', name: 'Ada Lovelace');
@@ -44,8 +48,21 @@ class FakeAuth implements AuthService {
   @override
   void cancelSignIn() => finish(const SignInException('Signing in was cancelled.', cancelled: true));
 
+  /// The access token Drive gets; null until a click on the web.
+  String? token = 'ya29.good';
+  var interactiveCalls = 0;
+
   @override
-  Future<String?> accessToken({bool interactive = false}) async => null;
+  Future<String?> accessToken({bool interactive = false}) async {
+    if (interactive) {
+      interactiveCalls++;
+      token ??= 'ya29.good';
+    }
+    return token;
+  }
+
+  @override
+  void dropAccessToken() => token = null;
 
   @override
   Future<void> signOut() async {
@@ -71,6 +88,23 @@ Future<void> showAccount(WidgetTester tester) async {
 
 /// Shows the desktop's version of the screen, on the VM and in Chrome.
 void desktop(WidgetTester tester) => appState(tester).simulateWeb = false;
+
+/// Lets Drive's calls finish. On the web dio's answers pass through both
+/// real browser events and timers on the test's fake clock, so this lets
+/// real time pass and moves the fake clock on, in turn.
+Future<void> settleDrive(WidgetTester tester) async {
+  bool busy() => const [DriveStatus.connecting, DriveStatus.notConnected].contains(appState(tester).driveStatus);
+  for (var i = 0; i < 50 && busy(); i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+    await tester.pump(const Duration(milliseconds: 10));
+  }
+  await tester.pumpAndSettle();
+}
+
+DriveRoot driveRootOn(FakeDrive drive, AuthService auth) => DriveRoot(
+  DriveClient(auth: auth, http: Dio()..httpClientAdapter = drive, sleep: (_) async {}),
+  createdBy: const {'app': 'Alembra test', 'platform': 'test'},
+);
 
 void main() {
   testWidgets('the app opens on the sign-in screen, and signing in opens the workbench', (tester) async {
@@ -187,5 +221,127 @@ void main() {
     await showAccount(tester);
     expect(find.textContaining('Google sign-in is not set up in this build'), findsOneWidget);
     expect(find.byKey(const Key('sign-out')), findsNothing);
+  });
+
+  testWidgets('the sign-in screen says why Google is needed, and offers to create an account', (tester) async {
+    final opened = <String>[];
+    final previous = urlOpener;
+    urlOpener = (url) async {
+      opened.add(url);
+      return true;
+    };
+    addTearDown(() => urlOpener = previous);
+    await pumpApp(tester, fastServices(auth: FakeAuth()));
+    expect(find.text('Why sign in with Google?'), findsOneWidget);
+    expect(
+      find.textContaining('saves your consultations, Refinements and training data in your own Google Drive'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('access to that folder only'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('create-google-account')));
+    expect(opened, [createGoogleAccountUrl]);
+    expect(find.textContaining('come back and sign in'), findsOneWidget);
+  });
+
+  group('Google Drive', () {
+    testWidgets('signing in connects to Drive and creates the Alembra folder', (tester) async {
+      final drive = FakeDrive();
+      final auth = FakeAuth();
+      final opened = <String>[];
+      final previous = urlOpener;
+      urlOpener = (url) async {
+        opened.add(url);
+        return true;
+      };
+      addTearDown(() => urlOpener = previous);
+      await pumpApp(tester, fastServices(auth: auth, driveRoot: driveRootOn(drive, auth)));
+      await settleDrive(tester);
+      desktop(tester);
+      await tester.tap(find.byKey(const Key('sign-in-with-google')));
+      await tester.pump();
+      auth.finish();
+      await tester.pumpAndSettle();
+      await settleDrive(tester);
+
+      expect(drive.roots(), hasLength(1));
+      expect(appState(tester).driveStatus, DriveStatus.ready);
+      await showAccount(tester);
+      expect(find.textContaining('Connected.'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('open-drive-folder')));
+      expect(opened.single, 'https://drive.google.com/drive/folders/${drive.roots().single.id}');
+    });
+
+    testWidgets('a remembered account finds its folder when the app opens', (tester) async {
+      final drive = FakeDrive();
+      final existing = drive.add(name: 'Alembra', appProperties: {'alembraRoot': '1'});
+      final auth = FakeAuth(remembered: ada);
+      await pumpApp(tester, fastServices(auth: auth, driveRoot: driveRootOn(drive, auth)));
+      await settleDrive(tester);
+      expect(appState(tester).driveFolder?.id, existing.id);
+      expect(drive.roots(), hasLength(1));
+    });
+
+    testWidgets('on the web after a reload, Allow access asks Google from a click', (tester) async {
+      final drive = FakeDrive();
+      final auth = FakeAuth(remembered: ada)..token = null;
+      await pumpApp(tester, fastServices(auth: auth, driveRoot: driveRootOn(drive, auth)));
+      await settleDrive(tester);
+      await showAccount(tester);
+      expect(find.text('Google needs you to allow access again.'), findsOneWidget);
+      expect(drive.roots(), isEmpty);
+
+      await tester.tap(find.byKey(const Key('allow-drive')));
+      await tester.pumpAndSettle();
+      await settleDrive(tester);
+      expect(auth.interactiveCalls, 1);
+      expect(drive.roots(), hasLength(1));
+      expect(find.byKey(const Key('open-drive-folder')), findsOneWidget);
+    });
+
+    testWidgets('offline, it says so and tries again on request', (tester) async {
+      final drive = FakeDrive()..failures.add(null);
+      final auth = FakeAuth(remembered: ada);
+      await pumpApp(tester, fastServices(auth: auth, driveRoot: driveRootOn(drive, auth)));
+      await settleDrive(tester);
+      await showAccount(tester);
+      expect(find.text('Google Drive cannot be reached. Check the network.'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('retry-drive')));
+      await tester.pumpAndSettle();
+      await settleDrive(tester);
+      expect(appState(tester).driveStatus, DriveStatus.ready);
+    });
+
+    testWidgets('under Offline Lock Drive waits, and connects when the lock is lifted', (tester) async {
+      final drive = FakeDrive()..failures.add(null);
+      final auth = FakeAuth(remembered: ada);
+      await pumpApp(tester, fastServices(auth: auth, driveRoot: driveRootOn(drive, auth)));
+      await settleDrive(tester);
+      final state = appState(tester);
+      state.toggleOfflineLock();
+      await tester.pumpAndSettle();
+      expect(state.driveStatus, DriveStatus.offlineLock);
+      await state.connectDrive();
+      expect(state.driveStatus, DriveStatus.offlineLock, reason: 'nothing is sent under the lock');
+      final sent = drive.requests.length;
+
+      state.toggleOfflineLock();
+      await tester.pumpAndSettle();
+      await settleDrive(tester);
+      expect(drive.requests.length, greaterThan(sent));
+      expect(state.driveStatus, DriveStatus.ready);
+    });
+
+    testWidgets('signing out forgets the folder', (tester) async {
+      final drive = FakeDrive();
+      final auth = FakeAuth(remembered: ada);
+      await pumpApp(tester, fastServices(auth: auth, driveRoot: driveRootOn(drive, auth)));
+      await settleDrive(tester);
+      final state = appState(tester);
+      expect(state.driveFolder, isNotNull);
+      await state.signOut();
+      expect(state.driveFolder, isNull);
+      expect(state.driveStatus, DriveStatus.notConnected);
+    });
   });
 }

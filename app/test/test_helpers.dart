@@ -1,4 +1,5 @@
 import 'package:alembra/data/auth/auth_service.dart';
+import 'package:alembra/data/drive/drive_root.dart';
 import 'package:alembra/data/mock/mock_firestore.dart';
 import 'package:alembra/data/mock/mock_on_device.dart';
 import 'package:alembra/data/mock/mock_knowledge_cloud.dart';
@@ -15,6 +16,7 @@ Services fastServices({
   MockFirestore? firestore,
   ReviewStore? store,
   AuthService auth = const UnavailableAuth(),
+  DriveRoot? driveRoot,
   bool publicPreview = false,
 }) {
   var onDevice = MockOnDeviceService(stepInterval: const Duration(milliseconds: 1));
@@ -40,6 +42,7 @@ Services fastServices({
     config: MockConfigRepository(firestore: db),
     sampleData: sample,
     auth: auth,
+    driveRoot: driveRoot,
     publicPreview: publicPreview,
   );
 }
