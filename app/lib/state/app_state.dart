@@ -177,7 +177,7 @@ class AppState extends ChangeNotifier {
   int activeResponseIndex = 0;
   ResponseLayout layout = ResponseLayout.tabbed;
   double consultationCost = 0;
-  final List<StreamSubscription<String>> _streams = [];
+  final List<StreamSubscription<Object>> _streams = [];
   int _ids = 1000;
 
   /// Starts new ids (`m1003`, `c1004`, …) above every id in [ids], so a model,
@@ -1672,12 +1672,22 @@ class AppState extends ChangeNotifier {
       final sub = services.gateway
           .streamCompletion(model, histories[i])
           .listen(
-            (token) {
-              response.status = ResponseStatus.streaming;
-              response.latency ??= DateTime.now().difference(started);
-              response.text += token;
-              response.tokens++;
-              consultationCost += model.costPer1kTokens / 1000 * 1.3;
+            (event) {
+              switch (event) {
+                case CompletionText(:final text):
+                  response.status = ResponseStatus.streaming;
+                  response.latency ??= DateTime.now().difference(started);
+                  response.text += text;
+                  response.tokens++;
+                  consultationCost += model.costPer1kTokens / 1000 * 1.3;
+                case CompletionUsage(:final promptTokens, :final tokens, :final tokensPerSecond, :final duration):
+                  // The model's own count replaces the count of streamed pieces.
+                  response
+                    ..tokens = tokens ?? response.tokens
+                    ..promptTokens = promptTokens
+                    ..tokensPerSecond = tokensPerSecond
+                    ..duration = duration;
+              }
               notifyListeners();
             },
             onError: (Object e) {

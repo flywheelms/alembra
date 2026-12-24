@@ -47,7 +47,7 @@ Capture is in scope. D36 makes it independent of training, so everything capture
 | Panel 2 | **Collaboration History**: a tree of conversations that expand to their turns; search with `Ctrl+Shift+F`. No tabs, pinning, archive or delete. | `app/lib/ui/views/consultation_view.dart` |
 | Panel 3 heading | The consultation's description: a text box with the hint *New consultation* until one is given, then the description with a pencil. | `consultation_view.dart` (`_ConsultationTitle`) |
 | Vertical tabs | **Models**, **Summary** and **Refinement** (D38), in Tabbed or Split-Grid View. Models reopens on the Model tab last shown; that is remembered once for the whole app, not per turn. | `consultation_view.dart`, `app_state.dart` |
-| Streaming | `GatewayClient.streamCompletion(model, prompt)` sends a single prompt with no conversation history. **Only a mock implements it**, for every category including On Device. Failures are simulated: out of memory, timeout, template, and other. | `app/lib/data/repositories.dart`, `app/lib/data/mock/mock_repositories.dart` |
+| Streaming | `GatewayClient.streamCompletion(model, prompt)` sends a single prompt with no conversation history. **Only a mock implements it**, for every category including On Device. Failures are simulated: out of memory, timeout, template, and other. *(C1 added the history; C2 made On Device answers real.)* | `app/lib/data/repositories.dart`, `app/lib/data/mock/mock_repositories.dart` |
 | Summary | `streamConsultation` (mock) runs automatically once every response has finished or failed, with blind labels as keys. Shown as plain text. | `app_state.dart` (`_runConsultation`) |
 | Winner | About 200 references in the app and 60 in the docs. The main ones:<br>• `ModelResponse.winner`, `toggleWinner` and *None acceptable*;<br>• `Refinement.baseModelId`, `refinedWinner` and `refinementLosers`;<br>• `PreferencePair.winner` and `winnerModelId`.<br>Pairs are built only from a Refinement of a marked Winner. | `app/lib/domain/models.dart`, `app_state.dart` and others |
 | Refinement | A text editor. Saving needs a marked Winner and an edit to it. No highlighting, no Contribution Record, no versions. | `consultation_view.dart` |
@@ -135,12 +135,21 @@ Proposed 2026-12-23. **K** numbers are local to this list; each becomes a D-numb
 
 ### C2. Real On Device answers *(K7)*
 
-- [ ] **`POST /models/{name}/chat` in the Local Model Gateway:** an SSE stream wrapping Ollama's `/api/chat`.
+- [x] **`POST /api/v1/device/models/{name}/chat` in the Local Model Gateway** (`gateway/alembra_gateway/chat.py`): an SSE stream wrapping Ollama's `/api/chat`.
   - It sends the model's system prompt, temperature, context window and `keep_alive`, and the conversation's messages.
-  - Closing the connection stops generation.
-- [ ] **Failures** map to `ResponseFailure`: out of memory, timeout, template (runaway output stopped), and other.
-- [ ] **Token counts and timings** come from Ollama's final chunk.
-- [ ] **`HttpGatewayClient`** routes On Device models here, and everything else to the sample Gateway (K10). From this step on, the desktop app and the web app with a Local Model Gateway consult real On Device models.
+  - Events: `token`, `thinking` (kept apart from the answer; the client drops it until C6 decides how to show it), `usage`, and `error`.
+  - Closing the connection stops generation. Checked against a real Ollama: a long answer cancelled after 279 tokens left Ollama idle within 3 seconds.
+- [x] **Failures** map to `ResponseFailure`, always as an `error` event, never an HTTP error:
+  - out of memory, from Ollama's messages;
+  - timeout, from Ollama's or when nothing arrives within 5 minutes;
+  - template, when a chat-template marker appears in the answer or it runs past 8,192 tokens (runaway output stopped);
+  - other, including a model not in Ollama and Ollama not running.
+- [x] **Token counts and timings** come from Ollama's final chunk. The client stores the model's own token count, prompt tokens, tokens per second and total time with the response (new optional fields in capture format version 1). `streamCompletion` now carries `CompletionText` and `CompletionUsage` events.
+- [x] **`HttpGatewayClient`** (`app/lib/data/local_model_gateway/http_gateway_client.dart`) routes On Device models here, and everything else to the sample Gateway (K10). Their responses are captured with `sample: false`. From this step on, the desktop app and the web app with a Local Model Gateway consult real On Device models.
+- [x] **Tests:**
+  - Gateway: `tests/test_chat.py`;
+  - app: `test/http_gateway_client_test.dart`, and the usage test in `knowledge_cloud_test.dart`;
+  - live, on the VM and in Chrome, against a real Local Model Gateway and Ollama: `test/local_model_gateway_live_test.dart` with `ALEMBRA_LMG_CHAT`. This also settles H2: the browser streams the answer piece by piece.
 
 ### C3. Google sign-in *(D49, G1, G6)*
 

@@ -217,8 +217,23 @@ class ModelResponse {
   final String blindLabel;
   String text = '';
   ResponseStatus status = ResponseStatus.waiting;
+
+  /// Tokens in the answer: Ollama's count when the model reports one,
+  /// otherwise the number of streamed pieces.
   int tokens = 0;
+
+  /// Time to the first token, measured by the client from when the prompt
+  /// was sent, so it includes loading the model.
   Duration? latency;
+
+  /// Tokens in the conversation the model read, when the model reports it.
+  int? promptTokens;
+
+  /// Generation speed, when the model reports it.
+  double? tokensPerSecond;
+
+  /// The whole answer's time as the model reports it, loading included.
+  Duration? duration;
 
   /// Why the response failed, when [status] is [ResponseStatus.error].
   ResponseFailure? failure;
@@ -290,6 +305,41 @@ enum ResponseFailure {
 
   /// Anything else.
   other,
+}
+
+/// One piece of a streamed answer ([GatewayClient.streamCompletion]).
+sealed class CompletionEvent {
+  const CompletionEvent();
+}
+
+/// More of the answer's text.
+final class CompletionText extends CompletionEvent {
+  const CompletionText(this.text);
+
+  final String text;
+
+  @override
+  bool operator ==(Object other) => other is CompletionText && other.text == text;
+
+  @override
+  int get hashCode => text.hashCode;
+
+  @override
+  String toString() => 'CompletionText($text)';
+}
+
+/// The model's own counts and timings, sent once when it finishes. Models
+/// that report none send no [CompletionUsage].
+final class CompletionUsage extends CompletionEvent {
+  const CompletionUsage({this.promptTokens, this.tokens, this.tokensPerSecond, this.duration});
+
+  final int? promptTokens;
+  final int? tokens;
+  final double? tokensPerSecond;
+  final Duration? duration;
+
+  @override
+  String toString() => 'CompletionUsage(prompt: $promptTokens, tokens: $tokens, $tokensPerSecond tok/s, $duration)';
 }
 
 /// A response that failed, as the Gateway or the Local Model Gateway reports it.

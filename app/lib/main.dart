@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app.dart';
+import 'data/local_model_gateway/http_gateway_client.dart';
 import 'data/local_model_gateway/http_on_device_service.dart';
 import 'data/local_model_gateway/launcher.dart';
 import 'data/mock/mock_on_device.dart';
@@ -19,8 +20,9 @@ const sampleDataOnly = bool.fromEnvironment('ALEMBRA_SAMPLE_DATA');
 /// Entry point. Every repository is a mock except On Device models, which use
 /// the real Local Model Gateway when the desktop build bundles one (the app
 /// starts it, step B7) or one answers at the URL in Settings. With the real
-/// one, the sample On Device models, which name machines that do not exist,
-/// leave the Model Inventory.
+/// one, On Device models answer for real (Consultation C2), and the sample On
+/// Device models, which name machines that do not exist, leave the Model
+/// Inventory. Other categories still answer with sample text (K10).
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Configuration (Model Inventory, settings) lives in one mock Firestore. It
@@ -32,23 +34,25 @@ Future<void> main() async {
 
   final url = (await config.load()).localModelGatewayUrl;
   final OnDeviceService onDevice;
+  final GatewayClient gateway;
   final LocalModelGatewayLauncher launcher;
   final bundled = sampleDataOnly ? null : bundledLocalModelGatewayLauncher();
   if (bundled != null || (!sampleDataOnly && await HttpOnDeviceService.answers(url))) {
-    onDevice = HttpOnDeviceService(baseUrl: url);
+    final http = HttpOnDeviceService(baseUrl: url);
+    onDevice = http;
+    gateway = HttpGatewayClient(localModelGateway: http, fallback: MockGatewayClient());
     launcher = bundled ?? const UnbundledLocalModelGatewayLauncher();
     sample.useRealDevice();
   } else {
     onDevice = mock;
+    gateway = MockGatewayClient(onDeviceFailure: () => mock.onDeviceFailure);
     launcher = MockLocalModelGatewayLauncher(mock);
   }
 
   runApp(
     AlembraApp(
       services: Services(
-        // Answers from On Device models are still sample text: inference
-        // through the Gateway comes later.
-        gateway: MockGatewayClient(onDeviceFailure: () => identical(onDevice, mock) ? mock.onDeviceFailure : null),
+        gateway: gateway,
         onDevice: onDevice,
         launcher: launcher,
         roster: MockRosterRepository(firestore: firestore),

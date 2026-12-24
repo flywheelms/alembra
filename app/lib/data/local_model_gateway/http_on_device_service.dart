@@ -8,7 +8,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 
-import '../../domain/on_device.dart';
+import '../../domain/models.dart';
 import '../repositories.dart';
 import 'platform.dart';
 import 'sse.dart';
@@ -131,6 +131,35 @@ class HttpOnDeviceService implements OnDeviceService, LocalModelGatewayEndpoint 
     required Exception Function(String message) failure,
     Exception Function(LocalModelGatewayException refusal)? asFailure,
     required String what,
+  }) => _sse<T>(
+    path,
+    data: data,
+    onEvent: (event, body, out) {
+      switch (event) {
+        case 'progress':
+          out.add(parse(body));
+        case 'error':
+          out.addError(failure('${body['message'] ?? 'It did not finish.'}'));
+      }
+    },
+    // The Local Model Gateway's refusal of the whole request, such as an
+    // update already running, reads as the stream's own failure.
+    onFailure: (error) => error is LocalModelGatewayException ? (asFailure?.call(error) ?? error) : error,
+    what: what,
+  );
+
+  /// A POST answered with server-sent events, each carrying JSON, handed to
+  /// [onEvent]. A failed request, or a connection lost mid-stream, is mapped
+  /// as [_mapError] does, then by [onFailure]. [onEnd] runs when the stream
+  /// ends normally, before it closes. Cancelling the subscription aborts the
+  /// request.
+  Stream<T> _sse<T>(
+    String path, {
+    Object? data,
+    required void Function(String event, Map<String, dynamic> body, StreamController<T> out) onEvent,
+    required Exception Function(Exception error) onFailure,
+    void Function(StreamController<T> out)? onEnd,
+    required String what,
   }) {
     final cancel = CancelToken();
     StreamSubscription<SseEvent>? events;
@@ -147,27 +176,19 @@ class HttpOnDeviceService implements OnDeviceService, LocalModelGatewayEndpoint 
           );
           if (cancelled) return;
           events = parseSse(r.data!.stream).listen(
-            (e) {
-              final body = jsonDecode(e.data) as Map<String, dynamic>;
-              switch (e.event) {
-                case 'progress':
-                  out.add(parse(body));
-                case 'error':
-                  out.addError(failure('${body['message'] ?? 'It did not finish.'}'));
-              }
-            },
+            (e) => onEvent(e.event, jsonDecode(e.data) as Map<String, dynamic>, out),
             onError: (Object e) async {
-              if (!cancelled) out.addError(await _mapError(e, what));
+              if (!cancelled) out.addError(onFailure(await _mapError(e, what)));
             },
-            onDone: out.close,
+            onDone: () {
+              if (!out.isClosed) onEnd?.call(out);
+              out.close();
+            },
             cancelOnError: false,
           );
         } catch (e) {
           if (cancelled) return;
-          final error = await _mapError(e, what);
-          // The Local Model Gateway's refusal of the whole request, such as
-          // an update already running, reads as the stream's own failure.
-          out.addError(error is LocalModelGatewayException ? (asFailure?.call(error) ?? error) : error);
+          out.addError(onFailure(await _mapError(e, what)));
           await out.close();
         }
       },
@@ -178,6 +199,73 @@ class HttpOnDeviceService implements OnDeviceService, LocalModelGatewayEndpoint 
       },
     );
     return out.stream;
+  }
+
+  /// [providerModelId]'s answer to [messages] (Consultation C2):
+  /// `POST /api/v1/device/models/{name}/chat`. The Local Model Gateway sends
+  /// the model's settings to Ollama. Every failure is a
+  /// [CompletionException]; the reasoning of a thinking model is not shown
+  /// yet, and is dropped. Cancelling the subscription closes the connection,
+  /// which stops the model.
+  Stream<CompletionEvent> chat(
+    String providerModelId,
+    List<ChatMessage> messages, {
+    String? systemPrompt,
+    double? temperature,
+    int? contextWindow,
+    String? keepAlive,
+  }) {
+    var finished = false;
+    return _sse<CompletionEvent>(
+      '/api/v1/device/models/${_model(providerModelId)}/chat',
+      data: {
+        'messages': [
+          for (final m in messages) {'role': m.role.name, 'content': m.content},
+        ],
+        'systemPrompt': ?systemPrompt,
+        'temperature': ?temperature,
+        'contextWindow': ?contextWindow,
+        'keepAlive': ?keepAlive,
+      },
+      onEvent: (event, body, out) {
+        switch (event) {
+          case 'token':
+            out.add(CompletionText(body['text'] as String? ?? ''));
+          case 'usage':
+            finished = true;
+            final ms = body['totalMs'] as int?;
+            out.add(
+              CompletionUsage(
+                promptTokens: body['promptTokens'] as int?,
+                tokens: body['tokens'] as int?,
+                tokensPerSecond: (body['tokensPerSecond'] as num?)?.toDouble(),
+                duration: ms == null ? null : Duration(milliseconds: ms),
+              ),
+            );
+          case 'error':
+            finished = true;
+            final failure = ResponseFailure.values.asNameMap()[body['failure']] ?? ResponseFailure.other;
+            out.addError(CompletionException(failure, '${body['message'] ?? 'The answer failed.'}'));
+        }
+      },
+      onEnd: (out) {
+        if (!finished) {
+          out.addError(
+            const CompletionException(
+              ResponseFailure.other,
+              'The answer was cut off: the Local Model Gateway stopped.',
+            ),
+          );
+        }
+      },
+      onFailure: (error) => error is CompletionException
+          ? error
+          : CompletionException(ResponseFailure.other, switch (error) {
+              LocalModelGatewayException(:final message) => message,
+              _ => '$error.',
+            }),
+      what: 'answering',
+    );
   }
 
   // ── OnDeviceService ──────────────────────────────────────────────────────

@@ -13,6 +13,9 @@ Conversation fullConsultation() {
     ..status = ResponseStatus.done
     ..tokens = 4
     ..latency = const Duration(milliseconds: 820)
+    ..promptTokens = 37
+    ..tokensPerSecond = 54.2
+    ..duration = const Duration(milliseconds: 3100)
     ..provenance = const ResponseProvenance(
       modelName: 'Gemma 3 12B',
       provider: 'Ollama',
@@ -80,6 +83,10 @@ void main() {
     final t = back.turns.single;
     expect(t.responses.first.provenance!.providerModelId, 'gemma3:12b');
     expect(t.responses.first.latency, const Duration(milliseconds: 820));
+    expect(t.responses.first.promptTokens, 37);
+    expect(t.responses.first.tokensPerSecond, 54.2);
+    expect(t.responses.first.duration, const Duration(milliseconds: 3100));
+    expect(t.responses.last.promptTokens, isNull);
     expect(t.responses.last.failure, ResponseFailure.timeout);
     expect(t.responses.last.sample, isTrue);
     expect(t.summaryOutOfDate, isTrue);

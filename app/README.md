@@ -2,7 +2,7 @@
 
 The Alembra client for **desktop** (Linux, macOS on Apple silicon, Windows) and **web browsers**, built from one Flutter codebase.
 
-> **UX review build.** Every repository is a mock (`lib/data/mock/`), except that On Device models use a real Local Model Gateway when one answers at the URL in Settings (`http://127.0.0.1:4001` by default; see [gateway/README.md](../gateway/README.md)). No Gateway, Ollama, Firestore, or training backend is needed. All data is fictional. Changes to settings, the Model Inventory and this device are kept between launches; the command palette's **Reset sample data** starts again from the sample data.
+> **UX review build.** Every repository is a mock (`lib/data/mock/`), except that On Device models use a real Local Model Gateway when one answers at the URL in Settings (`http://127.0.0.1:4001` by default; see [gateway/README.md](../gateway/README.md)). No Gateway, Ollama, Firestore, or training backend is needed. All data is fictional, except real On Device answers when a Local Model Gateway is used. Changes to settings, the Model Inventory and this device are kept between launches; the command palette's **Reset sample data** starts again from the sample data.
 
 ## Run it
 
@@ -89,14 +89,14 @@ Change any key in **Settings > Keyboard Shortcuts**, or paste your VS Code `keyb
 
 ```text
 lib/
-├── main.dart                 # Wires services into the app: mocks, and a real Local Model Gateway if one answers
+├── main.dart                 # Wires services into the app: mocks, and a real Local Model Gateway (and its answers) if one answers
 ├── app.dart                  # MaterialApp, dark theme (the app is dark only)
 ├── domain/models.dart        # Plain domain model (CoreLexicon vocabulary)
 ├── domain/on_device.dart     # Local Model Gateway types: hardware, Ollama models, Doctor, Hugging Face
 ├── data/
 │   ├── repositories.dart     # Interfaces: Gateway, Local Model Gateway, stores, training, memory, config
 │   ├── firestore_schema.dart # Firestore documents for configuration (docs/FirestoreSchema.md)
-│   ├── local_model_gateway/  # The real OnDeviceService over dio; Fetch streaming in a browser, SSE parsing
+│   ├── local_model_gateway/  # The real OnDeviceService and On Device answers (HttpGatewayClient) over dio; Fetch streaming in a browser, SSE parsing
 │   └── mock/                 # Mock implementations, sample data, mock Firestore, the store kept between launches
 ├── state/app_state.dart      # ChangeNotifier holding all client state
 ├── keymap/                   # Shortcut registry, keys in VS Code format, keybindings.json import/export
@@ -121,7 +121,7 @@ Each desktop download carries a README for its system, from [packaging/desktop/]
 
 A desktop build bundles the Local Model Gateway when it has been packaged first (`gateway/packaging/build.py`; see [gateway/README.md](../gateway/README.md#packaging)), as CI's desktop builds do (in `lib/` beside the app on Linux and Windows, in `Contents/Resources` on macOS). The app then starts it when it opens, unless one already answers at the URL in Settings, and stops it when it closes; if port 4001 is taken it uses the free port the Local Model Gateway reports. Its log is `local-model-gateway.log` in `~/.local/state/alembra` on Linux, `~/Library/Logs/Alembra` on macOS and `%LOCALAPPDATA%\Alembra\logs` on Windows. The macOS app is not sandboxed, since it starts the Local Model Gateway, which reads Ollama's folder. While developing, set `ALEMBRA_LOCAL_MODEL_GATEWAY` to a program to start instead, such as `../gateway/.venv/bin/alembra-gateway`.
 
-Otherwise, at startup the app asks the Local Model Gateway URL in Settings for `GET /api/v1/device`. If a Local Model Gateway answers within 1.5 seconds, On Device models, the Local Device Doctor and the Hugging Face catalog use it (`HttpOnDeviceService`); otherwise they use the sample one, and the Doctor's **Simulate (sample data)** button is shown only then. With the real one, the sample On Device models (installed on the sample machines `workstation` and `laptop`) are removed from the Model Inventory, and **Reset sample data** does not bring them back, so the On Device Knowledge Cloud lists only models added on this machine; the rest of the inventory is still sample data. The web preview at alembra.org/app is built with `--dart-define=ALEMBRA_SAMPLE_DATA=true` and never asks, so a visitor's browser does not ask them for permission to reach their computer. Answers from On Device models in a Roster Consultation are still sample text until inference goes through the Gateway.
+Otherwise, at startup the app asks the Local Model Gateway URL in Settings for `GET /api/v1/device`. If a Local Model Gateway answers within 1.5 seconds, On Device models, the Local Device Doctor and the Hugging Face catalog use it (`HttpOnDeviceService`); otherwise they use the sample one, and the Doctor's **Simulate (sample data)** button is shown only then. With the real one, the sample On Device models (installed on the sample machines `workstation` and `laptop`) are removed from the Model Inventory, and **Reset sample data** does not bring them back, so the On Device Knowledge Cloud lists only models added on this machine; the rest of the inventory is still sample data. The web preview at alembra.org/app is built with `--dart-define=ALEMBRA_SAMPLE_DATA=true` and never asks, so a visitor's browser does not ask them for permission to reach their computer. With the real one, On Device models also answer Roster Consultations for real, through its chat route (`HttpGatewayClient`, Consultation C2); every other category still answers with sample text, captured as `sample` (Consultation K10).
 
 To test the real client against a running Local Model Gateway, on the VM or in Chrome:
 

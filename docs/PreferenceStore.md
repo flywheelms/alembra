@@ -78,8 +78,11 @@ Defined in [`app/lib/data/consultation_json.dart`](../app/lib/data/consultation_
 | :--- | :--- | :--- |
 | `modelId`, `blindLabel` | string | The Model Inventory id, and the A, B, C… label used in Blind Mode and by the Summary |
 | `text`, `status` | string | `status`: `waiting`, `streaming`, `done` or `error` |
-| `tokens` | integer | |
-| `latencyMs` | integer or null | Time to the first token |
+| `tokens` | integer | The model's own count when it reports one, otherwise the number of streamed pieces |
+| `latencyMs` | integer or null | Time to the first token, measured by the client from when the prompt was sent, so it includes loading the model |
+| `promptTokens` | integer or null | Tokens in the conversation the model read, when the model reports it (On Device models do) |
+| `tokensPerSecond` | number or null | Generation speed, when the model reports it |
+| `durationMs` | integer or null | The whole answer's time as the model reports it, loading included |
 | `failure`, `errorDetail` | string or null | Why it failed (`outOfMemory`, `timeout`, `template`, `other`), and the provider's own message |
 | `sample` | boolean | Sample text, never training material |
 | `provenance` | object or null | The model as it was when the prompt was sent: `modelName`, `provider`, `llmType`, `governance`, `temperature`, `contextWindow`, `providerModelId` and `quantization` (On Device) |

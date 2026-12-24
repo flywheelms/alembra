@@ -18,10 +18,14 @@ class RecordingGateway implements GatewayClient {
   final inner = MockGatewayClient(tokenInterval: const Duration(milliseconds: 1));
   final sent = <String, List<ChatMessage>>{};
 
+  /// Sent after each answer, as a model that reports its counts does.
+  CompletionUsage? usage;
+
   @override
-  Stream<String> streamCompletion(RosterModel model, List<ChatMessage> messages) {
+  Stream<CompletionEvent> streamCompletion(RosterModel model, List<ChatMessage> messages) async* {
     sent[model.id] = messages;
-    return inner.streamCompletion(model, messages);
+    yield* inner.streamCompletion(model, messages);
+    if (usage case final u?) yield u;
   }
 
   @override
@@ -207,6 +211,29 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 2));
       }
     }
+
+    test("a model's own counts and timings replace the client's, and are stored (C2)", () async {
+      final (state, gateway) = await start();
+      gateway.usage = const CompletionUsage(
+        promptTokens: 42,
+        tokens: 7,
+        tokensPerSecond: 61.5,
+        duration: Duration(milliseconds: 1250),
+      );
+      state.newConversation();
+      final id = state.selectedConversationId!;
+      expect(state.sendPrompt('Explain the repository pattern'), isNull);
+      await settle(state);
+      final stored = (await state.services.knowledgeCloud.loadConsultation(id))!.turns.single.responses;
+      for (final r in [...state.selectedConversation!.turns.single.responses, ...stored]) {
+        expect(r.status, ResponseStatus.done);
+        expect(r.tokens, 7);
+        expect(r.promptTokens, 42);
+        expect(r.tokensPerSecond, 61.5);
+        expect(r.duration, const Duration(milliseconds: 1250));
+        expect(r.latency, isNotNull);
+      }
+    });
 
     test('a consultation, its responses, Summary and Refinement are stored as they happen', () async {
       final (state, _) = await start();
