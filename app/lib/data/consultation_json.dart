@@ -80,6 +80,9 @@ Map<String, Object?> responseToJson(ModelResponse r) => {
   'status': r.status.name,
   'tokens': r.tokens,
   'latencyMs': r.latency?.inMilliseconds,
+  'promptTokens': r.promptTokens,
+  'tokensPerSecond': r.tokensPerSecond,
+  'durationMs': r.duration?.inMilliseconds,
   'failure': r.failure?.name,
   'errorDetail': r.errorDetail,
   'sample': r.sample,
@@ -88,12 +91,16 @@ Map<String, Object?> responseToJson(ModelResponse r) => {
 
 ModelResponse responseFromJson(Map<String, Object?> j) {
   final latency = j['latencyMs'] as int?;
+  final duration = j['durationMs'] as int?;
   final provenance = j['provenance'];
   return ModelResponse(modelId: j['modelId']! as String, blindLabel: j['blindLabel']! as String)
     ..text = j['text'] as String? ?? ''
     ..status = _enum(ResponseStatus.values, j['status'], ResponseStatus.waiting)
     ..tokens = j['tokens'] as int? ?? 0
     ..latency = latency == null ? null : Duration(milliseconds: latency)
+    ..promptTokens = j['promptTokens'] as int?
+    ..tokensPerSecond = (j['tokensPerSecond'] as num?)?.toDouble()
+    ..duration = duration == null ? null : Duration(milliseconds: duration)
     ..failure = j['failure'] == null ? null : _enum(ResponseFailure.values, j['failure'], ResponseFailure.other)
     ..errorDetail = j['errorDetail'] as String?
     ..sample = j['sample'] as bool? ?? false

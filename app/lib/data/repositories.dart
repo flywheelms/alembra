@@ -17,7 +17,11 @@ abstract interface class GatewayClient {
   /// `keep_alive`) come from [model]. Cancelling the subscription stops the
   /// answer: the adapter closes its connection, and the Local Model Gateway
   /// stops generating.
-  Stream<String> streamCompletion(RosterModel model, List<ChatMessage> messages);
+  ///
+  /// The stream carries the answer's text as [CompletionText], then, from
+  /// models that report them, the counts and timings as one
+  /// [CompletionUsage]. A failure is a [CompletionException].
+  Stream<CompletionEvent> streamCompletion(RosterModel model, List<ChatMessage> messages);
 
   /// Whether [model]'s answers from this client are sample text rather than a
   /// real model's (Consultation K10). Sample responses are never training

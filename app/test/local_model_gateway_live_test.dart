@@ -7,15 +7,18 @@
 // ALEMBRA_LMG_PULL names a small model to pull and cancel; it downloads part
 // of it into the Ollama the Local Model Gateway uses. ALEMBRA_LMG_VALIDATE
 // names an installed model large enough to take seconds to load, for the
-// smoke test: an answer slower than the connect timeout.
+// smoke test: an answer slower than the connect timeout. ALEMBRA_LMG_CHAT
+// names an installed model to consult (Consultation C2); it is unloaded after
+// each answer.
 
 import 'package:alembra/data/local_model_gateway/http_on_device_service.dart';
-import 'package:alembra/domain/on_device.dart';
+import 'package:alembra/domain/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const url = String.fromEnvironment('ALEMBRA_LMG_URL');
 const pullModel = String.fromEnvironment('ALEMBRA_LMG_PULL');
 const validateModel = String.fromEnvironment('ALEMBRA_LMG_VALIDATE');
+const chatModel = String.fromEnvironment('ALEMBRA_LMG_CHAT');
 
 void main() {
   final skip = url.isEmpty ? 'Set ALEMBRA_LMG_URL to run against a Local Model Gateway' : null;
@@ -102,4 +105,64 @@ void main() {
     },
     skip: skip ?? (validateModel.isEmpty ? 'Set ALEMBRA_LMG_VALIDATE to a model that takes seconds to load' : null),
   );
+
+  final chatSkip = skip ?? (chatModel.isEmpty ? 'Set ALEMBRA_LMG_CHAT to an installed model to consult' : null);
+
+  test('a real answer streams piece by piece, with the history, then its usage (C2)', () async {
+    final pieces = <DateTime>[];
+    final text = StringBuffer();
+    CompletionUsage? usage;
+    await for (final e in service.chat(
+      chatModel,
+      const [
+        ChatMessage(ChatRole.user, 'What is the capital of France? One short sentence.'),
+        ChatMessage(ChatRole.assistant, 'Paris is the capital of France.'),
+        ChatMessage(ChatRole.user, 'And of Italy? One short sentence.'),
+      ],
+      systemPrompt: 'Be brief.',
+      temperature: 0.2,
+      contextWindow: 4096,
+      keepAlive: '0',
+    )) {
+      switch (e) {
+        case CompletionText(text: final piece):
+          text.write(piece);
+          pieces.add(DateTime.now());
+        case CompletionUsage():
+          usage = e;
+      }
+    }
+    // ignore: avoid_print
+    print('C2 | chat $chatModel | ${pieces.length} pieces | $usage | ${text.toString().trim()}');
+    expect(text.toString(), contains('Rome'));
+    expect(usage?.tokens, greaterThan(0));
+    // Streamed, not buffered: the pieces arrived over time.
+    expect(pieces.length, greaterThan(2));
+    expect(pieces.last.difference(pieces.first), greaterThan(Duration.zero));
+  }, skip: chatSkip);
+
+  test('cancelling an answer stops it (C2)', () async {
+    var pieces = 0;
+    await for (final _ in service.chat(chatModel, const [
+      ChatMessage(ChatRole.user, 'List every number from 1 to 3000, one per line, with no other text.'),
+    ], keepAlive: '0')) {
+      if (++pieces == 20) break;
+    }
+    // Ollama unloads the model once the request has ended (keep-alive 0),
+    // which it does only when generation stops.
+    final deadline = DateTime.now().add(const Duration(seconds: 15));
+    var loaded = await service.loaded();
+    while (loaded.any((m) => m.providerModelId == chatModel) && DateTime.now().isBefore(deadline)) {
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      loaded = await service.loaded();
+    }
+    expect(loaded.map((m) => m.providerModelId), isNot(contains(chatModel)));
+  }, skip: chatSkip);
+
+  test('a model that is not installed fails with the reason (C2)', () async {
+    expect(
+      service.chat('nope:1b', const [ChatMessage(ChatRole.user, 'Hi')]).toList(),
+      throwsA(isA<CompletionException>().having((e) => e.message, 'message', contains('not in Ollama'))),
+    );
+  }, skip: skip);
 }

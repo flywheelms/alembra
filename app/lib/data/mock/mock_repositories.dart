@@ -26,7 +26,7 @@ class MockGatewayClient implements GatewayClient {
   bool isSample(RosterModel model) => true;
 
   @override
-  Stream<String> streamCompletion(RosterModel model, List<ChatMessage> messages) async* {
+  Stream<CompletionEvent> streamCompletion(RosterModel model, List<ChatMessage> messages) async* {
     final text = mockResponseFor(model, messages.last.content);
     final words = text.split(' ');
     final failure = model.llmType == LlmType.onDevice ? onDeviceFailure?.call() : null;
@@ -44,10 +44,10 @@ class MockGatewayClient implements GatewayClient {
       case ResponseFailure.template:
         // The answer runs on past its end, repeating the template's markers.
         for (var i = 0; i < words.length; i++) {
-          yield i == 0 ? words[i] : ' ${words[i]}';
+          yield CompletionText(i == 0 ? words[i] : ' ${words[i]}');
           await Future<void>.delayed(tokenInterval);
         }
-        yield ' <|im_end|> <|im_start|>assistant';
+        yield const CompletionText(' <|im_end|> <|im_start|>assistant');
         throw CompletionException(failure!, 'the answer did not stop at the end of the reply');
       case ResponseFailure.other:
         throw CompletionException(failure!, 'unexpected error from Ollama');
@@ -55,7 +55,7 @@ class MockGatewayClient implements GatewayClient {
         break;
     }
     for (var i = 0; i < words.length; i++) {
-      yield i == 0 ? words[i] : ' ${words[i]}';
+      yield CompletionText(i == 0 ? words[i] : ' ${words[i]}');
       await Future<void>.delayed(tokenInterval);
     }
   }

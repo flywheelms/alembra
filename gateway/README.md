@@ -5,7 +5,7 @@ The Python backend the Flutter client talks to (FastAPI). It runs in two modes f
 * **Gateway** (default, port 4000): the Knowledge Cloud's single endpoint. Not built yet.
 * **Local Model Gateway** (`--device`, port 4001): runs on the user's machine and serves On Device Knowledge Cloud models: this machine's hardware, the Local Device Doctor, Ollama and the Hugging Face catalog (D41). It is built step by step in [OnDeviceModel_TaskList.md](../SDLC/3-Construction/OnDeviceModel_TaskList.md), Track B, behind the client's `OnDeviceService` contract ([docs/HuggingFace_Integration.md](../docs/HuggingFace_Integration.md#5-local-model-gateway-api)).
 
-**Status (B5):** device mode serves these routes; `GET /healthz` works in both modes. The client still uses its sample data until step B6.
+**Status:** device mode serves these routes, and the client uses them whenever a Local Model Gateway answers; `GET /healthz` works in both modes. Since Consultation C2, On Device models answer consultations through the chat route.
 
 | Route | What it does |
 | :--- | :--- |
@@ -17,6 +17,7 @@ The Python backend the Flutter client talks to (FastAPI). It runs in two modes f
 | `POST /api/v1/device/models/{name}/load` | Optional `{"keepAlive": "5m"}` (`30m`, `-1` to keep it loaded, `0`) |
 | `POST /api/v1/device/models/{name}/unload` | Answers once Ollama no longer lists the model: Ollama answers an unload a moment before the model leaves `/api/ps` |
 | `POST /api/v1/device/models/{name}/validate` | The smoke test: in Ollama, streams, stops cleanly, complete; load time, time to first token, tokens per second, GPU memory (`loadTimeMs`, `timeToFirstTokenMs`, `tokensPerSecond`, `residentVramGb`); capabilities. Loads the model; with `{"keepAlive": "30m"}` (or `-1`, `0`) it then stays loaded that long when idle, else Ollama's default. A failed test is a 200 with an `error` |
+| `POST /api/v1/device/models/{name}/chat` | A consultation answer (Consultation C2). `{"messages": [{"role": "user", "content": "…"}, …], "systemPrompt", "temperature", "contextWindow", "keepAlive"}` (all but `messages` optional). Server-sent events: `token` (`text`), `thinking` (a thinking model's reasoning, kept apart), `usage` when Ollama finishes (`promptTokens`, `tokens`, `loadMs`, `promptMs`, `evalMs`, `totalMs`, `tokensPerSecond`, `doneReason`), or `error` (`failure`: `outOfMemory`, `timeout`, `template` or `other`, and `message`). Every failure is an event, never an HTTP error. An answer is stopped as a `template` failure when a chat-template marker appears in it or it runs past 8,192 tokens; a model that sends nothing within 5 minutes is a `timeout`. Closing the stream stops the model. Works under Offline Lock |
 | `GET /api/v1/device/hardware` | OS, processor, cores, RAM, GPU and its memory (or Apple unified memory), free disk space where Ollama keeps models |
 | `GET /api/v1/device/doctor` | Every Local Device Doctor check: status, measured value, message, fix, and for Ollama a newer release |
 | `POST /api/v1/device/doctor/{checkId}` | One check, run again |

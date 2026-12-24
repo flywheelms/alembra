@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
 from . import __version__
+from .chat import chat_events, ollama_body
 from .device import config_dir, device_id, device_name
 from .doctor import CHECK_IDS, Doctor, DoctorContext, public_key_path
 from .hardware import hardware_profile
@@ -220,6 +221,23 @@ class LoadRequest(BaseModel):
     keepAlive: str | None = None
 
 
+class ChatMessage(BaseModel):
+    #: `system`, `user` or `assistant`.
+    role: str
+    content: str
+
+
+class ChatRequest(BaseModel):
+    """The client's conversation (Consultation K7) and the model's settings."""
+
+    messages: list[ChatMessage]
+    systemPrompt: str | None = None
+    temperature: float | None = None
+    contextWindow: int | None = None
+    #: Ollama `keep_alive`, as for [LoadRequest].
+    keepAlive: str | None = None
+
+
 def _sse(event: str, data: dict) -> bytes:
     return f"event: {event}\ndata: {json.dumps(data)}\n\n".encode()
 
@@ -365,6 +383,28 @@ def _device_router(device: Device) -> APIRouter:
         It loads the model, which then stays loaded as `keepAlive` says; a
         failed test is a result, not an HTTP error."""
         return await validate(ollama, name, keep_alive=body.keepAlive if body else None)
+
+    @router.post("/models/{name:path}/chat")
+    async def chat(name: str, body: ChatRequest) -> StreamingResponse:
+        """`GatewayClient.streamCompletion` for On Device models (Consultation
+        C2): the answer as server-sent events (`token`, `thinking`, `usage`,
+        `error`; see `chat.py`). Every failure is an `error` event. Closing
+        the stream stops the model. It works under Offline Lock: nothing
+        leaves this machine."""
+        sent = ollama_body(
+            [m.model_dump() for m in body.messages],
+            system_prompt=body.systemPrompt,
+            temperature=body.temperature,
+            context_window=body.contextWindow,
+            keep_alive=body.keepAlive,
+        )
+
+        async def events() -> AsyncIterator[bytes]:
+            async with aclosing(chat_events(ollama, name, sent, ollama_url=device.ollama_url)) as answer:
+                async for e in answer:
+                    yield _sse(e.pop("event"), e)
+
+        return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
 
     @router.post("/models/{name:path}/unload", status_code=204)
     async def unload(name: str) -> Response:

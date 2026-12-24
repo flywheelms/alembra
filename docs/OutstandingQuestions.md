@@ -252,7 +252,7 @@ These ideas came out of the consistency review. Each needs a yes, no, or later d
 ## Housekeeping
 
 - **H1.** Rename `LICENSE.md` and `NOTICE.md` to `LICENSE` and `NOTICE`? The plain names are the convention, and they help GitHub detect the license; links currently point to the `.md` files.
-- **H2.** Verify that the chosen Flutter HTTP client (`dio` or `package:http` with a Fetch-based client) streams SSE token-by-token in Chrome; some web adapters buffer the whole response.
+- **H2.** *Done (Consultation C2).* `dio` with its Fetch adapter streams SSE piece by piece in Chrome: a real On Device answer arrived in 9 pieces over time, the same as on desktop (`test/local_model_gateway_live_test.dart`).
 
 ---
 
