@@ -3,6 +3,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../platform/open_url.dart';
 import 'auth_service.dart';
 import 'desktop_google_auth.dart';
+import 'prefs_account_store.dart';
 
 /// The desktop's sign-in, or [UnavailableAuth] when the build has no Desktop
 /// client.
@@ -30,3 +31,7 @@ class SecureSecretStore implements SecretStore {
   @override
   Future<void> delete(String key) => _storage.delete(key: key);
 }
+
+/// Where Initial Setup keeps the clients it is given: the secret in the
+/// credential store.
+Future<OAuthClientStore> openOAuthClientStore() => PrefsOAuthClientStore.open(secrets: SecureSecretStore());

@@ -57,9 +57,9 @@ abstract final class GoogleScopes {
   static const all = [...identity, driveFile];
 }
 
-/// Alembra's OAuth clients in its Google Cloud project, given to the build
-/// with `--dart-define`. A build without them has no Google sign-in: a
-/// developer's build, and the checks on pull requests.
+/// The OAuth clients Alembra signs in with: given to the build with
+/// `--dart-define`, or entered in Initial Setup ([OAuthSetup]). Without them
+/// the app opens on Initial Setup.
 class GoogleOAuthConfig {
   const GoogleOAuthConfig({this.webClientId = '', this.desktopClientId = '', this.desktopClientSecret = ''});
 
@@ -76,6 +76,73 @@ class GoogleOAuthConfig {
   /// Google's Desktop clients have a "secret" that Google says is not treated
   /// as one, since every copy of the app carries it; PKCE protects the flow.
   final String desktopClientSecret;
+
+  /// This config, with [other]'s values where this one has none: the build's
+  /// clients win over ones entered in Initial Setup.
+  GoogleOAuthConfig or(GoogleOAuthConfig other) => GoogleOAuthConfig(
+    webClientId: webClientId.isNotEmpty ? webClientId : other.webClientId,
+    desktopClientId: desktopClientId.isNotEmpty ? desktopClientId : other.desktopClientId,
+    desktopClientSecret: desktopClientId.isNotEmpty ? desktopClientSecret : other.desktopClientSecret,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is GoogleOAuthConfig &&
+      other.webClientId == webClientId &&
+      other.desktopClientId == desktopClientId &&
+      other.desktopClientSecret == desktopClientSecret;
+
+  @override
+  int get hashCode => Object.hash(webClientId, desktopClientId, desktopClientSecret);
+}
+
+/// Why a client entered in Initial Setup cannot be used; null when it can.
+String? checkClientId(String id) {
+  final trimmed = id.trim();
+  if (trimmed.isEmpty) return 'Paste the client ID.';
+  if (!RegExp(r'^[0-9]+-[0-9a-z]+\.apps\.googleusercontent\.com$').hasMatch(trimmed)) {
+    return 'A client ID looks like 1234567890-abc123.apps.googleusercontent.com.';
+  }
+  return null;
+}
+
+/// Why a Desktop client's secret cannot be used; null when it can.
+String? checkClientSecret(String secret) => secret.trim().isEmpty ? 'Paste the client secret.' : null;
+
+/// Initial Setup: the OAuth client a build needs to sign in with Google, when
+/// it was built without one (`--dart-define`). The user creates it in their
+/// own Google Cloud project and pastes it into the app, which keeps it on the
+/// device.
+abstract interface class OAuthSetup {
+  /// The clients in use: the build's, or else the ones entered here.
+  GoogleOAuthConfig get config;
+
+  /// Keeps [clients] on this device and signs in with them from now on.
+  Future<void> save(GoogleOAuthConfig clients);
+
+  /// Forgets the clients entered here.
+  Future<void> clear();
+}
+
+/// Where clients entered in Initial Setup are kept: shared preferences for
+/// the ids, and the operating system's credential store for a Desktop
+/// client's secret, in the app; memory in tests.
+abstract interface class OAuthClientStore {
+  Future<GoogleOAuthConfig> read();
+  Future<void> write(GoogleOAuthConfig clients);
+}
+
+/// An [OAuthClientStore] in memory, for tests.
+class MemoryOAuthClientStore implements OAuthClientStore {
+  MemoryOAuthClientStore([this.clients = const GoogleOAuthConfig()]);
+
+  GoogleOAuthConfig clients;
+
+  @override
+  Future<GoogleOAuthConfig> read() async => clients;
+
+  @override
+  Future<void> write(GoogleOAuthConfig clients) async => this.clients = clients;
 }
 
 /// Why signing in did not finish.
@@ -189,4 +256,28 @@ class UnavailableAuth implements AuthService {
 
   @override
   Future<void> signOut() async {}
+}
+
+/// Where the desktop keeps its secrets (the Google refresh token, and a
+/// Desktop client's secret entered in Initial Setup): the operating system's
+/// credential store in the app, a map in tests. Never shared preferences,
+/// Drive or a log.
+abstract interface class SecretStore {
+  Future<String?> read(String key);
+  Future<void> write(String key, String value);
+  Future<void> delete(String key);
+}
+
+/// A [SecretStore] in memory, for tests.
+class MemorySecretStore implements SecretStore {
+  final Map<String, String> values = {};
+
+  @override
+  Future<String?> read(String key) async => values[key];
+
+  @override
+  Future<void> write(String key, String value) async => values[key] = value;
+
+  @override
+  Future<void> delete(String key) async => values.remove(key);
 }

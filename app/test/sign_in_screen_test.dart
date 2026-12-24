@@ -46,7 +46,10 @@ class FakeAuth implements AuthService {
   }
 
   @override
-  void cancelSignIn() => finish(const SignInException('Signing in was cancelled.', cancelled: true));
+  void cancelSignIn() {
+    if (pending == null || pending!.isCompleted) return;
+    finish(const SignInException('Signing in was cancelled.', cancelled: true));
+  }
 
   /// The access token Drive gets; null until a click on the web.
   String? token = 'ya29.good';
@@ -212,15 +215,6 @@ void main() {
     await showAccount(tester);
     expect(find.text('ada@example.com'), findsNothing, reason: 'the preview never uses an account');
     expect(find.textContaining('This preview runs without an account'), findsOneWidget);
-  });
-
-  testWidgets('a build without Google sign-in opens without an account, and says so', (tester) async {
-    await pumpApp(tester, fastServices());
-    expect(find.byType(Workbench), findsOneWidget);
-    expect(find.byKey(const Key('preview-banner')), findsNothing);
-    await showAccount(tester);
-    expect(find.textContaining('Google sign-in is not set up in this build'), findsOneWidget);
-    expect(find.byKey(const Key('sign-out')), findsNothing);
   });
 
   testWidgets('the sign-in screen says why Google is needed, and offers to create an account', (tester) async {

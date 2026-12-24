@@ -54,6 +54,7 @@ Future<AppState> _pumpWith(WidgetTester tester, MockOnDeviceService device) asyn
         memory: base.memory,
         stewardship: base.stewardship,
         config: base.config,
+        auth: base.auth,
       ),
     ),
   );

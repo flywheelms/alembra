@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'state/app_state.dart';
 import 'ui/brand.dart';
+import 'ui/initial_setup_screen.dart';
 import 'ui/sign_in_screen.dart';
 import 'ui/workbench.dart';
 
@@ -86,6 +87,7 @@ class _AlembraAppState extends State<AlembraApp> {
         builder: (context, child) => _Zoom(factor: _state.zoomFactor, child: child!),
         home: switch (_state) {
           AppState(loaded: false) => const Scaffold(body: Center(child: AlembraMark(size: 96))),
+          AppState(setupRequired: true) => const InitialSetupScreen(),
           AppState(signInRequired: true) => const SignInScreen(),
           _ => const Workbench(),
         },

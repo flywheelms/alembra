@@ -193,7 +193,17 @@ class _WorkbenchState extends State<Workbench> {
           child: Scaffold(
             body: Column(
               children: [
-                if (state.services.publicPreview) const PreviewBanner(),
+                if (state.services.publicPreview)
+                  const PreviewBanner()
+                else if (state.uxReview)
+                  PreviewBanner(
+                    message: PreviewBanner.uxReviewMessage,
+                    action: TextButton(
+                      key: const Key('banner-initial-setup'),
+                      onPressed: state.showInitialSetup,
+                      child: const Text('Initial Setup'),
+                    ),
+                  ),
                 Expanded(
                   child: LayoutBuilder(
                     builder: (context, constraints) {
