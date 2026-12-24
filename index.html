@@ -221,18 +221,18 @@
     <section class="hero" id="top">
       <div class="wrap">
         <div>
-          <div class="status"><span class="dot" aria-hidden="true"></span> UX preview · v0.1.2 · not ready for daily use yet</div>
+          <div class="status"><span class="dot" aria-hidden="true"></span> Early access · sign in with Google · not ready for daily use yet</div>
           <h1>Models change.<br><span class="soft">You retain and build on what you learn.</span></h1>
           <p class="sub">Alembra asks several AI models the same question, side by side. Your model compares and analyzes their answers, and summarizes the best elements of each. Then you, the human in the loop, <b>refine that Summary with your own knowledge and judgment</b>. The result is <b>refined knowledge</b>: your refinement is better than any model's answer. Every refinement continually trains your own AI model, hosted in your own <b>Knowledge Cloud</b>.</p>
           <div class="ctas">
-            <a class="btn primary" id="hero-download" href="#download">Download the desktop preview</a>
-            <a class="btn ghost" href="https://alembra.org/app/">Try it in your browser</a>
+            <a class="btn primary" id="hero-download" href="#download">Download the desktop app</a>
+            <a class="btn ghost" href="https://alembra.org/app/">Open it in your browser</a>
             <a class="btn ghost" href="https://github.com/flywheelms/alembra">
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
               Star on GitHub
             </a>
           </div>
-          <p class="note">Free and source-available (BSL 1.1) for individuals, teams, and hosted <em>Knowledge Clouds</em>. The preview shows the planned interface with sample data. It does not connect to Frontier SaaS models or Knowledge Clouds yet; the desktop preview also lists the models you have in <a href="https://ollama.com">Ollama</a>, if you use it.</p>
+          <p class="note">Free and source-available (BSL 1.1) for individuals, teams, and hosted <em>Knowledge Clouds</em>. You sign in with your Google account; saving your consultations in your own Google Drive, kept in step across your devices, comes next. Today your <a href="https://ollama.com">Ollama</a> models answer for real, through the <a href="https://alembra.org/local-model-gateway/">Local Model Gateway</a>; Frontier SaaS models and Knowledge Clouds still answer with sample text. Just looking? <a href="https://alembra.org/preview/">Try the preview</a> on sample data, without signing in.</p>
         </div>
         <div class="art">
           <img src="assets/branding/alembra-mark.svg" alt="" width="360" height="360">
@@ -241,13 +241,13 @@
     </section>
 
     <!-- Problem -->
-    <!-- Desktop preview downloads. The script at the end of the page marks the
+    <!-- Desktop downloads. The script at the end of the page marks the
          visitor's system and lists it first; without it, all three show. -->
     <section class="alt" id="download">
       <div class="wrap">
         <p class="eyebrow">Download</p>
-        <h2>Try the desktop preview.</h2>
-        <p class="lede">The same interface preview as the browser version, as an app for Linux, Windows or macOS. Download the one for your computer, unpack it and open it; nothing to install, no account needed. Each download includes a <b>README.md</b> on how to run, test and install it on that system.</p>
+        <h2>Get the desktop app.</h2>
+        <p class="lede">The same app as the browser version, for Linux, Windows or macOS. Download the one for your computer, unpack it, open it and sign in with Google; nothing to install. Each download includes a <b>README.md</b> on how to run, test and install it on that system.</p>
         <div class="grid g3" id="downloads">
           <div class="card dl" data-os="linux">
             <h3>Linux <span class="tag yours">Your system</span></h3>
@@ -277,7 +277,7 @@
             </ol>
           </div>
         </div>
-        <p class="note">The desktop apps are not signed yet, which is why Windows and macOS ask you to confirm the first time. Each includes the <a href="https://alembra.org/local-model-gateway/">Local Model Gateway</a>, which lists the models you have in Ollama and stops when you close the app. Everything else is sample data, kept on your computer. Older builds and checksums are on <a href="https://github.com/flywheelms/alembra/releases">GitHub Releases</a>; tell us what you think in an <a href="https://github.com/flywheelms/alembra/issues">issue</a>.</p>
+        <p class="note">The desktop apps are not signed yet, which is why Windows and macOS ask you to confirm the first time. Each includes the <a href="https://alembra.org/local-model-gateway/">Local Model Gateway</a>, which runs the models you have in Ollama and stops when you close the app. Frontier SaaS models and Knowledge Clouds still answer with sample text. Older builds and checksums are on <a href="https://github.com/flywheelms/alembra/releases">GitHub Releases</a>; tell us what you think in an <a href="https://github.com/flywheelms/alembra/issues">issue</a>.</p>
       </div>
     </section>
 
@@ -473,9 +473,9 @@
       <div class="wrap">
         <p class="eyebrow">Roadmap</p>
         <h2>Where Alembra is today.</h2>
-        <p class="lede">Releases are numbered year.release; 27.1 is the first release of 2027. Today's v0.1.2 is an interactive preview of the interface with sample data, so you can try the design and tell us what you think.</p>
+        <p class="lede">Releases are numbered year.release; 27.1 is the first release of 2027. Today's early access build signs in with Google and runs your Ollama models for real; the rest of the interface still uses sample data, so you can try the design and tell us what you think.</p>
         <div class="timeline">
-          <div class="card rel"><div><span class="num">0.1</span><span class="now">Available now</span></div><div><h3>Interface preview</h3><p>The full planned layout with sample data, in your browser or as a desktop app for Linux, Windows or macOS: roster, consultations, dataset review, training and memory screens, command palette and keyboard shortcuts.</p></div></div>
+          <div class="card rel"><div><span class="num">0.2</span><span class="now">Available now</span></div><div><h3>Early access</h3><p>Sign in with Google, in your browser or as a desktop app for Linux, Windows or macOS. Your Ollama models answer Roster Consultations for real; the rest of the planned layout (roster, dataset review, training and memory screens) uses sample data. Command palette and keyboard shortcuts.</p></div></div>
           <div class="card rel"><div><span class="num">27.1</span></div><div><h3>Consult and capture</h3><p>Configure Frontier SaaS and On Device Knowledge Cloud models, run real Roster Consultations, refine Summaries, and review and export your training data.</p></div></div>
           <div class="card rel"><div><span class="num">27.2</span></div><div><h3><em>Personal Knowledge Cloud</em></h3><p>Your own hosted model in your Google Cloud account, continually trained on your refinements, with a regression test before promotion and rollback.</p></div></div>
           <div class="card rel"><div><span class="num">27.3</span></div><div><h3>Long-term memory and re-hydration</h3><p>Import your Claude and Gemini history, memory search with citations, and one-click moves to new base models.</p></div></div>
@@ -519,7 +519,7 @@
         </details>
         <details>
           <summary>Can I use it today?</summary>
-          <p>You can try the interface. v0.1.2 is a preview with sample data: it shows how Alembra will look and work, but doesn't yet connect to real models. <a href="https://alembra.org/app/">Open it in your browser</a>, or <a href="#download">download the desktop app</a> for Linux, Windows or macOS. The first working release, 27.1, works with Frontier SaaS and On Device Knowledge Cloud models.</p>
+          <p>You can try it. The early access build signs in with Google, and your Ollama models answer for real through the Local Model Gateway; other models still answer with sample text. <a href="https://alembra.org/app/">Open it in your browser</a>, or <a href="#download">download the desktop app</a> for Linux, Windows or macOS. To look around without signing in, <a href="https://alembra.org/preview/">try the preview</a> on sample data. The first working release, 27.1, works with Frontier SaaS and On Device Knowledge Cloud models.</p>
         </details>
         <details>
           <summary>Do I need a GPU?</summary>
@@ -551,7 +551,7 @@
         </details>
         <details>
           <summary>How can I help?</summary>
-          <p>Try the preview and <a href="https://github.com/flywheelms/alembra/issues">open an issue</a> with what you like and what's missing. If you build with Flutter, Python, ML training or self-hosted infrastructure, contributions and future co-maintainers are very welcome. And tell someone who would like it.</p>
+          <p>Try Alembra and <a href="https://github.com/flywheelms/alembra/issues">open an issue</a> with what you like and what's missing. If you build with Flutter, Python, ML training or self-hosted infrastructure, contributions and future co-maintainers are very welcome. And tell someone who would like it.</p>
         </details>
       </div>
     </section>
@@ -599,7 +599,7 @@
     <p>When <code id="dl-file">the file</code> has downloaded, it is in your Downloads folder.</p>
     <ol>
       <li id="dl-unpack">Unpack it.</li>
-      <li>Open <b>README.md</b> inside: it explains how to run, test and install Alembra on <span id="dl-os">your system</span>, including the first-launch warning, as the preview is not signed yet.</li>
+      <li>Open <b>README.md</b> inside: it explains how to run, test and install Alembra on <span id="dl-os">your system</span>, including the first-launch warning, as the app is not signed yet.</li>
     </ol>
     <p>You can also <a id="dl-readme" href="https://github.com/flywheelms/alembra/tree/main/app/packaging/desktop">read the README online</a> now. Nothing downloading? <a id="dl-again" href="#download">Try the link again</a>.</p>
     <form method="dialog" class="ctas">
