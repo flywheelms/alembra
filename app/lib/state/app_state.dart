@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 
 import '../data/repositories.dart';
+import '../domain/consultation.dart';
 import '../domain/models.dart';
 import '../keymap/keymap.dart';
 import '../version.dart';
@@ -53,8 +54,7 @@ class Services {
     required this.onDevice,
     required this.launcher,
     required this.roster,
-    required this.consultations,
-    required this.preferences,
+    required this.knowledgeCloud,
     required this.training,
     required this.memory,
     required this.stewardship,
@@ -70,8 +70,10 @@ class Services {
   /// Starts the desktop app's bundled Local Model Gateway.
   final LocalModelGatewayLauncher launcher;
   final RosterRepository roster;
-  final ConsultationRepository consultations;
-  final PreferenceRepository preferences;
+
+  /// The user's Knowledge Cloud: every consultation, kept for the long term
+  /// (Consultation K4).
+  final KnowledgeCloudService knowledgeCloud;
   final TrainingService training;
   final MemoryService memory;
   final StewardshipRepository stewardship;
@@ -241,6 +243,7 @@ class AppState extends ChangeNotifier {
     hardwareHere = null;
     ollamaUpdateError = null;
     managedCategory = null;
+    if (services.knowledgeCloud case final SampleData store) await store.reset();
     await load();
   }
 
@@ -256,8 +259,11 @@ class AppState extends ChangeNotifier {
     // Before health checks, so On Device models read as offline when this
     // device cannot run them.
     await checkDeviceReadiness(recheckModels: false);
-    conversations = await services.consultations.loadConversations();
-    pairs = await services.preferences.loadPairs();
+    conversations = await _loadConsultations();
+    _stored
+      ..clear()
+      ..addAll(conversations.map((c) => c.id));
+    pairs = await services.knowledgeCloud.listPairs();
     checkpoints = await services.training.loadCheckpoints();
     memorySources = await services.memory.loadSources();
     baseModelFeed = await services.memory.loadBaseModelFeed();
@@ -1474,8 +1480,44 @@ class AppState extends ChangeNotifier {
     selectTurn(c.id, c.turns.isEmpty ? '' : c.turns.last.id);
   }
 
+  /// Every consultation in History (not archived), with its turns.
+  Future<List<Conversation>> _loadConsultations() async {
+    final store = services.knowledgeCloud;
+    final result = <Conversation>[];
+    String? cursor;
+    do {
+      final page = await store.listConsultations(cursor: cursor);
+      for (final h in page.items) {
+        if (await store.loadConsultation(h.id) case final c?) result.add(c);
+      }
+      cursor = page.nextCursor;
+    } while (cursor != null);
+    return result;
+  }
+
+  /// The last write to the Knowledge Cloud that failed, for the status bar.
+  String? knowledgeCloudError;
+
+  /// Writes to the Knowledge Cloud without waiting. A failure is kept in
+  /// [knowledgeCloudError]; Consultation C4 adds an outbox that retries.
+  void _persist(Future<void> Function(KnowledgeCloudService store) write) {
+    write(services.knowledgeCloud).catchError((Object e) {
+      knowledgeCloudError = '$e';
+      notifyListeners();
+    });
+  }
+
+  /// Consultations already stored in the Knowledge Cloud. A new one is stored
+  /// when it is first described or sent a prompt, not when it is opened.
+  final Set<String> _stored = {};
+
+  void _ensureStored(Conversation c) {
+    if (!_stored.add(c.id)) return;
+    _persist((s) => s.createConsultation(c));
+  }
+
   void newConversation() {
-    final c = Conversation(id: 'c${_ids++}', title: '', turns: []);
+    final c = Conversation(id: 'c${_ids++}', title: '', turns: [], activeSince: DateTime.now());
     conversations.insert(0, c);
     _touchConversation(c.id);
     selectedConversationId = c.id;
@@ -1494,7 +1536,11 @@ class AppState extends ChangeNotifier {
     if (selectedConversation == null) newConversation();
     final c = selectedConversation!;
     c.title = text;
-    services.consultations.saveConversation(c);
+    if (_stored.contains(c.id)) {
+      _persist((s) => s.renameConsultation(c.id, text));
+    } else {
+      _ensureStored(c);
+    }
     notifyListeners();
   }
 
@@ -1596,6 +1642,8 @@ class AppState extends ChangeNotifier {
       c.title = text.length > 48 ? '${text.substring(0, 48)}…' : text;
     }
 
+    // Each model's history, before this turn is added (Consultation K7).
+    final histories = [for (final m in models) chatHistoryFor(c, m.id, text)];
     const labels = 'ABCDEFGHIJ';
     final turn = Turn(
       id: 't${_ids++}',
@@ -1603,10 +1651,15 @@ class AppState extends ChangeNotifier {
       createdAt: DateTime.now(),
       responses: [
         for (var i = 0; i < models.length; i++)
-          ModelResponse(modelId: models[i].id, blindLabel: labels[i % labels.length]),
+          ModelResponse(modelId: models[i].id, blindLabel: labels[i % labels.length])
+            ..provenance = ResponseProvenance.of(models[i])
+            ..sample = services.gateway.isSample(models[i]),
       ],
     );
-    c.turns.add(turn);
+    final consultation = c..turns.add(turn);
+    consultation.updatedAt = turn.createdAt;
+    _ensureStored(consultation);
+    _persist((s) => s.appendTurn(consultation.id, turn));
     selectedTurnId = turn.id;
     activeResponseIndex = 0;
     _lastModelIndex = 0;
@@ -1617,7 +1670,7 @@ class AppState extends ChangeNotifier {
       final response = turn.responses[i];
       final started = DateTime.now();
       final sub = services.gateway
-          .streamCompletion(model, text)
+          .streamCompletion(model, histories[i])
           .listen(
             (token) {
               response.status = ResponseStatus.streaming;
@@ -1631,12 +1684,13 @@ class AppState extends ChangeNotifier {
               response.status = ResponseStatus.error;
               response.failure = e is CompletionException ? e.failure : ResponseFailure.other;
               response.errorDetail = '$e';
+              _recordResponse(consultation, turn, response);
               _finishIfAllArrived(turn);
               notifyListeners();
             },
             onDone: () {
               if (response.status != ResponseStatus.error) response.status = ResponseStatus.done;
-              if (turn.refinement != null) _rebuildPairsFor(turn);
+              _recordResponse(consultation, turn, response);
               _finishIfAllArrived(turn);
               notifyListeners();
             },
@@ -1645,8 +1699,24 @@ class AppState extends ChangeNotifier {
       _streams.add(sub);
     }
     if (models.isEmpty) turn.summaryStatus = ResponseStatus.done;
-    services.consultations.saveConversation(c);
     return null;
+  }
+
+  /// Records [response]'s final state in the Knowledge Cloud. A response that
+  /// arrives after the Refinement was saved joins its Preference Pairs.
+  void _recordResponse(Conversation c, Turn turn, ModelResponse response) {
+    c.updatedAt = DateTime.now();
+    if (turn.refinement != null) _rebuildPairsFor(turn);
+    _persist((s) => s.recordResponse(c.id, turn.id, response));
+  }
+
+  /// The consultation that holds [turn].
+  Conversation? _conversationOf(Turn turn) => conversations.where((c) => c.turns.contains(turn)).firstOrNull;
+
+  void _recordSummary(Turn turn) {
+    final c = _conversationOf(turn);
+    if (c == null) return;
+    _persist((s) => s.recordSummary(c.id, turn));
   }
 
   /// Runs the Consultation LLM once every response of [turn] has finished or failed.
@@ -1699,6 +1769,7 @@ class AppState extends ChangeNotifier {
           },
           onDone: () {
             turn.summaryStatus = ResponseStatus.done;
+            _recordSummary(turn);
             notifyListeners();
           },
         );
@@ -1711,12 +1782,19 @@ class AppState extends ChangeNotifier {
     }
     _streams.clear();
     final t = selectedTurn;
-    if (t != null) {
+    final c = selectedConversation;
+    if (t != null && c != null) {
       for (final r in t.responses) {
-        if (r.status != ResponseStatus.done) r.status = ResponseStatus.done;
+        if (r.status == ResponseStatus.waiting || r.status == ResponseStatus.streaming) {
+          r.status = ResponseStatus.done;
+          _recordResponse(c, t, r);
+        }
       }
       // Stopping also stops the Consultation LLM, or keeps it from starting.
-      if (t.summaryStatus != ResponseStatus.done) t.summaryStatus = ResponseStatus.done;
+      if (t.summaryStatus != ResponseStatus.done) {
+        t.summaryStatus = ResponseStatus.done;
+        _recordSummary(t);
+      }
     }
     notifyListeners();
   }
@@ -1762,9 +1840,11 @@ class AppState extends ChangeNotifier {
     final error = validateRefinement(text);
     if (error != null) return error;
     final t = selectedTurn!;
-    t.refinement = Refinement(text: text.trim(), savedAt: DateTime.now());
+    final c = selectedConversation!;
+    final r = t.addRefinementVersion(text.trim(), savedAt: DateTime.now());
+    c.updatedAt = r.savedAt;
     _rebuildPairsFor(t);
-    services.consultations.saveConversation(selectedConversation!);
+    _persist((s) => s.saveRefinement(c.id, t.id, r));
     notifyListeners();
     return null;
   }
@@ -1772,35 +1852,21 @@ class AppState extends ChangeNotifier {
   /// Discards the selected turn's Refinement and its Preference Pairs.
   void discardRefinement() {
     final t = selectedTurn;
-    if (t == null || t.refinement == null) return;
-    t.refinement = null;
+    final c = selectedConversation;
+    if (t == null || c == null || t.refinement == null) return;
+    t.clearRefinement();
     _rebuildPairsFor(t);
+    _persist((s) => s.deleteRefinement(c.id, t.id));
     notifyListeners();
   }
 
-  /// Rebuilds [t]'s Preference Pairs: its saved Refinement, the chosen side,
-  /// against every response that finished. A turn without a Refinement has
-  /// none.
+  /// Rebuilds [t]'s Preference Pairs as the Knowledge Cloud does
+  /// ([preferencePairsFor]): its saved Refinement, the chosen side, against
+  /// every response that finished. A turn without a Refinement has none.
   void _rebuildPairsFor(Turn t) {
-    pairs.removeWhere((p) => p.turnId == t.id);
-    final refinement = t.refinement;
-    if (refinement != null) {
-      for (final r in t.refinementRejected) {
-        pairs.insert(
-          0,
-          PreferencePair(
-            id: 'p${_ids++}',
-            turnId: t.id,
-            prompt: t.prompt,
-            chosen: refinement.text,
-            rejectedModelId: r.modelId,
-            rejected: r.text,
-            createdAt: refinement.savedAt,
-          ),
-        );
-      }
-    }
-    services.preferences.savePairs(pairs);
+    pairs
+      ..removeWhere((p) => p.turnId == t.id)
+      ..insertAll(0, preferencePairsFor(t));
   }
 
   /// Display name for a model, respecting Blind Mode.
@@ -1842,26 +1908,31 @@ class AppState extends ChangeNotifier {
 
   void setPairStatus(PreferencePair p, PairStatus s) {
     p.status = s;
-    services.preferences.savePairs(pairs);
+    _persist((store) => store.updatePair(p));
     notifyListeners();
   }
 
   void deletePair(PreferencePair p) {
     pairs.remove(p);
     selectedPairId = filteredPairs.firstOrNull?.id;
-    services.preferences.savePairs(pairs);
+    _persist((store) => store.deletePair(p.id));
     notifyListeners();
   }
 
   void toggleTag(PreferencePair p, String tag) {
     p.tags.contains(tag) ? p.tags.remove(tag) : p.tags.add(tag);
+    _persist((store) => store.updatePair(p));
     notifyListeners();
   }
 
-  Future<int> exportApproved() async {
+  /// Exports the approved Preference Pairs as training JSONL. Pairs on sample
+  /// responses are never training material, so they are left out
+  /// (Consultation K10); [sampleLeftOut] counts them.
+  Future<({int exported, int sampleLeftOut})> exportApproved() async {
     final approved = pairs.where((p) => p.status == PairStatus.approved).toList();
-    await services.preferences.exportJsonl(approved);
-    return approved.length;
+    await services.knowledgeCloud.exportPairs(status: PairStatus.approved);
+    final sample = approved.where((p) => p.sample).length;
+    return (exported: approved.length - sample, sampleLeftOut: sample);
   }
 
   // ── Training actions ─────────────────────────────────────────────────────

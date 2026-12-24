@@ -107,7 +107,7 @@ Proposed 2026-12-23. **K** numbers are local to this list; each becomes a D-numb
 
 ### C1. The contract *(K4, K10, K11)*
 
-- [ ] **`KnowledgeCloudService`:**
+- [x] **`KnowledgeCloudService`:**
   - information about the Knowledge Cloud: kind, device, storage used, counts;
   - list consultations by tab (Active, Pinned, History, Archived), a page at a time;
   - load a consultation;
@@ -116,13 +116,20 @@ Proposed 2026-12-23. **K** numbers are local to this list; each becomes a D-numb
   - record a response's final state and the Summary;
   - save a Refinement version, and append contributions;
   - search and export.
-- [ ] **The chat call:** `GatewayClient.streamCompletion` takes the conversation's messages, the model's settings (system prompt, temperature, context window, `keep_alive`) and a cancel token, rather than a bare prompt.
-- [ ] **Domain:**
+- [x] **The chat call:** `GatewayClient.streamCompletion` takes the conversation's messages, built by `chatHistoryFor` (K7), rather than a bare prompt. The model's settings (system prompt, temperature, context window, `keep_alive`) come from the model. Cancelling the stream's subscription is the cancel signal, so no separate cancel token is needed. `isSample` says whether a model's answers are sample text (K10).
+- [x] **Domain:**
   - `Conversation` gains `updatedAt`, `activeSince`, `pinnedOrder` and `archivedAt`.
   - `Turn` gains the Summary's model, template version and state (`outOfDate`), Refinement versions, and contributions.
   - `ModelResponse` stores the model's name and provenance at send time (K11), and `sample` (K10).
-- [ ] **Serialization:** JSON at `schemaVersion: 1`, with round-trip tests.
-- [ ] **The mock:** `MockKnowledgeCloudService` replaces `MockConsultationRepository` and `MockPreferenceRepository`, for tests and the public preview.
+- [x] **Serialization:** JSON at `schemaVersion: 1`, with round-trip tests.
+- [x] **The mock:** `MockKnowledgeCloudService` replaces `MockConsultationRepository` and `MockPreferenceRepository`, for tests and the public preview. It stores every record in the capture format.
+- [x] **The app writes as things happen:**
+  - a consultation is stored once it is described or sent a prompt;
+  - each turn is stored when sent;
+  - each response when it ends, and the Summary when it is done;
+  - each Refinement version when saved, and pair reviews when changed.
+
+  The store derives the Preference Pairs itself, with the same rule as the app (`preferencePairsFor`, stable pair ids). [docs/PreferenceStore.md](../../docs/PreferenceStore.md) documents the contract and the format.
 
 ### C2. Real On Device answers *(K7)*
 

@@ -390,8 +390,8 @@ class StatusItemDialog extends StatelessWidget {
       OutlinedButton.icon(
         key: const Key('pairs-export'),
         onPressed: () async {
-          final n = await state.exportApproved();
-          if (context.mounted) showMockSnack(context, 'Exported $n approved pairs as JSONL (mock).');
+          final r = await state.exportApproved();
+          if (context.mounted) showMockSnack(context, exportedMessage(r));
         },
         icon: const Icon(Icons.download_outlined, size: 16),
         label: const Text('Export approved (JSONL)'),

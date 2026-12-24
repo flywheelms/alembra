@@ -18,6 +18,7 @@ import 'package:alembra/app.dart';
 import 'package:alembra/data/local_model_gateway/http_on_device_service.dart';
 import 'package:alembra/data/local_model_gateway/launcher.dart';
 import 'package:alembra/data/mock/mock_firestore.dart';
+import 'package:alembra/data/mock/mock_knowledge_cloud.dart';
 import 'package:alembra/data/mock/mock_repositories.dart';
 import 'package:alembra/domain/models.dart';
 import 'package:alembra/state/app_state.dart';
@@ -54,8 +55,7 @@ Services realServices(String gatewayUrl, MockFirestore firestore) => Services(
   onDevice: HttpOnDeviceService(baseUrl: gatewayUrl),
   launcher: const UnbundledLocalModelGatewayLauncher(),
   roster: MockRosterRepository(firestore: firestore),
-  consultations: MockConsultationRepository(),
-  preferences: MockPreferenceRepository(),
+  knowledgeCloud: MockKnowledgeCloudService(),
   training: MockTrainingService(stepInterval: const Duration(milliseconds: 1)),
   memory: MockMemoryService(),
   stewardship: MockStewardshipRepository(),

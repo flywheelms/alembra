@@ -1,7 +1,6 @@
 /// Mock implementations of the repository interfaces, for the UX review build.
 library;
 
-import 'dart:convert';
 import 'dart:math';
 
 import '../../domain/models.dart';
@@ -22,9 +21,13 @@ class MockGatewayClient implements GatewayClient {
   /// (step A11); null when they answer.
   final ResponseFailure? Function()? onDeviceFailure;
 
+  /// Every answer from the mock Gateway is sample text (Consultation K10).
   @override
-  Stream<String> streamCompletion(RosterModel model, String prompt) async* {
-    final text = mockResponseFor(model, prompt);
+  bool isSample(RosterModel model) => true;
+
+  @override
+  Stream<String> streamCompletion(RosterModel model, List<ChatMessage> messages) async* {
+    final text = mockResponseFor(model, messages.last.content);
     final words = text.split(' ');
     final failure = model.llmType == LlmType.onDevice ? onDeviceFailure?.call() : null;
     // Simulated time-to-first-token differs per model.
@@ -104,26 +107,6 @@ class MockRosterRepository implements RosterRepository {
 
   @override
   Future<void> deleteModel(String id) async => firestore.delete(FirestorePaths.rosterModel(uid, id));
-}
-
-class MockConsultationRepository implements ConsultationRepository {
-  @override
-  Future<List<Conversation>> loadConversations() async => mockConversations();
-
-  @override
-  Future<void> saveConversation(Conversation conversation) async {}
-}
-
-class MockPreferenceRepository implements PreferenceRepository {
-  @override
-  Future<List<PreferencePair>> loadPairs() async => mockPairs();
-
-  @override
-  Future<void> savePairs(List<PreferencePair> pairs) async {}
-
-  @override
-  Future<String> exportJsonl(List<PreferencePair> pairs) async =>
-      pairs.map((p) => jsonEncode({'prompt': p.prompt, 'chosen': p.chosen, 'rejected': p.rejected})).join('\n');
 }
 
 class MockTrainingService implements TrainingService {

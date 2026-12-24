@@ -63,7 +63,8 @@ void main() {
     expect(pairs.every((p) => p.chosen == refined.trim()), isTrue);
     expect(pairs.where((p) => p.rejectedModelId == phi.id).single.rejected, base.text);
     expect(pairs.every((p) => state.modelById(p.rejectedModelId)!.llmType == LlmType.onDevice), isTrue);
-    final jsonl = await state.services.preferences.exportJsonl(pairs);
+    // The Knowledge Cloud derived the same pairs; they are on sample answers here.
+    final jsonl = await state.services.knowledgeCloud.exportPairs(includeSample: true);
     final first = jsonDecode(jsonl.split('\n').first) as Map<String, dynamic>;
     expect(first['prompt'], 'Explain the repository pattern');
     expect(first['chosen'], refined.trim());

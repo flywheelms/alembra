@@ -213,6 +213,15 @@ void showMockSnack(BuildContext context, String message) {
     ..showSnackBar(SnackBar(content: Text(message), duration: const Duration(seconds: 3)));
 }
 
+/// What exporting the approved Preference Pairs did. Pairs on sample
+/// responses are never training material, so they are left out.
+String exportedMessage(({int exported, int sampleLeftOut}) r) {
+  final pairs = r.exported == 1 ? '1 approved pair' : '${r.exported} approved pairs';
+  if (r.sampleLeftOut == 0) return 'Exported $pairs as JSONL.';
+  final sample = r.sampleLeftOut == 1 ? '1 pair' : '${r.sampleLeftOut} pairs';
+  return 'Exported $pairs as JSONL. Left out $sample on sample answers, which are never training material.';
+}
+
 String formatAgo(DateTime t) {
   final d = DateTime.now().difference(t);
   if (d.inMinutes < 1) return 'just now';

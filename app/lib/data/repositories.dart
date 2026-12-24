@@ -6,12 +6,23 @@
 /// implementations will call the Gateway and Firestore.
 library;
 
+import '../domain/consultation.dart';
 import '../domain/models.dart';
 
 /// Inference through the Gateway (LiteLLM + FastAPI).
 abstract interface class GatewayClient {
-  /// Streams the response tokens of [model] to [prompt].
-  Stream<String> streamCompletion(RosterModel model, String prompt);
+  /// Streams [model]'s answer to [messages], the conversation so far ending
+  /// with the new prompt (Consultation K7). The model's own settings (system
+  /// prompt, temperature, context window and, for On Device models,
+  /// `keep_alive`) come from [model]. Cancelling the subscription stops the
+  /// answer: the adapter closes its connection, and the Local Model Gateway
+  /// stops generating.
+  Stream<String> streamCompletion(RosterModel model, List<ChatMessage> messages);
+
+  /// Whether [model]'s answers from this client are sample text rather than a
+  /// real model's (Consultation K10). Sample responses are never training
+  /// material.
+  bool isSample(RosterModel model);
 
   /// Streams the Consultation LLM's analysis of a turn's [responses], keyed by
   /// blind label (A, B, C...) so the analysis never reveals which model wrote
@@ -197,17 +208,92 @@ abstract interface class RosterRepository {
   Future<void> deleteModel(String id);
 }
 
-/// Conversations and turns.
-abstract interface class ConsultationRepository {
-  Future<List<Conversation>> loadConversations();
-  Future<void> saveConversation(Conversation conversation);
-}
+/// The user's Knowledge Cloud and its Preference Store: every consultation,
+/// turn, response, Summary, Refinement version, Contribution Record and
+/// Preference Pair, kept for the long term (Consultation K4). The On Device
+/// Knowledge Cloud's Local Model Gateway implements it first (Consultation
+/// C3); a Personal Knowledge Cloud's Gateway implements the same contract
+/// later. Records use the capture format in `consultation_json.dart`.
+///
+/// Every write names its records by client-generated ids and can be repeated
+/// safely. The Knowledge Cloud derives Preference Pairs itself, with
+/// [preferencePairsFor], whenever a Refinement is saved or deleted or a
+/// response is recorded, so the client never sends pairs.
+abstract interface class KnowledgeCloudService {
+  /// Which Knowledge Cloud this is, where its store lives, and what it holds.
+  Future<KnowledgeCloudInfo> info();
 
-/// The backend-owned Preference Store.
-abstract interface class PreferenceRepository {
-  Future<List<PreferencePair>> loadPairs();
-  Future<void> savePairs(List<PreferencePair> pairs);
-  Future<String> exportJsonl(List<PreferencePair> pairs);
+  /// One page of the consultations in [tab]: Active newest first, Pinned in
+  /// their order, History by last activity, Archived by when archived.
+  Future<ConsultationPage> listConsultations({
+    ConsultationTab tab = ConsultationTab.history,
+    String? cursor,
+    int limit = 50,
+  });
+
+  /// A whole consultation with its turns, or null if there is none.
+  Future<Conversation?> loadConsultation(String id);
+
+  /// Stores a new consultation, without its turns. Storing one that exists
+  /// changes nothing.
+  Future<void> createConsultation(Conversation consultation);
+
+  Future<void> renameConsultation(String id, String title);
+
+  /// Opens it in the Active tab, or closes it there. Closing never archives.
+  Future<void> setActive(String id, bool active);
+
+  /// Pins it at the end of the Pinned tab, or unpins it.
+  Future<void> setPinned(String id, bool pinned);
+
+  /// Puts the pinned consultations in the order of [ids].
+  Future<void> reorderPins(List<String> ids);
+
+  /// Archives it: it leaves Active and Pinned, and can be read but not
+  /// continued. It stays captured, exportable and usable for training.
+  Future<void> archive(String id);
+
+  Future<void> restore(String id);
+
+  /// Deletes an archived consultation, its Contribution Records and its
+  /// Preference Pairs. Throws a [StateError] for one that is not archived.
+  Future<void> delete(String id);
+
+  /// Adds [turn] to the end of a consultation, with its responses as they
+  /// are when the prompt is sent.
+  Future<void> appendTurn(String consultationId, Turn turn);
+
+  /// Records [response]'s final state: text, tokens, latency, failure.
+  Future<void> recordResponse(String consultationId, String turnId, ModelResponse response);
+
+  /// Records the turn's Summary: its text, state, model and template version.
+  Future<void> recordSummary(String consultationId, Turn turn);
+
+  /// Saves [refinement] as the turn's newest version, with its Contribution
+  /// Record. Its Preference Pairs replace the turn's earlier ones.
+  Future<void> saveRefinement(String consultationId, String turnId, Refinement refinement);
+
+  /// Deletes every version of the turn's Refinement, and its Preference Pairs.
+  Future<void> deleteRefinement(String consultationId, String turnId);
+
+  /// Turns whose prompt, responses or Refinement contain [query].
+  Future<List<SearchHit>> search(String query, {bool includeArchived = false});
+
+  /// Every consultation as JSONL, one consultation per line.
+  Future<String> exportConsultations({bool includeArchived = true, bool includeSample = false});
+
+  /// Every Preference Pair, newest first.
+  Future<List<PreferencePair>> listPairs();
+
+  /// Saves a pair's review status and tags.
+  Future<void> updatePair(PreferencePair pair);
+
+  Future<void> deletePair(String id);
+
+  /// Preference Pairs as training JSONL (`prompt`, `chosen`, `rejected`),
+  /// those with [status] only when given. Pairs on sample responses are left
+  /// out unless [includeSample].
+  Future<String> exportPairs({PairStatus? status, bool includeSample = false});
 }
 
 /// The Training Pipeline in the Knowledge Cloud.
