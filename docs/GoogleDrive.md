@@ -40,15 +40,22 @@ This document covers signing in, what is stored where, how it is laid out in Dri
 
 ### Web
 
-* Google Identity Services, through `google_sign_in`'s web implementation: an ID for the account, and access tokens for `drive.file` that last about an hour.
-* **No refresh token is ever kept in the browser.** When the access token expires, a new one is requested without asking the user where Google allows it. When it can't be done silently, the Knowledge Cloud status item says **Sign in again to keep saving**, and writes wait in the outbox.
+* Google Identity Services, through the `google_sign_in_web` plugin. One click on **Sign in with Google** opens Google's window, which asks for the account and every scope at once. The access token it gives is checked for `drive.file` (`tokeninfo`), and reads the account from Google's userinfo endpoint. *Built in C3:* `app/lib/data/auth/web_google_auth.dart`.
+* **No refresh token is ever kept in the browser.** Access tokens last about an hour. Google's browser library renews one only from a click, so when one runs out the Knowledge Cloud status item says **Sign in again to keep saving**, and writes wait in the outbox (C4). Renewing must be done as the same account; another account is refused.
 * The browser calls `www.googleapis.com` directly. Drive supports CORS for this.
 * The app asks the browser for persistent storage (`navigator.storage.persist()`), so the local copy and the outbox are not evicted under storage pressure.
 
 ### Desktop (Linux, Windows, macOS)
 
 * The app opens the system browser and receives the result on a loopback address (`http://127.0.0.1:<port>`), with PKCE, as Google's flow for installed apps requires. It works the same way on all three platforms.
-* **The refresh token is kept in the operating system's credential store** (libsecret, Windows Credential Manager, the macOS Keychain) through `flutter_secure_storage`. It is never written to Drive, to shared preferences or to logs.
+* **The refresh token is kept in the operating system's credential store** (libsecret, Windows Credential Manager, the macOS Keychain) through `flutter_secure_storage`. It is never written to Drive, to shared preferences or to logs. Signing out deletes it and asks Google to revoke it. *Built in C3:* `app/lib/data/auth/desktop_google_auth.dart`.
+* **Both platforms check what was granted.** Google's consent screen lets the user leave Drive unchecked; Alembra then refuses the sign-in and asks again, since it cannot keep anything without `drive.file`.
+
+### Alembra's OAuth clients
+
+* The Web and Desktop client ids (and the Desktop client's secret, which Google does not treat as a secret) are given to the build with `--dart-define`: `ALEMBRA_GOOGLE_WEB_CLIENT_ID`, `ALEMBRA_GOOGLE_DESKTOP_CLIENT_ID` and `ALEMBRA_GOOGLE_DESKTOP_CLIENT_SECRET`. CI's release builds take them from repository secrets of the same names, and `bin/alembra.sh` from the environment.
+* **A build without them has no sign-in** and opens without an account, as a developer's build and the checks on pull requests do. The public preview never signs in (G6).
+* **The spike** in step C3 (`tools/drive_spike.py`) checks, against a test Google account, that the Desktop client's files can be read by the Web client, that a reserved id is refused the second time, and that the changes feed lists only Alembra's files.
 
 ---
 

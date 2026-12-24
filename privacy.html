@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy — Alembra</title>
+  <meta name="theme-color" content="#0F172A">
+  <link rel="icon" href="assets/branding/png/favicon.ico" sizes="any">
+  <link rel="icon" href="assets/branding/alembra-mark-small.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://alembra.org/privacy.html">
+  <style>
+    /* The landing page's colors (docs/BrandGuidelines.md); no third-party requests. */
+    :root { --bg: #0F172A; --text: #FFFFFF; --muted: #94A3B8; --link: #F7AA2A; --line: #2A3754; color-scheme: dark; }
+    @media (prefers-color-scheme: light) {
+      :root { --bg: #FFFFFF; --text: #0F172A; --muted: #475569; --link: #2F62F0; --line: #DDE3EE; color-scheme: light; }
+    }
+    body { margin: 0; background: var(--bg); color: var(--text);
+      font: 17px/1.6 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: 32px 24px 64px; }
+    a { color: var(--link); text-underline-offset: 3px; }
+    h1 { font-size: 2rem; line-height: 1.2; margin: 24px 0 4px; }
+    h2 { font-size: 1.25rem; margin-top: 2em; }
+    .fine { color: var(--muted); font-size: 0.9rem; }
+    table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+    th, td { text-align: left; vertical-align: top; padding: 8px; border-bottom: 1px solid var(--line); }
+  </style>
+</head>
+<body>
+<main>
+  <a href="/"><img src="assets/branding/alembra-mark-small.svg" alt="Alembra home" width="40" height="40"></a>
+  <h1>Privacy policy</h1>
+  <p class="fine">Effective 2026-12-24</p>
+
+  <p>Alembra is source-available software that runs on your own computer or in your web browser. It has no Alembra server: what you do in Alembra is kept on your device and in your own Google Drive, not by the Alembra project.</p>
+
+  <h2>Signing in with Google</h2>
+  <p>Alembra asks you to sign in with your Google account. It asks Google for:</p>
+  <ul>
+    <li><strong>Your Google account id, name, email address and picture</strong> (<code>openid</code>, <code>email</code>, <code>profile</code>), to know which account is signed in, so each account's data is kept apart.</li>
+    <li><strong>Access to the files Alembra creates in your Google Drive</strong> (<code>drive.file</code>). Alembra creates a folder named <em>Alembra</em> and keeps its files there. It cannot see, open or change any other file in your Drive.</li>
+  </ul>
+  <p>Alembra's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+
+  <h2>What is kept, and where</h2>
+  <table>
+    <tr><th>Where</th><th>What</th></tr>
+    <tr><td>Your Google Drive, in the Alembra folder</td><td>Your consultations: the prompts you send, the models' answers, Summaries, your Refinements and Contribution Records, your reviews of Preference Pairs, and the settings that follow you between devices.</td></tr>
+    <tr><td>Your device</td><td>A copy of the above, so Alembra works offline; your Google account's id, name, email address and picture; and settings that belong to that device only. On a desktop, the token that keeps you signed in is kept in the operating system's credential store (the macOS Keychain, Windows Credential Manager, or the Secret Service on Linux). In a browser, no lasting Google token is kept.</td></tr>
+    <tr><td>The Alembra project</td><td>Nothing. The project receives none of your prompts, answers, files or account details.</td></tr>
+  </table>
+
+  <h2>AI models you choose</h2>
+  <p>When you ask a question, Alembra sends it, with the conversation so far, to the models in your roster. On Device models run on your own computer through the Local Model Gateway, and the question does not leave it. Other models are run by their providers, who receive what you send them under their own terms and privacy policies. Your provider API keys and your Hugging Face token stay in the Gateway on your computer; Alembra never sends them to the Alembra project or to Google Drive.</p>
+
+  <h2>Sharing</h2>
+  <p>The Alembra project does not sell, rent or share your information, because it never receives it. Alembra does not use your data for advertising. Your files in Google Drive are shared only if you share them yourself.</p>
+
+  <h2>Your choices</h2>
+  <ul>
+    <li><strong>Sign out</strong> in Alembra's Account view. Signing out removes the sign-in token from your device and asks Google to revoke it.</li>
+    <li><strong>Remove Alembra's access</strong> at any time in your Google Account, at <a href="https://myaccount.google.com/connections">myaccount.google.com/connections</a>.</li>
+    <li><strong>Delete your data</strong> by deleting the Alembra folder in Google Drive, and removing the app from your device.</li>
+  </ul>
+
+  <h2>The public preview</h2>
+  <p>The preview at <a href="https://alembra.org/app/">alembra.org/app</a> runs in your browser on sample data, without signing in. It saves nothing to Google Drive and sends nothing to the Alembra project.</p>
+
+  <h2>Children</h2>
+  <p>Alembra is not directed to children under 13, and is not meant for anyone younger than the age at which their country allows them to consent to it.</p>
+
+  <h2>Changes</h2>
+  <p>If this policy changes, the new version is posted here with a new effective date. The history of every change is public in the <a href="https://github.com/flywheelms/alembra/commits/main/privacy.html">project's repository</a>.</p>
+
+  <h2>Contact</h2>
+  <p>Questions about privacy: <a href="mailto:privacy@alembra.org">privacy@alembra.org</a>.</p>
+
+  <p class="fine"><a href="terms.html">Terms of service</a> · <a href="/">alembra.org</a></p>
+</main>
+</body>
+</html>

@@ -108,7 +108,7 @@ jobs:
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libsecret-1-dev
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -127,7 +127,16 @@ jobs:
         working-directory: gateway/dist
         run: tar -xzf alembra-local-model-gateway-linux-x64.tar.gz
       - run: flutter pub get
-      - run: flutter build linux --release --dart-define=ALEMBRA_VERSION=$ALEMBRA_VERSION
+      - name: Build
+        env:
+          # Alembra's Desktop OAuth client (Consultation C3). Without these
+          # repository secrets the build has no Google sign-in.
+          GOOGLE_DESKTOP_CLIENT_ID: ${{ secrets.ALEMBRA_GOOGLE_DESKTOP_CLIENT_ID }}
+          GOOGLE_DESKTOP_CLIENT_SECRET: ${{ secrets.ALEMBRA_GOOGLE_DESKTOP_CLIENT_SECRET }}
+        run: >-
+          flutter build linux --release --dart-define=ALEMBRA_VERSION=$ALEMBRA_VERSION
+          --dart-define=ALEMBRA_GOOGLE_DESKTOP_CLIENT_ID=$GOOGLE_DESKTOP_CLIENT_ID
+          --dart-define=ALEMBRA_GOOGLE_DESKTOP_CLIENT_SECRET=$GOOGLE_DESKTOP_CLIENT_SECRET
       - name: Check the bundle includes the Local Model Gateway
         run: test -x build/linux/x64/release/bundle/lib/alembra-local-model-gateway/alembra-local-model-gateway
       - name: Package bundle
@@ -170,7 +179,16 @@ jobs:
         working-directory: gateway/dist
         run: tar -xzf alembra-local-model-gateway-macos-arm64.tar.gz
       - run: flutter pub get
-      - run: flutter build macos --release --dart-define=ALEMBRA_VERSION=$ALEMBRA_VERSION
+      - name: Build
+        env:
+          # Alembra's Desktop OAuth client (Consultation C3). Without these
+          # repository secrets the build has no Google sign-in.
+          GOOGLE_DESKTOP_CLIENT_ID: ${{ secrets.ALEMBRA_GOOGLE_DESKTOP_CLIENT_ID }}
+          GOOGLE_DESKTOP_CLIENT_SECRET: ${{ secrets.ALEMBRA_GOOGLE_DESKTOP_CLIENT_SECRET }}
+        run: >-
+          flutter build macos --release --dart-define=ALEMBRA_VERSION=$ALEMBRA_VERSION
+          --dart-define=ALEMBRA_GOOGLE_DESKTOP_CLIENT_ID=$GOOGLE_DESKTOP_CLIENT_ID
+          --dart-define=ALEMBRA_GOOGLE_DESKTOP_CLIENT_SECRET=$GOOGLE_DESKTOP_CLIENT_SECRET
       - name: Bundle the Local Model Gateway in the app
         # In Contents/Resources, where the app looks for it
         # (lib/data/local_model_gateway/launcher_io.dart). Adding it changes the
@@ -234,7 +252,16 @@ jobs:
         working-directory: gateway/dist
         run: Expand-Archive -Path alembra-local-model-gateway-windows-x64.zip -DestinationPath .
       - run: flutter pub get
-      - run: flutter build windows --release --dart-define=ALEMBRA_VERSION=$env:ALEMBRA_VERSION
+      - name: Build
+        env:
+          # Alembra's Desktop OAuth client (Consultation C3). Without these
+          # repository secrets the build has no Google sign-in.
+          GOOGLE_DESKTOP_CLIENT_ID: ${{ secrets.ALEMBRA_GOOGLE_DESKTOP_CLIENT_ID }}
+          GOOGLE_DESKTOP_CLIENT_SECRET: ${{ secrets.ALEMBRA_GOOGLE_DESKTOP_CLIENT_SECRET }}
+        run: >-
+          flutter build windows --release --dart-define=ALEMBRA_VERSION=$env:ALEMBRA_VERSION
+          --dart-define=ALEMBRA_GOOGLE_DESKTOP_CLIENT_ID=$env:GOOGLE_DESKTOP_CLIENT_ID
+          --dart-define=ALEMBRA_GOOGLE_DESKTOP_CLIENT_SECRET=$env:GOOGLE_DESKTOP_CLIENT_SECRET
       - name: Check the bundle includes the Local Model Gateway
         run: |
           if (-not (Test-Path build/windows/x64/runner/Release/lib/alembra-local-model-gateway/alembra-local-model-gateway.exe)) { throw 'not bundled' }
@@ -280,7 +307,12 @@ jobs:
           echo "ALEMBRA_VERSION=${v#v}" >> "$GITHUB_ENV"
       - run: flutter pub get
       - name: Build for self-hosting at /
-        run: flutter build web --release --wasm --dart-define=ALEMBRA_VERSION=$ALEMBRA_VERSION
+        env:
+          # Alembra's Web OAuth client (Consultation C3); without it, no sign-in.
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.ALEMBRA_GOOGLE_WEB_CLIENT_ID }}
+        run: >-
+          flutter build web --release --wasm --dart-define=ALEMBRA_VERSION=$ALEMBRA_VERSION
+          --dart-define=ALEMBRA_GOOGLE_WEB_CLIENT_ID=$GOOGLE_WEB_CLIENT_ID
       - name: Package web build
         run: cd build/web && zip -qr ../../alembra-web.zip .
       - uses: actions/upload-artifact@v7

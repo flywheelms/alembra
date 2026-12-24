@@ -25,11 +25,16 @@ console. Build errors are shown; the running app logs to a file.
 Environment:
   ALEMBRA_WEB_PORT    Port for the web version (default 8484)
   CHROME_EXECUTABLE   Browser to open (default: google-chrome or chromium)
+  ALEMBRA_GOOGLE_DESKTOP_CLIENT_ID, ALEMBRA_GOOGLE_DESKTOP_CLIENT_SECRET,
+  ALEMBRA_GOOGLE_WEB_CLIENT_ID
+                      Alembra's Google OAuth clients. With them the app asks
+                      you to sign in with Google; without them it opens with
+                      no account. The web client must allow the web port.
 
 For hot reload while developing, run "flutter run" in the app/ directory instead.
 
 Requires Flutter on your PATH. The desktop version also needs:
-  sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev
+  sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev
 EOF
 }
 
@@ -99,9 +104,15 @@ fi
 
 cd "$app_dir"
 
+# Google sign-in, when Alembra's OAuth clients are in the environment.
+google=()
+for name in ALEMBRA_GOOGLE_DESKTOP_CLIENT_ID ALEMBRA_GOOGLE_DESKTOP_CLIENT_SECRET ALEMBRA_GOOGLE_WEB_CLIENT_ID; do
+  if [[ -n "${!name:-}" ]]; then google+=("--dart-define=$name=${!name}"); fi
+done
+
 if [[ "$mode" == "desktop" ]]; then
   echo "Building the Alembra desktop app…"
-  flutter build linux --debug
+  flutter build linux --debug "${google[@]}"
   bundle="$(find "$app_dir/build/linux" -path '*/debug/bundle/alembra' -type f | head -n 1)"
   if [[ -z "$bundle" ]]; then
     echo "alembra.sh: build finished but the app binary was not found under build/linux" >&2
@@ -122,7 +133,7 @@ fi
 
 # Web: build, serve build/web on localhost, and open it in Chrome.
 echo "Building the Alembra web app…"
-flutter build web --wasm
+flutter build web --wasm "${google[@]}"
 url="http://localhost:$web_port/"
 pid_file="$state_dir/web.pid"
 if running "$pid_file"; then

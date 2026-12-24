@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 
+import '../data/auth/auth_service.dart';
 import '../data/repositories.dart';
 import '../domain/consultation.dart';
 import '../domain/models.dart';
@@ -60,6 +61,8 @@ class Services {
     required this.stewardship,
     required this.config,
     this.sampleData,
+    this.auth = const UnavailableAuth(),
+    this.publicPreview = false,
   });
 
   final GatewayClient gateway;
@@ -81,6 +84,13 @@ class Services {
 
   /// The review build's saved sample data; null with real services.
   final SampleData? sampleData;
+
+  /// Google sign-in, the only account Alembra needs (D49).
+  final AuthService auth;
+
+  /// The public preview at alembra.org/app: sample data, no sign-in, and
+  /// nothing saved (G6).
+  final bool publicPreview;
 }
 
 /// Client state for the whole workbench.
@@ -91,6 +101,55 @@ class AppState extends ChangeNotifier {
 
   bool loaded = false;
   AppConfig config = AppConfig();
+
+  // ── Account ──────────────────────────────────────────────────────────────
+
+  /// The Google account signed in on this device, or null (D49).
+  GoogleAccount? account;
+
+  /// Whether the app waits for the user to finish signing in.
+  bool signingIn = false;
+
+  /// Why the last sign-in failed; null when it did not, or was cancelled.
+  String? signInError;
+
+  /// Whether the app shows the sign-in screen rather than the workbench: a
+  /// build that can sign in, with no account remembered on this device. The
+  /// public preview never asks (G6).
+  bool get signInRequired => services.auth.available && !services.publicPreview && account == null;
+
+  /// Changes made on this device and not yet uploaded to Drive. The outbox
+  /// arrives with the Drive store (step C4); until then nothing waits.
+  int get pendingUploads => 0;
+
+  /// Signs in with Google: the system browser on the desktop, Google's window
+  /// on the web.
+  Future<void> signIn() async {
+    if (signingIn) return;
+    signingIn = true;
+    signInError = null;
+    notifyListeners();
+    try {
+      account = await services.auth.signIn();
+    } on SignInException catch (e) {
+      signInError = e.cancelled ? null : e.message;
+    } finally {
+      signingIn = false;
+      notifyListeners();
+    }
+  }
+
+  /// Stops waiting for the browser.
+  void cancelSignIn() => services.auth.cancelSignIn();
+
+  /// Signs out of Google on this device: forgets the account and its tokens.
+  /// The app then shows the sign-in screen.
+  Future<void> signOut() async {
+    await services.auth.signOut();
+    account = null;
+    signInError = null;
+    notifyListeners();
+  }
 
   // ── Workbench ────────────────────────────────────────────────────────────
   AppView view = AppView.consultation;
@@ -248,6 +307,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> load() async {
+    account = services.publicPreview ? null : await services.auth.restore();
     config = await services.config.load();
     _useLocalModelGatewayUrl();
     _keymap = null;

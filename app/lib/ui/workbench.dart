@@ -8,6 +8,7 @@ import 'activity_bar.dart';
 import 'command_palette.dart';
 import 'keyboard_shortcuts.dart';
 import 'settings_dialog.dart';
+import 'sign_in_screen.dart';
 import 'status_bar.dart';
 import 'views/account_view.dart';
 import 'views/consultation_view.dart';
@@ -192,6 +193,7 @@ class _WorkbenchState extends State<Workbench> {
           child: Scaffold(
             body: Column(
               children: [
+                if (state.services.publicPreview) const PreviewBanner(),
                 Expanded(
                   child: LayoutBuilder(
                     builder: (context, constraints) {

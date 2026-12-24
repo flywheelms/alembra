@@ -6,7 +6,7 @@ The Alembra client for **desktop** (Linux, macOS on Apple silicon, Windows) and 
 
 ## Run it
 
-Requires Flutter 3.44.8 (stable). For the Linux desktop target, also install `clang cmake ninja-build pkg-config libgtk-3-dev`.
+Requires Flutter 3.44.8 (stable). For the Linux desktop target, also install `clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev`.
 
 ```bash
 cd app
@@ -17,6 +17,16 @@ flutter run -d chrome    # Web browser
 ```
 
 `flutter run` keeps the terminal busy and supports hot reload, which suits development.
+
+**Google sign-in** (D49, Consultation C3) needs Alembra's OAuth clients, given with `--dart-define`. Without them the app opens with no account, as here; with them it opens on the sign-in screen:
+
+```bash
+flutter run -d linux \
+  --dart-define=ALEMBRA_GOOGLE_DESKTOP_CLIENT_ID=... --dart-define=ALEMBRA_GOOGLE_DESKTOP_CLIENT_SECRET=...
+flutter run -d chrome --web-port 7357 --dart-define=ALEMBRA_GOOGLE_WEB_CLIENT_ID=...
+```
+
+The Web client must list the origin (`http://localhost:7357`) Chrome is served from. The launcher script below passes the same three variables through from the environment. On the desktop the refresh token is kept in the system's credential store; the browser keeps none. Only the account's id, name, email address and picture are kept in shared preferences. See [docs/GoogleDrive.md](../docs/GoogleDrive.md#signing-in).
 
 To just use the app, run the launcher script. It builds the app (showing any build errors), starts it in the background, and returns you to the console. It works from any directory; the paths below are relative to the repository root:
 
@@ -95,6 +105,7 @@ lib/
 ├── domain/on_device.dart     # Local Model Gateway types: hardware, Ollama models, Doctor, Hugging Face
 ├── data/
 │   ├── repositories.dart     # Interfaces: Gateway, Local Model Gateway, stores, training, memory, config
+│   ├── auth/                 # Google sign-in: AuthService, the desktop's loopback flow, the web's Google Identity Services
 │   ├── firestore_schema.dart # Firestore documents for configuration (docs/FirestoreSchema.md)
 │   ├── local_model_gateway/  # The real OnDeviceService and On Device answers (HttpGatewayClient) over dio; Fetch streaming in a browser, SSE parsing
 │   └── mock/                 # Mock implementations, sample data, mock Firestore, the store kept between launches
@@ -109,6 +120,7 @@ lib/
     ├── activity_bar.dart     # Panel 1
     ├── status_bar.dart       # Panel 4
     ├── settings_dialog.dart  # Settings modal
+    ├── sign_in_screen.dart   # Sign in with Google, and the public preview's banner
     ├── about_dialog.dart     # About Alembra modal and share links
     ├── links.dart            # Opens links (replaced in tests)
     ├── command_palette.dart
