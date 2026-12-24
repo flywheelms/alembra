@@ -25,8 +25,8 @@ String shareUrl(String ref) => '$websiteUrl/?ref=$ref';
 
 /// The message people share. Short enough for SMS, and it carries the link.
 String shareMessage(String ref) =>
-    "I'm trying Alembra: ask several AI models the same question, highlight elements from the best answers and refine them, "
-    'and your refinements train your own AI model. Free and source-available: ${shareUrl(ref)}';
+    "I'm trying Alembra: several AI models answer, my model summarizes the best of them, and I refine that into "
+    'knowledge that trains my own AI model. Free and source-available: ${shareUrl(ref)}';
 
 /// Share links for each channel.
 abstract final class ShareLinks {
