@@ -206,6 +206,31 @@ void main() {
     expect(find.byType(SignInScreen), findsOneWidget);
   });
 
+  testWidgets('the Account view links the privacy policy, the terms and the Google Account', (tester) async {
+    final opened = <String>[];
+    final previous = urlOpener;
+    urlOpener = (url) async {
+      opened.add(url);
+      return true;
+    };
+    addTearDown(() => urlOpener = previous);
+    await pumpApp(tester, fastServices(auth: FakeAuth(remembered: ada)));
+    await showAccount(tester);
+    for (final key in ['account-privacy', 'account-terms', 'account-google-connections']) {
+      await tester.ensureVisible(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(Key(key)));
+    }
+    expect(opened, [privacyUrl, termsUrl, googleConnectionsUrl]);
+  });
+
+  testWidgets('without an account there is no Google Account access to manage', (tester) async {
+    await pumpApp(tester, fastServices(auth: FakeAuth(), publicPreview: true));
+    await showAccount(tester);
+    expect(find.byKey(const Key('account-privacy')), findsOneWidget);
+    expect(find.byKey(const Key('account-google-connections')), findsNothing);
+  });
+
   testWidgets('the public preview opens without sign-in, with a banner', (tester) async {
     final auth = FakeAuth(remembered: ada);
     await pumpApp(tester, fastServices(auth: auth, publicPreview: true));

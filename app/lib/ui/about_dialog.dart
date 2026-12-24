@@ -216,14 +216,28 @@ class _AboutAlembraDialogState extends State<AboutAlembraDialog> {
                     icon: const Icon(Icons.star_border, size: 18),
                     label: const Text('Star on GitHub'),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      'BSL 1.1 · Source-available',
-                      textAlign: TextAlign.end,
-                      overflow: TextOverflow.ellipsis,
-                      style: muted,
+                  const Spacer(),
+                  TextButton(
+                    key: const Key('about-privacy'),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      minimumSize: const Size(0, 36),
                     ),
+                    onPressed: () => urlOpener(privacyUrl),
+                    child: const Text('Privacy'),
+                  ),
+                  TextButton(
+                    key: const Key('about-terms'),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      minimumSize: const Size(0, 36),
+                    ),
+                    onPressed: () => urlOpener(termsUrl),
+                    child: const Text('Terms'),
+                  ),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text('BSL 1.1 · Source-available', overflow: TextOverflow.ellipsis, style: muted),
                   ),
                   const SizedBox(width: 12),
                 ],
