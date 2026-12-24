@@ -32,6 +32,20 @@ Future<ConfigurableAuth> setupAuth({
   MemoryOAuthClientStore? store,
 }) => ConfigurableAuth.open(build: build, store: store ?? MemoryOAuthClientStore(), create: fakeCreate);
 
+/// Answers every check with [result], and records what was checked.
+class FakeChecker implements OAuthClientChecker {
+  FakeChecker(this.result);
+
+  final ClientCheck result;
+  final checked = <(String, String?)>[];
+
+  @override
+  Future<ClientCheck> check({required String id, String? secret}) async {
+    checked.add((id, secret));
+    return result;
+  }
+}
+
 void main() {
   late List<String> opened;
   late Future<bool> Function(String) previous;
@@ -53,12 +67,17 @@ void main() {
     expect(find.byType(InitialSetupScreen), findsOneWidget);
     expect(find.byType(Workbench), findsNothing);
     expect(find.byType(SignInScreen), findsNothing);
+    expect(find.text('For developers'), findsNothing);
     expect(find.text('Initial Setup'), findsOneWidget);
     expect(find.byKey(const Key('setup-client-secret')), findsOneWidget, reason: 'a Desktop client has a secret');
     expect(find.text(setupScopesLine), findsOneWidget, reason: 'one line for Manually add scopes');
     expect(setupScopesLine, contains(GoogleScopes.driveFile));
-    expect(find.text('Alembra'), findsOneWidget, reason: 'the app name to paste');
-    for (final part in ['setup-3a', 'setup-3b', 'setup-3c']) {
+    expect(find.text('Alembra'), findsNWidgets(2), reason: 'the app and client names to paste');
+    expect(find.byKey(const Key('client-name')), findsOneWidget, reason: 'the client is named Alembra');
+    expect(find.textContaining('AI-powered agent'), findsOneWidget);
+    expect(find.textContaining('Desktop app'), findsOneWidget);
+    expect(find.byKey(const Key('web-origin')), findsNothing);
+    for (final part in ['setup-3a', 'setup-3b', 'setup-3c', 'setup-4']) {
       expect(find.byKey(Key(part)), findsOneWidget);
     }
 
@@ -119,6 +138,7 @@ void main() {
     expect(find.byKey(const Key('web-origin')), findsOneWidget);
     expect(find.byKey(const Key('setup-client-secret')), findsNothing);
     expect(find.textContaining('Authorized JavaScript origins'), findsOneWidget);
+    expect(find.textContaining('Web application'), findsOneWidget);
 
     await tester.enterText(find.byKey(const Key('setup-client-id')), webId);
     await tester.ensureVisible(find.byKey(const Key('setup-save')));
@@ -156,6 +176,89 @@ void main() {
     expect(find.byType(Workbench), findsOneWidget);
     expect(find.byType(InitialSetupScreen), findsNothing);
     expect(find.text(PreviewBanner.previewMessage), findsOneWidget);
+  });
+
+  group("Google's check", () {
+    Future<(MemoryOAuthClientStore, FakeChecker)> open(WidgetTester tester, ClientCheck result) async {
+      final store = MemoryOAuthClientStore();
+      final checker = FakeChecker(result);
+      final auth = await tester.runAsync(() => setupAuth(store: store)) as ConfigurableAuth;
+      await pumpApp(tester, fastServices(auth: auth, clientChecker: checker));
+      appState(tester).simulatePlatform(web: false);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('setup-save')));
+      return (store, checker);
+    }
+
+    Future<void> paste(WidgetTester tester, String id, [String secret = 'GOCSPX-secret']) async {
+      await tester.enterText(find.byKey(const Key('setup-client-id')), id);
+      await tester.enterText(find.byKey(const Key('setup-client-secret')), secret);
+      await tester.tap(find.byKey(const Key('setup-save')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a client Google does not know is not kept, unless saved anyway', (tester) async {
+      final (store, checker) = await open(tester, ClientCheck.unknownClient);
+      await paste(tester, desktopId);
+      expect(checker.checked, [(desktopId, 'GOCSPX-secret')]);
+      expect(find.textContaining('Google does not recognize this client ID'), findsOneWidget);
+      expect(store.clients, const GoogleOAuthConfig());
+      expect(find.byType(InitialSetupScreen), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('setup-save-anyway')));
+      await tester.pumpAndSettle();
+      expect(checker.checked, hasLength(1), reason: 'Save anyway does not ask again');
+      expect(store.clients.desktopClientId, desktopId);
+      expect(find.byType(SignInScreen), findsOneWidget);
+    });
+
+    testWidgets('a wrong secret is pointed at the secret', (tester) async {
+      final (store, _) = await open(tester, ClientCheck.wrongSecret);
+      await paste(tester, desktopId);
+      expect(find.textContaining('does not accept this secret'), findsOneWidget);
+      expect(store.clients, const GoogleOAuthConfig());
+
+      await tester.enterText(find.byKey(const Key('setup-client-secret')), 'GOCSPX-other');
+      await tester.pump();
+      expect(find.byKey(const Key('setup-save-anyway')), findsNothing, reason: 'an edit asks Google again');
+    });
+
+    testWidgets('offline, the client is kept unchecked', (tester) async {
+      final (store, _) = await open(tester, ClientCheck.unreachable);
+      await paste(tester, desktopId);
+      expect(store.clients.desktopClientId, desktopId);
+      expect(find.byType(SignInScreen), findsOneWidget);
+    });
+
+    testWidgets('mistakes of form never reach Google', (tester) async {
+      final (_, checker) = await open(tester, ClientCheck.ok);
+      await paste(tester, 'GOCSPX-secret', desktopId);
+      expect(find.text('This is the client secret. Paste the client ID here.'), findsOneWidget);
+      expect(find.text('This is the client ID. Paste the client secret here.'), findsOneWidget);
+      expect(checker.checked, isEmpty);
+    });
+
+    testWidgets('the whole downloaded JSON file fills both fields', (tester) async {
+      final (store, checker) = await open(tester, ClientCheck.ok);
+      await paste(
+        tester,
+        '{"installed":{"client_id":"$desktopId","project_id":"alembra","client_secret":"GOCSPX-fromfile"}}',
+        '',
+      );
+      expect(checker.checked, [(desktopId, 'GOCSPX-fromfile')]);
+      expect(
+        store.clients,
+        const GoogleOAuthConfig(desktopClientId: desktopId, desktopClientSecret: 'GOCSPX-fromfile'),
+      );
+    });
+
+    testWidgets("a Web client's file on the desktop says which client to create", (tester) async {
+      final (store, checker) = await open(tester, ClientCheck.ok);
+      await paste(tester, '{"web":{"client_id":"$webId"}}');
+      expect(find.textContaining('This file is for a Web application client'), findsOneWidget);
+      expect(checker.checked, isEmpty);
+      expect(store.clients, const GoogleOAuthConfig());
+    });
   });
 
   group('the clients', () {

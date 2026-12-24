@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'app.dart';
 import 'data/auth/auth_service.dart';
 import 'data/auth/configurable_auth.dart';
+import 'data/auth/google_client_checker.dart';
 import 'data/auth/google_auth.dart';
 import 'data/auth/prefs_account_store.dart';
 import 'data/drive/drive_client.dart';
@@ -87,6 +88,7 @@ Future<void> main() async {
         config: config,
         sampleData: sample,
         auth: auth,
+        clientChecker: sampleDataOnly ? const NoClientCheck() : GoogleClientChecker(),
         driveRoot: !sampleDataOnly
             ? DriveRoot(
                 DriveClient(auth: auth),
