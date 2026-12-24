@@ -5,7 +5,6 @@ import '../data/auth/auth_service.dart';
 import '../state/app_state.dart';
 import 'brand.dart';
 import 'links.dart';
-import 'sign_in_screen.dart' show privacyUrl, termsUrl;
 
 /// Shown when this copy of Alembra cannot sign in with Google yet, because
 /// it was built without an OAuth client. It walks the user through creating

@@ -115,14 +115,9 @@ class SignInScreen extends StatelessWidget {
   }
 }
 
-/// Alembra's privacy policy and terms of service, which Google's consent
-/// screen also links to.
-const privacyUrl = 'https://alembra.org/privacy.html';
-
 /// Google's page for creating an account. A free Google account includes
 /// 15 GB of Drive storage, where Alembra keeps the user's consultations.
 const createGoogleAccountUrl = 'https://accounts.google.com/signup';
-const termsUrl = 'https://alembra.org/terms.html';
 
 /// A thin band across the top of the workbench when no one is signed in:
 /// the public preview at alembra.org/app (G6), and the non-functional UX

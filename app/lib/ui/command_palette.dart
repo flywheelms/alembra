@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../domain/models.dart';
 import '../state/app_state.dart';
 import 'about_dialog.dart';
+import 'links.dart';
 import 'keyboard_shortcuts.dart';
 import 'views/account_view.dart';
 import 'widgets/common.dart';
@@ -101,6 +102,8 @@ List<_Command> _allCommands(AppState state, String q, ShortcutRunner? run) {
     _Command('Toggle Offline Lock', (_, s) => s.toggleOfflineLock()),
     _Command('Training: Train now', (_, s) => s.trainNow()),
     _Command('Help: About Alembra', (ctx, _) => showAboutAlembra(ctx)),
+    _Command('Help: Privacy policy', (_, _) => urlOpener(privacyUrl)),
+    _Command('Help: Terms of service', (_, _) => urlOpener(termsUrl)),
     if (state.account != null) _Command('Account: Sign out of Google', (ctx, _) => confirmSignOut(ctx)),
     if (state.uxReview) _Command('Account: Initial Setup', (_, s) => s.showInitialSetup()),
     if (state.services.sampleData != null) _Command('Reset sample data', _confirmResetSampleData),

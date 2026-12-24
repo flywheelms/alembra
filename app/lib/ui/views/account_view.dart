@@ -33,6 +33,7 @@ class AccountList extends StatelessWidget {
               leading: Icon(Icons.groups_outlined, size: 18),
               title: Text('Shared Knowledge Clouds'),
             ),
+            ListTile(dense: true, leading: Icon(Icons.policy_outlined, size: 18), title: Text('Privacy and terms')),
           ],
         ),
       ),
@@ -101,10 +102,62 @@ class AccountDetail extends StatelessWidget {
                   ],
                 ),
               ),
+              const _PrivacySection(),
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Alembra's privacy policy and terms, and, when signed in, where to see or
+/// remove Alembra's access to the Google account.
+class _PrivacySection extends StatelessWidget {
+  const _PrivacySection();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final signedIn = AppScope.of(context).account != null;
+    return Section(
+      title: 'Privacy and terms',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Alembra keeps your work on this device and in your own Google Drive. The Alembra project receives '
+            'none of it.',
+            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                key: const Key('account-privacy'),
+                onPressed: () => urlOpener(privacyUrl),
+                icon: const Icon(Icons.open_in_new, size: 16),
+                label: const Text('Privacy policy'),
+              ),
+              OutlinedButton.icon(
+                key: const Key('account-terms'),
+                onPressed: () => urlOpener(termsUrl),
+                icon: const Icon(Icons.open_in_new, size: 16),
+                label: const Text('Terms of service'),
+              ),
+              if (signedIn)
+                OutlinedButton.icon(
+                  key: const Key('account-google-connections'),
+                  onPressed: () => urlOpener(googleConnectionsUrl),
+                  icon: const Icon(Icons.open_in_new, size: 16),
+                  label: const Text('Manage access in your Google Account'),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

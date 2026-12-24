@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:alembra/ui/about_dialog.dart';
+import 'package:alembra/ui/links.dart' show privacyUrl, termsUrl;
 import 'package:alembra/version.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -98,6 +99,31 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('about-dialog')), findsOneWidget);
+  });
+
+  testWidgets("About links Alembra's privacy policy and terms", (tester) async {
+    await openAbout(tester);
+    await tapVisible(tester, const Key('about-privacy'));
+    await tapVisible(tester, const Key('about-terms'));
+    expect(opened, [privacyUrl, termsUrl]);
+  });
+
+  testWidgets('the command palette opens the privacy policy and terms', (tester) async {
+    await pumpApp(tester);
+    for (final (query, label) in [('privacy', 'Help: Privacy policy'), ('terms', 'Help: Terms of service')]) {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyP);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('palette-input')), query);
+      await tester.pumpAndSettle();
+      expect(find.text(label), findsOneWidget);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+    }
+    expect(opened, [privacyUrl, termsUrl]);
   });
 
   test('the default version matches pubspec.yaml', () {
