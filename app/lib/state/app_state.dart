@@ -146,6 +146,46 @@ class AppState extends ChangeNotifier {
   /// public preview never asks (G6).
   bool get signInRequired => services.auth.available && !services.publicPreview && account == null;
 
+  /// The user chose **Non-functional UX Review** on Initial Setup: the
+  /// workbench on sample data, without signing in, for this session.
+  bool uxReview = false;
+
+  /// Whether the app shows Initial Setup: it cannot sign in with Google yet,
+  /// because it has no OAuth client, and the user has not chosen the UX
+  /// review. The app never opens the workbench without an account otherwise.
+  bool get setupRequired => !services.publicPreview && !services.auth.available && !uxReview;
+
+  /// Where Initial Setup keeps the OAuth clients it is given; null when the
+  /// clients cannot be set while the app runs.
+  OAuthSetup? get oauthSetup => switch (services.auth) {
+    final OAuthSetup setup => setup,
+    _ => null,
+  };
+
+  /// Keeps the OAuth clients from Initial Setup and signs in with them: the
+  /// sign-in screen follows.
+  Future<void> saveOAuthClients(GoogleOAuthConfig clients) async {
+    final setup = oauthSetup;
+    if (setup == null) return;
+    await setup.save(clients);
+    if (services.auth.available) uxReview = false;
+    account = await services.auth.restore();
+    if (account != null) unawaited(connectDrive());
+    notifyListeners();
+  }
+
+  /// Opens the workbench without signing in (**Non-functional UX Review**).
+  void startUxReview() {
+    uxReview = true;
+    notifyListeners();
+  }
+
+  /// Back to Initial Setup from the UX review.
+  void showInitialSetup() {
+    uxReview = false;
+    notifyListeners();
+  }
+
   /// Whether Alembra can use the user's Google Drive now.
   DriveStatus driveStatus = DriveStatus.notConnected;
 
@@ -161,7 +201,7 @@ class AppState extends ChangeNotifier {
   /// Waits while Offline Lock is on, since Drive is on the network.
   Future<void> connectDrive({bool interactive = false}) async {
     final root = services.driveRoot;
-    if (root == null || account == null || driveStatus == DriveStatus.connecting) return;
+    if (root == null || account == null || !services.auth.available || driveStatus == DriveStatus.connecting) return;
     if (offlineLock) {
       driveStatus = DriveStatus.offlineLock;
       notifyListeners();

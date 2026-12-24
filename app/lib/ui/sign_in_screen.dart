@@ -124,10 +124,19 @@ const privacyUrl = 'https://alembra.org/privacy.html';
 const createGoogleAccountUrl = 'https://accounts.google.com/signup';
 const termsUrl = 'https://alembra.org/terms.html';
 
-/// A thin band across the top of the public preview at alembra.org/app: it
-/// runs on sample data, with no sign-in, and saves nothing (G6).
+/// A thin band across the top of the workbench when no one is signed in:
+/// the public preview at alembra.org/app (G6), and the non-functional UX
+/// review chosen on Initial Setup. Both run on sample data and save nothing.
 class PreviewBanner extends StatelessWidget {
-  const PreviewBanner({super.key});
+  const PreviewBanner({super.key, this.message = previewMessage, this.action});
+
+  static const previewMessage = 'Preview with sample data. Nothing you do here is saved.';
+  static const uxReviewMessage = 'Non-functional UX review: not signed in, sample data, and nothing is saved.';
+
+  final String message;
+
+  /// A button at the end, such as Initial Setup.
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -142,11 +151,9 @@ class PreviewBanner extends StatelessWidget {
             Icon(Icons.visibility_outlined, size: 16, color: scheme.onSecondaryContainer),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(
-                'Preview with sample data. Nothing you do here is saved.',
-                style: TextStyle(color: scheme.onSecondaryContainer, fontSize: 12),
-              ),
+              child: Text(message, style: TextStyle(color: scheme.onSecondaryContainer, fontSize: 12)),
             ),
+            ?action,
           ],
         ),
       ),

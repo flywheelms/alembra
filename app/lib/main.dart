@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'app.dart';
 import 'data/auth/auth_service.dart';
+import 'data/auth/configurable_auth.dart';
 import 'data/auth/google_auth.dart';
 import 'data/auth/prefs_account_store.dart';
 import 'data/drive/drive_client.dart';
@@ -24,9 +25,10 @@ import 'version.dart';
 /// permission to reach their computer.
 const sampleDataOnly = bool.fromEnvironment('ALEMBRA_SAMPLE_DATA');
 
-/// Entry point. The app asks the user to sign in with Google first (D49),
-/// except in the public preview and in a build without Alembra's OAuth
-/// clients ([GoogleOAuthConfig.fromEnvironment]).
+/// Entry point. The app asks the user to sign in with Google first (D49).
+/// A build without OAuth clients ([GoogleOAuthConfig.fromEnvironment]) opens
+/// on Initial Setup, which walks the user through making one, or opens a
+/// non-functional UX review. The public preview never signs in.
 ///
 /// Every repository is a mock except On Device models, which use
 /// the real Local Model Gateway when the desktop build bundles one (the app
@@ -60,9 +62,16 @@ Future<void> main() async {
     launcher = MockLocalModelGatewayLauncher(mock);
   }
 
-  final auth = sampleDataOnly
+  // The build's OAuth clients, or else the ones the user enters in Initial
+  // Setup. The public preview never signs in (G6).
+  final remembered = RememberedAccount(await PrefsAccountStore.open());
+  final AuthService auth = sampleDataOnly
       ? const UnavailableAuth()
-      : createGoogleAuth(const GoogleOAuthConfig.fromEnvironment(), RememberedAccount(await PrefsAccountStore.open()));
+      : await ConfigurableAuth.open(
+          build: const GoogleOAuthConfig.fromEnvironment(),
+          store: await openOAuthClientStore(),
+          create: (clients) => createGoogleAuth(clients, remembered),
+        );
 
   runApp(
     AlembraApp(
@@ -78,7 +87,7 @@ Future<void> main() async {
         config: config,
         sampleData: sample,
         auth: auth,
-        driveRoot: auth.available
+        driveRoot: !sampleDataOnly
             ? DriveRoot(
                 DriveClient(auth: auth),
                 createdBy: {'app': 'Alembra $alembraVersion', 'platform': kIsWeb ? 'web' : defaultTargetPlatform.name},

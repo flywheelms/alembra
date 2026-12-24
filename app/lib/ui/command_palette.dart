@@ -102,6 +102,7 @@ List<_Command> _allCommands(AppState state, String q, ShortcutRunner? run) {
     _Command('Training: Train now', (_, s) => s.trainNow()),
     _Command('Help: About Alembra', (ctx, _) => showAboutAlembra(ctx)),
     if (state.account != null) _Command('Account: Sign out of Google', (ctx, _) => confirmSignOut(ctx)),
+    if (state.uxReview) _Command('Account: Initial Setup', (_, s) => s.showInitialSetup()),
     if (state.services.sampleData != null) _Command('Reset sample data', _confirmResetSampleData),
   ].where((c) => _has(c.label, q)).toList();
 }

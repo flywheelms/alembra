@@ -18,7 +18,7 @@ flutter run -d chrome    # Web browser
 
 `flutter run` keeps the terminal busy and supports hot reload, which suits development.
 
-**Google sign-in** (D49, Consultation C3) needs Alembra's OAuth clients, given with `--dart-define`. Without them the app opens with no account, as here; with them it opens on the sign-in screen:
+**Google sign-in** (D49, Consultation C3) needs Alembra's OAuth clients, given with `--dart-define`. With them it opens on the sign-in screen. Without them it opens on **Initial Setup**, which walks you through creating your own OAuth client in Google Cloud and pasting it in (kept on this device), or opens the workbench as a **Non-functional UX Review** on sample data:
 
 ```bash
 flutter run -d linux \
@@ -105,7 +105,7 @@ lib/
 ├── domain/on_device.dart     # Local Model Gateway types: hardware, Ollama models, Doctor, Hugging Face
 ├── data/
 │   ├── repositories.dart     # Interfaces: Gateway, Local Model Gateway, stores, training, memory, config
-│   ├── auth/                 # Google sign-in: AuthService, the desktop's loopback flow, the web's Google Identity Services
+│   ├── auth/                 # Google sign-in: AuthService, the desktop's loopback flow, the web's Google Identity Services, clients from Initial Setup
 │   ├── drive/                # Google Drive's REST API (DriveClient) and the Alembra folder (DriveRoot)
 │   ├── firestore_schema.dart # Firestore documents for configuration (docs/FirestoreSchema.md)
 │   ├── local_model_gateway/  # The real OnDeviceService and On Device answers (HttpGatewayClient) over dio; Fetch streaming in a browser, SSE parsing
@@ -121,7 +121,8 @@ lib/
     ├── activity_bar.dart     # Panel 1
     ├── status_bar.dart       # Panel 4
     ├── settings_dialog.dart  # Settings modal
-    ├── sign_in_screen.dart   # Sign in with Google, and the public preview's banner
+    ├── initial_setup_screen.dart # Walks a build without OAuth clients through making one, or the UX review
+    ├── sign_in_screen.dart   # Sign in with Google, and the preview and UX review banners
     ├── about_dialog.dart     # About Alembra modal and share links
     ├── links.dart            # Opens links (replaced in tests)
     ├── command_palette.dart

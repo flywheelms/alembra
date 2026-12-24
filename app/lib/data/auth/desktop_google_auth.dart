@@ -14,29 +14,6 @@ import 'package:dio/dio.dart';
 import 'auth_service.dart';
 import 'google_oauth.dart';
 
-/// Where the desktop keeps its Google refresh token: the operating system's
-/// credential store in the app ([SecureSecretStore]), a map in tests. Never
-/// shared preferences, Drive or a log.
-abstract interface class SecretStore {
-  Future<String?> read(String key);
-  Future<void> write(String key, String value);
-  Future<void> delete(String key);
-}
-
-/// A [SecretStore] in memory, for tests.
-class MemorySecretStore implements SecretStore {
-  final Map<String, String> values = {};
-
-  @override
-  Future<String?> read(String key) async => values[key];
-
-  @override
-  Future<void> write(String key, String value) async => values[key] = value;
-
-  @override
-  Future<void> delete(String key) async => values.remove(key);
-}
-
 class DesktopGoogleAuth implements AuthService {
   DesktopGoogleAuth({
     required this.config,

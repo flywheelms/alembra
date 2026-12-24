@@ -11,11 +11,12 @@ import 'package:alembra/state/app_state.dart';
 /// Mock services with fast timings for tests. Pass [firestore] to share
 /// configuration between app instances, or [store] to keep the review
 /// build's sample data in it, as the review build does between launches.
-/// Pass [auth] to sign in with it, and [publicPreview] for alembra.org/app.
+/// The app is signed in ([SignedInAuth]) unless [auth] says otherwise; pass
+/// [publicPreview] for alembra.org/app.
 Services fastServices({
   MockFirestore? firestore,
   ReviewStore? store,
-  AuthService auth = const UnavailableAuth(),
+  AuthService auth = const SignedInAuth(),
   DriveRoot? driveRoot,
   bool publicPreview = false,
 }) {
@@ -45,4 +46,32 @@ Services fastServices({
     driveRoot: driveRoot,
     publicPreview: publicPreview,
   );
+}
+
+/// Already signed in, as most tests start: the app opens on the workbench.
+class SignedInAuth implements AuthService {
+  const SignedInAuth();
+
+  static const account = GoogleAccount(id: 'test-user', email: 'tester@example.com', name: 'Test User');
+
+  @override
+  bool get available => true;
+
+  @override
+  Future<GoogleAccount?> restore() async => account;
+
+  @override
+  Future<GoogleAccount> signIn() async => account;
+
+  @override
+  void cancelSignIn() {}
+
+  @override
+  Future<String?> accessToken({bool interactive = false}) async => null;
+
+  @override
+  void dropAccessToken() {}
+
+  @override
+  Future<void> signOut() async {}
 }

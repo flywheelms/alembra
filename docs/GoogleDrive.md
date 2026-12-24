@@ -54,7 +54,8 @@ This document covers signing in, what is stored where, how it is laid out in Dri
 ### Alembra's OAuth clients
 
 * The Web and Desktop client ids (and the Desktop client's secret, which Google does not treat as a secret) are given to the build with `--dart-define`: `ALEMBRA_GOOGLE_WEB_CLIENT_ID`, `ALEMBRA_GOOGLE_DESKTOP_CLIENT_ID` and `ALEMBRA_GOOGLE_DESKTOP_CLIENT_SECRET`. CI's release builds take them from repository secrets of the same names, and `bin/alembra.sh` from the environment.
-* **A build without them has no sign-in** and opens without an account, as a developer's build and the checks on pull requests do. The public preview never signs in (G6).
+* **A build without them opens on Initial Setup,** never on the workbench without an account. It walks the user through creating their own Google Cloud project, turning on the Drive API, setting up Google Auth Platform with Alembra's scopes, and creating a Desktop or Web client (the Web client lists the origin the page shows), then takes the pasted client id (and the Desktop client's secret). The build's clients always win over pasted ones. Pasted ids are kept in shared preferences; the Desktop secret goes only in the OS credential store. After saving, the app goes on to the sign-in screen.
+* **Non-functional UX Review,** offered on Initial Setup, opens the workbench on sample data without an account, with a banner saying nothing is saved and a way back to Initial Setup. The public preview never signs in and never shows Initial Setup (G6).
 * **The spike** in step C3 (`tools/drive_spike.py`) checks, against a test Google account, that the Desktop client's files can be read by the Web client, that a reserved id is refused the second time, and that the changes feed lists only Alembra's files.
 
 ---

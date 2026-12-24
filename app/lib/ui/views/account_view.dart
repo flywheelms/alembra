@@ -61,7 +61,7 @@ class AccountDetail extends StatelessWidget {
           child: DetailBody(
             children: [
               const _GoogleAccountSection(),
-              if (state.account != null) const _GoogleDriveSection(),
+              if (state.account != null && state.services.driveRoot != null) const _GoogleDriveSection(),
               Section(
                 title: 'Personal Knowledge Cloud',
                 trailing: const OpenQuestionBadge('Q31', tooltip: 'What the Alembra-hosted option is: Q31'),
@@ -150,12 +150,26 @@ class _GoogleAccountSection extends StatelessWidget {
             ),
           ],
         ),
-        null => Text(
-          key: const Key('no-google-account'),
-          state.services.publicPreview
-              ? 'This preview runs without an account, on sample data, and saves nothing.'
-              : 'Google sign-in is not set up in this build, so it runs without an account.',
-          style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        null => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              key: const Key('no-google-account'),
+              state.services.publicPreview
+                  ? 'This preview runs without an account, on sample data, and saves nothing.'
+                  : 'Not signed in: this is the non-functional UX review, on sample data, and nothing is saved.',
+              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
+            if (state.uxReview) ...[
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                key: const Key('account-initial-setup'),
+                onPressed: state.showInitialSetup,
+                icon: const Icon(Icons.settings_suggest_outlined, size: 16),
+                label: const Text('Initial Setup'),
+              ),
+            ],
+          ],
         ),
       },
     );
