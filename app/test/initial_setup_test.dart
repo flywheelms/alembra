@@ -55,20 +55,32 @@ void main() {
     expect(find.byType(SignInScreen), findsNothing);
     expect(find.text('Initial Setup'), findsOneWidget);
     expect(find.byKey(const Key('setup-client-secret')), findsOneWidget, reason: 'a Desktop client has a secret');
-    for (final scope in setupScopes) {
-      expect(find.text(scope), findsOneWidget);
+    expect(find.text(setupScopesLine), findsOneWidget, reason: 'one line for Manually add scopes');
+    expect(setupScopesLine, contains(GoogleScopes.driveFile));
+    expect(find.text('Alembra'), findsOneWidget, reason: 'the app name to paste');
+    for (final part in ['setup-3a', 'setup-3b', 'setup-3c']) {
+      expect(find.byKey(Key(part)), findsOneWidget);
     }
 
     for (final label in [
       'Open Google Cloud',
       'Open the Google Drive API',
       'Open Google Auth Platform',
+      'Open Audience',
+      'Open Data Access',
       'Open Clients',
     ]) {
       await tester.ensureVisible(find.text(label));
       await tester.tap(find.text(label));
     }
-    expect(opened, [SetupLinks.createProject, SetupLinks.driveApi, SetupLinks.authPlatform, SetupLinks.createClient]);
+    expect(opened, [
+      SetupLinks.createProject,
+      SetupLinks.driveApi,
+      SetupLinks.authPlatform,
+      SetupLinks.audience,
+      SetupLinks.dataAccess,
+      SetupLinks.createClient,
+    ]);
   });
 
   testWidgets('a pasted Desktop client is checked, kept, and leads to the sign-in screen', (tester) async {
