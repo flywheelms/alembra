@@ -1,6 +1,6 @@
 # Alembra desktop preview for macOS
 
-Alembra asks several AI models the same question, side by side. You highlight elements from the best answers and refine them with your own knowledge and judgment, and your refinements continually train your own AI model. This is the **UX preview**: the planned interface with sample data, so you can try the design and tell us what you think. It is not ready for daily use yet.
+Alembra asks several AI models the same question, side by side. Your model summarizes the best elements of their answers, and you refine that Summary with your own knowledge and judgment into refined knowledge, better than any model's answer. Your refinements continually train your own AI model. This is the **UX preview**: the planned interface with sample data, so you can try the design and tell us what you think. It is not ready for daily use yet.
 
 ## What you need
 
