@@ -77,7 +77,9 @@ void main() {
     expect(find.textContaining('AI-powered agent'), findsOneWidget);
     expect(find.textContaining('Desktop app'), findsOneWidget);
     expect(find.byKey(const Key('web-origin')), findsNothing);
-    for (final part in ['setup-3a', 'setup-3b', 'setup-3c', 'setup-4']) {
+    expect(find.byKey(const Key('setup-privacy')), findsOneWidget);
+    expect(find.byKey(const Key('setup-terms')), findsOneWidget);
+    for (final part in ['setup-3a', 'setup-3b', 'setup-3c', 'setup-3d', 'setup-4']) {
       expect(find.byKey(Key(part)), findsOneWidget);
     }
 
@@ -87,6 +89,7 @@ void main() {
       'Open Google Auth Platform',
       'Open Audience',
       'Open Data Access',
+      'Open Branding',
       'Open Clients',
     ]) {
       await tester.ensureVisible(find.text(label));
@@ -98,6 +101,7 @@ void main() {
       SetupLinks.authPlatform,
       SetupLinks.audience,
       SetupLinks.dataAccess,
+      SetupLinks.branding,
       SetupLinks.createClient,
     ]);
   });

@@ -5,6 +5,7 @@ import '../data/auth/auth_service.dart';
 import '../state/app_state.dart';
 import 'brand.dart';
 import 'links.dart';
+import 'sign_in_screen.dart' show privacyUrl, termsUrl;
 
 /// Shown when this copy of Alembra cannot sign in with Google yet, because
 /// it was built without an OAuth client. It walks the user through creating
@@ -25,6 +26,7 @@ abstract final class SetupLinks {
   static const authPlatform = 'https://console.cloud.google.com/auth/overview';
   static const audience = 'https://console.cloud.google.com/auth/audience';
   static const dataAccess = 'https://console.cloud.google.com/auth/scopes';
+  static const branding = 'https://console.cloud.google.com/auth/branding';
   static const createClient = 'https://console.cloud.google.com/auth/clients/create';
 }
 
@@ -192,7 +194,7 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
                   number: 3,
                   title: 'Set up Google sign-in for the project',
                   body:
-                      'Three short parts in Google Auth Platform. Check that the project picker at the top of the '
+                      'Four short parts in Google Auth Platform. Check that the project picker at the top of the '
                       'console shows the project from step 1.',
                   extra: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -243,6 +245,29 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
                             'Your identity, and only the files Alembra creates in your Drive. All four are '
                             'non-sensitive, so Google does not need to review the app.',
                         link: ('Open Data Access', SetupLinks.dataAccess),
+                      ),
+                      _Part(
+                        key: const Key('setup-3d'),
+                        label: 'd',
+                        title: "Link Alembra's privacy policy and terms",
+                        actions: const [
+                          'Under **App domain**, for **Application home page**, paste:',
+                          'For **Application privacy policy link**, paste:',
+                          'For **Application terms of service link**, paste:',
+                          'Under **Authorized domains**, click **Add domain** and paste:',
+                          'Click **Save** at the bottom of the page.',
+                        ],
+                        extras: const {
+                          0: _Copyable('https://alembra.org'),
+                          1: _Copyable(privacyUrl, key: Key('setup-privacy')),
+                          2: _Copyable(termsUrl, key: Key('setup-terms')),
+                          3: _Copyable('alembra.org'),
+                        },
+                        note:
+                            "Google's sign-in page then links to them, instead of saying the app gave Google no "
+                            'privacy policy or terms. They say what Alembra does with your data: it keeps it on your '
+                            'device and in your own Google Drive.',
+                        link: ('Open Branding', SetupLinks.branding),
                       ),
                     ],
                   ),
