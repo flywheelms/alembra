@@ -1,0 +1,251 @@
+# Google Sign-In and Drive Storage
+
+*Draft 1, 2026-12-23. Decided: D49 and D50. The **G** proposals below still need confirming; each confirmed one becomes a D-number in [OutstandingQuestions.md](OutstandingQuestions.md).*
+
+Alembra keeps every user's data in that user's own **Google Drive**, and Google sign-in is the only account a user needs.
+* The client, on the web and on the desktop, reads and writes Drive **directly**. No Alembra server is involved, and nothing passes through the Local Model Gateway.
+* The Drive copy is the only lasting copy. Each device keeps a local copy so it can work quickly and offline. That copy can always be thrown away and rebuilt from Drive.
+* Everything is stored: consultations, Refinements, Contribution Records, Preference Pairs, analytics and configuration. The sections below say which device settings and secrets never go to Drive.
+
+This document covers signing in, what is stored where, how it is laid out in Drive, and how devices stay in step. That last part is the main design problem: several devices write the same data, sometimes offline, with no server in between.
+
+---
+
+## Decisions
+
+| # | Decision or proposal | Status |
+| :--- | :--- | :--- |
+| **D49** | **Google sign-in is required, and is the only authentication.** An Alembra account is a Google account. There is no Firebase account, no Alembra password, and no other identity provider. | Decided 2026-12-23 |
+| **D50** | **Google Drive is the store.** On web and desktop, the client reads and writes the user's Drive directly. This holds consultations, Refinements, Contribution Records, Preference Pairs, analytics and configuration. The Preference Store and the configuration store are both Drive (supersedes C1 and D16; partly supersedes A2). | Decided 2026-12-23 |
+| **G1** | **A visible `Alembra` folder** in My Drive, with the `drive.file` scope: Alembra can see only the files it created, and the user can browse, download and keep the folder. Drive's hidden app folder was the alternative. It can't be browsed, and it is deleted if the user removes the app's access. | Proposed |
+| **G2** | **Records that are only ever added.** Every change is a new, small JSON file that is never edited afterwards. A device's state is computed from the set of records, so two devices can never overwrite each other's files. | Proposed |
+| **G3** | **Hybrid logical clocks** order the records. Where two devices change the same field, the later change wins. Turns, responses, Summaries and Refinement versions are never overwritten: all of them are kept. | Proposed |
+| **G4** | **A full local copy on every device:** IndexedDB on web and a file in the app's data folder on desktop, through one Dart database that works on both (proposed: `sembast`). Writes go through a local **outbox**. | Proposed |
+| **G5** | **Polling for changes** with Drive's changes feed, every 15 seconds while the app is in front, and at once when it regains focus, comes back online or leaves Offline Lock. Drive's push notifications need a public web server, which Alembra doesn't have. | Proposed |
+| **G6** | **The public preview** at alembra.org/app keeps working without sign-in. It shows sample data, saves nothing, and says so in a banner. | Proposed |
+| **G7** | **Device settings and secrets stay on the device** (see [What is stored where](#what-is-stored-where)). | Proposed |
+
+---
+
+## Signing in
+
+### Both platforms
+
+* **Scopes:** `openid`, `email`, `profile` and `drive.file`. Google treats `drive.file` as a low-risk scope, so the consent screen needs only brand verification, not a security assessment.
+* **One Google Cloud project, owned by Alembra,** holds the OAuth clients: a Web client for alembra.org and a Desktop client. It holds no user data. `drive.file` access is granted to the app as a whole, so files written by the desktop app can be read on the web, and the other way round. *To verify in step C3's first spike; if it fails, the fallback is the Google Picker, which lets the user grant access to the folder once.*
+* **Sign-in is required.** The app opens on a sign-in screen. After the first sign-in, the user's identity (Google user id, name, email address and picture) is kept on the device. The app then opens with no network and under Offline Lock, and its writes wait in the outbox.
+* **A truly air-gapped machine** that has never been online can't use Alembra, because the first sign-in needs Google. Offline Lock (EP-015) works on any device that has signed in once.
+* **Signing out** warns if the outbox still holds unsaved changes, and offers to remove this device's local copy.
+* **Each account** has its own local copy, keyed by its Google user id, so switching accounts never mixes data.
+
+### Web
+
+* Google Identity Services, through `google_sign_in`'s web implementation: an ID for the account, and access tokens for `drive.file` that last about an hour.
+* **No refresh token is ever kept in the browser.** When the access token expires, a new one is requested without asking the user where Google allows it. When it can't be done silently, the Knowledge Cloud status item says **Sign in again to keep saving**, and writes wait in the outbox.
+* The browser calls `www.googleapis.com` directly. Drive supports CORS for this.
+* The app asks the browser for persistent storage (`navigator.storage.persist()`), so the local copy and the outbox are not evicted under storage pressure.
+
+### Desktop (Linux, Windows, macOS)
+
+* The app opens the system browser and receives the result on a loopback address (`http://127.0.0.1:<port>`), with PKCE, as Google's flow for installed apps requires. It works the same way on all three platforms.
+* **The refresh token is kept in the operating system's credential store** (libsecret, Windows Credential Manager, the macOS Keychain) through `flutter_secure_storage`. It is never written to Drive, to shared preferences or to logs.
+
+---
+
+## What is stored where
+
+| Where | What |
+| :--- | :--- |
+| **Drive** (the only lasting copy) | Consultations, turns, responses with provenance, Summaries, Refinement versions, Contribution Records, Preference Pair reviews, what Model Analytics records, the Model Inventory, and the settings that follow the user: keyboard shortcuts, Blind Mode, Consultation LLM, Training Modes |
+| **The device's local copy** | Everything in Drive, plus the outbox and the changes-feed position. It can always be rebuilt from Drive |
+| **The device only** (never synced) | The Gateway and Local Model Gateway URLs, Offline Lock, zoom, window and panel sizes, per-turn view state (Consultation K9), which Panel 2 tab is shown, and the device's own name and replica id |
+| **Never stored by the client** | Provider API keys and the Hugging Face token: they stay in the Gateway (D7, D45). The Google refresh token is kept only in the desktop's credential store |
+
+On Device models are already tied to a device (D42): the model's record in Drive says which device holds its weights, and other devices show *Not on this device*.
+
+---
+
+## The layout in Drive
+
+```
+My Drive/
+  Alembra/                                   the root folder (appProperties: alembraRoot=1)
+    alembra.json                             format version, created at, by which device
+    devices/
+      <replicaId>.json                       device name, platform, app version, last seen
+    config/
+      <recordId>.json                        Model Inventory and settings changes
+    consultations/
+      <consultationId>/                      one folder per consultation
+        <recordId>.json                      one file per change
+        bundle-<recordId>.json               records gathered up by compaction
+    tombstones/
+      <consultationId>.json                  a consultation deleted permanently
+    exports/                                 JSONL exports the user asked for
+```
+
+* **Files are found by their `appProperties`, never by name or path.** Every file carries `kind`, `consultationId`, `recordId` and `schemaVersion`. So the user can rename or move the `Alembra` folder, and lists can be read without downloading files.
+* **File names are readable** (for example `2026-12-23T10-15-02Z_refinement_7Q4.json`). The folder is the user's data, in an open format they can keep with them.
+
+---
+
+## Records
+
+Every change is one record, written once and never edited.
+
+```json
+{
+  "schemaVersion": 1,
+  "recordId": "1766484902123-0000-r7f3k2",
+  "kind": "refinement.saved",
+  "consultationId": "c-…",
+  "replica": "r7f3k2",
+  "device": "Chrome on Linux",
+  "at": "2026-12-23T10:15:02.123Z",
+  "body": { "turnId": "t-…", "text": "…", "contributions": [ … ] }
+}
+```
+
+* **The record id is a hybrid logical clock (HLC):** milliseconds, a counter and the replica id. Sorting record ids sorts the records in causal order. A device's clock running fast or slow can't put a change before one it has already seen.
+* **The replica id** is generated by each running copy of the app: one per desktop install, and one per browser profile.
+* **The body** uses the capture format of [PreferenceStore.md](PreferenceStore.md) (version 1) for turns, responses, Summaries, Refinements and contributions, so the record format adds only the envelope.
+
+| Kind | Body | Merge rule |
+| :--- | :--- | :--- |
+| `consultation.created` | id, created at | Kept once |
+| `consultation.set` | one field: `title`, `activeSince`, `pinOrder` or `archivedAt` | Latest record wins, per field |
+| `turn.appended` | the turn: prompt, Active Roster, sent at, and the turn it followed | All kept, in HLC order |
+| `response.recorded` | turn, model, attempt, final state, text, tokens, timings, provenance, `sample` | All kept; per turn and model, the latest attempt is shown |
+| `summary.recorded` | turn, model, template version, text | All kept; the latest is shown |
+| `refinement.saved` | turn, text, Contribution Record | All kept as versions; the latest is current |
+| `refinement.deleted` | turn | Hides every version older than itself |
+| `pair.reviewed` | pair id, status, tags | Latest wins |
+| `pair.deleted` | pair id | Hides the pair, unless a newer Refinement version brings it back |
+| `config.set` | document (`settings/app` or `roster/<modelId>`), field, value | Latest wins, per field |
+
+### Building the state
+
+Each device folds the records it holds into the C1 domain objects, and every device does it in the same way:
+1. Records are de-duplicated by record id and taken in record-id order.
+2. Sets (turns, responses, Summaries, Refinement versions, contributions) are unions.
+3. Fields (title, pins, archive, Active, pair reviews, settings) take their latest value.
+4. Derived values are recomputed and never stored:
+   * Refinement version numbers, from the order of the versions;
+   * whether the Summary is out of date: a response recorded after it;
+   * the Preference Pairs, from `preferencePairsFor`, with the pair reviews laid over them;
+   * `updatedAt`.
+
+**Two devices holding the same records always compute the same state, whatever order the records arrived in.** That property is what makes the design safe. It is tested by applying the same records in shuffled orders.
+
+---
+
+## Keeping devices in step
+
+### Writing
+
+1. A change is applied to the local copy at once, and its record goes into the **outbox**, on disk or in IndexedDB.
+2. The outbox uploads records in order. Each record's Drive file id is reserved in advance with `files.generateIds` and kept in the outbox. If an upload is sent again after a timeout, Drive refuses the duplicate id, and that counts as success. So **a record can never be stored twice**, and the fold removes duplicates anyway.
+3. Upload failures are retried with exponential backoff: no network, Offline Lock, an expired token, rate limits or server errors. The **Knowledge Cloud** status item shows how many changes are waiting.
+4. A streaming response is written once, when it ends. If the app stops mid-stream, only the unfinished response is lost.
+
+### Reading
+
+* **The changes feed** (`changes.list` from a saved page token) lists every Alembra file added or removed since the last check. With `drive.file` it lists only Alembra's own files. New records are downloaded and folded in, and the views update.
+* **A new device** first saves a page token, then finds the root folder and lists and downloads every record and bundle, with a progress bar. Once that is done it switches to the changes feed. Changes made during the first download are caught because the page token was saved first.
+* **The local copy is complete.** All history can be read and searched offline, and C12's search runs on it.
+
+### Compaction
+
+A consultation with many record files is slower to read on a new device. Once a consultation holds more than 100 loose records, or when it is archived, a device:
+1. uploads a **bundle**: one file holding those records, unchanged;
+2. then deletes the loose files the bundle holds, and any older bundle it fully contains.
+
+* **Deleting a record file never deletes data.** A bundle holds the same records, so a device that sees the file disappear changes nothing.
+* **Two devices compacting at once** produce two overlapping bundles. Both are valid, the fold removes the duplicates, and the next compaction merges them.
+
+### The root folder
+
+* A device looks for the root folder before creating one.
+* **Two new devices can each create a root at the same moment.** After creating one, a device looks again. If there are two, the older one wins, with the smaller file id breaking a tie. The device that created the other root moves its files into the winner and puts its own root in the Trash.
+
+---
+
+## When two devices change the same thing
+
+| Situation | What happens |
+| :--- | :--- |
+| **Both send a prompt** to the same consultation | Both turns are kept, in HLC order. Each records the turn it followed. The later one is marked *Sent from Chrome at the same time*, because its models didn't see the other turn. The next prompt's history includes both. |
+| **Both save a Refinement** of the same turn | Both are kept as versions; the later one is current. The other device shows *A newer version from Linux desktop replaced yours*, with **Compare** and **Restore** (restoring saves a new version). |
+| **A remote version arrives while the user is typing** | The draft being typed is never replaced. A banner offers **Compare** with the newer saved version. |
+| **Both rename, pin, reorder or close** | The latest change wins, per field. Pins use fractional order keys, so two reorders merge into one order without moving unrelated pins. |
+| **Archived on one device while another, offline, continues it** | Nothing is lost. The offline device's turns are kept. The consultation stays archived and shows *1 turn added on Linux desktop after it was archived*. |
+| **Deleted permanently on one device while another holds unsent changes to it** | The tombstone wins: the deleting device writes it, then puts the folder in Drive's Trash, where it can be recovered for 30 days. The other device finds the tombstone, drops those changes and says how many, with **Keep as a new consultation**. |
+| **Restored on one device, archived on the other** | The latest change wins. |
+| **Two devices review the same Preference Pair** | The latest review wins. |
+| **A response is still streaming on another device** | The turn shows *Answering on Linux desktop*. If that device stops before the response ends, the response shows as unfinished, and **Retry** works from any device. |
+| **Two tabs or windows on the same device** | On web, one tab syncs and the others share its local copy, coordinated with the Web Locks API and a BroadcastChannel. On desktop, a lock file in the app's data folder does the same. |
+| **The same settings field changed on two devices** | The latest change wins, per field. Device settings are never synced (see [What is stored where](#what-is-stored-where)). |
+
+---
+
+## Web and desktop
+
+| | Web (Chrome) | Desktop (Linux first) |
+| :--- | :--- | :--- |
+| Sign-in | Google Identity Services in the page | System browser, loopback redirect, PKCE |
+| Tokens | Access token only, renewed silently | Refresh token in the OS credential store |
+| Local copy and outbox | IndexedDB, persistent storage requested | A file in the app's data folder |
+| Drive calls | Fetch, from the page | dart:io HTTP |
+| Several instances | Web Locks and BroadcastChannel | A lock file |
+| Risk | Clearing the site's data loses changes still in the outbox; the status item warns while any are waiting | — |
+
+The Drive code is the same Dart on both platforms (the `googleapis` package over an authenticated client). Only sign-in and the local database adapter differ.
+
+---
+
+## Limits and failures
+
+* **Drive storage full:** uploads stop, the outbox keeps the changes, and the status item links to Google's storage page. Text is small: a turn of five responses is about 20 to 40 KB, so 10,000 turns use roughly 300 MB of the free 15 GB.
+* **Rate limits:** a turn writes about seven records, well within Drive's per-user limits. Errors 403 `rateLimitExceeded`, 429 and 5xx are retried with backoff.
+* **A file the user changed or broke** in the folder is skipped and reported, and the rest still loads. A record the user deleted is gone, but the state stays consistent.
+* **A record from a newer Alembra** (higher `schemaVersion`) is kept but not folded. Its consultation opens read-only with **Update Alembra to see every change**.
+* **Removing Alembra's access** in the Google account stops syncing, and the app asks to sign in again. The `Alembra` folder stays in the user's Drive, because `drive.file` files belong to the user.
+
+---
+
+## Testing
+
+* **CI never calls Google.** A `FakeDrive` implements the small part of the Drive API that Alembra uses: reserving ids, creating with an id, listing by `appProperties`, downloading, moving, trashing and the changes feed. It can simulate failures, delays and duplicate uploads.
+* **Two or three `DriveKnowledgeCloudService` instances over one `FakeDrive`** act as devices, each with its own clock (some deliberately skewed) and its own offline switch. Every row of [When two devices change the same thing](#when-two-devices-change-the-same-thing) is a test.
+* **Property tests** apply the same records in random orders, with duplicates, and require the same state.
+* **Real Drive** is used only in C15's manual verification, with a dedicated test Google account, never the user's own Drive.
+
+---
+
+## What this changes
+
+* **The Consultation task list:**
+  * **K4** is revised;
+  * **C3** becomes Google sign-in;
+  * **C4** becomes the Drive store, the local copy and sync;
+  * C5, C7, C12, C13, C14 and C15 follow.
+
+  See [Consultation_TaskList.md](../SDLC/3-Construction/Consultation_TaskList.md).
+* **The Local Model Gateway** serves models only. It has no Preference Store endpoints. The Summary endpoint (C7) builds the prompt and streams the answer, and the client stores it.
+* **The C1 contract stays.** `KnowledgeCloudService` gains a stream of changes from other devices, and a sync status (waiting changes, last synced, error). A `DriveKnowledgeCloudService` implements it. The mock still backs tests and the public preview.
+* **Configuration** moves from the Firestore mock to Drive `config.set` records. The documents in [FirestoreSchema.md](FirestoreSchema.md) keep their fields. This is planned after C4.
+* **Training** reads the same records. On Device training (ModelTraining TR steps) reads the local copy. Training in Google Cloud first copies the training set to Cloud Storage.
+* **Alembra's Google Cloud project** needs:
+  * the OAuth consent screen, with brand verification;
+  * the Web and Desktop clients;
+  * alembra.org (and `localhost` for development) as authorized origins;
+  * a privacy policy and terms of service on alembra.org, which verification requires.
+
+---
+
+## Open questions
+
+* **Shared Knowledge Clouds:** a team's data could live in a Shared Drive. Whose Drive holds it, and how roles map to Drive permissions, is part of Q35.
+* **The remote model catalog (Q27):** without Firestore, a static JSON file published on alembra.org with each release, like the recommended Hugging Face models.
+* **The changes-feed interval:** is 15 seconds in front, and none in the background, right? Is a faster interval needed while another device is streaming?
+* **Retention in Drive's Trash:** is 30 days of recovery after **Delete permanently** acceptable, or should Alembra empty it at once?

@@ -8,11 +8,11 @@ The **Preference Store** keeps every Roster Consultation for the long term, in t
 
 Capture is always on and independent of training (D36). The data can be analyzed, exported, or trained into a model configured later.
 
-In Release 27.1 the user's Knowledge Cloud is the **On Device Knowledge Cloud**: the Preference Store is a database run by the Local Model Gateway on the user's machine. It works offline and under Offline Lock (Consultation K4; built in [Consultation C3](../SDLC/3-Construction/Consultation_TaskList.md#c3-the-preference-store)). A Personal Knowledge Cloud serves the same contract later. Until C3, the client uses an in-memory mock seeded with the sample consultations.
+The Preference Store is the user's own **Google Drive** (D50). The client reads and writes it directly, on web and desktop, with no Alembra server, and each device keeps a full local copy that works offline and under Offline Lock (Consultation K4; built in [Consultation C4](../SDLC/3-Construction/Consultation_TaskList.md#c4-the-drive-store-and-sync-k4-k10-k11-g1-to-g5-g7)). How it is laid out in Drive, and how devices stay in step, is in [GoogleDrive.md](GoogleDrive.md). Until C4, the client uses an in-memory mock seeded with the sample consultations.
 
 ## The contract
 
-The client reaches the Preference Store only through `KnowledgeCloudService` ([`app/lib/data/repositories.dart`](../app/lib/data/repositories.dart)). The same contract is implemented by the mock ([`mock_knowledge_cloud.dart`](../app/lib/data/mock/mock_knowledge_cloud.dart)), by the Local Model Gateway's `/knowledge-cloud` endpoints (C3), and later by a Personal Knowledge Cloud's Gateway.
+The client reaches the Preference Store only through `KnowledgeCloudService` ([`app/lib/data/repositories.dart`](../app/lib/data/repositories.dart)). The same contract is implemented by the mock ([`mock_knowledge_cloud.dart`](../app/lib/data/mock/mock_knowledge_cloud.dart)) and by `DriveKnowledgeCloudService` (C4). In Drive, every change is a record that is only ever added; the fold that builds this contract's objects from the records is described in [GoogleDrive.md](GoogleDrive.md#building-the-state).
 
 | Group | Operations |
 | :--- | :--- |

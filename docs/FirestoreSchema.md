@@ -1,8 +1,10 @@
 # Firestore Schema
 
-All configuration data is stored in Firestore (see [TechnologyStack.md](TechnologyStack.md)). Until the real adapter exists, the client uses an in-memory mock of Firestore holding exactly these documents, so the UX can be designed, built, and signed off against the real data model. The schema is defined in code in [`app/lib/data/firestore_schema.dart`](../app/lib/data/firestore_schema.dart); the mock is in [`app/lib/data/mock/mock_firestore.dart`](../app/lib/data/mock/mock_firestore.dart).
+> **Storage changed by D50.** Configuration is now kept in the user's Google Drive, as `config.set` records ([GoogleDrive.md](GoogleDrive.md#records)), not in Firestore. The documents and fields below stay as they are; only where they are kept changes. This file keeps its name until the step that moves configuration to Drive.
 
-Firestore holds **configuration only**. Secrets (provider API keys) stay in the Gateway. Consultations and Preference Pairs live in the backend-owned Preference Store, not in Firestore (see [PreferenceStore.md](PreferenceStore.md)).
+All configuration data was to be stored in Firestore (see [TechnologyStack.md](TechnologyStack.md)). Until the real adapter exists, the client uses an in-memory mock of Firestore holding exactly these documents, so the UX can be designed, built, and signed off against the real data model. The schema is defined in code in [`app/lib/data/firestore_schema.dart`](../app/lib/data/firestore_schema.dart); the mock is in [`app/lib/data/mock/mock_firestore.dart`](../app/lib/data/mock/mock_firestore.dart).
+
+Firestore holds **configuration only**. Secrets (provider API keys) stay in the Gateway. Consultations and Preference Pairs live in the Preference Store, not in Firestore (see [PreferenceStore.md](PreferenceStore.md)).
 
 ## Paths
 
@@ -79,5 +81,5 @@ There is no theme setting: the app is dark only. There is no product or edition 
 ## Still open
 
 * Where a Shared Knowledge Cloud's model and membership live (an organization-level collection that members' clients read, or copies in each member's roster), and Active Roster presets.
-* How a user's Knowledge Cloud connections are recorded (for example, a Gateway URL per Knowledge Cloud), and where the Firestore project lives: in the user's own Google Cloud project, or Alembra's (Q1, Q31).
-* Security rules, and the offline and air-gapped questions in [Q1](OutstandingQuestions.md#q1-firestore-vs-sovereignty-and-air-gapped-operation).
+* How a user's Knowledge Cloud connections are recorded (for example, a Gateway URL per Knowledge Cloud).
+* Which settings follow the user and which stay on the device ([GoogleDrive.md](GoogleDrive.md#what-is-stored-where), G7).
