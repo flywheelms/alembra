@@ -172,7 +172,8 @@ A consultation with many record files is slower to read on a new device. Once a 
 
 ### The root folder
 
-* A device looks for the root folder before creating one.
+* *Built in C3:* `app/lib/data/drive/drive_root.dart`, over a small Drive REST client (`drive_client.dart`). The app finds or creates the folder after signing in and each time it opens; the Account view shows it, with **Open in Google Drive**.
+* A device looks for the root folder before creating one. A new folder gets a description saying what it holds, and `alembra.json`: `{"format": "alembra", "schemaVersion": 1, "createdAt", "createdBy": {"app", "platform"}}`.
 * **Two new devices can each create a root at the same moment.** After creating one, a device looks again. If there are two, the older one wins, with the smaller file id breaking a tie. The device that created the other root moves its files into the winner and puts its own root in the Trash.
 
 ---
@@ -213,7 +214,9 @@ The Drive code is the same Dart on both platforms (the `googleapis` package over
 ## Limits and failures
 
 * **Drive storage full:** uploads stop, the outbox keeps the changes, and the status item links to Google's storage page. Text is small: a turn of five responses is about 20 to 40 KB, so 10,000 turns use roughly 300 MB of the free 15 GB.
-* **Rate limits:** a turn writes about seven records, well within Drive's per-user limits. Errors 403 `rateLimitExceeded`, 429 and 5xx are retried with backoff.
+* **Rate limits:** a turn writes about seven records, well within Drive's per-user limits. Errors 403 `rateLimitExceeded`, 429 and 5xx are retried with backoff (three times: 0.5, 1 and 2 seconds).
+* **An access token Google refuses** (401) is dropped and renewed once; if it is refused again, or cannot be renewed without the user (the web after an hour or a reload), the Account view asks to **Allow access**.
+* **Offline Lock:** Drive is on the network, so no Drive call is made while the lock is on; the app connects when it is lifted.
 * **A file the user changed or broke** in the folder is skipped and reported, and the rest still loads. A record the user deleted is gone, but the state stays consistent.
 * **A record from a newer Alembra** (higher `schemaVersion`) is kept but not folded. Its consultation opens read-only with **Update Alembra to see every change**.
 * **Removing Alembra's access** in the Google account stops syncing, and the app asks to sign in again. The `Alembra` folder stays in the user's Drive, because `drive.file` files belong to the user.

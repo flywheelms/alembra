@@ -1,9 +1,12 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 
 import 'app.dart';
 import 'data/auth/auth_service.dart';
 import 'data/auth/google_auth.dart';
 import 'data/auth/prefs_account_store.dart';
+import 'data/drive/drive_client.dart';
+import 'data/drive/drive_root.dart';
 import 'data/local_model_gateway/http_gateway_client.dart';
 import 'data/local_model_gateway/http_on_device_service.dart';
 import 'data/local_model_gateway/launcher.dart';
@@ -14,6 +17,7 @@ import 'data/mock/review_sample_data.dart';
 import 'data/mock/review_store.dart';
 import 'data/repositories.dart';
 import 'state/app_state.dart';
+import 'version.dart';
 
 /// The sample-data build at alembra.org/app sets this, so it never reaches
 /// for a Local Model Gateway: in a browser that would ask every visitor for
@@ -56,6 +60,10 @@ Future<void> main() async {
     launcher = MockLocalModelGatewayLauncher(mock);
   }
 
+  final auth = sampleDataOnly
+      ? const UnavailableAuth()
+      : createGoogleAuth(const GoogleOAuthConfig.fromEnvironment(), RememberedAccount(await PrefsAccountStore.open()));
+
   runApp(
     AlembraApp(
       services: Services(
@@ -69,12 +77,13 @@ Future<void> main() async {
         stewardship: MockStewardshipRepository(),
         config: config,
         sampleData: sample,
-        auth: sampleDataOnly
-            ? const UnavailableAuth()
-            : createGoogleAuth(
-                const GoogleOAuthConfig.fromEnvironment(),
-                RememberedAccount(await PrefsAccountStore.open()),
-              ),
+        auth: auth,
+        driveRoot: auth.available
+            ? DriveRoot(
+                DriveClient(auth: auth),
+                createdBy: {'app': 'Alembra $alembraVersion', 'platform': kIsWeb ? 'web' : defaultTargetPlatform.name},
+              )
+            : null,
         publicPreview: sampleDataOnly,
       ),
     ),

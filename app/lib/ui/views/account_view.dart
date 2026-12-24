@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/models.dart';
 import '../../state/app_state.dart';
+import '../links.dart';
 import '../widgets/common.dart';
 
 // ── Panel 2: account sections ──────────────────────────────────────────────
@@ -21,6 +22,7 @@ class AccountList extends StatelessWidget {
               leading: Icon(Icons.account_circle_outlined, size: 18),
               title: Text('Google account'),
             ),
+            ListTile(dense: true, leading: Icon(Icons.add_to_drive_outlined, size: 18), title: Text('Google Drive')),
             ListTile(
               dense: true,
               leading: Icon(Icons.person_outline, size: 18),
@@ -59,6 +61,7 @@ class AccountDetail extends StatelessWidget {
           child: DetailBody(
             children: [
               const _GoogleAccountSection(),
+              if (state.account != null) const _GoogleDriveSection(),
               Section(
                 title: 'Personal Knowledge Cloud',
                 trailing: const OpenQuestionBadge('Q31', tooltip: 'What the Alembra-hosted option is: Q31'),
@@ -184,4 +187,80 @@ Future<void> confirmSignOut(BuildContext context) async {
     ),
   );
   if (ok ?? false) await state.signOut();
+}
+
+/// The `Alembra` folder in the user's Google Drive (G1), where every
+/// consultation is kept (D50).
+class _GoogleDriveSection extends StatelessWidget {
+  const _GoogleDriveSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final theme = Theme.of(context);
+    final folder = state.driveFolder;
+    final (IconData icon, String text) = switch (state.driveStatus) {
+      DriveStatus.notConnected => (Icons.cloud_off_outlined, 'Not connected yet.'),
+      DriveStatus.connecting => (Icons.sync, 'Connecting to Google Drive…'),
+      DriveStatus.ready => (Icons.cloud_done_outlined, 'Connected. Your consultations are kept in the folder below.'),
+      DriveStatus.accessNeeded => (Icons.key_outlined, 'Google needs you to allow access again.'),
+      DriveStatus.offline => (Icons.wifi_off, 'Google Drive cannot be reached. Check the network.'),
+      DriveStatus.offlineLock => (Icons.lock, 'Waiting: Offline Lock is on.'),
+      DriveStatus.failed => (Icons.error_outline, state.driveError ?? 'Google Drive could not be used.'),
+    };
+    final color = state.driveStatus == DriveStatus.failed ? theme.colorScheme.error : null;
+    return Section(
+      title: 'Google Drive',
+      child: Column(
+        key: const Key('google-drive'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 18, color: color),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  text,
+                  key: const Key('drive-status'),
+                  style: TextStyle(color: color),
+                ),
+              ),
+            ],
+          ),
+          if (folder != null && state.driveStatus == DriveStatus.ready) ...[
+            const SizedBox(height: 8),
+            InfoRow('Folder', folder.name),
+          ],
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              if (folder?.webViewLink case final link? when state.driveStatus == DriveStatus.ready)
+                OutlinedButton.icon(
+                  key: const Key('open-drive-folder'),
+                  onPressed: () => urlOpener(link),
+                  icon: const Icon(Icons.open_in_new, size: 16),
+                  label: const Text('Open in Google Drive'),
+                ),
+              if (state.driveStatus == DriveStatus.accessNeeded)
+                FilledButton.icon(
+                  key: const Key('allow-drive'),
+                  onPressed: () => state.connectDrive(interactive: true),
+                  icon: const Icon(Icons.key_outlined, size: 16),
+                  label: const Text('Allow access'),
+                ),
+              if (state.driveStatus case DriveStatus.offline || DriveStatus.failed || DriveStatus.notConnected)
+                OutlinedButton.icon(
+                  key: const Key('retry-drive'),
+                  onPressed: state.connectDrive,
+                  icon: const Icon(Icons.refresh, size: 16),
+                  label: const Text('Try again'),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }

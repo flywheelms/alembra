@@ -118,6 +118,12 @@ class WebGoogleAuth implements AuthService {
   }
 
   @override
+  void dropAccessToken() {
+    _accessToken = null;
+    _expiresAt = null;
+  }
+
+  @override
   Future<void> signOut() async {
     final token = _accessToken;
     _account = null;

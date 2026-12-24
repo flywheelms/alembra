@@ -211,6 +211,12 @@ class DesktopGoogleAuth implements AuthService {
   }
 
   @override
+  void dropAccessToken() {
+    _accessToken = null;
+    _expiresAt = null;
+  }
+
+  @override
   Future<void> signOut() async {
     final refreshToken = await secrets.read(refreshTokenKey);
     await secrets.delete(refreshTokenKey);

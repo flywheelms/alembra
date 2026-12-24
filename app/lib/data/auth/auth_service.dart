@@ -117,6 +117,10 @@ abstract interface class AuthService {
   /// again to keep saving.
   Future<String?> accessToken({bool interactive = false});
 
+  /// Forgets the access token in hand, as when Google refuses it (401): the
+  /// next [accessToken] renews it, or returns null when that needs a click.
+  void dropAccessToken();
+
   /// Forgets the account and its tokens on this device, and asks Google to
   /// revoke them when it can be reached.
   Future<void> signOut();
@@ -179,6 +183,9 @@ class UnavailableAuth implements AuthService {
 
   @override
   Future<String?> accessToken({bool interactive = false}) async => null;
+
+  @override
+  void dropAccessToken() {}
 
   @override
   Future<void> signOut() async {}
