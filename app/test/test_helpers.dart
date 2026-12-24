@@ -17,6 +17,7 @@ Services fastServices({
   MockFirestore? firestore,
   ReviewStore? store,
   AuthService auth = const SignedInAuth(),
+  OAuthClientChecker clientChecker = const NoClientCheck(),
   DriveRoot? driveRoot,
   bool publicPreview = false,
 }) {
@@ -43,6 +44,7 @@ Services fastServices({
     config: MockConfigRepository(firestore: db),
     sampleData: sample,
     auth: auth,
+    clientChecker: clientChecker,
     driveRoot: driveRoot,
     publicPreview: publicPreview,
   );

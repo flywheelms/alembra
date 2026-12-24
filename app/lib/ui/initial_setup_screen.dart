@@ -5,6 +5,7 @@ import '../data/auth/auth_service.dart';
 import '../state/app_state.dart';
 import 'brand.dart';
 import 'links.dart';
+import 'sign_in_screen.dart' show privacyUrl, termsUrl;
 
 /// Shown when this copy of Alembra cannot sign in with Google yet, because
 /// it was built without an OAuth client. It walks the user through creating
@@ -25,6 +26,7 @@ abstract final class SetupLinks {
   static const authPlatform = 'https://console.cloud.google.com/auth/overview';
   static const audience = 'https://console.cloud.google.com/auth/audience';
   static const dataAccess = 'https://console.cloud.google.com/auth/scopes';
+  static const branding = 'https://console.cloud.google.com/auth/branding';
   static const createClient = 'https://console.cloud.google.com/auth/clients/create';
 }
 
@@ -47,6 +49,13 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
   String? _saveError;
   var _saving = false;
 
+  /// Asking Google whether it knows the client.
+  var _checking = false;
+
+  /// Google did not accept the client, so **Save anyway** is offered: a
+  /// client created minutes ago may be unknown to Google for a while.
+  var _unverified = false;
+
   @override
   void dispose() {
     _clientId.dispose();
@@ -63,14 +72,59 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
     }
   }
 
-  Future<void> _save(AppState state) async {
+  /// Checks the pasted client, by its form and then with Google, and keeps
+  /// it. [checked] skips Google's check (**Save anyway**).
+  Future<void> _save(AppState state, {bool checked = false}) async {
     final web = state.onWeb;
+    // The whole file from Download JSON fills both fields.
+    if (parseClientJson(_clientId.text) case final file?) {
+      final id = web ? file.webClientId : file.desktopClientId;
+      if (id.isEmpty) {
+        setState(() {
+          _idError = web
+              ? 'This file is for a Desktop app client. On the web, create a Web application client.'
+              : 'This file is for a Web application client. On the desktop, create a Desktop app client.';
+          _unverified = false;
+        });
+        return;
+      }
+      _clientId.text = id;
+      if (!web) _secret.text = file.desktopClientSecret;
+    }
     setState(() {
       _idError = checkClientId(_clientId.text);
       _secretError = web ? null : checkClientSecret(_secret.text);
       _saveError = null;
+      _unverified = false;
     });
     if (_idError != null || _secretError != null) return;
+    if (!checked) {
+      setState(() => _checking = true);
+      final result = await state.services.clientChecker.check(
+        id: _clientId.text.trim(),
+        secret: web ? null : _secret.text.trim(),
+      );
+      if (!mounted) return;
+      setState(() {
+        _checking = false;
+        switch (result) {
+          case ClientCheck.unknownClient:
+            _idError =
+                'Google does not recognize this client ID. Check that you copied all of it, from the client '
+                'you created in step 4. If you created it just now, Google can take from a few minutes to a '
+                'few hours to recognize it.';
+            _unverified = true;
+          case ClientCheck.wrongSecret:
+            _secretError =
+                'Google does not accept this secret for this client ID. Copy the secret again, from the same '
+                'client.';
+            _unverified = true;
+          case ClientCheck.ok || ClientCheck.unreachable:
+            break;
+        }
+      });
+      if (_unverified) return;
+    }
     final current = state.oauthSetup!.config;
     final clients = web
         ? GoogleOAuthConfig(
@@ -140,7 +194,7 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
                   number: 3,
                   title: 'Set up Google sign-in for the project',
                   body:
-                      'Three short parts in Google Auth Platform. Check that the project picker at the top of the '
+                      'Four short parts in Google Auth Platform. Check that the project picker at the top of the '
                       'console shows the project from step 1.',
                   extra: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -158,8 +212,7 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
                           'Finish: agree to the Google API Services User Data Policy, then click **Continue** and '
                               '**Create**.',
                         ],
-                        extraAfter: 1,
-                        extra: const _Copyable('Alembra'),
+                        extras: const {1: _Copyable('Alembra')},
                         note: 'If you see an overview instead of Get started, this part is already done.',
                         link: ('Open Google Auth Platform', SetupLinks.authPlatform),
                       ),
@@ -187,12 +240,34 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
                               '**Add to table**.',
                           'Click **Update**, then **Save** at the bottom of the page.',
                         ],
-                        extraAfter: 1,
-                        extra: _Copyable(setupScopesLine, key: const Key('setup-scopes')),
+                        extras: {1: _Copyable(setupScopesLine, key: const Key('setup-scopes'))},
                         note:
                             'Your identity, and only the files Alembra creates in your Drive. All four are '
                             'non-sensitive, so Google does not need to review the app.',
                         link: ('Open Data Access', SetupLinks.dataAccess),
+                      ),
+                      _Part(
+                        key: const Key('setup-3d'),
+                        label: 'd',
+                        title: "Link Alembra's privacy policy and terms",
+                        actions: const [
+                          'Under **App domain**, for **Application home page**, paste:',
+                          'For **Application privacy policy link**, paste:',
+                          'For **Application terms of service link**, paste:',
+                          'Under **Authorized domains**, click **Add domain** and paste:',
+                          'Click **Save** at the bottom of the page.',
+                        ],
+                        extras: const {
+                          0: _Copyable('https://alembra.org'),
+                          1: _Copyable(privacyUrl, key: Key('setup-privacy')),
+                          2: _Copyable(termsUrl, key: Key('setup-terms')),
+                          3: _Copyable('alembra.org'),
+                        },
+                        note:
+                            "Google's sign-in page then links to them, instead of saying the app gave Google no "
+                            'privacy policy or terms. They say what Alembra does with your data: it keeps it on your '
+                            'device and in your own Google Drive.',
+                        link: ('Open Branding', SetupLinks.branding),
                       ),
                     ],
                   ),
@@ -201,20 +276,42 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
                   number: 4,
                   title: 'Create an OAuth client',
                   body: web
-                      ? 'Under Clients, create a client of the type Web application, and add this address under '
-                            'Authorized JavaScript origins:'
-                      : 'Under Clients, create a client of the type Desktop app. Google then shows its client ID '
-                            'and client secret.',
-                  link: ('Open Clients', SetupLinks.createClient),
-                  extra: web ? _Copyable(webOrigin(), key: const Key('web-origin')) : null,
+                      ? 'The client lets this web page sign you in with your project.'
+                      : 'The client lets this desktop app sign you in with your project.',
+                  extra: _Part(
+                    key: const Key('setup-4'),
+                    link: ('Open Clients', SetupLinks.createClient),
+                    actions: [
+                      web
+                          ? 'For **Application type**, choose **Web application**.'
+                          : 'For **Application type**, choose **Desktop app**.',
+                      'For **Name**, paste the name below. Only you see it, in the console.',
+                      if (web)
+                        'Under **Authorized JavaScript origins**, click **Add URI** and paste this address, where '
+                            'Alembra runs:',
+                      'Leave **Use this client for an AI-powered agent** unchecked: you sign in to Alembra yourself.',
+                      'Click **Create**.',
+                      web
+                          ? 'Google shows the new client. Copy its **Client ID** for step 5.'
+                          : 'Google shows the new client. Copy its **Client ID** and **Client secret** for step 5 '
+                                'now, or click **Download JSON**: Google may not show the secret again.',
+                    ],
+                    extras: {
+                      1: const _Copyable('Alembra', key: Key('client-name')),
+                      if (web) 2: _Copyable(webOrigin(), key: const Key('web-origin')),
+                    },
+                    note:
+                        'Google says a new client can take from 5 minutes to a few hours to work. If signing in '
+                        'fails at first, wait a little and try again.',
+                  ),
                 ),
                 _Step(
                   number: 5,
                   title: 'Paste the client here',
                   body: web
-                      ? 'It is kept in this browser only.'
-                      : 'It is kept on this computer only: the ID in Alembra\'s settings, and the secret in your '
-                            'system\'s credential store.',
+                      ? 'Alembra checks it with Google, then keeps it in this browser only.'
+                      : 'Alembra checks it with Google, then keeps it on this computer only: the ID in Alembra\'s '
+                            'settings, and the secret in your system\'s credential store.',
                   extra: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -222,10 +319,13 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
                       TextField(
                         key: const Key('setup-client-id'),
                         controller: _clientId,
-                        enabled: canSave && !_saving,
+                        enabled: canSave && !_saving && !_checking,
+                        onChanged: (_) => setState(() => _unverified = false),
                         decoration: InputDecoration(
                           labelText: 'Client ID',
                           hintText: '1234567890-abc123.apps.googleusercontent.com',
+                          helperText: 'Or paste the whole JSON file you downloaded.',
+                          errorMaxLines: 4,
                           errorText: _idError,
                           border: const OutlineInputBorder(),
                           isDense: true,
@@ -236,10 +336,12 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
                         TextField(
                           key: const Key('setup-client-secret'),
                           controller: _secret,
-                          enabled: canSave && !_saving,
+                          enabled: canSave && !_saving && !_checking,
+                          onChanged: (_) => setState(() => _unverified = false),
                           obscureText: true,
                           decoration: InputDecoration(
                             labelText: 'Client secret',
+                            errorMaxLines: 3,
                             errorText: _secretError,
                             border: const OutlineInputBorder(),
                             isDense: true,
@@ -247,10 +349,21 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
                         ),
                       ],
                       const SizedBox(height: 12),
-                      FilledButton(
-                        key: const Key('setup-save'),
-                        onPressed: canSave && !_saving ? () => _save(state) : null,
-                        child: const Text('Save and continue'),
+                      Wrap(
+                        spacing: 12,
+                        children: [
+                          FilledButton(
+                            key: const Key('setup-save'),
+                            onPressed: canSave && !_saving && !_checking ? () => _save(state) : null,
+                            child: Text(_checking ? 'Checking with Google…' : 'Save and continue'),
+                          ),
+                          if (_unverified)
+                            TextButton(
+                              key: const Key('setup-save-anyway'),
+                              onPressed: _saving ? null : () => _save(state, checked: true),
+                              child: const Text('Save anyway'),
+                            ),
+                        ],
                       ),
                       if (_saveError case final error?) ...[
                         const SizedBox(height: 8),
@@ -258,24 +371,6 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
                       ],
                     ],
                   ),
-                ),
-                ExpansionTile(
-                  tilePadding: EdgeInsets.zero,
-                  title: Text('For developers', style: theme.textTheme.titleSmall),
-                  children: [
-                    Text(
-                      'Instead of pasting the client, you can build Alembra with it. Clients given to the build '
-                      'are used in place of ones pasted here:',
-                      style: muted,
-                    ),
-                    const SizedBox(height: 8),
-                    _Copyable(
-                      web
-                          ? '--dart-define=ALEMBRA_GOOGLE_WEB_CLIENT_ID=...'
-                          : '--dart-define=ALEMBRA_GOOGLE_DESKTOP_CLIENT_ID=... '
-                                '--dart-define=ALEMBRA_GOOGLE_DESKTOP_CLIENT_SECRET=...',
-                    ),
-                  ],
                 ),
                 const Divider(height: 40),
                 Text('Just want to look around?', style: theme.textTheme.titleMedium),
@@ -354,24 +449,15 @@ class _Step extends StatelessWidget {
 /// One part of a step: what to click in the console, in order, with the
 /// console's own labels in bold (`**label**`).
 class _Part extends StatelessWidget {
-  const _Part({
-    super.key,
-    required this.label,
-    required this.title,
-    required this.actions,
-    this.extra,
-    this.extraAfter,
-    this.note,
-    this.link,
-  });
+  const _Part({super.key, this.label, this.title, required this.actions, this.extras = const {}, this.note, this.link});
 
-  final String label;
-  final String title;
+  /// Without [title], the part is drawn without its box, as a step's body.
+  final String? label;
+  final String? title;
   final List<String> actions;
-  final Widget? extra;
 
-  /// The index of the action [extra] belongs under; the last one if null.
-  final int? extraAfter;
+  /// Values to copy, each under the action whose index it is keyed by.
+  final Map<int, Widget> extras;
   final String? note;
   final (String, String)? link;
 
@@ -389,16 +475,16 @@ class _Part extends StatelessWidget {
     final theme = Theme.of(context);
     final muted = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     return Container(
-      margin: const EdgeInsets.only(top: 10),
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
+      margin: EdgeInsets.only(top: title == null ? 0 : 10),
+      padding: title == null ? EdgeInsets.zero : const EdgeInsets.fromLTRB(14, 10, 14, 4),
       decoration: BoxDecoration(
-        border: Border.all(color: theme.colorScheme.outlineVariant),
+        border: title == null ? null : Border.all(color: theme.colorScheme.outlineVariant),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('$label.  $title', style: theme.textTheme.titleSmall),
+          if (title case final title?) Text('$label.  $title', style: theme.textTheme.titleSmall),
           if (link case (final label, final url))
             Align(
               alignment: Alignment.centerLeft,
@@ -422,8 +508,7 @@ class _Part extends StatelessWidget {
                 ],
               ),
             ),
-            if (i == (extraAfter ?? actions.length - 1) && extra != null)
-              Padding(padding: const EdgeInsets.only(left: 22, bottom: 8), child: extra),
+            if (extras[i] case final extra?) Padding(padding: const EdgeInsets.only(left: 22, bottom: 8), child: extra),
           ],
           if (note case final note?)
             Padding(

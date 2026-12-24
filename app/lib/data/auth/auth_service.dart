@@ -100,6 +100,7 @@ class GoogleOAuthConfig {
 String? checkClientId(String id) {
   final trimmed = id.trim();
   if (trimmed.isEmpty) return 'Paste the client ID.';
+  if (trimmed.startsWith('GOCSPX-')) return 'This is the client secret. Paste the client ID here.';
   if (!RegExp(r'^[0-9]+-[0-9a-z]+\.apps\.googleusercontent\.com$').hasMatch(trimmed)) {
     return 'A client ID looks like 1234567890-abc123.apps.googleusercontent.com.';
   }
@@ -107,7 +108,63 @@ String? checkClientId(String id) {
 }
 
 /// Why a Desktop client's secret cannot be used; null when it can.
-String? checkClientSecret(String secret) => secret.trim().isEmpty ? 'Paste the client secret.' : null;
+String? checkClientSecret(String secret) {
+  final trimmed = secret.trim();
+  if (trimmed.isEmpty) return 'Paste the client secret.';
+  if (trimmed.endsWith('.apps.googleusercontent.com')) return 'This is the client ID. Paste the client secret here.';
+  if (trimmed.contains(RegExp(r'\s'))) return 'A client secret has no spaces. Copy it again.';
+  return null;
+}
+
+/// The client in the JSON file the console downloads for a client
+/// (**Download JSON**), when the user pastes the whole file; null when
+/// [text] is not such a file.
+GoogleOAuthConfig? parseClientJson(String text) {
+  final trimmed = text.trim();
+  if (!trimmed.startsWith('{')) return null;
+  try {
+    final json = jsonDecode(trimmed);
+    if (json is! Map) return null;
+    if (json['installed'] case {'client_id': final String id} && final client) {
+      return GoogleOAuthConfig(desktopClientId: id, desktopClientSecret: '${client['client_secret'] ?? ''}');
+    }
+    if (json['web'] case {'client_id': final String id}) return GoogleOAuthConfig(webClientId: id);
+  } on FormatException {
+    return null;
+  }
+  return null;
+}
+
+/// What Google says of a client pasted in Initial Setup.
+enum ClientCheck {
+  /// Google knows the client (and accepts the Desktop client's secret).
+  ok,
+
+  /// Google knows no client with this ID: mistyped, or created so recently
+  /// that Google does not know it yet.
+  unknownClient,
+
+  /// Google knows the client but refuses the secret.
+  wrongSecret,
+
+  /// Google could not be reached, so the client is unchecked.
+  unreachable,
+}
+
+/// Asks Google whether a client pasted in Initial Setup exists, before it is
+/// kept, to catch copying mistakes.
+abstract interface class OAuthClientChecker {
+  /// Checks a Web client's [id], or a Desktop client's [id] and [secret].
+  Future<ClientCheck> check({required String id, String? secret});
+}
+
+/// Checks nothing: for tests and builds that never sign in.
+class NoClientCheck implements OAuthClientChecker {
+  const NoClientCheck();
+
+  @override
+  Future<ClientCheck> check({required String id, String? secret}) async => ClientCheck.ok;
+}
 
 /// Initial Setup: the OAuth client a build needs to sign in with Google, when
 /// it was built without one (`--dart-define`). The user creates it in their

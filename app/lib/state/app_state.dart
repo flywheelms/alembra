@@ -85,6 +85,7 @@ class Services {
     required this.config,
     this.sampleData,
     this.auth = const UnavailableAuth(),
+    this.clientChecker = const NoClientCheck(),
     this.driveRoot,
     this.publicPreview = false,
   });
@@ -111,6 +112,9 @@ class Services {
 
   /// Google sign-in, the only account Alembra needs (D49).
   final AuthService auth;
+
+  /// Checks a client pasted in Initial Setup with Google before it is kept.
+  final OAuthClientChecker clientChecker;
 
   /// Finds or creates the `Alembra` folder in the user's Google Drive (G1);
   /// null without Google sign-in.
