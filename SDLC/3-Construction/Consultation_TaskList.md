@@ -1,13 +1,14 @@
 # Consultation — Implementation Task List
 
-*Draft 2, 2026-12-23. Epics: **EP-003** (Roster Consultation UX & Parallel Execution) and **EP-004** (Zero-Friction Preference Capture), Release 27.1.*
+*Draft 3, 2026-12-23. Epics: **EP-003** (Roster Consultation UX & Parallel Execution) and **EP-004** (Zero-Friction Preference Capture), Release 27.1.*
 
 **Scope:** fully implement the Consultation view's Panel 2 (**Model Collaboration**: Active, Pinned and History) and Panel 3 (the **Models**, **Summary** and **Refinement** tabs), using the On Device Knowledge Cloud that is already built ([OnDeviceModel_TaskList.md](OnDeviceModel_TaskList.md)) as the user's first real Knowledge Cloud:
 
 * remove every trace of **Winner**;
 * resolve the open questions that are specific to the Consultation;
+* sign in with Google, the only account Alembra needs (D49);
 * define and configure the user's Knowledge Cloud;
-* capture every Consultation, for the long term, in that Knowledge Cloud's **Preference Store**;
+* capture every Consultation, for the long term, in the **Preference Store** in the user's own Google Drive (D50), kept in step across every device ([GoogleDrive.md](../../docs/GoogleDrive.md));
 * manage the state of the Model tabs in the Models tab;
 * generate the Summary with AI;
 * pin, archive and restore consultations in Panel 2;
@@ -35,7 +36,7 @@ Capture is in scope. D36 makes it independent of training, so everything capture
     * Frontier SaaS models, until the cloud Gateway exists (K10);
     * tests;
     * the public preview at alembra.org/app, which has no Local Model Gateway.
-* **Step C1 defines the contract.** The `KnowledgeCloudService` interface and the chat call written in C1 are the API the Local Model Gateway implements. Later, a Personal Knowledge Cloud's Gateway implements the same API. A mock of it backs the tests and the public preview.
+* **Step C1 defines the contract.** The client implements `KnowledgeCloudService` over Google Drive (C4); a mock of it backs the tests and the public preview. The chat call written in C1 is the API the Local Model Gateway implements, and later a Personal Knowledge Cloud's Gateway.
 * **Web and desktop, fully.** Every step works the same in the web app (Chrome) and the desktop app (Linux first). Where the platforms differ, the step says how each one works.
 * **Decisions** below are proposed. Confirm or change them before C1 starts; each confirmed one is recorded in [OutstandingQuestions.md](../../docs/OutstandingQuestions.md) as a D-number.
 
@@ -50,7 +51,8 @@ Capture is in scope. D36 makes it independent of training, so everything capture
 | Summary | `streamConsultation` (mock) runs automatically once every response has finished or failed, with blind labels as keys. Shown as plain text. | `app_state.dart` (`_runConsultation`) |
 | Winner | About 200 references in the app and 60 in the docs. The main ones:<br>• `ModelResponse.winner`, `toggleWinner` and *None acceptable*;<br>• `Refinement.baseModelId`, `refinedWinner` and `refinementLosers`;<br>• `PreferencePair.winner` and `winnerModelId`.<br>Pairs are built only from a Refinement of a marked Winner. | `app/lib/domain/models.dart`, `app_state.dart` and others |
 | Refinement | A text editor. Saving needs a marked Winner and an edit to it. No highlighting, no Contribution Record, no versions. | `consultation_view.dart` |
-| Storage | `ConsultationRepository` (load, save) and `PreferenceRepository`: in-memory mocks only. | `repositories.dart`, `mock_repositories.dart` |
+| Storage | `KnowledgeCloudService` (C1), with an in-memory mock only. | `repositories.dart`, `mock_knowledge_cloud.dart` |
+| Sign-in | None: the app opens straight into the workbench. | — |
 | Markdown | Responses and the Summary are shown as plain text; the app has no Markdown renderer. | — |
 | Local Model Gateway | Ollama adapter with a streaming `chat()` that only the smoke test uses; secret store; a config directory per device; Offline Lock. No consultation or storage endpoints. | `gateway/alembra_gateway/ollama.py`, `app.py`, `device.py` |
 | Account view | Lists Personal and Shared Knowledge Clouds as placeholders, with *Deploy to Google Cloud*. | `app/lib/ui/views/account_view.dart` |
@@ -66,7 +68,7 @@ Proposed 2026-12-23. **K** numbers are local to this list; each becomes a D-numb
 | **K1** | **No Winner** | **Decided 2026-12-23; recorded as D46.** Partly supersedes D28 and D30, and replaces Q19's ★ and Q39's *Winners* bullet.<br>• **No answer is ever marked best.** AI, usually a custom Knowledge Cloud model, writes the **Summary**. The user's **Refinement** can build on the Summary or not reference it at all.<br>• **None acceptable goes too.** A turn without a saved Refinement simply has no training material.<br>• **Refined Winner becomes Refinement** everywhere: the lexicon, the vision, the roadmap, the UX and the brand.<br>• **Memory Amber** marks a saved Refinement and retained memory, no longer Winners. | C0 |
 | **K2** | **How Preference Pairs are formed** (Q3, Q38 *How many per turn*) | **Recorded as D47.**<br>• **One Refinement per turn.** Its **latest saved version** is the chosen side of a DPO pair against **every response that finished**. Failed responses never take part.<br>• **The Summary is not paired**, because it is not a Roster response and is often the user's own model. What it contributed is kept in the Contribution Record (K6).<br>• **New names:** B1's `(prompt, winner, loser)` becomes **`(prompt, chosen, rejected)`**, the usual DPO terms. SFT records are `(prompt, refinement)`. | C0, C8 |
 | **K3** | **What qualifies a Refinement as training material for now** (Q37 criteria) | **Recorded as D48 and built in C0,** because without a Winner the old "any edit" rule had nothing to compare against. Saved, not empty, and not identical (ignoring whitespace) to any one response or to the Summary. Stricter criteria stay open in Q37. The Refinement tab says whether the current text qualifies, and why not. | C8 |
-| **K4** | **The user's Knowledge Cloud in 27.1, and where Consultation History is stored** (Q2; the storage parts of Q25, Q32 and Q42) | • **The first Knowledge Cloud** is the **On Device Knowledge Cloud**, run by the Local Model Gateway.<br>• **Its Preference Store** is a SQLite database in the Local Model Gateway's data directory. It holds every consultation, turn, response, Summary, Refinement version, Contribution Record and Preference Pair, and works with no network and under Offline Lock.<br>• **The browser is never the only copy:** the client keeps only an outbox of writes not yet acknowledged.<br>• **Later:** a Personal Knowledge Cloud (27.2) serves the same API. How the two sync is deferred. | C1, C3, C4, C5 |
+| **K4** | **The user's Knowledge Cloud in 27.1, and where Consultation History is stored** (was Q2; the storage parts of Q25, Q32 and Q42) | **Revised 2026-12-23 by D49 and D50.**<br>• **The first Knowledge Cloud** is the **On Device Knowledge Cloud**: its models run through the Local Model Gateway.<br>• **Its Preference Store is the user's Google Drive.** The client reads and writes Drive directly, on web and desktop: every consultation, turn, response, Summary, Refinement version, Contribution Record and Preference Pair review. Nothing passes through the Local Model Gateway, and there is no Alembra server.<br>• **Every device keeps a full local copy,** which can be rebuilt from Drive, and an outbox of changes not yet uploaded. It works with no network and under Offline Lock, and uploads when it can.<br>• **How devices stay in step** (records that are only ever added, hybrid logical clocks, and the latest change winning per field) is proposed in [GoogleDrive.md](../../docs/GoogleDrive.md) as G1 to G7.<br>• **Later:** a Personal Knowledge Cloud (27.2) trains from the same records. | C1, C3, C4, C5 |
 | **K5** | **The Consultation LLM** (Q38: which model, when it runs, what it produces, cost) | • **Which model:** chosen on the Knowledge Cloud page (C5). The default is the user's own On Device Knowledge Cloud model marked as their Consultation LLM, otherwise the largest On Device model that fits this device. "Purpose-built" means a versioned prompt template plus the user's model, not a separately trained model.<br>• **When:** automatically, once every response has finished or failed, or a set time (default 60 s) after the first one finishes, whichever comes first. A late response marks the Summary *out of date*, with **Regenerate**, which can also use another model.<br>• **What:** Markdown in fixed sections, citing responses by blind label: *Where they agree*, *Where they differ*, *Likely errors*, *Strongest elements*, and a merged *Draft*. It never names a best answer.<br>• **Blind:** it always sees blind labels, so it can never reveal which model wrote what.<br>• **Cost:** included in the status bar's Consultation cost (0 for On Device). Detailed metering belongs to Model Analytics.<br>• **Offline Lock:** only On Device models can be chosen. | C5, C7 |
 | **K6** | **Highlighting and the Contribution Record** (Q39) | • **Making a highlight:** select text in a Model tab or the Summary, then choose **Add to Refinement**: a floating button, a key (proposed `Ctrl+Shift+Enter`) or the context menu.<br>• **Where it goes:** it is inserted at the Refinement's cursor, or at the end. Submitted text stays shaded in its source, and the same text can be added again. Removing it from the Refinement does not remove the record that it was added.<br>• **What is recorded:**<br>&nbsp;&nbsp;◦ the source: a response, by model id and blind label, or the Summary, with its model;<br>&nbsp;&nbsp;◦ the text and its character range;<br>&nbsp;&nbsp;◦ when it was added, and in what order;<br>&nbsp;&nbsp;◦ where it was inserted;<br>&nbsp;&nbsp;◦ how much of it survives in the saved Refinement, computed on each save.<br>• **Storage:** kept with the turn and exported with it. | C9 |
 | **K7** | **Continuing a consultation** (Q4) | • **Any consultation that is not archived can be reopened and continued at any time.** Archived consultations can be read but not continued until restored.<br>• **Each model keeps its own thread.** When a turn has a saved Refinement, it **replaces each model's answer** in the history every model sees on the next turn, so the user's knowledge carries forward.<br>• The composer says which history is sent. A per-consultation choice can come later. | C2, C11 |
@@ -140,39 +142,63 @@ Proposed 2026-12-23. **K** numbers are local to this list; each becomes a D-numb
 - [ ] **Token counts and timings** come from Ollama's final chunk.
 - [ ] **`HttpGatewayClient`** routes On Device models here, and everything else to the sample Gateway (K10). From this step on, the desktop app and the web app with a Local Model Gateway consult real On Device models.
 
-### C3. The Preference Store *(K4, K10, K11)*
+### C3. Google sign-in *(D49, G1, G6)*
 
-- [ ] **SQLite** in the Local Model Gateway's data directory (`device.py`):
-  - tables for consultations, turns, responses, Summaries, Refinement versions, contributions and Preference Pairs;
-  - write-ahead logging, schema migrations, and a full-text index of prompts, responses and Refinements.
-- [ ] **Endpoints under `/knowledge-cloud`** implement C1's contract.
-  - Writes are idempotent, using client-generated ids, so retrying is always safe.
-  - Works under Offline Lock.
-- [ ] **Tests** run on temporary directories, never the user's real data directory. They cover a crash between writes and a migration from each earlier schema.
+- [ ] **A spike first,** against a test Google account:
+  - files written by the Desktop client can be read by the Web client in the same Google Cloud project with `drive.file`;
+  - creating a file with a reserved id twice is refused;
+  - the changes feed lists only Alembra's files.
 
-### C4. Capturing every consultation *(K4)*
+  If the first check fails, switch to the Google Picker fallback ([GoogleDrive.md](../../docs/GoogleDrive.md#both-platforms)) before going on.
+- [ ] **Alembra's Google Cloud project:**
+  - the OAuth consent screen, with brand verification;
+  - a Web client (alembra.org, and `localhost` for development) and a Desktop client;
+  - a privacy policy and terms of service on alembra.org.
+- [ ] **Web:** Google Identity Services through `google_sign_in`; access tokens renewed silently, never a refresh token in the browser.
+- [ ] **Desktop:** the system browser with a loopback redirect and PKCE, the same on Linux, Windows and macOS. The refresh token goes in the OS credential store (`flutter_secure_storage`).
+- [ ] **A sign-in screen** before the workbench. After the first sign-in, the app opens offline and under Offline Lock.
+- [ ] **The Account view** shows the Google account, with **Sign out**. Signing out warns about changes still waiting to be uploaded, and offers to remove this device's local copy.
+- [ ] **The public preview** at alembra.org/app opens without sign-in, on sample data, with a banner saying nothing is saved (G6).
+- [ ] **Tests** use a fake sign-in. A test checks that no Google token is written to shared preferences or to Drive.
 
-- [ ] **`HttpKnowledgeCloudService`.** The app loads Model Collaboration from the Knowledge Cloud on startup, a page at a time.
-- [ ] **What is written, and when:**
-  - every turn, when it is sent;
-  - every response, when it ends, with its text, tokens, latency, failure and provenance.
-- [ ] **An outbox** of writes not yet acknowledged, kept on disk on desktop and in IndexedDB on web, and replayed in order when the Local Model Gateway comes back.
-- [ ] **Tests:**
-  - a whole consultation round-trips through the store;
-  - restarting the app or the Local Model Gateway mid-stream loses at most the unfinished response;
+### C4. The Drive store and sync *(K4, K10, K11, G1 to G5, G7)*
+
+- [ ] **`DriveKnowledgeCloudService`** implements C1's contract over Drive, in the layout of [GoogleDrive.md](../../docs/GoogleDrive.md#the-layout-in-drive):
+  - the root folder, found by `appProperties`, with the two-roots rule;
+  - one folder per consultation;
+  - records that are only ever added, with HLC record ids.
+- [ ] **The fold:** records are built into C1's domain objects by the merge rules. Preference Pairs come from `preferencePairsFor`, with pair reviews laid over them.
+- [ ] **The local copy and the outbox:** one Dart database on both platforms (proposed: `sembast`), IndexedDB on web and a file on desktop.
+  - Ids are reserved with `files.generateIds`, so a repeated upload is refused, never doubled.
+  - Uploads back off on failure, and wait under Offline Lock.
+- [ ] **Reading:**
+  - a first sync on a new device, with progress;
+  - then the changes feed, every 15 seconds while the app is in front, and at once on focus, on reconnecting and when Offline Lock is turned off.
+- [ ] **Compaction** into bundles once a consultation holds more than 100 loose records, or when it is archived.
+- [ ] **The contract gains** a stream of changes from other devices and a sync status. The views update when another device's changes arrive.
+- [ ] **What is written, and when:** every turn when it is sent; every response when it ends, with its text, tokens, latency, failure and provenance; the Summary; every Refinement version and pair review.
+- [ ] **Several instances:** Web Locks and a BroadcastChannel on web, and a lock file on desktop, so only one instance syncs.
+- [ ] **Tests** run on a `FakeDrive`, with two or three simulated devices:
+  - every case in [When two devices change the same thing](../../docs/GoogleDrive.md#when-two-devices-change-the-same-thing);
+  - skewed clocks;
+  - duplicate uploads;
+  - records applied in shuffled orders, which must give the same state;
+  - restarting mid-stream loses at most the unfinished response;
   - the outbox drains in order.
 
 ### C5. The user's Knowledge Cloud *(K4, K5)*
 
 - [ ] **A Your Knowledge Cloud page** in the Account view's Panel 3. It shows:
   - the Knowledge Cloud's kind: On Device now, with Personal and Shared marked *27.2* and *27.4*;
-  - the device, and the Local Model Gateway's state, linking to the Doctor when it is not ready;
-  - where the Preference Store lives and how much space it uses;
+  - the Google account, and the `Alembra` folder in Drive, with **Open in Drive**;
+  - how much Drive space Alembra uses, and how much is free;
+  - sync: last synced, changes waiting, and the devices that have synced;
+  - this device, and the Local Model Gateway's state, linking to the Doctor when it is not ready;
   - counts of consultations, turns, Refinements and Preference Pairs.
 - [ ] **Consultation LLM settings:** the model; *Run automatically*, with the wait in seconds, or *On demand*; the template version.
 - [ ] **Export and Back up**, wired up in C14. Each Knowledge Cloud model's Training Mode stays where it is, on the model.
-- [ ] **A Knowledge Cloud status bar item** with its own dialog (D34): the Knowledge Cloud's state, unsaved writes waiting in the outbox, and a link to the page.
-- [ ] **With no Local Model Gateway,** consultations still work, and a notice says they are not being kept, linking to the Doctor. On web, the Doctor guides installing the Local Model Gateway; on desktop it starts with the app.
+- [ ] **A Knowledge Cloud status bar item** with its own dialog (D34): the sync state, changes waiting in the outbox, **Sign in again** when the token has expired, and a link to the page.
+- [ ] **With no Local Model Gateway,** consultations are still kept in Drive; only On Device models are unavailable, with a link to the Doctor. On web, the Doctor guides installing the Local Model Gateway; on desktop it starts with the app.
 
 ### C6. Model tab state *(K9)*
 
@@ -185,7 +211,7 @@ Proposed 2026-12-23. **K** numbers are local to this list; each becomes a D-numb
 
 ### C7. The Summary *(K5)*
 
-- [ ] **`POST /knowledge-cloud/summary`:** the Local Model Gateway builds the prompt from the versioned template, using blind labels only, streams the Consultation LLM's answer, and stores it with its model and template version.
+- [ ] **`POST /consultation/summary`:** the Local Model Gateway builds the prompt from the versioned template, using blind labels only, and streams the Consultation LLM's answer. The client records it in Drive, with its model and template version.
   - The template lives in the Gateway codebase, so a Personal Knowledge Cloud uses the same one.
 - [ ] **States:**
   - waiting for *n* responses, with the time left before it runs;
@@ -247,32 +273,40 @@ Proposed 2026-12-23. **K** numbers are local to this list; each becomes a D-numb
 
 ### C12. Search and history at scale
 
-- [ ] **`Ctrl+Shift+F`** uses the store's full-text index, including archived consultations when asked.
-- [ ] **Performance:** Panel 2 and search stay responsive with 10,000 turns, tested on a generated database.
+- [ ] **`Ctrl+Shift+F`** searches the device's full local copy, with an index built from it, including archived consultations when asked.
+- [ ] **Performance:**
+  - Panel 2 and search stay responsive with 10,000 turns, tested on a generated local copy;
+  - a new device's first sync of that history from a `FakeDrive` shows progress and finishes in reasonable time.
 
 ### C13. Durability
 
 - [ ] **Capture** of Summaries, Refinement versions and their Contribution Records is complete. Preference Pairs are rebuilt from the latest version, and sample responses are never paired.
 - [ ] **Recovery:**
-  - the Local Model Gateway stopped mid-turn;
-  - Ollama stopped;
-  - the disk full;
-  - two windows open on the same Knowledge Cloud: the last write wins per field, and the other window is refreshed.
+  - the app closed mid-turn;
+  - the Local Model Gateway or Ollama stopped;
+  - Drive storage full;
+  - the access token expired on web;
+  - a device offline for a week, then reconnected with changes on both sides;
+  - a device whose clock is wrong;
+  - a broken or deleted file in the `Alembra` folder;
+  - a record from a newer Alembra.
 
 ### C14. Export, backup and restore *(K11)*
 
 - [ ] **Export** the Consultation History and the Preference Pairs as versioned JSONL. The user can include or leave out archived consultations and sample responses; by default archived ones are included and sample responses are left out.
-- [ ] **Back up** writes a consistent copy of the database; **Restore** replaces it after confirmation. Both are offered on the Knowledge Cloud page.
+- [ ] **Drive is the lasting copy,** so there is no separate backup. **Download my data** saves the `Alembra` folder's records as JSONL.
+- [ ] **Import** reads an export back into Drive as records. Their ids are kept, so importing the same file twice changes nothing.
 
 ### C15. Real-device verification
 
-- [ ] **On Linux desktop and in Chrome,** with the user's real Ollama models (read-only use) and a temporary Local Model Gateway data directory:
+- [ ] **On Linux desktop and in Chrome, signed in to the same test Google account** (never the user's own Drive), with the user's real Ollama models (read-only use) and a temporary Local Model Gateway data directory:
   - several consultations with a mixed roster, continued on another day;
   - a Summary from an On Device model;
   - Refinements built from highlights;
   - pin, close, archive, restore and delete;
   - export;
-  - a restart in the middle of a stream.
+  - a restart in the middle of a stream;
+  - the same consultation continued on both devices, one of them offline for a while, with Refinements saved on both.
 - [ ] **Record the results** in a `Consultation_Verification.md`.
 - [ ] **Smoke test** the Windows and macOS builds in CI.
 - [ ] **Update** the docs and the roadmap.
@@ -282,7 +316,7 @@ Proposed 2026-12-23. **K** numbers are local to this list; each becomes a D-numb
 ## Sequencing
 
 1. **C0 first.** Removing Winner touches the domain, state, views, tests and docs that every later step changes.
-2. **C1, then C2 to C4: the contract, then real data.** After C4, every consultation is a real one: real On Device answers, captured in the user's Knowledge Cloud.
+2. **C1, then C2 to C4: the contract, then real data.** After C4, every consultation is a real one: real On Device answers, captured in the user's Google Drive and kept in step across devices.
 3. **C5 to C11 on real data.**
    * C6 (Model tabs and Markdown) comes before C7 and C9, which render inside it.
    * C8 comes before C9, which inserts into the editor.
@@ -299,7 +333,8 @@ Proposed 2026-12-23. **K** numbers are local to this list; each becomes a D-numb
 
 * **Training** in any form: [ModelTraining_TaskList.md](ModelTraining_TaskList.md).
 * **Analytics**, including the per-consultation cost meter (Q12) and contribution rates: [ModelAnalytics_TaskList.md](ModelAnalytics_TaskList.md).
-* **Personal and Shared Knowledge Clouds:** deploying them, and syncing the On Device Preference Store with them (Q31, Q33, Q35, Q42).
+* **Personal and Shared Knowledge Clouds:** deploying them, and training them from the records in Drive (Q31, Q33, Q35, Q42).
+* **Configuration in Drive:** moving the Model Inventory and settings from the Firestore mock to Drive `config.set` records ([GoogleDrive.md](../../docs/GoogleDrive.md)), after C4.
 * **Real Frontier SaaS answers:** the cloud Gateway and provider keys (Q25 to Q30).
 * **Blind Mode** (Q7). The Summary and the Contribution Record already use blind labels, so Blind Mode can be added without changing captured data.
 * **Stricter Refinement criteria** (Q37), and reviewing captured data in the Dataset view beyond what C0 changes (EP-005, see [ModelTraining_TaskList.md](ModelTraining_TaskList.md)).

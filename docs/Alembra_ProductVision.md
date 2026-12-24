@@ -55,7 +55,7 @@ Training runs on GPU compute in the Knowledge Cloud. **Nobody needs a GPU workst
 ### 1. Decoupled, Model-Agnostic Permanence
 Your intelligence is your dataset, not your current weights:
 * **Long-Term Memory (RAG):** Past conversations, documents, and imported histories live in the Knowledge Cloud's vector store, so any newly loaded model immediately inherits context.
-* **Judgment (Preference Store):** Every Consultation is stored in a portable, backend-owned Preference Store, exportable as JSONL. Each saved Refinement yields the training records: an SFT record `(prompt, refinement)` and DPO Preference Pairs `(prompt, chosen, rejected)` against every response that finished, ready for Supervised Fine-Tuning (SFT) and Direct Preference Optimization (DPO).
+* **Judgment (Preference Store):** Every Consultation is stored in a portable Preference Store in the user's own Google Drive, exportable as JSONL. Each saved Refinement yields the training records: an SFT record `(prompt, refinement)` and DPO Preference Pairs `(prompt, chosen, rejected)` against every response that finished, ready for Supervised Fine-Tuning (SFT) and Direct Preference Optimization (DPO).
 
 ### 2. High-Velocity Roster Consultation UX
 * **Cross-Platform & Web-Ready UX:** Because Alembra's Flutter client is strictly decoupled from inference, storage, and training, the exact same codebase compiles natively for **Windows, macOS, and Linux** as well as **modern web browsers (WASM / PWA)**. The client talks to one configurable Gateway URL.

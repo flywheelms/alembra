@@ -6,24 +6,6 @@ Open design decisions for Alembra. When a question is resolved, record the decis
 
 ## Priority — Blocks Release 27.1 Design
 
-### Q1. Firestore vs. sovereignty and air-gapped operation
-Firestore is the store for all configuration data. It is a Google Cloud service. Knowledge Clouds now run in the user's or organization's own Google Cloud account (D26), so Firestore can live in the same project, which eases the earlier conflict. What remains:
-- **Offline Lock / air-gapped mode** (EP-015) promises zero external network calls, yet On Device Knowledge Cloud models should keep working with no network.
-- **"Your data in your accounts"** (Product Vision): users without a Knowledge Cloud, or on the Alembra-hosted option (Q31), would keep their configuration in a project they do not own.
-
-Options:
-- **(a)** Firestore everywhere, relying on the SDK's offline cache. Simplest, but air-gapped mode only works after a first online sync, and the sovereignty claims must be softened.
-- **(b)** A configuration repository interface with a Firestore adapter as the default, plus a local adapter (for example, a JSON/SQLite store behind the Gateway) for air-gapped and self-hosted deployments.
-- **(c)** Firestore in each Knowledge Cloud's own Google Cloud project, with a local adapter only for On Device Knowledge Cloud use without a network.
-
-Also decide: which Firebase project owns the data (one per user/organization, or a shared Alembra project), and whether a Firebase account becomes a prerequisite for contributors running Alembra locally.
-
-### Q2. Confirm the backend-owned Preference Store *(applied; please confirm)*
-To let Alembra run in a browser (decision A3) with a fully decoupled UX (decision A2), the docs now say the Preference Store is owned by the backend (behind the Gateway, in the Knowledge Cloud), not by the client (the earlier `drift` / `sqlite3.wasm` plan). Browser storage can be cleared, so it must never be the only copy of the dataset.
-- Confirm this direction.
-- Should the client also keep an offline cache (for example, `drift` on desktop) that syncs to the backend?
-- Where are Preference Pairs stored in Release 27.1, before the user has a Knowledge Cloud (see Q25)?
-
 ### Q4. Multi-turn Roster Consultations
 After turn 1, what history does each model see in turn 2?
 - **Refinement carries forward:** every model continues from the user's saved Refinement (one shared thread).
@@ -72,7 +54,7 @@ All provider access goes through the Gateway (A2), and API keys are stored only 
 - **(b)** A **lightweight Gateway built into the desktop app** for Frontier SaaS models only. No hosted service is needed, but the web app is not covered, and there are two Gateway implementations to keep in step.
 - **(c)** An **Alembra-funded trial** on the starter Gateway: a few free consultations with no sign-in at all. This has the least friction, but Alembra pays for the tokens and has to prevent abuse.
 
-Also decide: where Refinements and Preference Pairs from first-run consultations are stored before the user has a Knowledge Cloud, and whether they move to its Preference Store when one is connected (see Q2).
+Where first-run consultations are stored is settled: in the user's Google Drive from the first prompt (D50).
 
 ### Q26. Existing subscriptions and vendor terms
 Consumer chat subscriptions (ChatGPT Plus, Claude Pro, Gemini subscriptions) do not include API access, and some vendors restrict third-party apps from using a consumer login. A user whose login is used against the terms may lose their account.
@@ -81,7 +63,7 @@ Consumer chat subscriptions (ChatGPT Plus, Claude Pro, Gemini subscriptions) do 
 
 ### Q27. The remote model catalog
 E3 needs the Frontier SaaS list to change without an app release. Proposed in [FrontierModelInventory.md](FrontierModelInventory.md#the-catalog): global read-only Firestore documents at `catalog/frontier/models/{catalogId}`, filled by a scheduled job from provider models endpoints and OpenRouter's models API, and published only after a person reviews the changes.
-- Approve the location and fields. Global catalog documents are a new kind of Firestore data, and Q1 applies to them too: an air-gapped install needs a bundled or locally hosted copy.
+- Approve the location and fields. Firestore is no longer used (D50), so the catalog would instead be a static JSON file published on alembra.org with each release, like the recommended Hugging Face models, with a copy bundled in the app for Offline Lock.
 - Who reviews and publishes catalog changes, and how often?
 - What happens to a user's Model Inventory when a catalog model is deprecated: a notice and suggested successor only, or automatic replacement?
 
@@ -279,13 +261,13 @@ These ideas came out of the consistency review. Each needs a yes, no, or later d
 | # | Decision | Date |
 | :--- | :--- | :--- |
 | A1 | *(Superseded by D32.)* Alembra is **100% open source** (Apache 2.0); no open-core tier. (Written when there were three products; see D24.) Adoption and developer community are the priority. | 2026-12-16 |
-| A2 | The UX stays fully decoupled and configurable so it can run in a modern web browser; all backend access goes through the Gateway. | 2026-12-16 |
+| A2 | *(Partly superseded by D50: the client also reads and writes Google Drive directly.)* The UX stays fully decoupled and configurable so it can run in a modern web browser; all backend access goes through the Gateway. | 2026-12-16 |
 | A3 | Alembra runs in a web browser or on the desktop; **Chrome** and **Linux desktop** are the initial thoroughly tested targets. | 2026-12-16 |
 | A4 | *(Superseded by D26.)* AlembraPro requires a **24 GB NVIDIA GPU**, either local or on a remote/cloud server. | 2026-12-16 |
 | B1 | *(Superseded by D47.)* Preference Pair terminology is **`(prompt, winner, loser)`**. | 2026-12-16 |
 | B2 | *(Superseded by D24.)* Product names follow [Alembra_ProductVision.md](Alembra_ProductVision.md): AlembraPro, AlembraTeam, AlembraEnterprise. | 2026-12-16 |
 | B3 | [CoreLexicon.md](CoreLexicon.md) is the canonical vocabulary and has been expanded. | 2026-12-16 |
-| C1 | Firestore stores all configuration data (scope and offline behavior still open; see Q1). | 2026-12-16 |
+| C1 | *(Superseded by D50.)* Firestore stores all configuration data (scope and offline behavior still open; see Q1). | 2026-12-16 |
 | D1 | The client UX is loosely based on VS Code: Panel 1 activity bar (Roster, Consultation, Settings), Panel 2 list, Panel 3 details; Settings opens in its own modal. See [UX_Layout.md](UX_Layout.md). | 2026-12-17 |
 | D2 | The prompt composer is pinned to the bottom of Panel 3 in the Consultation view, chat-style (was Q13). | 2026-12-17 |
 | D3 | An Active Roster button row sits above the composer; the Roster view remains where models are added and configured (was Q14). | 2026-12-17 |
@@ -301,7 +283,7 @@ These ideas came out of the consistency review. Each needs a yes, no, or later d
 | D13 | The domain is **alembra.org**. Share buttons and Copy link send potential users to the web site; Star on GitHub goes to the repository. | 2026-12-17 |
 | D14 | Share links carry a source tag (was Q23): `?ref=app-email`, `app-sms`, `app-linkedin`, and `app-copy` from the About dialog; `site-email` and `site-linkedin` from the web site. Analytics to read them is a separate decision (Q24). | 2026-12-18 |
 | D15 | *(Names superseded by D25; colors unchanged; Memory Amber marks saved Refinements, not Winners, since D46.)* Every Model Inventory entry has an `LLM_type`: **Frontier** (Frontier Coral), **Personal Cloud** (Personal Violet, new), **On Device** (Local Emerald), or **Shared Cloud** (Team Cobalt). Active Roster chips are filled in the type's color when selected and outlined when not; Memory Amber stays reserved for Winners, retained memory, and primary actions. The mark is unchanged. AlembraTeam shows no On Device or Personal Cloud models. See [BrandGuidelines.md](BrandGuidelines.md#4-color-the-roster-palette). | 2026-12-18 |
-| D16 | All configuration data (Model Inventory, Model Roster, settings) is stored in Firestore, and is mocked in memory with the same documents to support UX design, implementation, and sign-off. See [FirestoreSchema.md](FirestoreSchema.md). | 2026-12-18 |
+| D16 | *(Storage superseded by D50: configuration is kept in Google Drive; the in-memory mock stays for tests and the preview.)* All configuration data (Model Inventory, Model Roster, settings) is stored in Firestore, and is mocked in memory with the same documents to support UX design, implementation, and sign-off. See [FirestoreSchema.md](FirestoreSchema.md). | 2026-12-18 |
 | D17 | The app is dark only: no light theme and no theme setting. | 2026-12-18 |
 | D18 | Connection health is checked on startup, when a model is added to the Model Inventory, the Model Roster, or the Active Roster, and on every prompt. An unreachable model cannot be added to the Active Roster; Consult asks to remove unreachable models and continue, or says consultation is not available if none is reachable. Unreachable is shown with an error icon (see D19). See [UX_Layout.md](UX_Layout.md#connection-health). | 2026-12-18 |
 | D19 | Status is monochrome: connection health, the Gateway, responses, Preference Pairs, and the Eval Gate use a distinct icon shape per state in the normal text color, never green or red, so the `LLM_type` colors keep their one meaning. See [BrandGuidelines.md](BrandGuidelines.md#8-in-the-app). | 2026-12-18 |
@@ -334,3 +316,5 @@ These ideas came out of the consistency review. Each needs a yes, no, or later d
 | D46 | **No Winner.** No answer is ever marked best. AI, usually the user's own custom Knowledge Cloud model, writes the **Summary**; the user's **Refinement**, their own answer refined with their own knowledge and judgment, can build on the Summary and on elements of any response, or reference neither. *None acceptable* is gone too: a turn without a saved Refinement simply has no training material. **Refined Winner** is now **Refinement** everywhere, and Memory Amber marks saved Refinements and retained memory. Partly supersedes D28 and D30; removes Q19's Winner marker and Q39's Winners question. | 2026-12-23 |
 | D47 | **Preference Pairs from a Refinement** (was Q3). One Refinement per turn. Its latest saved version is the **chosen** side of a DPO pair against **every response that finished**; failed responses never take part. The Summary is not paired. Records are named **`(prompt, chosen, rejected)`** (supersedes B1), and each Refinement also yields an SFT record `(prompt, refinement)`. | 2026-12-23 |
 | D48 | **What qualifies a Refinement, for now** (part of Q37). A saved Refinement is training material unless it is empty or identical, ignoring whitespace, to one of the turn's responses or to the Summary. The Refinement tab says why when it does not qualify. Stricter criteria stay open in Q37. | 2026-12-23 |
+| D49 | **Google sign-in is required, and is the only authentication.** An Alembra account is a Google account: no Firebase account, no Alembra password, no other identity provider. After the first sign-in the app opens offline and under Offline Lock; a machine that has never been online can't sign in. See [GoogleDrive.md](GoogleDrive.md#signing-in). | 2026-12-23 |
+| D50 | **Google Drive is the store** (resolves Q1 and Q2, and Q25's storage question). On web and desktop the client reads and writes the user's own Drive directly, with no Alembra server and not through the Local Model Gateway. Drive holds consultations, Refinements, Contribution Records, Preference Pairs, analytics and configuration, and is the only lasting copy. Each device keeps a full local copy that can be rebuilt from Drive, with an outbox for changes not yet uploaded. Secrets stay out of Drive. Supersedes C1 and D16's storage; partly supersedes A2. How devices stay in step is proposed in [GoogleDrive.md](GoogleDrive.md) (G1 to G7). | 2026-12-23 |

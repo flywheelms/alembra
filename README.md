@@ -58,7 +58,7 @@ All of Alembra is free and source-available under the Business Source License 1.
 * **Cross-Platform & Web-Ready UX:** Because Alembra's Flutter client is strictly decoupled from inference, storage, and training, the exact same codebase compiles natively for **Windows, macOS, and Linux** as well as **modern web browsers (WASM / PWA)**. Initially tested on **Chrome** and **Linux desktop**. *(27.1)*
 * **Model Inventory, Model Roster & Active Roster:** Maintain one **Model Inventory** of Frontier SaaS models (e.g., Gemini, Claude via **LiteLLM**), On Device Knowledge Cloud open-weight models (via **Ollama**), and Personal and Shared Knowledge Cloud LLMs, color-coded by category; check the ones you use into your **Model Roster**; and toggle on any subset as your **Active Roster** to receive a prompt in parallel. *(27.1)*
 * **Roster Consultation UX (Tabbed & Split-Grid):** Broadcast one prompt across your **Active Roster**: a **Model tab** for each model's response, a **Summary tab** where a purpose-built **Consultation LLM** aggregates and analyzes them, and a **Refinement tab** where you refine the best elements with your own knowledge and judgment, each behind its own vertical tab on the right: **Models**, **Summary** and **Refinement**. Review them in a scalable **Tabbed View** (default for 3+ models, `Alt+1..N` to switch) with a one-click toggle to a **Split-Grid View** on wide monitors. *(27.1)*
-* **Zero-Friction Preference Capture:** Highlight the elements you agree with in any response or the Summary during a **Roster Consultation**, and refine them in place; a **Contribution Record** keeps every contribution. Each saved Refinement becomes an SFT record and DPO Preference Pairs (against every response that finished) in your backend-owned Preference Store. *(27.1)*
+* **Zero-Friction Preference Capture:** Highlight the elements you agree with in any response or the Summary during a **Roster Consultation**, and refine them in place; a **Contribution Record** keeps every contribution. Each saved Refinement becomes an SFT record and DPO Preference Pairs (against every response that finished) in your Preference Store, kept in your own Google Drive. *(27.1)*
 * **Personal Knowledge Cloud with Continual Training:** Deploy the source-available backend into your own Google Cloud account. Approved Refinements continually train your hosted LLM with **QLoRA SFT + DPO** via **Unsloth** on cloud GPU compute. *(27.2)*
 * **Pre-Promotion Regression Gate:** Every newly trained checkpoint is evaluated against a benchmark suite before promotion, to prevent catastrophic forgetting. *(27.2)*
 * **One-Click Base Model Re-Hydration:** When a superior open-weight model drops, replay your entire accumulated preference dataset onto the new base weights. *(27.3)*
@@ -79,18 +79,17 @@ Alembra is free and source-available under BSL 1.1, and we actively welcome **co
 
 ## Architecture
 
-Alembra strictly separates the **UX / preference-capture layer** (Flutter: **Windows, macOS, Linux, and modern web browsers via WASM / PWA**) from **inference, storage, and training** (Python, in the Knowledge Cloud). The client talks only to one configurable **Gateway** URL, so the same build works with any mix of model categories.
+Alembra strictly separates the **UX / preference-capture layer** (Flutter: **Windows, macOS, Linux, and modern web browsers via WASM / PWA**) from **inference and training** (Python, in the Knowledge Cloud). You sign in with Google, and your consultations, Preference Pairs and configuration are kept in your own Google Drive, which the client reads and writes directly. For models, the client talks only to one configurable **Gateway** URL, so the same build works with any mix of model categories.
 
 ```mermaid
 flowchart LR
     User["Flutter Client UX<br/>(Desktop + Web WASM / PWA<br/>Roster Consultation)"] -->|Parallel Fetch SSE + REST| Gateway
-    User -->|Configuration| Config[("Firestore<br/>Configuration")]
+    User -->|Sign-in, configuration, consultations| Drive[("Your Google Drive<br/>Preference Store + Configuration")]
     subgraph KC["Knowledge Cloud (your cloud account or Alembra-hosted)"]
         Gateway["Gateway<br/>(LiteLLM + FastAPI)"]
-        Gateway -->|Repository API| DB[("Preference Store")]
         Gateway -->|Context Retrieval| RAG[("Vector DB<br/>Qdrant / Chroma")]
         Gateway --> Serve["Knowledge Cloud LLM<br/>(vLLM / SGLang)"]
-        DB -->|Continual Training| Train["Training Pipeline<br/>(Unsloth on cloud GPU)"]
+        Drive -->|Continual Training| Train["Training Pipeline<br/>(Unsloth on cloud GPU)"]
         Train --> Eval{"Regression<br/>Eval Gate"}
         Eval -->|Pass: promote| Serve
     end
@@ -110,10 +109,11 @@ The full stack, Day-1 web-compatibility constraints, and support matrix are in [
 | **Knowledge Cloud hosting** | The user's own Google Cloud account, or Alembra-hosted |
 | **Knowledge Cloud serving** | vLLM or SGLang on cloud GPU |
 | **On Device Knowledge Cloud inference** | Ollama on the user's machine |
-| **Preference Store** | Behind the Gateway, in the Knowledge Cloud |
+| **Identity** | Google sign-in, the only account Alembra needs |
+| **Preference Store** | Your own Google Drive, read and written directly by the client |
 | **Training Pipeline** | Python + FastAPI + Unsloth on cloud GPU |
 | **Long-Term Memory** | Qdrant or Chroma (behind the Gateway) |
-| **Configuration Store** | Firestore |
+| **Configuration Store** | Your own Google Drive |
 
 ---
 
