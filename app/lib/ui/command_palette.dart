@@ -6,6 +6,7 @@ import '../domain/models.dart';
 import '../state/app_state.dart';
 import 'about_dialog.dart';
 import 'keyboard_shortcuts.dart';
+import 'views/account_view.dart';
 import 'widgets/common.dart';
 
 class _Command {
@@ -100,6 +101,7 @@ List<_Command> _allCommands(AppState state, String q, ShortcutRunner? run) {
     _Command('Toggle Offline Lock', (_, s) => s.toggleOfflineLock()),
     _Command('Training: Train now', (_, s) => s.trainNow()),
     _Command('Help: About Alembra', (ctx, _) => showAboutAlembra(ctx)),
+    if (state.account != null) _Command('Account: Sign out of Google', (ctx, _) => confirmSignOut(ctx)),
     if (state.services.sampleData != null) _Command('Reset sample data', _confirmResetSampleData),
   ].where((c) => _has(c.label, q)).toList();
 }

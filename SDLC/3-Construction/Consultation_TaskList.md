@@ -52,7 +52,7 @@ Capture is in scope. D36 makes it independent of training, so everything capture
 | Winner | About 200 references in the app and 60 in the docs. The main ones:<br>• `ModelResponse.winner`, `toggleWinner` and *None acceptable*;<br>• `Refinement.baseModelId`, `refinedWinner` and `refinementLosers`;<br>• `PreferencePair.winner` and `winnerModelId`.<br>Pairs are built only from a Refinement of a marked Winner. | `app/lib/domain/models.dart`, `app_state.dart` and others |
 | Refinement | A text editor. Saving needs a marked Winner and an edit to it. No highlighting, no Contribution Record, no versions. | `consultation_view.dart` |
 | Storage | `KnowledgeCloudService` (C1), with an in-memory mock only. | `repositories.dart`, `mock_knowledge_cloud.dart` |
-| Sign-in | None: the app opens straight into the workbench. | — |
+| Sign-in | None: the app opens straight into the workbench. *(C3 added Google sign-in.)* | — |
 | Markdown | Responses and the Summary are shown as plain text; the app has no Markdown renderer. | — |
 | Local Model Gateway | Ollama adapter with a streaming `chat()` that only the smoke test uses; secret store; a config directory per device; Offline Lock. No consultation or storage endpoints. | `gateway/alembra_gateway/ollama.py`, `app.py`, `device.py` |
 | Account view | Lists Personal and Shared Knowledge Clouds as placeholders, with *Deploy to Google Cloud*. | `app/lib/ui/views/account_view.dart` |
@@ -153,22 +153,25 @@ Proposed 2026-12-23. **K** numbers are local to this list; each becomes a D-numb
 
 ### C3. Google sign-in *(D49, G1, G6)*
 
-- [ ] **A spike first,** against a test Google account:
+- [ ] **A spike first,** against a test Google account, with `tools/drive_spike.py` *(written; to run once the project below exists)*:
   - files written by the Desktop client can be read by the Web client in the same Google Cloud project with `drive.file`;
   - creating a file with a reserved id twice is refused;
-  - the changes feed lists only Alembra's files.
+  - the changes feed lists only Alembra's files, though the test account's own file changed too.
 
-  If the first check fails, switch to the Google Picker fallback ([GoogleDrive.md](../../docs/GoogleDrive.md#both-platforms)) before going on.
-- [ ] **Alembra's Google Cloud project:**
+  If the first check fails, switch to the Google Picker fallback ([GoogleDrive.md](../../docs/GoogleDrive.md#both-platforms)) before C4.
+- [ ] **Alembra's Google Cloud project** *(the owner's to create)*:
   - the OAuth consent screen, with brand verification;
-  - a Web client (alembra.org, and `localhost` for development) and a Desktop client;
-  - a privacy policy and terms of service on alembra.org.
-- [ ] **Web:** Google Identity Services through `google_sign_in`; access tokens renewed silently, never a refresh token in the browser.
-- [ ] **Desktop:** the system browser with a loopback redirect and PKCE, the same on Linux, Windows and macOS. The refresh token goes in the OS credential store (`flutter_secure_storage`).
-- [ ] **A sign-in screen** before the workbench. After the first sign-in, the app opens offline and under Offline Lock.
-- [ ] **The Account view** shows the Google account, with **Sign out**. Signing out warns about changes still waiting to be uploaded, and offers to remove this device's local copy.
-- [ ] **The public preview** at alembra.org/app opens without sign-in, on sample data, with a banner saying nothing is saved (G6).
-- [ ] **Tests** use a fake sign-in. A test checks that no Google token is written to shared preferences or to Drive.
+  - a Web client (alembra.org, and `localhost` with a fixed port for development, plus `http://localhost:8765` as a redirect URI for the spike) and a Desktop client;
+  - the client ids as repository secrets: `ALEMBRA_GOOGLE_WEB_CLIENT_ID`, `ALEMBRA_GOOGLE_DESKTOP_CLIENT_ID` and `ALEMBRA_GOOGLE_DESKTOP_CLIENT_SECRET` (CI's release builds already pass them to the app).
+- [x] **A privacy policy and terms of service on alembra.org:** `privacy.html` and `terms.html`, linked from the landing page's footer and the sign-in screen. *Drafts: the owner reviews them before brand verification.*
+- [x] **`AuthService`** (`app/lib/data/auth/`): signs in, remembers the account's identity on the device (never a token), gives the Drive store `drive.file` access tokens, and signs out. Both platforms refuse a sign-in that left Drive unchecked. A build without Alembra's OAuth clients (`--dart-define`) has no sign-in and opens without an account.
+- [x] **Web:** Google Identity Services through `google_sign_in_web`. One click asks for the account and every scope; the token reads the account from Google's userinfo endpoint. No refresh token in the browser: an expired access token is renewed from a click, as the same account.
+- [x] **Desktop:** the system browser with a loopback redirect and PKCE, the same on Linux, Windows and macOS. The refresh token goes in the OS credential store (`flutter_secure_storage`; CI's Linux build installs `libsecret-1-dev`). Signing out deletes it and asks Google to revoke it.
+- [x] **A sign-in screen** before the workbench, with Google's own *Sign in with Google* button. After the first sign-in, the app opens offline and under Offline Lock.
+- [x] **The Account view** shows the Google account, with **Sign out** (also in the command palette), which asks first. *The warning about changes still waiting to be uploaded, and the offer to remove this device's local copy, arrive with C4's outbox and local copy (`AppState.pendingUploads`).*
+- [x] **The public preview** at alembra.org/app opens without sign-in, on sample data, with a banner saying nothing is saved (G6).
+- [x] **Tests** use a fake sign-in (`test/sign_in_screen_test.dart`), and run the desktop flow against a real loopback server and a fake Google, and the web flow against a fake Google Identity Services (`test/google_sign_in_test.dart`). A test checks that no Google token is written to shared preferences.
+- [ ] **A real sign-in,** on Linux and in Chrome, once the project exists: the refresh token lands in the credential store, the app reopens offline, and signing out revokes it.
 
 ### C4. The Drive store and sync *(K4, K10, K11, G1 to G5, G7)*
 

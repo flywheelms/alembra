@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import 'app.dart';
+import 'data/auth/auth_service.dart';
+import 'data/auth/google_auth.dart';
+import 'data/auth/prefs_account_store.dart';
 import 'data/local_model_gateway/http_gateway_client.dart';
 import 'data/local_model_gateway/http_on_device_service.dart';
 import 'data/local_model_gateway/launcher.dart';
@@ -17,7 +20,11 @@ import 'state/app_state.dart';
 /// permission to reach their computer.
 const sampleDataOnly = bool.fromEnvironment('ALEMBRA_SAMPLE_DATA');
 
-/// Entry point. Every repository is a mock except On Device models, which use
+/// Entry point. The app asks the user to sign in with Google first (D49),
+/// except in the public preview and in a build without Alembra's OAuth
+/// clients ([GoogleOAuthConfig.fromEnvironment]).
+///
+/// Every repository is a mock except On Device models, which use
 /// the real Local Model Gateway when the desktop build bundles one (the app
 /// starts it, step B7) or one answers at the URL in Settings. With the real
 /// one, On Device models answer for real (Consultation C2), and the sample On
@@ -62,6 +69,13 @@ Future<void> main() async {
         stewardship: MockStewardshipRepository(),
         config: config,
         sampleData: sample,
+        auth: sampleDataOnly
+            ? const UnavailableAuth()
+            : createGoogleAuth(
+                const GoogleOAuthConfig.fromEnvironment(),
+                RememberedAccount(await PrefsAccountStore.open()),
+              ),
+        publicPreview: sampleDataOnly,
       ),
     ),
   );

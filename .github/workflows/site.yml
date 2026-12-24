@@ -21,6 +21,8 @@ on:
     branches: [main]
     paths:
       - index.html
+      - privacy.html
+      - terms.html
       - CNAME
       - assets/branding/**
       - app/**
@@ -67,7 +69,7 @@ jobs:
       - name: Assemble the site
         run: |
           mkdir -p _site/assets/branding
-          cp index.html CNAME _site/
+          cp index.html privacy.html terms.html CNAME _site/
           cp assets/branding/*.svg _site/assets/branding/
           cp -r assets/branding/png _site/assets/branding/
           cp -r app/build/web _site/app

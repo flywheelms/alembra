@@ -5,7 +5,7 @@ Alembra asks several AI models the same question, side by side. You highlight el
 ## What you need
 
 * 64-bit Intel or AMD (x86-64).
-* Ubuntu 24.04 or a similar recent distribution with GTK 3 (any desktop that runs GNOME or GTK apps has it). On a minimal system: `sudo apt install libgtk-3-0`.
+* Ubuntu 24.04 or a similar recent distribution with GTK 3 and libsecret (any desktop that runs GNOME or GTK apps has them). On a minimal system: `sudo apt install libgtk-3-0 libsecret-1-0`.
 
 ## Run it
 

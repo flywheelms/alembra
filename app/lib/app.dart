@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'state/app_state.dart';
 import 'ui/brand.dart';
+import 'ui/sign_in_screen.dart';
 import 'ui/workbench.dart';
 
 /// Memory Amber: the brand color for retained memory and saved Refinements (docs/BrandGuidelines.md).
@@ -83,7 +84,11 @@ class _AlembraAppState extends State<AlembraApp> {
         theme: _theme(),
         themeMode: ThemeMode.dark,
         builder: (context, child) => _Zoom(factor: _state.zoomFactor, child: child!),
-        home: _state.loaded ? const Workbench() : const Scaffold(body: Center(child: AlembraMark(size: 96))),
+        home: switch (_state) {
+          AppState(loaded: false) => const Scaffold(body: Center(child: AlembraMark(size: 96))),
+          AppState(signInRequired: true) => const SignInScreen(),
+          _ => const Workbench(),
+        },
       ),
     ),
   );

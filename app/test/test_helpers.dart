@@ -1,3 +1,4 @@
+import 'package:alembra/data/auth/auth_service.dart';
 import 'package:alembra/data/mock/mock_firestore.dart';
 import 'package:alembra/data/mock/mock_on_device.dart';
 import 'package:alembra/data/mock/mock_knowledge_cloud.dart';
@@ -9,7 +10,13 @@ import 'package:alembra/state/app_state.dart';
 /// Mock services with fast timings for tests. Pass [firestore] to share
 /// configuration between app instances, or [store] to keep the review
 /// build's sample data in it, as the review build does between launches.
-Services fastServices({MockFirestore? firestore, ReviewStore? store}) {
+/// Pass [auth] to sign in with it, and [publicPreview] for alembra.org/app.
+Services fastServices({
+  MockFirestore? firestore,
+  ReviewStore? store,
+  AuthService auth = const UnavailableAuth(),
+  bool publicPreview = false,
+}) {
   var onDevice = MockOnDeviceService(stepInterval: const Duration(milliseconds: 1));
   var db = firestore ?? seededMockFirestore();
   ReviewSampleData? sample;
@@ -32,5 +39,7 @@ Services fastServices({MockFirestore? firestore, ReviewStore? store}) {
     stewardship: MockStewardshipRepository(),
     config: MockConfigRepository(firestore: db),
     sampleData: sample,
+    auth: auth,
+    publicPreview: publicPreview,
   );
 }
