@@ -79,7 +79,7 @@ static void my_application_activate(GApplication* application) {
     gtk_window_set_title(window, "Alembra");
   }
 
-  gtk_window_set_default_size(window, 1280, 720);
+  gtk_window_set_default_size(window, 1280, 800);
 
   // Window icon: data/app_icon.png next to the executable.
   g_autofree gchar* exe = g_file_read_link("/proc/self/exe", nullptr);
