@@ -2503,9 +2503,9 @@ class AppScope extends InheritedNotifier<AppState> {
   static AppState of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
 }
 
-/// Panel 2's vertical tabs.
+/// Panel 2's vertical tabs. Each consultation is on exactly one of them.
 enum CollaborationTab {
-  /// Every consultation that is not archived.
+  /// Every consultation that is neither pinned nor archived.
   active('Active'),
 
   /// The pinned ones, in the order they were pinned.
@@ -2519,7 +2519,7 @@ enum CollaborationTab {
   final String label;
 
   bool lists(Conversation c) => switch (this) {
-    active => !c.isArchived,
+    active => !c.isArchived && c.pinnedOrder == null,
     pinned => !c.isArchived && c.pinnedOrder != null,
     archived => c.isArchived,
   };
