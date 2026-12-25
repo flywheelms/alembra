@@ -7,6 +7,7 @@ import 'package:alembra/ui/keyboard_shortcuts.dart';
 import 'package:alembra/ui/settings_dialog.dart';
 import 'package:alembra/ui/views/consultation_view.dart';
 import 'package:alembra/ui/workbench.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -627,12 +628,74 @@ void main() {
       expect(find.text('EXPLAIN DPO TO AN EXECUTIVE'), findsOneWidget);
     });
 
-    testWidgets('Ctrl+\\ toggles Split-Grid and Ctrl+PageDown cycles responses', (tester) async {
+    testWidgets('Ctrl+\\ toggles Split-Grid', (tester) async {
       await pumpApp(tester);
       await press(tester, LogicalKeyboardKey.backslash, control: true);
       expect(find.byKey(const ValueKey('grid-cell-0')), findsOneWidget);
       await press(tester, LogicalKeyboardKey.backslash, control: true);
       expect(find.byKey(const ValueKey('grid-cell-0')), findsNothing);
+    });
+
+    testWidgets('vertical-tab keys act on the panel with focus', (tester) async {
+      await pumpApp(tester);
+      final state = stateOf(tester);
+      // Panel 3 by default: Models, Summary, Refinement.
+      await press(tester, LogicalKeyboardKey.pageDown, control: true);
+      expect(state.section, ConsultationSection.summary);
+      await press(tester, LogicalKeyboardKey.digit3, control: true, alt: true);
+      expect(state.section, ConsultationSection.refinement);
+      await press(tester, LogicalKeyboardKey.pageUp, control: true);
+      expect(state.section, ConsultationSection.summary);
+      expect(state.collaborationTab, CollaborationTab.active);
+      // Panel 2 once it has focus: Active, Pinned, Archived.
+      await press(tester, LogicalKeyboardKey.digit0, control: true);
+      await press(tester, LogicalKeyboardKey.pageDown, control: true);
+      expect(state.collaborationTab, CollaborationTab.pinned);
+      await press(tester, LogicalKeyboardKey.digit3, control: true, alt: true);
+      expect(state.collaborationTab, CollaborationTab.archived);
+      await press(tester, LogicalKeyboardKey.digit1, control: true, alt: true);
+      expect(state.collaborationTab, CollaborationTab.active);
+      expect(state.section, ConsultationSection.summary);
+    });
+
+    testWidgets('a Panel 1 shortcut focuses its Panel 2: Ctrl+Shift+C then Ctrl+Alt+2 shows Pinned', (tester) async {
+      await pumpApp(tester);
+      final state = stateOf(tester);
+      await press(tester, LogicalKeyboardKey.keyM, control: true, shift: true);
+      await press(tester, LogicalKeyboardKey.keyC, control: true, shift: true);
+      await press(tester, LogicalKeyboardKey.digit2, control: true, alt: true);
+      expect(state.collaborationTab, CollaborationTab.pinned);
+      expect(state.section, ConsultationSection.models);
+      // Ctrl+1 moves focus to Panel 3, whose tabs the keys then switch.
+      await press(tester, LogicalKeyboardKey.digit1, control: true);
+      await press(tester, LogicalKeyboardKey.digit2, control: true, alt: true);
+      expect(state.section, ConsultationSection.summary);
+      expect(state.collaborationTab, CollaborationTab.pinned);
+    });
+
+    testWidgets('vertical tabs show their key on a second line', (tester) async {
+      await pumpApp(tester);
+      expect(find.byTooltip('The consultations you pinned\nCtrl+Alt+2'), findsOneWidget);
+      expect(find.byTooltip('The Consultation LLM\'s analysis of the responses\nCtrl+Alt+2'), findsOneWidget);
+    });
+
+    testWidgets('on Windows, AltGr (Ctrl with the right Alt) still types instead of switching tabs', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      try {
+        await pumpApp(tester);
+        final state = stateOf(tester);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.altRight);
+        await tester.sendKeyEvent(LogicalKeyboardKey.digit2);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.altRight);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+        await tester.pumpAndSettle();
+        expect(state.section, ConsultationSection.models);
+        await press(tester, LogicalKeyboardKey.digit2, control: true, alt: true);
+        expect(state.section, ConsultationSection.summary);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
     });
 
     testWidgets('a key the user changes takes effect and shows in hints', (tester) async {

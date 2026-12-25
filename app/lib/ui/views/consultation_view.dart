@@ -211,11 +211,15 @@ class _ConversationTreeState extends State<ConversationTree> {
                 key: ValueKey('collaboration-tab-${t.name}'),
                 icon: _icons[t]!,
                 label: t.label,
-                tooltip: switch (t) {
-                  CollaborationTab.active => 'Every consultation that is not archived',
-                  CollaborationTab.pinned => 'The consultations you pinned',
-                  CollaborationTab.archived => 'Archived consultations: restore one to continue it, or delete it',
-                },
+                tooltip: state.keymap.hintBelowAt(
+                  switch (t) {
+                    CollaborationTab.active => 'Every consultation that is not archived',
+                    CollaborationTab.pinned => 'The consultations you pinned',
+                    CollaborationTab.archived => 'Archived consultations: restore one to continue it, or delete it',
+                  },
+                  AppShortcut.tabAtIndex,
+                  t.index,
+                ),
                 selected: tab == t,
                 onTap: () => state.showCollaborationTab(t),
               ),
@@ -561,12 +565,16 @@ class _SectionRail extends StatelessWidget {
             },
             label: s.label,
             selected: state.section == s,
-            tooltip: switch (s) {
-              ConsultationSection.models => 'Each model\'s response, in tabs or Split-Grid View',
-              ConsultationSection.summary => 'The Consultation LLM\'s analysis of the responses',
-              ConsultationSection.refinement =>
-                'Your own answer, refined with your own knowledge and judgment: the only training material',
-            },
+            tooltip: state.keymap.hintBelowAt(
+              switch (s) {
+                ConsultationSection.models => 'Each model\'s response, in tabs or Split-Grid View',
+                ConsultationSection.summary => 'The Consultation LLM\'s analysis of the responses',
+                ConsultationSection.refinement =>
+                  'Your own answer, refined with your own knowledge and judgment: the only training material',
+              },
+              AppShortcut.tabAtIndex,
+              s.index,
+            ),
             busy: switch (s) {
               ConsultationSection.models => turn.responses.any((r) => running(r.status)),
               ConsultationSection.summary => turn.summaryStatus == ResponseStatus.streaming,

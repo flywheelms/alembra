@@ -92,10 +92,6 @@ void main() {
     expect(state.refinementTabIndex, n + 1);
     state.selectResponse(n + 1);
     expect(state.activeResponseIndex, n + 1);
-    state.cycleResponse(1);
-    expect(state.activeResponseIndex, 0);
-    state.cycleResponse(-1);
-    expect(state.activeResponseIndex, n + 1);
     state.selectResponse(n + 2);
     expect(state.activeResponseIndex, n + 1);
   });
@@ -208,13 +204,29 @@ void main() {
     expect(state.responseLabel(r), 'Response ${r.blindLabel}');
   });
 
-  test('cycleResponse wraps around the tabs, Summary and Refinement included', () async {
+  test('cycleSection moves through Models, Summary and Refinement, wrapping around', () async {
     final state = await loadedState();
     final n = state.selectedTurn!.responses.length;
-    expect(state.activeResponseIndex, 0);
-    state.cycleResponse(-1);
+    state.selectResponse(1);
+    state.cycleSection(1);
+    expect(state.section, ConsultationSection.summary);
+    state.cycleSection(1);
+    expect(state.section, ConsultationSection.refinement);
+    state.cycleSection(1);
+    // Models reopens on the Model tab last shown.
+    expect(state.activeResponseIndex, 1);
+    state.cycleSection(-1);
     expect(state.activeResponseIndex, n + 1);
-    state.cycleResponse(1);
-    expect(state.activeResponseIndex, 0);
+  });
+
+  test('cycleCollaborationTab moves through Active, Pinned and Archived, wrapping around', () async {
+    final state = await loadedState();
+    expect(state.collaborationTab, CollaborationTab.active);
+    state.cycleCollaborationTab(-1);
+    expect(state.collaborationTab, CollaborationTab.archived);
+    state.cycleCollaborationTab(1);
+    expect(state.collaborationTab, CollaborationTab.active);
+    state.cycleCollaborationTab(1);
+    expect(state.collaborationTab, CollaborationTab.pinned);
   });
 }

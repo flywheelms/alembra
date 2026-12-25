@@ -1825,6 +1825,12 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Shows the next (+1) or previous (-1) of Panel 2's vertical tabs, wrapping around.
+  void cycleCollaborationTab(int delta) {
+    const tabs = CollaborationTab.values;
+    showCollaborationTab(tabs[(collaborationTab.index + delta) % tabs.length]);
+  }
+
   /// The consultations [tab] lists: Active by last activity, Pinned in their
   /// order, Archived newest first.
   List<Conversation> consultationsIn(CollaborationTab tab) {
@@ -1962,10 +1968,12 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Shows the next (+1) or previous (-1) tab, wrapping around.
-  void cycleResponse(int delta) {
+  /// Shows the next (+1) or previous (-1) of Panel 3's vertical tabs (Models,
+  /// Summary, Refinement), wrapping around.
+  void cycleSection(int delta) {
     if (selectedTurn == null) return;
-    selectResponse((activeResponseIndex + delta) % _tabCount);
+    const sections = ConsultationSection.values;
+    selectSection(sections[(section.index + delta) % sections.length]);
   }
 
   // ── Keyboard shortcuts & window ──────────────────────────────────────────

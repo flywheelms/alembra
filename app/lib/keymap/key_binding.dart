@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show SingleActivator;
 
@@ -109,7 +110,9 @@ class KeyStroke {
 
   bool get hasModifier => ctrl || alt || meta;
 
-  SingleActivator get activator => SingleActivator(key, control: ctrl, shift: shift, alt: alt, meta: meta);
+  SingleActivator get activator => ctrl && alt
+      ? _CtrlAltActivator(key, shift: shift, meta: meta)
+      : SingleActivator(key, control: ctrl, shift: shift, alt: alt, meta: meta);
 
   /// The parts as shown on key caps: `['Ctrl', 'Shift', 'P']`.
   List<String> get parts => [
@@ -228,4 +231,18 @@ class KeyBinding {
 
   @override
   String toString() => label;
+}
+
+/// A Ctrl+Alt shortcut that leaves AltGr alone. Windows reports AltGr as Ctrl
+/// with the right Alt, so AltGr+2, which types `@` on many European layouts,
+/// would otherwise run Ctrl+Alt+2 instead of typing. On Windows a Ctrl+Alt
+/// shortcut therefore takes the left Alt only.
+class _CtrlAltActivator extends SingleActivator {
+  const _CtrlAltActivator(super.trigger, {super.shift, super.meta}) : super(control: true, alt: true);
+
+  @override
+  bool accepts(KeyEvent event, HardwareKeyboard state) =>
+      super.accepts(event, state) &&
+      !(defaultTargetPlatform == TargetPlatform.windows &&
+          state.logicalKeysPressed.contains(LogicalKeyboardKey.altRight));
 }

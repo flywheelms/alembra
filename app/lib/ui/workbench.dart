@@ -94,8 +94,9 @@ class _WorkbenchState extends State<Workbench> {
         if (state.isStreaming) state.stopStreaming();
       }),
       AppShortcut.responseAtIndex => (i) => inConsultation(() => state.selectResponse(i)),
-      AppShortcut.nextResponse => (_) => inConsultation(() => state.cycleResponse(1)),
-      AppShortcut.previousResponse => (_) => inConsultation(() => state.cycleResponse(-1)),
+      AppShortcut.nextTab => (_) => inConsultation(() => _cycleTab(state, 1)),
+      AppShortcut.previousTab => (_) => inConsultation(() => _cycleTab(state, -1)),
+      AppShortcut.tabAtIndex => (i) => inConsultation(() => _showTab(state, i)),
       AppShortcut.toggleLayout => (_) => inConsultation(state.toggleLayout),
       AppShortcut.zoomIn => (_) => state.zoomBy(1),
       AppShortcut.zoomOut => (_) => state.zoomBy(-1),
@@ -105,24 +106,51 @@ class _WorkbenchState extends State<Workbench> {
     };
   }
 
-  /// Shows [v] with Panel 2 open, like VS Code's view shortcuts.
+  /// Shows [v] with Panel 2 open and focused, like VS Code's view shortcuts,
+  /// so keys for the panel with focus act on it next: `Ctrl+Shift+C` then
+  /// `Ctrl+Alt+2` shows Pinned.
   void _show(AppState state, AppView v) {
     if (v != AppView.account && !state.visibleViews.contains(v)) return;
     if (state.view != v) state.setView(v);
     if (!state.sidePanelVisible) state.toggleSidePanel();
+    // After the frame that builds the view's Panel 2.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focusSideScope();
+    });
+  }
+
+  void _focusSideScope() {
+    _sideScope.requestFocus();
+    if (_sideScope.focusedChild == null) _sideScope.nextFocus();
+  }
+
+  /// Whether Panel 2 has focus; otherwise the vertical-tab shortcuts act on Panel 3.
+  bool get _sidePanelFocused => _sideScope.hasFocus;
+
+  /// The next or previous vertical tab of the panel with focus.
+  void _cycleTab(AppState state, int delta) {
+    if (_sidePanelFocused && state.sidePanelVisible) {
+      state.cycleCollaborationTab(delta);
+    } else {
+      state.cycleSection(delta);
+    }
+  }
+
+  /// Vertical tab [index], counted from the top, of the panel with focus.
+  void _showTab(AppState state, int index) {
+    if (_sidePanelFocused && state.sidePanelVisible) {
+      if (index < CollaborationTab.values.length) state.showCollaborationTab(CollaborationTab.values[index]);
+    } else if (index < ConsultationSection.values.length && state.selectedTurn != null) {
+      state.selectSection(ConsultationSection.values[index]);
+    }
   }
 
   void _focusSidePanel(AppState state) {
-    void focus() {
-      _sideScope.requestFocus();
-      if (_sideScope.focusedChild == null) _sideScope.nextFocus();
-    }
-
     if (state.sidePanelVisible) {
-      focus();
+      _focusSideScope();
     } else {
       state.toggleSidePanel();
-      WidgetsBinding.instance.addPostFrameCallback((_) => focus());
+      WidgetsBinding.instance.addPostFrameCallback((_) => _focusSideScope());
     }
   }
 
