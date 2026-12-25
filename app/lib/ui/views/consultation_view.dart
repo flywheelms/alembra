@@ -568,7 +568,7 @@ class _SectionRail extends StatelessWidget {
             tooltip: state.keymap.hintBelowAt(
               switch (s) {
                 ConsultationSection.models => 'Each model\'s response, in tabs or Split-Grid View',
-                ConsultationSection.summary => 'The Consultation LLM\'s analysis of the responses',
+                ConsultationSection.summary => 'The Consultation Model\'s analysis of the responses',
                 ConsultationSection.refinement =>
                   'Your own answer, refined with your own knowledge and judgment: the only training material',
               },
@@ -621,7 +621,7 @@ class _TabbedResponses extends StatelessWidget {
   }
 }
 
-/// The Summary tab: the Consultation LLM's analysis of the responses.
+/// The Summary tab: the Consultation Model's analysis of the responses.
 class _SummaryBody extends StatelessWidget {
   const _SummaryBody({required this.turn});
 
@@ -632,9 +632,9 @@ class _SummaryBody extends StatelessWidget {
     final theme = Theme.of(context);
     final text = switch (turn.summaryStatus) {
       _ when turn.summary.isNotEmpty => turn.summary,
-      ResponseStatus.waiting => 'The Consultation LLM analyzes the responses once they have all arrived.',
+      ResponseStatus.waiting => 'The Consultation Model analyzes the responses once they have all arrived.',
       ResponseStatus.streaming => 'Analyzing…',
-      _ => 'No analysis: the responses were stopped before the Consultation LLM ran.',
+      _ => 'No analysis: the responses were stopped before the Consultation Model ran.',
     };
     return Column(
       key: const ValueKey('summary-body'),
@@ -649,11 +649,11 @@ class _SummaryBody extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'Consultation LLM: analysis of ${countOf(turn.responses.length, 'response')}',
+                  'Consultation Model: analysis of ${countOf(turn.responses.length, 'response')}',
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              const OpenQuestionBadge('Q38', tooltip: 'Which model is the Consultation LLM, and when it runs: Q38'),
+              const OpenQuestionBadge('Q38', tooltip: 'Which model is the Consultation Model, and when it runs: Q38'),
             ],
           ),
         ),

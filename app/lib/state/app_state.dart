@@ -2146,7 +2146,7 @@ class AppState extends ChangeNotifier {
     _persist((s) => s.recordSummary(c.id, turn));
   }
 
-  /// Runs the Consultation LLM once every response of [turn] has finished or failed.
+  /// Runs the Consultation Model once every response of [turn] has finished or failed.
   void _finishIfAllArrived(Turn turn) {
     if (turn.responses.every((r) => r.status == ResponseStatus.done || r.status == ResponseStatus.error)) {
       _runConsultation(turn);
@@ -2174,10 +2174,10 @@ class AppState extends ChangeNotifier {
     return smaller.last;
   }
 
-  /// Estimated cost per token of a Consultation LLM call (Q38: which model it is).
+  /// Estimated cost per token of a Consultation Model call (Q38: which model it is).
   static const consultationCostPerToken = 0.00001;
 
-  /// Runs the Consultation LLM over [turn]'s finished responses, once every
+  /// Runs the Consultation Model over [turn]'s finished responses, once every
   /// response has arrived (Q38: automatic or on demand is open).
   void _runConsultation(Turn turn) {
     if (turn.summaryStatus != ResponseStatus.waiting) return;
@@ -2217,7 +2217,7 @@ class AppState extends ChangeNotifier {
           _recordResponse(c, t, r);
         }
       }
-      // Stopping also stops the Consultation LLM, or keeps it from starting.
+      // Stopping also stops the Consultation Model, or keeps it from starting.
       if (t.summaryStatus != ResponseStatus.done) {
         t.summaryStatus = ResponseStatus.done;
         _recordSummary(t);

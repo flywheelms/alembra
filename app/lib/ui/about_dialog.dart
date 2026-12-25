@@ -147,7 +147,7 @@ class _AboutAlembraDialogState extends State<AboutAlembraDialog> {
                       title: 'Consult multiple models at once',
                       body:
                           'Ask Frontier SaaS, On Device Knowledge Cloud, and Knowledge Cloud models the same question, and let the '
-                          'Consultation LLM compare their answers.',
+                          'Consultation Model compare their answers.',
                     ),
                     const _Feature(
                       icon: Icons.star_outline,

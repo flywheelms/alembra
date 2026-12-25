@@ -212,7 +212,7 @@ List<StatusEntry> statusEntries(AppState state) {
       name: 'Session cost',
       text: 'Session cost \$${state.consultationCost.toStringAsFixed(3)}',
       description:
-          'The estimated cost of the consultations in this session: Frontier SaaS models and the Consultation LLM. '
+          'The estimated cost of the consultations in this session: Frontier SaaS models and the Consultation Model. '
           'On Device Knowledge Cloud models cost nothing; Personal and Shared Knowledge Cloud compute is billed by your cloud account.',
       tooltip: 'Estimated cost of consultations in this session',
     ),

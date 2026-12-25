@@ -179,7 +179,7 @@ const _responses = <String, String>{
 String mockResponseFor(RosterModel model, String prompt) =>
     _responses[model.id] ?? 'This is a mock response from ${model.name}.';
 
-/// The mock Consultation LLM's analysis of [responses], keyed by blind label.
+/// The mock Consultation Model's analysis of [responses], keyed by blind label.
 /// It names responses only by label, so it is safe in Blind Mode.
 String mockSummaryFor(String prompt, Map<String, String> responses) {
   if (responses.isEmpty) return 'No responses to analyze yet.';

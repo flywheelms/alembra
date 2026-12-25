@@ -30,7 +30,7 @@
 | Source | What it gives | From |
 | :--- | :--- | :--- |
 | Responses | Model and provenance, tokens, time to first token, tokens per second, latency, failure kind, `sample` | Consultation C2, C4 |
-| Summaries | Consultation LLM, template version, time, whether it was out of date or regenerated | Consultation C7 |
+| Summaries | Consultation Model, template version, time, whether it was out of date or regenerated | Consultation C7 |
 | Refinement versions | Text, starting point (empty, the Summary's draft, or a response), versions, time spent | Consultation C8 |
 | Contribution Record | Each addition's source, text, order, and how much survives in the saved Refinement | Consultation C9 |
 | Model Inventory | `LLM_type`, cost per token, quantization, device | Firestore |
@@ -46,7 +46,7 @@
 | **M2** | **A North Star without Winners** (K1 removes the Winner, so *win rate* no longer exists) | **Contribution Rate** *(concept adopted 2026-12-23; how it is determined is still to be decided)*. One candidate: the share of a saved Refinement's surviving text that came from each model, measured from the Contribution Record. The North Star becomes **the contribution rate of the user's own Knowledge Cloud models against Frontier SaaS models**, measured on blind consultations once Blind Mode exists (Q7).<br>• Also reported: how often a response or the Summary was the starting point, and **your own share**, the text in the Refinement that came from no source.<br>• Update the Product Vision, the roadmap's *blind win-rate tracking* and the lexicon to match. |
 | **M3** | **The cost meter** (Q12) | • **What is counted:** the cost of every response and Summary, from its input and output tokens and the model's price. On Device models cost nothing in money, but their time and GPU-seconds are shown.<br>• **Where it is shown:**<br>&nbsp;&nbsp;◦ per turn, in Panel 3's turn header;<br>&nbsp;&nbsp;◦ per consultation, in Panel 2;<br>&nbsp;&nbsp;◦ per session, day and month, in the status bar's cost dialog (D34).<br>• **Before sending:** an estimate for the Active Roster is shown before Consult.<br>• **Budgets:** optional daily and monthly budgets in Settings warn before a prompt would exceed them.<br>• **Sample answers:** their costs are labeled *estimate (sample)*. |
 | **M4** | **Where reports live** | A new **Analytics** view in Panel 1:<br>• Panel 2 lists the reports;<br>• Panel 3 shows the selected report, with filters for date range, models, model categories, task types, archived consultations and sample responses.<br>Charts follow one consistent, monochrome-friendly style that keeps the `LLM_type` colors' meaning (BrandGuidelines §4). |
-| **M5** | **Task types** | For per-task reports and roster suggestions:<br>• The Consultation LLM labels each turn with a task type (code, writing, analysis, research, other) in the same call that writes the Summary.<br>• The user can change the label.<br>• A consultation's type is the most common type among its turns. |
+| **M5** | **Task types** | For per-task reports and roster suggestions:<br>• The Consultation Model labels each turn with a task type (code, writing, analysis, research, other) in the same call that writes the Summary.<br>• The user can change the label.<br>• A consultation's type is the most common type among its turns. |
 | **M6** | **Roster suggestions** (P4) | From contribution rate, cost and speed by task type, Alembra suggests an Active Roster for a new prompt. Eventually it suggests answering with On Device and Knowledge Cloud models first, consulting Frontier SaaS models only on request. Suggestions are never applied without the user's click. |
 
 ---
@@ -93,7 +93,7 @@
 - [ ] **Decide how Contribution Rate is determined** (M2), then report it per model and per category.
 - [ ] **Starting points:** how often each response and the Summary was the starting point.
 - [ ] **Your own share** of each Refinement.
-- [ ] **The Summary's value:** how much of its draft survives, by Consultation LLM and template version. This tells which model and template to use for the Summary.
+- [ ] **The Summary's value:** how much of its draft survives, by Consultation Model and template version. This tells which model and template to use for the Summary.
 
 ### AN6. Task types *(M5)*
 

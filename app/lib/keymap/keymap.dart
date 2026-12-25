@@ -89,17 +89,19 @@ enum AppShortcut {
     category: ShortcutCategory.views,
     action: 'Focus Panel 2',
     description: 'Move keyboard focus to the list panel, opening it if hidden.',
-    defaultKeys: ['ctrl+0'],
+    // Ctrl and the panel's number. VS Code's Ctrl+0 is left out, so the keypad's
+    // Ctrl+NumPad0 keeps its own job, Reset zoom.
+    defaultKeys: ['ctrl+2'],
     command: 'workbench.action.focusSideBar',
-    vsCodeAction: 'Focus into Primary Side Bar',
+    browserMayCapture: true,
   ),
   focusDetail(
     category: ShortcutCategory.views,
     action: 'Focus Panel 3',
     description: 'Move keyboard focus to the details panel (the prompt composer in Consultation).',
-    defaultKeys: ['ctrl+1'],
+    // Ctrl and the panel's number; Ctrl+1 is kept free for Panel 1.
+    defaultKeys: ['ctrl+3'],
     command: 'workbench.action.focusFirstEditorGroup',
-    vsCodeAction: 'Focus First Editor Group',
     browserMayCapture: true,
   ),
   showConsultation(

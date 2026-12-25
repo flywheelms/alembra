@@ -70,7 +70,7 @@ Defined in [`app/lib/data/consultation_json.dart`](../app/lib/data/consultation_
 | `schemaVersion` | integer | `1` |
 | `id`, `prompt`, `createdAt` | string | |
 | `responses` | array of responses | In the Active Roster order when the prompt was sent |
-| `summary` | object | `text`, `status` (`waiting`, `streaming`, `done`, `error`), `modelId` (the Consultation LLM), `templateVersion` (the prompt template it was given), `outOfDate` (a response arrived or was retried after it ran) |
+| `summary` | object | `text`, `status` (`waiting`, `streaming`, `done`, `error`), `modelId` (the Consultation Model), `templateVersion` (the prompt template it was given), `outOfDate` (a response arrived or was retried after it ran) |
 | `refinementVersions` | array of Refinements | Oldest first; only the latest is training material |
 
 ### Response

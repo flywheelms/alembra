@@ -90,12 +90,12 @@ The details of each page are open (Q41).
 0. **Heading: the consultation's description.** The heading shows the description like any panel heading, or *New consultation* until one is given, with a pencil immediately to its right. The pencil, or clicking the text, turns it into a text box (with the hint *New consultation* when empty); Enter or clicking away saves what was typed, and Escape leaves it unchanged. If a prompt is sent before a description is given, the prompt's opening words become the description. Panel 2 lists a consultation without one as *New consultation*.
 1. **Response area (the Consultation panel):** three **vertical tabs** run down its right edge, **Models**, **Summary** and **Refinement**, so the models are kept apart from the Summary and the Refinement (D38). When Panel 3 has focus, `Ctrl+PageDown` / `Ctrl+PageUp` and `Ctrl+Alt+1` to `3` switch them, as in Panel 2 (D55). A newly submitted prompt opens on **Models**; Models reopens on the Model tab last shown. Each vertical tab shows a spinner while its content is still arriving, and Refinement turns Memory Amber once a Refinement is saved.
    * **Models → Model tabs:** one per Active Roster model, in a row of tabs in the **Tabbed View** (the default for 3+ models), or side by side in the **Split-Grid View**, which shows only the models. Choosing either view shows Models. Each Model tab shows that model's streamed response. Its status glyph uses the same monochrome shapes as connection status: a spinner while the response streams, ● when it is complete, ■ if it failed.
-   * **Summary:** the output of the **Consultation LLM**, AI (usually the user's own custom Knowledge Cloud model) that compares, analyzes and summarizes the Model tabs' responses: where they agree and disagree, likely errors, and their strongest elements. It never names a best answer (D46). Its output is model output: it is never training material on its own.
+   * **Summary:** the output of the **Consultation Model**, AI (usually the user's own custom Knowledge Cloud model) that compares, analyzes and summarizes the Model tabs' responses: where they agree and disagree, likely errors, and their strongest elements. It never names a best answer (D46). Its output is model output: it is never training material on its own.
    * **Refinement:** where the user writes their own answer, refined with their own knowledge and judgment. It starts empty; **Start from** copies in the Summary or a finished response to build on, or the user writes from scratch. Only a saved Refinement becomes training material, and for now it qualifies unless it is identical to a response or to the Summary (D48). Saving pairs it against every response that finished (D47); **Discard** removes it and its Preference Pairs.
 
    **Highlighting (D31):** in any Model tab or the Summary tab, the user literally highlights the elements they agree with. Each highlight they submit appears in the Refinement tab, where it can be moved around and edited. Alembra keeps a **Contribution Record** of every contribution to the Refinement: which tab and model it came from, the highlighted text, where it was placed, and how it was edited.
 
-   How the Consultation LLM is chosen and run, and the details of highlighting and the Contribution Record, are open (Q38, Q39).
+   How the Consultation Model is chosen and run, and the details of highlighting and the Contribution Record, are open (Q38, Q39).
 2. **Model Roster** (the Model Roster bar): one chip per model **checked in the Roster column of the Model Inventory** (unchecked models do not appear). Selecting a chip puts that model in the **Active Roster**, which receives the next prompt, without leaving the Consultation view. So there are two levels: the Roster column decides which models are in the bar, and the bar decides which of them are consulted. Each chip shows the color and icon of the model's category (Frontier SaaS, Personal Knowledge Cloud, On Device Knowledge Cloud, Shared Knowledge Cloud): a solid fill when selected, a colored outline when not (see [BrandGuidelines.md](BrandGuidelines.md#8-in-the-app)). The row is labeled **Model Roster** (the filled chips already show which models are active), with the Model Inventory glyph to its left; glyph and label are one click target that does the same as the Model Inventory glyph in Panel 1 (it opens the Model Inventory).
 3. **Prompt composer:** pinned to the bottom of Panel 3, chat-style.
    * **Voice input (D39):** a microphone inside the right end of the composer turns voice input on. Recognized words go in at the cursor, and the user can keep typing and editing while it listens: words still being recognized update in place, and once the user edits them, only words heard after the edit are added. A ring around the microphone counts down; voice input turns off after **10 seconds** (configurable in Settings: 5–60 seconds), when **Consult** (or `Ctrl+Enter`) sends the prompt, or when the microphone is clicked again. What it heard stays in the prompt.
@@ -161,7 +161,7 @@ Every item in the Status bar dialog ends with a `>` glyph and opens that item's 
 | Unreachable models | Each unreachable Active Roster model, with **Test connection** and **Remove from the Active Roster**; open the Model Inventory. |
 | Offline Lock | An on/off switch, and which Active Roster models it blocks. |
 | Blind Mode | **Blind Mode for this consultation**, an on/off switch, and **On for every new consultation**, the default a new consultation starts from, off until the user turns it on. Each consultation keeps its own (D53), so revealing one reveals no other. |
-| Session cost | This session's cost, and the rate of each paid Active Roster model and of the Consultation LLM. |
+| Session cost | This session's cost, and the rate of each paid Active Roster model and of the Consultation Model. |
 | Zoom | Zoom out, zoom in, and reset to 100%. |
 | Keyboard chord | Show keyboard shortcuts. |
 | Approved pairs | Approved and total Preference Pairs; open the Dataset; export approved pairs as JSONL. |
@@ -186,7 +186,7 @@ VS Code's editor area already supports tabs and side-by-side split groups, which
 | :--- | :--- |
 | One Model tab per Active Roster model | One editor tab per response |
 | Vertical **Models**, **Summary** and **Refinement** tabs | Activity bar views of a secondary side bar, switching what the area shows |
-| **Summary** (Consultation LLM analysis) | A read-only editor, like a diff or preview |
+| **Summary** (Consultation Model analysis) | A read-only editor, like a diff or preview |
 | **Refinement** (the user's Refinement) | An editable editor |
 | **Tabbed View** (default for 3+ models) | Tabs in a single editor group |
 | **Split-Grid View** | Split editor groups |
@@ -220,7 +220,7 @@ Alembra is built for power users, and many of them already know VS Code. Alembra
 8. **Chords as in VS Code.** Two-key chords such as `Ctrl+K Ctrl+S` are supported. After the first key, the status bar shows that Alembra is waiting for the second key; the chord is cancelled after 3 seconds or by any other key.
 9. **Users can change any key.** Settings > Keyboard Shortcuts lets users change, add, remove, or reset keys with a key recorder (as in VS Code: press the keys, then Enter; Escape cancels). Changes are saved in Settings (Firestore) in VS Code `keybindings.json` format. A key the user assigns wins over a default that uses the same key, and the list marks keys used twice.
 10. **Bring your VS Code keys.** Users can paste their VS Code `keybindings.json`: entries for VS Code commands Alembra also has are applied on top of the defaults, `-command` entries remove a default, and other commands and `when` clauses are skipped. Users can also copy their Alembra changes out as `keybindings.json`.
-11. **Mark browser conflicts.** Some keys are kept by Chrome in a browser tab (for example `Ctrl+N`, `Ctrl+Tab`, `Ctrl+PageDown`, and possibly `Alt+1..9` and `Ctrl+1`). They stay bound for desktop and installed PWA windows, and the Keyboard Shortcuts list marks them so web users know to use the command palette or change the key. *(Q22)*
+11. **Mark browser conflicts.** Some keys are kept by Chrome in a browser tab (for example `Ctrl+N`, `Ctrl+Tab`, `Ctrl+PageDown`, and possibly `Alt+1..9`, `Ctrl+2` and `Ctrl+3`). They stay bound for desktop and installed PWA windows, and the Keyboard Shortcuts list marks them so web users know to use the command palette or change the key. *(Q22)*
 12. **Same keys on every platform for now.** macOS (`Cmd` in place of `Ctrl`) is best-effort until it becomes a tested target.
 
 ### Implemented shortcuts
@@ -236,8 +236,8 @@ Settings > Keyboard Shortcuts (or `Ctrl+K Ctrl+S`) shows the current list in the
 | `Ctrl+Shift+S`, `Ctrl+,` | Open Settings | Open Settings (`Ctrl+,`) |
 | `Ctrl+K Ctrl+S` | Show keyboard shortcuts | Keyboard Shortcuts |
 | `Ctrl+B` | Show or hide Panel 2 | Toggle Primary Side Bar |
-| `Ctrl+0` | Focus Panel 2 | Focus into Primary Side Bar |
-| `Ctrl+1` | Focus Panel 3 (the prompt composer in Consultation) | Focus First Editor Group |
+| `Ctrl+2` | Focus Panel 2 | *(Alembra; VS Code's `Ctrl+0`)* |
+| `Ctrl+3` | Focus Panel 3 (the prompt composer in Consultation) | *(Alembra; VS Code's `Ctrl+1`)* |
 | `Ctrl+Shift+M`, `Ctrl+Shift+X` | Show Model Inventory | Show Extensions (`Ctrl+Shift+X`) |
 | `Ctrl+Shift+C`, `Ctrl+Shift+E` | Show Consultation (Chrome keeps `Ctrl+Shift+C` for its DevTools) | Show Explorer (`Ctrl+Shift+E`) |
 | `Ctrl+Shift+D` | Show Dataset | *(Alembra)* |
@@ -247,7 +247,7 @@ Settings > Keyboard Shortcuts (or `Ctrl+K Ctrl+S`) shows the current list in the
 | `Ctrl+Enter` | Send prompt | *(Alembra)* |
 | `Escape` | Stop responses | *(Alembra)* |
 | `Alt+1` … `Alt+9` | Show response 1–9 | Open Editor at Index |
-| `Ctrl+PageDown` / `Ctrl+PageUp` | Next / previous vertical tab of the panel with focus (Panel 2 when the app opens; then the panel last clicked, or reached with `Ctrl+0`, `Ctrl+1` or a Panel 1 shortcut), wrapping around: Active, Pinned and Archived in Panel 2; Models, Summary and Refinement in Panel 3 | Open Next / Previous Editor |
+| `Ctrl+PageDown` / `Ctrl+PageUp` | Next / previous vertical tab of the panel with focus (Panel 2 when the app opens; then the panel last clicked, or reached with `Ctrl+2`, `Ctrl+3` or a Panel 1 shortcut), wrapping around: Active, Pinned and Archived in Panel 2; Models, Summary and Refinement in Panel 3 | Open Next / Previous Editor |
 | `Ctrl+Alt+1` … `Ctrl+Alt+3` | Show that vertical tab of the panel with focus, counted from the top. On Windows only the left Alt works, so AltGr keeps typing characters such as `@` | *(Alembra)* |
 | `Ctrl+\` | Toggle Tabbed / Split-Grid View | Split Editor |
 | `Ctrl+=` / `Ctrl+-` | Zoom in / out (10% steps, 50–200%) | Zoom In / Zoom Out |
@@ -255,7 +255,7 @@ Settings > Keyboard Shortcuts (or `Ctrl+K Ctrl+S`) shows the current list in the
 | `F11` | Toggle full screen | Toggle Full Screen |
 | `Ctrl+Q` | Quit Alembra (desktop app only; in a browser, close the tab with `Ctrl+W`) | Quit |
 
-**Digits work on the numeric keypad too** (with NumLock on): `Ctrl+Alt+NumPad2` is `Ctrl+Alt+2`, and `Alt+NumPad1` is `Alt+1`. Two exceptions: `Ctrl+NumPad0` keeps its own job, Reset zoom; and on Windows, where Alt with keypad digits types a character (`Alt+0233` is é), `Alt+1` … `Alt+9` take the top row only. A Panel 1 shortcut (all but Settings, which opens a window) also puts focus in its view's Panel 2, so the vertical-tab keys act there next: `Ctrl+Shift+C` then `Ctrl+Alt+2` shows Pinned. About Alembra and Data Steward Review have no shortcut yet; they are reached from the activity bar or the command palette.
+**Ctrl and a panel's number focuses it:** `Ctrl+2` for Panel 2 and `Ctrl+3` for Panel 3. `Ctrl+1` is kept free for Panel 1, and VS Code's `Ctrl+0` and `Ctrl+1` are not defaults (users can add them back), so the keypad's `Ctrl+NumPad0` keeps Reset zoom. **Digits work on the numeric keypad too** (with NumLock on): `Ctrl+Alt+NumPad2` is `Ctrl+Alt+2`, and `Alt+NumPad1` is `Alt+1`. Two exceptions: `Ctrl+NumPad0` keeps its own job, Reset zoom; and on Windows, where Alt with keypad digits types a character (`Alt+0233` is é), `Alt+1` … `Alt+9` take the top row only. A Panel 1 shortcut (all but Settings, which opens a window) also puts focus in its view's Panel 2, so the vertical-tab keys act there next: `Ctrl+Shift+C` then `Ctrl+Alt+2` shows Pinned. About Alembra and Data Steward Review have no shortcut yet; they are reached from the activity bar or the command palette.
 
 ---
 

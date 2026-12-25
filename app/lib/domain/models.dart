@@ -364,7 +364,7 @@ class Turn {
   final DateTime createdAt;
   final List<ModelResponse> responses;
 
-  /// The Consultation LLM's analysis of the responses, shown in the
+  /// The Consultation Model's analysis of the responses, shown in the
   /// Summary tab. Model output: never training material.
   String summary = '';
   ResponseStatus summaryStatus = ResponseStatus.waiting;
