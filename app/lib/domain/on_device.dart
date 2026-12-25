@@ -67,9 +67,13 @@ extension ModelSourceLabel on ModelSource {
 /// The Local Model Gateway the client is connected to, and the machine it runs on.
 /// On web and desktop alike, "this device" is that machine (G2).
 class LocalModelGatewayInfo {
-  const LocalModelGatewayInfo({required this.version, required this.deviceId, required this.deviceName});
+  const LocalModelGatewayInfo({required this.version, required this.deviceId, required this.deviceName, this.api = 0});
 
   final String version;
+
+  /// The interface it offers (`localModelGatewayApi` in version.dart). 0 when
+  /// it reports none: a Local Model Gateway from before step C2.
+  final int api;
 
   /// A stable id for the machine, stored on each On Device model it installs.
   final String deviceId;
@@ -186,6 +190,10 @@ abstract final class Remediations {
 
   /// Web: install the Local Model Gateway once.
   static const installLocalModelGateway = 'installLocalModelGateway';
+
+  /// The Local Model Gateway and the client offer different interfaces: one of
+  /// them needs updating ([LocalModelGatewayMismatch]).
+  static const updateLocalModelGateway = 'updateLocalModelGateway';
 
   /// Web: the browser refused alembra.org access to a local address.
   static const allowLocalNetwork = 'allowLocalNetwork';
@@ -614,4 +622,38 @@ String? hfRepoOf(String? providerModelId) {
     caseSensitive: false,
   ).firstMatch(providerModelId ?? '');
   return match?.group(1)!.toLowerCase();
+}
+
+/// A Local Model Gateway whose interface is not the one the client needs
+/// ([LocalModelGatewayInfo.api]). The client explains how to bring the two in
+/// step, which depends on where the Local Model Gateway came from.
+class LocalModelGatewayMismatch {
+  const LocalModelGatewayMismatch({
+    required this.info,
+    required this.needed,
+    required this.url,
+    required this.startedByApp,
+    required this.builtFromSource,
+  });
+
+  final LocalModelGatewayInfo info;
+
+  /// The interface the client needs.
+  final int needed;
+
+  final String url;
+
+  /// The desktop app started it from its own bundle.
+  final bool startedByApp;
+
+  /// The app was built from source, so it does not know its own version and
+  /// bundles whatever gateway/dist held when it was built.
+  final bool builtFromSource;
+
+  /// Older than the client needs: it lacks routes, so On Device models cannot
+  /// answer. Otherwise it is newer than the client, which then needs updating.
+  bool get gatewayOutOfDate => info.api < needed;
+
+  /// Tells one mismatch from another, so each is explained once.
+  String get key => '$url|${info.version}|${info.api}|$needed';
 }

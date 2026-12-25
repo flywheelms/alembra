@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -278,6 +281,14 @@ class _Fix extends StatelessWidget {
         ),
       ]),
       Remediations.startLocalModelGateway || Remediations.installLocalModelGateway => const _InstallLocalModelGateway(),
+      Remediations.updateLocalModelGateway when state.localModelGatewayMismatch != null => _Actions([
+        FilledButton.icon(
+          key: const Key('fix-update-local-model-gateway'),
+          onPressed: () => showLocalModelGatewayMismatch(context, state.localModelGatewayMismatch!),
+          icon: const Icon(Icons.help_outline, size: 16),
+          label: const Text('How to fix this'),
+        ),
+      ]),
       Remediations.allowLocalNetwork => const _Steps(
         key: Key('fix-allow-local-network'),
         intro: 'Allow alembra.org to reach this computer:',
@@ -969,3 +980,135 @@ class _Simulator extends StatelessWidget {
     );
   }
 }
+
+/// Where alembra.org offers the desktop app.
+const _downloadUrl = 'https://alembra.org/#download';
+
+/// Explains a [LocalModelGatewayMismatch] and how to resolve it, which depends
+/// on where the Local Model Gateway came from: the bundle of a build from
+/// source, the bundle of a release, or a copy installed on its own.
+Future<void> showLocalModelGatewayMismatch(BuildContext context, LocalModelGatewayMismatch mismatch) {
+  AppScope.of(context).markLocalModelGatewayMismatchExplained(mismatch);
+  return showDialog<void>(
+    context: context,
+    builder: (_) => LocalModelGatewayMismatchDialog(mismatch: mismatch),
+  );
+}
+
+class LocalModelGatewayMismatchDialog extends StatelessWidget {
+  const LocalModelGatewayMismatchDialog({super.key, required this.mismatch, this.platform});
+
+  final LocalModelGatewayMismatch mismatch;
+
+  /// The desktop platform whose commands to show; null follows this one.
+  final TargetPlatform? platform;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final m = mismatch;
+    final windows = (platform ?? defaultTargetPlatform) == TargetPlatform.windows;
+    final os = switch (platform ?? defaultTargetPlatform) {
+      TargetPlatform.windows => 'windows',
+      TargetPlatform.macOS => 'macos',
+      _ => 'linux',
+    };
+    final who = 'The Local Model Gateway at ${m.url} (version ${m.info.version})';
+    final List<Widget> body = switch (m) {
+      _ when !m.gatewayOutOfDate && state.onWeb => [
+        _Note('$who is newer than this page of Alembra.'),
+        const _Note('Reload the page to get the latest Alembra, then choose Re-check.'),
+      ],
+      _ when !m.gatewayOutOfDate && m.builtFromSource => [
+        _Note('$who is newer than this copy of Alembra, which was built from source.'),
+        const _Note('Close Alembra, bring your copy of the source up to date, and build Alembra again:'),
+        const _Command(label: 'Update the source', command: 'git pull'),
+        _Command(label: 'Build Alembra again and start it', command: _buildCommand(os)),
+      ],
+      _ when !m.gatewayOutOfDate => [
+        _Note('$who is newer than this copy of Alembra.'),
+        const _Note('Close Alembra, install the latest Alembra from alembra.org, and open it again.'),
+        const _Link(label: 'Download Alembra', url: _downloadUrl),
+      ],
+      _ when m.startedByApp && m.builtFromSource => [
+        _Note(
+          '$who is older than this copy of Alembra needs, so On Device models cannot answer. '
+          'Alembra was built from source, and a build copies the Local Model Gateway that gateway/dist '
+          'held at the time, which was packaged from older source.',
+        ),
+        const _Note(
+          'Close Alembra, package the Local Model Gateway again from the same source, and build Alembra again:',
+        ),
+        _Command(
+          label: 'Package the Local Model Gateway (in the repository folder)',
+          command: windows
+              ? r'cd gateway; .venv\Scripts\python packaging\build.py; cd ..'
+              : 'cd gateway && .venv/bin/python packaging/build.py && cd ..',
+        ),
+        _Command(label: 'Build Alembra again and start it', command: _buildCommand(os)),
+        if (os == 'linux') ...[
+          const _Note(
+            'Or run the launcher, which packages the Local Model Gateway again whenever its source has changed, '
+            'then builds and starts Alembra:',
+          ),
+          const _Command(
+            label: 'Package if needed, build and start (in the repository folder)',
+            command: 'bin/alembra.sh',
+          ),
+        ],
+      ],
+      _ when m.startedByApp => [
+        _Note(
+          '$who came with this copy of Alembra but is older than it needs, so On Device models cannot answer. '
+          'The installation is incomplete.',
+        ),
+        const _Note('Close Alembra, install it again from alembra.org, and open it again.'),
+        const _Link(label: 'Download Alembra', url: _downloadUrl),
+      ],
+      _ => [
+        _Note(
+          '$who is older than this copy of Alembra needs, so On Device models cannot answer. '
+          'It was installed on its own, so it does not update with Alembra.',
+        ),
+        const _InstallLocalModelGateway(),
+        if (!state.onWeb)
+          const _Note(
+            'Or let Alembra start the Local Model Gateway it comes with: clear the Local Model Gateway URL '
+            'in Settings and open Alembra again.',
+          ),
+      ],
+    };
+    return AlertDialog(
+      key: const Key('local-model-gateway-mismatch'),
+      title: Text(m.gatewayOutOfDate ? 'Local Model Gateway out of date' : 'Alembra out of date'),
+      content: SizedBox(
+        width: 560,
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: body),
+        ),
+      ),
+      actions: [
+        TextButton(
+          key: const Key('local-model-gateway-mismatch-recheck'),
+          onPressed: () {
+            Navigator.of(context).pop();
+            unawaited(state.runDoctor());
+          },
+          child: const Text('Re-check'),
+        ),
+        FilledButton(
+          key: const Key('local-model-gateway-mismatch-close'),
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Close'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Builds the desktop app from source and starts it, from the repository folder.
+String _buildCommand(String os) => switch (os) {
+  'windows' => r'cd app; flutter build windows --debug; .\build\windows\x64\runner\Debug\alembra.exe',
+  'macos' => 'cd app && flutter build macos --debug && open build/macos/Build/Products/Debug/Alembra.app',
+  _ => 'cd app && flutter build linux --debug && ./build/linux/x64/debug/bundle/alembra',
+};

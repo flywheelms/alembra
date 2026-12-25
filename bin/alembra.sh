@@ -17,6 +17,11 @@ Usage: alembra.sh [-web | -stop]
 Build the Alembra client (Flutter) from source, start it, and return to the
 console. Build errors are shown; the running app logs to a file.
 
+The desktop version bundles the Local Model Gateway that gateway/dist holds.
+When the Gateway's source is newer than that copy, or there is none, it is
+packaged again first (gateway/packaging/build.py), so the app never bundles
+a Local Model Gateway older than itself.
+
   (no argument)   Start the Ubuntu desktop version
   -web            Start the web version in Chrome (served from localhost)
   -stop           Stop the app and the local web server
@@ -35,12 +40,15 @@ For hot reload while developing, run "flutter run" in the app/ directory instead
 
 Requires Flutter on your PATH. The desktop version also needs:
   sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev
+and, to package the Local Model Gateway, its environment:
+  cd gateway && python3 -m venv .venv && .venv/bin/pip install -e '.[dev,package]'
 EOF
 }
 
 # Resolve the repository root from this script's real location.
 script_dir="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 app_dir="$(cd "$script_dir/../app" && pwd)"
+gateway_dir="$(cd "$script_dir/../gateway" && pwd)"
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/alembra"
 web_port="${ALEMBRA_WEB_PORT:-8484}"
 
@@ -102,6 +110,37 @@ if ! command -v flutter >/dev/null 2>&1; then
   exit 1
 fi
 
+# Packages the Local Model Gateway again when its source (the package, the
+# packaging scripts or pyproject.toml) is newer than gateway/dist's copy, or
+# there is none. The desktop build bundles that copy as it is.
+package_gateway_if_stale() {
+  local packaged="$gateway_dir/dist/alembra-local-model-gateway/alembra-local-model-gateway"
+  local why=""
+  if [[ ! -x "$packaged" ]]; then
+    why="none is packaged yet"
+  elif [[ -n "$(find "$gateway_dir/alembra_gateway" "$gateway_dir/packaging" "$gateway_dir/pyproject.toml" \
+    -newer "$packaged" -type f -not -path '*/__pycache__/*' -not -name '_build.py' -print -quit)" ]]; then
+    why="its source has changed since it was packaged"
+  fi
+  [[ -z "$why" ]] && return 0
+
+  local python="$gateway_dir/.venv/bin/python"
+  if [[ ! -x "$python" ]] || ! "$python" -c 'import PyInstaller' 2>/dev/null; then
+    echo "alembra.sh: the Local Model Gateway needs packaging ($why), but gateway/.venv has no PyInstaller." >&2
+    echo "  Set it up with: cd $gateway_dir && python3 -m venv .venv && .venv/bin/pip install -e '.[dev,package]'" >&2
+    echo "  Building without packaging it: the app bundles what gateway/dist holds, if anything." >&2
+    return 0
+  fi
+  echo "Packaging the Local Model Gateway ($why)…"
+  local log="$state_dir/package-local-model-gateway.log"
+  if ! (cd "$gateway_dir" && "$python" packaging/build.py) >"$log" 2>&1; then
+    echo "alembra.sh: packaging the Local Model Gateway failed. Log: $log" >&2
+    tail -n 20 "$log" >&2
+    exit 1
+  fi
+  tail -n 1 "$log"
+}
+
 cd "$app_dir"
 
 # Google sign-in, when Alembra's OAuth clients are in the environment.
@@ -111,6 +150,7 @@ for name in ALEMBRA_GOOGLE_DESKTOP_CLIENT_ID ALEMBRA_GOOGLE_DESKTOP_CLIENT_SECRE
 done
 
 if [[ "$mode" == "desktop" ]]; then
+  package_gateway_if_stale
   echo "Building the Alembra desktop app…"
   flutter build linux --debug "${google[@]}"
   bundle="$(find "$app_dir/build/linux" -path '*/debug/bundle/alembra' -type f | head -n 1)"

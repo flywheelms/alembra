@@ -411,7 +411,12 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
   @override
   Future<LocalModelGatewayInfo> status() async {
     _requireRunning();
-    return const LocalModelGatewayInfo(version: alembraVersion, deviceId: mockDeviceId, deviceName: mockDeviceName);
+    return const LocalModelGatewayInfo(
+      version: alembraVersion,
+      api: localModelGatewayApi,
+      deviceId: mockDeviceId,
+      deviceName: mockDeviceName,
+    );
   }
 
   @override

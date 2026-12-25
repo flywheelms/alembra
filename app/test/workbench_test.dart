@@ -208,6 +208,24 @@ void main() {
       expect(find.byKey(ValueKey('delete-${c.id}')), findsNothing);
     });
 
+    testWidgets('a consultation with no turns cannot be pinned or archived', (tester) async {
+      await pumpApp(tester);
+      final state = appStateOf(tester);
+      state.newConversation();
+      await tester.pumpAndSettle();
+      final c = state.selectedConversation!;
+      expect(c.turns, isEmpty);
+      expect(find.byKey(ValueKey('consultation-row-${c.id}')), findsOneWidget);
+      expect(find.byKey(ValueKey('pin-${c.id}')), findsNothing);
+      expect(find.byKey(ValueKey('archive-${c.id}')), findsNothing);
+      expect(find.byKey(ValueKey('delete-${c.id}')), findsNothing);
+      // Nor through the state, from a shortcut or the command palette later.
+      state.togglePin(c.id);
+      state.archiveConsultation(c.id);
+      expect(c.pinnedOrder, isNull);
+      expect(c.isArchived, isFalse);
+    });
+
     testWidgets('pin and unpin: Pinned lists what is pinned', (tester) async {
       await pumpApp(tester);
       final state = appStateOf(tester);

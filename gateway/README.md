@@ -9,7 +9,7 @@ The Python backend the Flutter client talks to (FastAPI). It runs in two modes f
 
 | Route | What it does |
 | :--- | :--- |
-| `GET /api/v1/device` | Version, and this machine's id and name |
+| `GET /api/v1/device` | Version, interface level (`api`, see below), and this machine's id and name |
 | `GET /api/v1/device/models` | Every model in Ollama, with its size, quantization, parameter size, family and KV cache per token |
 | `POST /api/v1/device/models/pull` | `{"model": "…"}`. Progress as server-sent events (`progress`, then `error` if it fails); closing the stream cancels the pull, and Ollama resumes it next time. A model that does not exist is a 404 |
 | `DELETE /api/v1/device/models/{name}` | Deletes the weights |
@@ -85,6 +85,10 @@ The Hugging Face token (D45) is kept in the operating system's credential store 
 .venv/bin/pip install -e '.[package]'
 .venv/bin/python packaging/build.py --archive
 ```
+
+A desktop build of the app copies whatever `dist/` holds, so package again after changing the Gateway, then build the app again. `bin/alembra.sh` does both: it packages again first whenever the Gateway's source is newer than `dist/`.
+
+**Interface level.** `GET /api/v1/device` reports `api`, the interface this Local Model Gateway offers (`API` in `alembra_gateway/__init__.py`). Raise it, and `localModelGatewayApi` in `app/lib/version.dart` with it, whenever the client comes to need a route or field an older Local Model Gateway lacks. A Local Model Gateway that reports a lower level, or none (one from before Consultation C2, which has no chat route), fails the Doctor's Local Model Gateway check, and the app explains in a modal how to update it. That depends on where it came from: the bundle of a build from source (package it again and build the app again), the bundle of a release (install Alembra again), or one installed on its own (run the install command again). A higher level warns that Alembra needs updating. Unlike the version, the level is known in a build from source, which does not know its own version and so does not compare releases.
 
 It writes `dist/alembra-local-model-gateway/`, a program of that name with its libraries (about 50 MB; always in device mode), and with `--archive` the standalone download `dist/alembra-local-model-gateway-<os>-<arch>.tar.gz` (`linux-x64`, `macos-arm64`; on Windows `windows-x64.zip`) with its `.sha256`. PyInstaller does not cross-compile, so each system's program is built on that system. On Windows it is a windowed program, so starting it at sign-in or from the app opens no console window; started without pipes, its output goes to `local-model-gateway.log` in its settings folder. The version comes from the git tag (`git describe`), as the client's does, so a release's client and Local Model Gateway carry one version number; a source checkout is `0.1.0`, as in `app/pubspec.yaml` (a test keeps them in step).
 
