@@ -6,6 +6,7 @@ import 'package:alembra/data/mock/mock_knowledge_cloud.dart';
 import 'package:alembra/data/mock/mock_repositories.dart';
 import 'package:alembra/data/mock/review_sample_data.dart';
 import 'package:alembra/data/mock/review_store.dart';
+import 'package:alembra/data/repositories.dart';
 import 'package:alembra/state/app_state.dart';
 
 /// Mock services with fast timings for tests. Pass [firestore] to share
@@ -20,6 +21,7 @@ Services fastServices({
   OAuthClientChecker clientChecker = const NoClientCheck(),
   DriveRoot? driveRoot,
   bool publicPreview = false,
+  KnowledgeCloudService? knowledgeCloud,
 }) {
   var onDevice = MockOnDeviceService(stepInterval: const Duration(milliseconds: 1));
   var db = firestore ?? seededMockFirestore();
@@ -37,7 +39,7 @@ Services fastServices({
     onDevice: onDevice,
     launcher: MockLocalModelGatewayLauncher(onDevice, stepInterval: const Duration(milliseconds: 1)),
     roster: MockRosterRepository(firestore: db),
-    knowledgeCloud: MockKnowledgeCloudService(),
+    knowledgeCloud: knowledgeCloud ?? MockKnowledgeCloudService(),
     training: MockTrainingService(stepInterval: const Duration(milliseconds: 1)),
     memory: MockMemoryService(),
     stewardship: MockStewardshipRepository(),

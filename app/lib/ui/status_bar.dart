@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../data/repositories.dart';
+
 import '../domain/models.dart';
 import '../state/app_state.dart';
 import 'keyboard_shortcuts.dart';
@@ -105,6 +107,26 @@ List<StatusEntry> statusEntries(AppState state) {
       text: state.gatewayConnected ? 'Gateway: ${state.config.gatewayUrl}' : 'Gateway: disconnected',
       description: 'The connection to the Gateway, which sends every model request to its provider and keeps API keys.',
       tooltip: state.gatewayConnected ? 'Connected to the Gateway' : 'Not connected to the Gateway',
+    ),
+    StatusEntry(
+      id: 'sync',
+      barKey: const Key('sync-status'),
+      shown: state.syncStatus.connected || state.syncStatus.pending > 0 || state.syncStatus.error != null,
+      icon: state.syncStatus.error != null ? Icons.cloud_off_outlined : Icons.cloud_done_outlined,
+      name: 'Google Drive',
+      text: switch (state.syncStatus) {
+        SyncStatus(firstSync: (final done, final total)) => 'Drive: downloading $done of $total',
+        SyncStatus(paused: true, :final pending) =>
+          'Drive: waiting for Offline Lock${pending > 0 ? ' ($pending)' : ''}',
+        SyncStatus(error: _?, :final pending) => 'Drive: not synced${pending > 0 ? ' ($pending waiting)' : ''}',
+        SyncStatus(pending: final n) when n > 0 => 'Drive: $n ${n == 1 ? 'change' : 'changes'} waiting',
+        _ => 'Drive: synced',
+      },
+      description:
+          'Your consultations, Refinements and Preference Pairs are kept in the Alembra folder in your own Google Drive. '
+          'Every change is saved on this device at once and uploaded in order; changes from your other devices are '
+          'read every 15 seconds. Offline, or under Offline Lock, changes wait on this device and upload later.',
+      tooltip: state.syncStatus.error ?? 'Saved to your Google Drive',
     ),
     StatusEntry(
       id: 'gpu',

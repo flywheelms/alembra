@@ -1,0 +1,565 @@
+/// The Preference Store in the user's Google Drive (Consultation C4, D50,
+/// G1 to G5; docs/GoogleDrive.md). Every change is applied to the device's
+/// local copy at once and queued in the outbox; the outbox uploads records
+/// in order, and the changes feed brings in other devices' records. The
+/// state is folded from the records, the same way on every device.
+library;
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+
+import '../../domain/models.dart';
+import '../consultation_json.dart';
+import '../drive/drive_client.dart';
+import '../knowledge_queries.dart';
+import '../repositories.dart';
+import 'fold.dart';
+import 'hlc.dart';
+import 'local_store.dart';
+import 'sync_record.dart';
+
+/// Opens the local copy named for one Google account.
+typedef OpenLocalStore = Future<LocalStore> Function(String name);
+
+class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
+  DriveKnowledgeCloudService({
+    required this.openStore,
+    required this.deviceName,
+    required this.fallback,
+    this.pollInterval = const Duration(seconds: 15),
+    DateTime Function()? now,
+    Random? random,
+  }) : _now = now ?? DateTime.now,
+       _random = random ?? Random.secure();
+
+  final OpenLocalStore openStore;
+
+  /// This device's name in records, such as `Chrome on Linux`.
+  final String deviceName;
+
+  /// Answers while no account is open: the non-functional UX review's
+  /// sample data. Never synced.
+  final KnowledgeCloudService fallback;
+
+  /// How often the changes feed is read while connected.
+  final Duration pollInterval;
+  final DateTime Function() _now;
+  final Random _random;
+
+  LocalStore? _store;
+  String? _account;
+  late HlcClock _clock;
+  late String _replica;
+  final List<SyncRecord> _records = [];
+  FoldedState _state = fold(const []);
+
+  DriveClient? _drive;
+  String? _rootId;
+  Timer? _poll;
+  Future<void>? _running;
+  bool _again = false;
+
+  final _remote = StreamController<void>.broadcast();
+  final _status = ValueNotifier(const SyncStatus());
+
+  @override
+  Stream<void> get remoteChanges => _remote.stream;
+
+  @override
+  ValueListenable<SyncStatus> get syncStatus => _status;
+
+  /// Whether an account's local copy is open.
+  bool get isOpen => _store != null;
+
+  /// This replica's id, once open.
+  String get replica => _replica;
+
+  // ── Lifecycle ────────────────────────────────────────────────────────────
+
+  /// Opens the local copy of [accountId] (each account has its own, so
+  /// switching accounts never mixes data), or closes it when null.
+  Future<void> openFor(String? accountId) async {
+    if (accountId == _account && (accountId == null) == (_store == null)) return;
+    await close();
+    if (accountId == null) return;
+    final store = await openStore('account-$accountId');
+    var replica = await store.meta<String>('replica');
+    if (replica == null) {
+      replica = newReplicaId(_random);
+      await store.setMeta('replica', replica);
+    }
+    _replica = replica;
+    _clock = HlcClock(replica, now: _now);
+    _records
+      ..clear()
+      ..addAll(await store.records());
+    for (final r in _records) {
+      if (Hlc.tryParse(r.recordId) case final hlc?) _clock.observe(hlc);
+    }
+    _store = store;
+    _account = accountId;
+    _state = fold(_records);
+    _status.value = SyncStatus(pending: await store.pendingCount());
+  }
+
+  /// Closes the local copy (signing out). It stays on the device.
+  Future<void> close() async {
+    disconnect();
+    await _running;
+    await _store?.close();
+    _store = null;
+    _account = null;
+    _records.clear();
+    _state = fold(const []);
+    _status.value = const SyncStatus();
+  }
+
+  /// Starts syncing with the `Alembra` folder [rootId]: now, then every
+  /// [pollInterval].
+  void connect(DriveClient drive, String rootId) {
+    if (_store == null) return;
+    _drive = drive;
+    _rootId = rootId;
+    _status.value = _status.value.copyWith(connected: true);
+    _poll?.cancel();
+    _poll = Timer.periodic(pollInterval, (_) => unawaited(sync()));
+    unawaited(sync());
+  }
+
+  void disconnect() {
+    _poll?.cancel();
+    _poll = null;
+    _drive = null;
+    _rootId = null;
+    if (_store != null) _status.value = _status.value.copyWith(connected: false);
+  }
+
+  /// Waits under Offline Lock: no Drive call is made until it is lifted.
+  set paused(bool value) {
+    if (value == _status.value.paused) return;
+    _status.value = _status.value.copyWith(paused: value);
+    if (!value) unawaited(sync());
+  }
+
+  /// Uploads the outbox, then reads the changes feed. Called on a timer,
+  /// after every change, on focus and when Offline Lock is lifted. Calls
+  /// made while one runs make it run once more.
+  Future<void> sync() {
+    if (_running != null) {
+      _again = true;
+      return _running!;
+    }
+    return _running = _syncLoop().whenComplete(() => _running = null);
+  }
+
+  Future<void> _syncLoop() async {
+    do {
+      _again = false;
+      final drive = _drive, root = _rootId, store = _store;
+      if (drive == null || root == null || store == null || _status.value.paused) return;
+      _status.value = _status.value.copyWith(syncing: true);
+      try {
+        await _push(drive, root, store);
+        await _pull(drive, store);
+        _status.value = _status.value.copyWith(
+          syncing: false,
+          lastSynced: _now(),
+          error: () => null,
+          firstSync: () => null,
+          pending: await store.pendingCount(),
+        );
+      } on DriveException catch (e) {
+        _status.value = _status.value.copyWith(syncing: false, error: () => e.message, firstSync: () => null);
+        return;
+      }
+    } while (_again);
+  }
+
+  // ── Writing ──────────────────────────────────────────────────────────────
+
+  static const _bodyKey = 'kind';
+  static const _recordKind = 'record';
+
+  Future<void> _push(DriveClient drive, String root, LocalStore store) async {
+    var entries = await store.outbox();
+    final missing = entries.where((e) => e.fileId == null).toList();
+    if (missing.isNotEmpty) {
+      final ids = await drive.generateIds(min(missing.length, 1000));
+      for (var i = 0; i < ids.length; i++) {
+        await store.reserve(missing[i].key, ids[i]);
+      }
+      entries = await store.outbox();
+    }
+    for (final e in entries) {
+      final fileId = e.fileId;
+      if (fileId == null) break; // More than 1000 waiting: the rest go next time.
+      final record = await store.record(e.recordId);
+      if (record != null) {
+        try {
+          await drive.createJson(
+            record.fileName,
+            record.toJson(),
+            parent: await _folderFor(drive, root, store, record),
+            id: fileId,
+            appProperties: {
+              _bodyKey: _recordKind,
+              'recordId': record.recordId,
+              'schemaVersion': '${record.schemaVersion}',
+              'consultationId': ?record.consultationId,
+            },
+          );
+        } on DriveFailure catch (f) {
+          // Sent again after a timeout: Drive already has it.
+          if (!f.alreadyExists) rethrow;
+        }
+      }
+      await store.uploaded(e.key, fileId, e.recordId);
+      _status.value = _status.value.copyWith(pending: max(0, _status.value.pending - 1));
+    }
+  }
+
+  /// The folder a record goes in: `consultations/<id>/`, or `tombstones/`.
+  Future<String> _folderFor(DriveClient drive, String root, LocalStore store, SyncRecord r) async {
+    if (r.kind == RecordKind.consultationDeleted) return _folder(drive, store, 'tombstones', 'tombstones', root);
+    final cid = r.consultationId;
+    if (cid == null) return _folder(drive, store, 'config', 'config', root);
+    final parent = await _folder(drive, store, 'consultations', 'consultations', root);
+    return _folder(drive, store, 'consultation:$cid', cid, parent);
+  }
+
+  /// A folder found by its `folder` tag, or created. Two devices creating
+  /// one at once make two; records are found by their own tags, so either works.
+  Future<String> _folder(DriveClient drive, LocalStore store, String key, String name, String parent) async {
+    final cached = await store.meta<String>('folder:$key');
+    if (cached != null) return cached;
+    final found = await drive.list("appProperties has { key='folder' and value='$key' }");
+    final id = found.isNotEmpty
+        ? found.first.id
+        : (await drive.createFolder(name, parent: parent, appProperties: {'folder': key})).id;
+    await store.setMeta('folder:$key', id);
+    return id;
+  }
+
+  // ── Reading ──────────────────────────────────────────────────────────────
+
+  Future<void> _pull(DriveClient drive, LocalStore store) async {
+    var token = await store.meta<String>('pageToken');
+    if (token == null) {
+      // A new device: save the page token first, so changes made during the
+      // first download are caught by the changes feed afterwards.
+      final start = await drive.startPageToken();
+      final files = [
+        ...await drive.list("appProperties has { key='$_bodyKey' and value='$_recordKind' }"),
+        ...await drive.list("appProperties has { key='$_bodyKey' and value='bundle' }"),
+      ];
+      await _download(drive, store, files, firstSync: true);
+      await store.setMeta('pageToken', start);
+      token = start;
+    }
+    final (changes, next) = await drive.changes(token);
+    await _download(drive, store, [
+      for (final c in changes)
+        if (!c.removed && c.file != null) c.file!,
+    ]);
+    await store.setMeta('pageToken', next);
+  }
+
+  Future<void> _download(DriveClient drive, LocalStore store, List<DriveFile> files, {bool firstSync = false}) async {
+    final wanted = <DriveFile>[];
+    for (final f in files) {
+      final kind = f.appProperties[_bodyKey];
+      if (kind != _recordKind && kind != 'bundle') continue;
+      if (await store.knowsFile(f.id)) continue;
+      if (f.appProperties['recordId'] case final id? when await store.hasRecord(id)) {
+        await store.knowFiles({f.id: id});
+        continue;
+      }
+      wanted.add(f);
+    }
+    if (wanted.isEmpty) return;
+    final added = <SyncRecord>[];
+    for (var i = 0; i < wanted.length; i++) {
+      if (firstSync) _status.value = _status.value.copyWith(firstSync: () => (i, wanted.length));
+      final f = wanted[i];
+      final List<SyncRecord> records;
+      try {
+        final json = await drive.download(f.id);
+        records = f.appProperties[_bodyKey] == 'bundle'
+            ? [for (final r in json['records'] as List) SyncRecord.fromJson((r as Map).cast<String, Object?>())]
+            : [SyncRecord.fromJson(json)];
+      } on DriveFailure {
+        continue; // Deleted since it was listed: a bundle holds it.
+      } on Object catch (e) {
+        if (e is DriveException) rethrow;
+        // A file the user changed or broke: skipped, and the rest still loads.
+        await store.knowFiles({f.id: 'unreadable'});
+        continue;
+      }
+      added.addAll(await store.addRecords(records));
+      await store.knowFiles({f.id: f.appProperties['recordId'] ?? 'bundle'});
+    }
+    if (added.isEmpty) return;
+    for (final r in added) {
+      if (Hlc.tryParse(r.recordId) case final hlc?) _clock.observe(hlc);
+    }
+    _records.addAll(added);
+    _state = fold(_records);
+    _remote.add(null);
+  }
+
+  // ── Changes made here ────────────────────────────────────────────────────
+
+  Future<void> _write(String? consultationId, List<(String, Map<String, Object?>)> changes) async {
+    final store = _store!;
+    final records = [
+      for (final (kind, body) in changes)
+        SyncRecord(
+          recordId: _clock.next().toString(),
+          kind: kind,
+          consultationId: consultationId,
+          replica: _replica,
+          device: deviceName,
+          at: _now(),
+          body: body,
+        ),
+    ];
+    await store.enqueue(records);
+    _records.addAll(records);
+    _state = fold(_records);
+    _status.value = _status.value.copyWith(pending: _status.value.pending + records.length);
+    unawaited(sync());
+  }
+
+  (String, Map<String, Object?>) _set(String field, Object? value) => (
+    RecordKind.consultationSet,
+    {'field': field, 'value': value is DateTime ? value.toUtc().toIso8601String() : value},
+  );
+
+  Conversation _consultation(String id) => _state.consultations[id] ?? (throw StateError('No consultation $id.'));
+
+  static Conversation _copy(Conversation c) => conversationFromJson(conversationToJson(c));
+
+  // ── KnowledgeCloudService ────────────────────────────────────────────────
+
+  @override
+  Future<void> reset() async {
+    // Only the sample data resets; the user's own data never does.
+    if (isOpen) return;
+    if (fallback case final SampleData sample) await sample.reset();
+  }
+
+  @override
+  Future<KnowledgeCloudInfo> info() async {
+    if (!isOpen) return fallback.info();
+    final all = _state.consultations.values;
+    return KnowledgeCloudInfo(
+      kind: KnowledgeCloudKind.onDevice,
+      sample: false,
+      deviceName: deviceName,
+      location: 'Google Drive, in the Alembra folder',
+      storageBytes: utf8.encode(jsonEncode([for (final r in _records) r.toJson()])).length,
+      consultations: all.length,
+      turns: all.fold(0, (n, c) => n + c.turns.length),
+      refinements: all.fold(0, (n, c) => n + c.turns.where((t) => t.refinement != null).length),
+      pairs: _state.pairs.length,
+    );
+  }
+
+  @override
+  Future<ConsultationPage> listConsultations({
+    ConsultationTab tab = ConsultationTab.history,
+    String? cursor,
+    int limit = 50,
+  }) async => isOpen
+      ? consultationPage(_state.consultations.values, tab, cursor, limit)
+      : fallback.listConsultations(tab: tab, cursor: cursor, limit: limit);
+
+  @override
+  Future<Conversation?> loadConsultation(String id) async {
+    if (!isOpen) return fallback.loadConsultation(id);
+    final c = _state.consultations[id];
+    return c == null ? null : _copy(c);
+  }
+
+  @override
+  Future<void> createConsultation(Conversation c) async {
+    if (!isOpen) return fallback.createConsultation(c);
+    if (_state.consultations.containsKey(c.id) || _state.deleted.contains(c.id)) return;
+    await _write(c.id, [
+      (RecordKind.consultationCreated, {'createdAt': c.createdAt.toUtc().toIso8601String()}),
+      if (c.title.isNotEmpty) _set('title', c.title),
+      if (c.activeSince != null) _set('activeSince', c.activeSince),
+      if (c.pinnedOrder != null) _set('pinnedOrder', c.pinnedOrder),
+      if (c.archivedAt != null) _set('archivedAt', c.archivedAt),
+    ]);
+  }
+
+  @override
+  Future<void> renameConsultation(String id, String title) async {
+    if (!isOpen) return fallback.renameConsultation(id, title);
+    _consultation(id);
+    await _write(id, [_set('title', title)]);
+  }
+
+  @override
+  Future<void> setActive(String id, bool active) async {
+    if (!isOpen) return fallback.setActive(id, active);
+    final c = _consultation(id);
+    if (c.isArchived) throw StateError('An archived consultation cannot be opened; restore it first.');
+    final value = active ? (c.activeSince ?? _now()) : null;
+    if (value == c.activeSince) return;
+    await _write(id, [_set('activeSince', value)]);
+  }
+
+  @override
+  Future<void> setPinned(String id, bool pinned) async {
+    if (!isOpen) return fallback.setPinned(id, pinned);
+    final c = _consultation(id);
+    if (c.isArchived) throw StateError('An archived consultation cannot be pinned; restore it first.');
+    final last = _state.consultations.values.map((c) => c.pinnedOrder ?? -1).fold(-1, max);
+    final value = pinned ? (c.pinnedOrder ?? last + 1) : null;
+    if (value == c.pinnedOrder) return;
+    await _write(id, [_set('pinnedOrder', value)]);
+  }
+
+  @override
+  Future<void> reorderPins(List<String> ids) async {
+    if (!isOpen) return fallback.reorderPins(ids);
+    for (var i = 0; i < ids.length; i++) {
+      if (_state.consultations[ids[i]]?.pinnedOrder != i) await _write(ids[i], [_set('pinnedOrder', i)]);
+    }
+  }
+
+  @override
+  Future<void> archive(String id) async {
+    if (!isOpen) return fallback.archive(id);
+    final c = _consultation(id);
+    await _write(id, [
+      if (c.archivedAt == null) _set('archivedAt', _now()),
+      if (c.activeSince != null) _set('activeSince', null),
+      if (c.pinnedOrder != null) _set('pinnedOrder', null),
+    ]);
+  }
+
+  @override
+  Future<void> restore(String id) async {
+    if (!isOpen) return fallback.restore(id);
+    if (_consultation(id).archivedAt == null) return;
+    await _write(id, [_set('archivedAt', null)]);
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    if (!isOpen) return fallback.delete(id);
+    if (!_consultation(id).isArchived) throw StateError('Only an archived consultation can be deleted.');
+    await _write(id, [(RecordKind.consultationDeleted, {})]);
+  }
+
+  @override
+  Future<void> appendTurn(String consultationId, Turn turn) async {
+    if (!isOpen) return fallback.appendTurn(consultationId, turn);
+    final c = _consultation(consultationId);
+    if (c.isArchived) throw StateError('An archived consultation cannot be continued; restore it first.');
+    if (c.turns.any((t) => t.id == turn.id)) return;
+    await _write(consultationId, [
+      (RecordKind.turnAppended, {'turn': turnToJson(turn)}),
+    ]);
+  }
+
+  @override
+  Future<void> recordResponse(String consultationId, String turnId, ModelResponse response) async {
+    if (!isOpen) return fallback.recordResponse(consultationId, turnId, response);
+    await _write(consultationId, [
+      (RecordKind.responseRecorded, {'turnId': turnId, 'response': responseToJson(response)}),
+    ]);
+  }
+
+  @override
+  Future<void> recordSummary(String consultationId, Turn turn) async {
+    if (!isOpen) return fallback.recordSummary(consultationId, turn);
+    await _write(consultationId, [
+      (
+        RecordKind.summaryRecorded,
+        {
+          'turnId': turn.id,
+          'summary': {
+            'text': turn.summary,
+            'status': turn.summaryStatus.name,
+            'modelId': turn.summaryModelId,
+            'templateVersion': turn.summaryTemplateVersion,
+            'outOfDate': turn.summaryOutOfDate,
+          },
+        },
+      ),
+    ]);
+  }
+
+  @override
+  Future<void> saveRefinement(String consultationId, String turnId, Refinement refinement) async {
+    if (!isOpen) return fallback.saveRefinement(consultationId, turnId, refinement);
+    await _write(consultationId, [
+      (RecordKind.refinementSaved, {'turnId': turnId, 'refinement': refinementToJson(refinement)}),
+    ]);
+  }
+
+  @override
+  Future<void> deleteRefinement(String consultationId, String turnId) async {
+    if (!isOpen) return fallback.deleteRefinement(consultationId, turnId);
+    await _write(consultationId, [
+      (RecordKind.refinementDeleted, {'turnId': turnId}),
+    ]);
+  }
+
+  @override
+  Future<List<SearchHit>> search(String query, {bool includeArchived = false}) async => isOpen
+      ? searchConsultations(_state.consultations.values, query, includeArchived: includeArchived)
+      : fallback.search(query, includeArchived: includeArchived);
+
+  @override
+  Future<String> exportConsultations({bool includeArchived = true, bool includeSample = false}) async => isOpen
+      ? exportConsultationsJsonl(
+          _state.consultations.values,
+          includeArchived: includeArchived,
+          includeSample: includeSample,
+        )
+      : fallback.exportConsultations(includeArchived: includeArchived, includeSample: includeSample);
+
+  @override
+  Future<List<PreferencePair>> listPairs() async {
+    if (!isOpen) return fallback.listPairs();
+    final pairs = [for (final p in _state.pairs) pairFromJson(pairToJson(p))];
+    pairs.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return pairs;
+  }
+
+  /// The consultation a turn belongs to, for records about its pairs.
+  String? _consultationOfTurn(String? turnId) =>
+      _state.consultations.values.where((c) => c.turns.any((t) => t.id == turnId)).map((c) => c.id).firstOrNull;
+
+  @override
+  Future<void> updatePair(PreferencePair pair) async {
+    if (!isOpen) return fallback.updatePair(pair);
+    if (!_state.pairs.any((p) => p.id == pair.id)) return;
+    await _write(_consultationOfTurn(pair.turnId), [
+      (RecordKind.pairReviewed, {'pairId': pair.id, 'status': pair.status.name, 'tags': pair.tags}),
+    ]);
+  }
+
+  @override
+  Future<void> deletePair(String id) async {
+    if (!isOpen) return fallback.deletePair(id);
+    final pair = _state.pairs.where((p) => p.id == id).firstOrNull;
+    if (pair == null) return;
+    await _write(_consultationOfTurn(pair.turnId), [
+      (RecordKind.pairDeleted, {'pairId': id}),
+    ]);
+  }
+
+  @override
+  Future<String> exportPairs({PairStatus? status, bool includeSample = false}) async => isOpen
+      ? exportPairsJsonl(await listPairs(), status: status, includeSample: includeSample)
+      : fallback.exportPairs(status: status, includeSample: includeSample);
+}

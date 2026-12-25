@@ -72,7 +72,7 @@ Proposed 2026-12-23. **K** numbers are local to this list; each becomes a D-numb
 | **K5** | **The Consultation LLM** (Q38: which model, when it runs, what it produces, cost) | • **Which model:** chosen on the Knowledge Cloud page (C5). The default is the user's own On Device Knowledge Cloud model marked as their Consultation LLM, otherwise the largest On Device model that fits this device. "Purpose-built" means a versioned prompt template plus the user's model, not a separately trained model.<br>• **When:** automatically, once every response has finished or failed, or a set time (default 60 s) after the first one finishes, whichever comes first. A late response marks the Summary *out of date*, with **Regenerate**, which can also use another model.<br>• **What:** Markdown in fixed sections, citing responses by blind label: *Where they agree*, *Where they differ*, *Likely errors*, *Strongest elements*, and a merged *Draft*. It never names a best answer.<br>• **Blind:** it always sees blind labels, so it can never reveal which model wrote what.<br>• **Cost:** included in the status bar's Consultation cost (0 for On Device). Detailed metering belongs to Model Analytics.<br>• **Offline Lock:** only On Device models can be chosen. | C5, C7 |
 | **K6** | **Highlighting and the Contribution Record** (Q39) | • **Making a highlight:** select text in a Model tab or the Summary, then choose **Add to Refinement**: a floating button, a key (proposed `Ctrl+Shift+Enter`) or the context menu.<br>• **Where it goes:** it is inserted at the Refinement's cursor, or at the end. Submitted text stays shaded in its source, and the same text can be added again. Removing it from the Refinement does not remove the record that it was added.<br>• **What is recorded:**<br>&nbsp;&nbsp;◦ the source: a response, by model id and blind label, or the Summary, with its model;<br>&nbsp;&nbsp;◦ the text and its character range;<br>&nbsp;&nbsp;◦ when it was added, and in what order;<br>&nbsp;&nbsp;◦ where it was inserted;<br>&nbsp;&nbsp;◦ how much of it survives in the saved Refinement, computed on each save.<br>• **Storage:** kept with the turn and exported with it. | C9 |
 | **K7** | **Continuing a consultation** (Q4) | • **Any consultation that is not archived can be reopened and continued at any time.** Archived consultations can be read but not continued until restored.<br>• **Each turn carries forward its Refinement, else its Summary** (D51, 2026-12-24). Every model sees one shared thread: each earlier turn's prompt, then the user's saved Refinement of that turn or, without one, its Summary, so the user's knowledge, or the analysis of every answer, carries forward rather than any one model's answer. Only a turn with neither (the Summary failed or had not finished) gives each model its own answer.<br>• The composer says which history is sent. A per-consultation choice can come later. | C2, C11 |
-| **K8** | **Panel 2: Active, Pinned and History** (new; extends D4) | • **The heading** changes from *Collaboration History* to **Model Collaboration**. Three tabs sit at its top:<br>&nbsp;&nbsp;◦ **Active:** the consultations the user is working on, like VS Code's Open Editors. A consultation is Active from when it is created or opened until the user closes it (× on its row, or **Close**). Closing never archives: the consultation stays in History. A consultation still streaming is always Active.<br>&nbsp;&nbsp;◦ **Pinned:** the consultations the user pinned, in the order they arrange. Pinned stays pinned until unpinned, whether or not it is Active.<br>&nbsp;&nbsp;◦ **History:** every consultation that is not archived, by last activity and grouped by date (Today, Yesterday, This week, Older), with search. A collapsed **Archived (n)** section sits at its bottom.<br>• **The same consultation** can appear in all three tabs; selecting it in any of them opens it in Panel 3. Each consultation still expands to its turns.<br>• **Archive** removes a consultation from Active and Pinned. Archived consultations stay captured, exportable and usable for training: archiving only tidies the lists.<br>• **Delete permanently** is offered only on archived consultations. It needs confirmation and removes the consultation, its Contribution Records and its Preference Pairs from the Preference Store.<br>• **Active and Pinned** are stored with the consultation, so they follow the user to every device. | C10 |
+| **K8** | **Panel 2: Active, Pinned and Archived** (new; extends D4; **revised 2026-12-24 by D52**) | • **Three vertical tabs** on Panel 2's right edge, like Panel 3's: **Active** (every consultation that is not archived, by last activity), **Pinned** (in the order pinned) and **Archived** (newest first).<br>• **Each row** shows no turn count, and has buttons as they apply: **Pin** or **Unpin**, **Archive** or **Restore**, and **Delete permanently** on archived consultations only, which asks first.<br>• **Archive** removes a consultation from Pinned. Archived consultations stay captured, exportable and usable for training, and can be read but not continued until restored.<br>• **Delete permanently** removes the consultation, its Contribution Records and its Preference Pairs from the Preference Store, on every device.<br>• **Pinned and archived** are stored with the consultation, so they follow the user to every device.<br>• *Dropped by D52:* the separate History tab, and closing a consultation from Active. | C10 |
 | **K9** | **Model tab state** (extends D38) | • **Per turn:** which vertical tab and Model tab were shown, and the scroll positions. Restored when the turn is shown again, and kept in local preferences, not the Preference Store.<br>• **Streams keep running** when the user moves to another turn or consultation.<br>• **Each Model tab** shows its status shape and live counters. **Stop** and **Retry** work per response and for the whole turn.<br>• **Tab order** is the Active Roster order when the prompt was sent. A model removed from the inventory later still shows under the name stored with the response. | C6 |
 | **K10** | **Sample responses in a real store** | • **Frontier SaaS models stay sample data** in this scope, because the cloud Gateway does not exist yet. A mixed roster streams real On Device answers and sample Frontier answers.<br>• **Every sample response** is captured with `sample: true`, is never training material, and is left out of exports unless the user asks for it. | C1, C3 |
 | **K11** | **The capture format** (adopts P6 for consultations) | • **One versioned JSON document per turn** (`schemaVersion: 1`), the same in the client, the Gateway's API and the JSONL export.<br>• **Every record keeps its provenance:** model, provider, route, `LLM_type`, BYOM Governance, quantization, temperature, timestamps and `sample`. This lets data that a provider's terms make ineligible be filtered out later (Q5), and gives Model Analytics what it measures. | C1, C3, C14 |
@@ -179,28 +179,34 @@ Proposed 2026-12-23. **K** numbers are local to this list; each becomes a D-numb
 
 ### C4. The Drive store and sync *(K4, K10, K11, G1 to G5, G7)*
 
-- [ ] **`DriveKnowledgeCloudService`** implements C1's contract over Drive, in the layout of [GoogleDrive.md](../../docs/GoogleDrive.md#the-layout-in-drive):
+*The first part is built: the store, the fold, the local copy and outbox, reading, the sync status, and the tests. A signed-in app now keeps its consultations in the user's Drive; the sample data is only for the public preview and the non-functional UX review. The spike (C3) is still to run against a real account.*
+
+- [x] **`DriveKnowledgeCloudService`** (`app/lib/data/sync/drive_knowledge_cloud.dart`) implements C1's contract over Drive, in the layout of [GoogleDrive.md](../../docs/GoogleDrive.md#the-layout-in-drive):
   - the root folder, found by `appProperties`, with the two-roots rule *(built with C3: `DriveRoot`)*;
-  - one folder per consultation;
-  - records that are only ever added, with HLC record ids.
-- [ ] **The fold:** records are built into C1's domain objects by the merge rules. Preference Pairs come from `preferencePairsFor`, with pair reviews laid over them.
-- [ ] **The local copy and the outbox:** one Dart database on both platforms (`sembast`, G4), IndexedDB on web and a file on desktop.
+  - one folder per consultation, and `tombstones/`, found by a `folder` tag;
+  - records that are only ever added (`sync_record.dart`), with HLC record ids (`hlc.dart`), readable file names and `appProperties` tags.
+- [x] **The fold** (`fold.dart`): records are built into C1's domain objects by the merge rules. Preference Pairs come from `preferencePairsFor`, with pair reviews laid over them; a newer Refinement version starts its pairs unreviewed, as before. Records from a newer Alembra are kept but not folded, and a broken file is skipped.
+- [x] **The local copy and the outbox** (`local_store.dart`): one Dart database on both platforms (`sembast`, G4), IndexedDB on web and a file in the app's data folder on desktop. Each Google account has its own.
   - Ids are reserved with `files.generateIds`, so a repeated upload is refused, never doubled.
-  - Uploads back off on failure, and wait under Offline Lock.
-- [ ] **Reading:**
-  - a first sync on a new device, with progress;
-  - then the changes feed, every 15 seconds while the app is in front, and at once on focus, on reconnecting and when Offline Lock is turned off.
-- [ ] **Compaction** into bundles once a consultation holds more than 100 loose records, or when it is archived.
-- [ ] **The contract gains** a stream of changes from other devices and a sync status. The views update when another device's changes arrive.
-- [ ] **What is written, and when:** every turn when it is sent; every response when it ends, with its text, tokens, latency, failure and provenance; the Summary; every Refinement version and pair review.
+  - Uploads are tried again at every sync, and wait under Offline Lock.
+- [x] **Reading:**
+  - a first sync on a new device, which saves the page token first; its progress shows in the status bar;
+  - then the changes feed, every 15 seconds while connected, at once when the app comes back to the front, and when Offline Lock is turned off.
+- [ ] **Compaction** into bundles once a consultation holds more than 100 loose records, or when it is archived. *(Reading bundles is built; writing them is not.)*
+- [x] **The contract gains** a stream of changes from other devices (`remoteChanges`) and a sync status (`syncStatus`). The views reload when another device's changes arrive, and a turn still answering here keeps showing its stream. A **Google Drive** status bar item shows whether everything is synced, how many changes wait, and why a sync failed.
+- [x] **What is written, and when:** every turn when it is sent; every response when it ends, with its text, tokens, latency, failure and provenance; the Summary; every Refinement version and pair review. Consultation and turn ids are now unique across devices.
 - [ ] **Several instances:** Web Locks and a BroadcastChannel on web, and a lock file on desktop, so only one instance syncs.
-- [ ] **Tests** run on a `FakeDrive`, with two or three simulated devices:
-  - every case in [When two devices change the same thing](../../docs/GoogleDrive.md#when-two-devices-change-the-same-thing);
-  - skewed clocks;
-  - duplicate uploads;
-  - records applied in shuffled orders, which must give the same state;
-  - restarting mid-stream loses at most the unfinished response;
-  - the outbox drains in order.
+- [ ] **What the other device did,** shown where it matters: *Sent from Chrome at the same time*, *A newer version from Linux desktop replaced yours* with **Compare** and **Restore**, *1 turn added after it was archived*, and the changes a tombstone dropped, with **Keep as a new consultation**. *(The merge itself is built and tested; these notices are not.)*
+- [ ] **`devices/<replicaId>.json`:** each device's name, platform, app version and when it was last seen.
+- [ ] **A faster fold** for large stores: today every change folds every record again, which is fine for thousands of records but not for tens of thousands.
+- [x] **Tests** run on a `FakeDrive` (`test/drive_store_test.dart`, `test/drive_store_app_test.dart`, on the VM and in Chrome), with two or three simulated devices:
+  - the cases in [When two devices change the same thing](../../docs/GoogleDrive.md#when-two-devices-change-the-same-thing): both send a prompt, both save a Refinement, both rename, archived while another continues, deleted while another holds changes, and two reviews of one pair;
+  - a clock running an hour fast;
+  - an upload sent again after its answer was lost;
+  - records applied in shuffled orders, with duplicates, which give the same state;
+  - restarting keeps the outbox, which uploads after the app opens again;
+  - the outbox drains in order, and waits offline and under Offline Lock;
+  - each account's local copy is its own.
 
 ### C5. The user's Knowledge Cloud *(K4, K5)*
 
@@ -261,21 +267,14 @@ Proposed 2026-12-23. **K** numbers are local to this list; each becomes a D-numb
 - [ ] **A Contributions list** beside the editor shows each addition, its source and how much of it survives. Clicking one shows it in its source.
 - [ ] **The Contribution Record** is saved with each Refinement version.
 
-### C10. Model Collaboration: Active, Pinned and History *(K8)*
+### C10. Model Collaboration: Active, Pinned and Archived *(K8, D52)*
 
-- [ ] **The heading** becomes **MODEL COLLABORATION**, with **Active**, **Pinned** and **History** tabs at its top.
-  - The command *Search Collaboration History* becomes *Search Model Collaboration*.
-  - Update the keymap, the command palette, UX_Layout and the tests.
-- [ ] **Active:**
-  - × and **Close** on each row;
-  - **Close others** and **Close all**;
-  - a new consultation, or one opened from History, becomes Active.
-- [ ] **Pinned:** **Pin** and **Unpin** from the context menu, the command palette and a key; drag to reorder.
-- [ ] **History:**
-  - grouped by date, with search;
-  - **Archive** from the context menu, the command palette and a key (proposed `Delete`), with **Undo** in a toast;
-  - **Archived (n)** at the bottom, with **Restore** and **Delete permanently**. Delete is confirmed and names what is lost.
+- [x] **Three vertical tabs** on Panel 2's right edge: **Active** (not archived), **Pinned** and **Archived** (`CollaborationTab` in `app_state.dart`). A new consultation shows Active. Each tab says when it is empty.
+- [x] **Each row:** no turn count; **Pin** or **Unpin**, **Archive** or **Restore**, and **Delete permanently** on archived rows, confirmed and naming what is lost. The buttons sit outside the row's double-click area, so they act at once. *Tests: the Panel 2 group in `test/workbench_test.dart`.*
+- [x] **An archived consultation** cannot be sent a prompt: Consult says to restore it.
+- [ ] **Pinned:** drag to reorder; **Pin** and **Archive** in a context menu, the command palette and keys (proposed `Delete` to archive), with **Undo** in a toast.
 - [ ] **An archived consultation** opens read-only in Panel 3, with **Restore to continue** in place of the composer.
+- [ ] **Search** in Panel 2, and grouping Active by date (Today, Yesterday, This week, Older).
 - [ ] **Which tab is shown** and the expanded rows are kept in local preferences.
 
 ### C11. Continuing a consultation *(K7)*

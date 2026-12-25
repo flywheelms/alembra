@@ -78,6 +78,20 @@ class DriveFailure extends DriveException {
 
   /// Drive's reason, such as `storageQuotaExceeded`.
   final String? reason;
+
+  /// A file with this reserved id exists already: an upload sent again.
+  bool get alreadyExists => status == 409;
+}
+
+/// One entry of the changes feed: a file added, changed or removed.
+class DriveChange {
+  const DriveChange({required this.fileId, required this.removed, this.file});
+
+  final String fileId;
+
+  /// Deleted, or put in the Trash.
+  final bool removed;
+  final DriveFile? file;
 }
 
 class DriveClient {
@@ -149,18 +163,30 @@ class DriveClient {
     ),
   );
 
-  /// Uploads [json] as a new JSON file in [parent].
+  /// Reserves [count] file ids (`files.generateIds`). A file created with a
+  /// reserved id can be created only once: sending it again after a timeout
+  /// is refused, so a record is never stored twice.
+  Future<List<String>> generateIds(int count) async {
+    final body = await _send('GET', '$api/files/generateIds', query: {'count': '$count', 'space': 'drive'});
+    return [for (final id in body['ids'] as List) id as String];
+  }
+
+  /// Uploads [json] as a new JSON file in [parent], with the reserved [id]
+  /// when given. Creating a file whose [id] already exists throws a
+  /// [DriveFailure] with [DriveFailure.alreadyExists].
   Future<DriveFile> createJson(
     String name,
     Object json, {
     required String parent,
     Map<String, String> appProperties = const {},
+    String? id,
   }) async {
     // Random bytes, not one large int: on the web ints above 2^32 lose bits.
     final rng = Random.secure();
     final boundary =
         'alembra-${[for (var i = 0; i < 12; i++) rng.nextInt(256).toRadixString(16).padLeft(2, '0')].join()}';
     final metadata = jsonEncode({
+      'id': ?id,
       'name': name,
       'mimeType': 'application/json',
       'parents': [parent],
@@ -180,6 +206,49 @@ class DriveClient {
       ),
     );
   }
+
+  /// The content of the JSON file [id].
+  Future<Map<String, dynamic>> download(String id) => _send('GET', '$api/files/$id', query: {'alt': 'media'});
+
+  /// Where the changes feed starts now: changes after this are listed by [changes].
+  Future<String> startPageToken() async =>
+      (await _send('GET', '$api/changes/startPageToken'))['startPageToken'] as String;
+
+  /// Every change since [pageToken], and the token to ask from next time.
+  /// With the `drive.file` scope, only Alembra's own files are listed.
+  Future<(List<DriveChange>, String)> changes(String pageToken) async {
+    final changes = <DriveChange>[];
+    String? page = pageToken;
+    while (true) {
+      final body = await _send(
+        'GET',
+        '$api/changes',
+        query: {
+          'pageToken': page!,
+          'spaces': 'drive',
+          'pageSize': '1000',
+          'fields': 'nextPageToken,newStartPageToken,changes(fileId,removed,file($_fields,trashed))',
+        },
+      );
+      for (final c in body['changes'] as List? ?? const []) {
+        final change = c as Map<String, dynamic>;
+        final file = change['file'] as Map<String, dynamic>?;
+        changes.add(
+          DriveChange(
+            fileId: change['fileId'] as String,
+            removed: (change['removed'] as bool? ?? false) || (file?['trashed'] as bool? ?? false),
+            file: file == null ? null : DriveFile.fromJson(file),
+          ),
+        );
+      }
+      if (body['newStartPageToken'] case final String next) return (changes, next);
+      page = body['nextPageToken'] as String?;
+      if (page == null) return (changes, pageToken);
+    }
+  }
+
+  /// Deletes [id] for good (compaction deletes loose records a bundle holds).
+  Future<void> delete(String id) => _send('DELETE', '$api/files/$id');
 
   /// Moves [id] from [from] into [to].
   Future<void> move(String id, {required String from, required String to}) =>

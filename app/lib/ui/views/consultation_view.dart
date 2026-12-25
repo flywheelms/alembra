@@ -26,80 +26,283 @@ class ConversationTree extends StatefulWidget {
 class _ConversationTreeState extends State<ConversationTree> {
   final _collapsed = <String>{};
 
+  static const _icons = {
+    CollaborationTab.active: Icons.forum_outlined,
+    CollaborationTab.pinned: Icons.push_pin_outlined,
+    CollaborationTab.archived: Icons.archive_outlined,
+  };
+
+  static const _empty = {
+    CollaborationTab.active: 'No consultations yet. Start one with the button above.',
+    CollaborationTab.pinned: 'Nothing pinned. Pin a consultation to keep it here.',
+    CollaborationTab.archived: 'Nothing archived.',
+  };
+
+  Future<void> _confirmDelete(AppState state, Conversation c) async {
+    final turns = c.turns.length;
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Delete “${c.displayTitle}”?'),
+        content: Text(
+          'This deletes the consultation, its $turns ${turns == 1 ? 'turn' : 'turns'}, its Refinements and its '
+          'Preference Pairs, on every device. It cannot be undone.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(
+            key: const Key('confirm-delete-consultation'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (yes ?? false) state.deleteConsultation(c.id);
+  }
+
+  Widget _action(String key, String tooltip, IconData icon, VoidCallback onPressed) => IconButton(
+    key: Key(key),
+    tooltip: tooltip,
+    icon: Icon(icon, size: 16),
+    visualDensity: VisualDensity.compact,
+    padding: EdgeInsets.zero,
+    constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+    onPressed: onPressed,
+  );
+
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final theme = Theme.of(context);
-    return Column(
+    final tab = state.collaborationTab;
+    final shown = state.consultationsIn(tab);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PanelHeader(
-          title: 'Collaboration History',
-          actions: [
-            IconButton(
-              tooltip: keyHint(context, 'New conversation', AppShortcut.newConversation),
-              icon: const Icon(Icons.add_comment_outlined, size: 18),
-              onPressed: state.newConversation,
-            ),
-          ],
-        ),
         Expanded(
-          child: ListView(
+          child: Column(
             children: [
-              for (final c in state.conversations) ...[
-                InkWell(
-                  onTap: () =>
-                      setState(() => _collapsed.contains(c.id) ? _collapsed.remove(c.id) : _collapsed.add(c.id)),
-                  onDoubleTap: () => state.selectConversation(c.id),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-                    child: Row(
-                      children: [
-                        Icon(_collapsed.contains(c.id) ? Icons.chevron_right : Icons.expand_more, size: 18),
-                        const Icon(Icons.forum_outlined, size: 16),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            c.displayTitle,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontWeight: c.id == state.selectedConversationId ? FontWeight.w600 : FontWeight.normal,
-                            ),
-                          ),
+              PanelHeader(
+                title: 'Collaboration History',
+                actions: [
+                  IconButton(
+                    tooltip: keyHint(context, 'New conversation', AppShortcut.newConversation),
+                    icon: const Icon(Icons.add_comment_outlined, size: 18),
+                    onPressed: state.newConversation,
+                  ),
+                ],
+              ),
+              Expanded(
+                child: shown.isEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Text(
+                          _empty[tab]!,
+                          key: const Key('collaboration-empty'),
+                          style: const TextStyle(fontStyle: FontStyle.italic),
                         ),
-                        Text('${c.turns.length}', style: theme.textTheme.labelSmall),
-                      ],
-                    ),
-                  ),
-                ),
-                if (!_collapsed.contains(c.id))
-                  for (final t in c.turns)
-                    ListTile(
-                      dense: true,
-                      selected: t.id == state.selectedTurnId,
-                      contentPadding: const EdgeInsets.only(left: 40, right: 10),
-                      title: Text(t.prompt, maxLines: 2, overflow: TextOverflow.ellipsis),
-                      subtitle: Text(
-                        [
-                          '${t.responses.length} responses',
-                          if (t.refinement != null) 'refined',
-                          formatAgo(t.createdAt),
-                        ].join(' · '),
+                      )
+                    : ListView(
+                        children: [
+                          for (final c in shown) ...[
+                            Row(
+                              key: ValueKey('consultation-row-${c.id}'),
+                              children: [
+                                Expanded(
+                                  child: InkWell(
+                                    onTap: () => setState(
+                                      () => _collapsed.contains(c.id) ? _collapsed.remove(c.id) : _collapsed.add(c.id),
+                                    ),
+                                    onDoubleTap: () => state.selectConversation(c.id),
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(left: 6, right: 2, top: 2, bottom: 2),
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            _collapsed.contains(c.id) ? Icons.chevron_right : Icons.expand_more,
+                                            size: 18,
+                                          ),
+                                          const Icon(Icons.forum_outlined, size: 16),
+                                          const SizedBox(width: 6),
+                                          Expanded(
+                                            child: Text(
+                                              c.displayTitle,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontWeight: c.id == state.selectedConversationId
+                                                    ? FontWeight.w600
+                                                    : FontWeight.normal,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                if (!c.isArchived)
+                                  c.pinnedOrder == null
+                                      ? _action(
+                                          'pin-${c.id}',
+                                          'Pin',
+                                          Icons.push_pin_outlined,
+                                          () => state.togglePin(c.id),
+                                        )
+                                      : _action('unpin-${c.id}', 'Unpin', Icons.push_pin, () => state.togglePin(c.id)),
+                                if (!c.isArchived)
+                                  _action(
+                                    'archive-${c.id}',
+                                    'Archive',
+                                    Icons.archive_outlined,
+                                    () => state.archiveConsultation(c.id),
+                                  )
+                                else ...[
+                                  _action(
+                                    'restore-${c.id}',
+                                    'Restore',
+                                    Icons.unarchive_outlined,
+                                    () => state.restoreConsultation(c.id),
+                                  ),
+                                  _action(
+                                    'delete-${c.id}',
+                                    'Delete permanently',
+                                    Icons.delete_outline,
+                                    () => _confirmDelete(state, c),
+                                  ),
+                                ],
+                                const SizedBox(width: 2),
+                              ],
+                            ),
+                            if (!_collapsed.contains(c.id))
+                              for (final t in c.turns)
+                                ListTile(
+                                  dense: true,
+                                  selected: t.id == state.selectedTurnId,
+                                  contentPadding: const EdgeInsets.only(left: 40, right: 10),
+                                  title: Text(t.prompt, maxLines: 2, overflow: TextOverflow.ellipsis),
+                                  subtitle: Text(
+                                    [
+                                      '${t.responses.length} responses',
+                                      if (t.refinement != null) 'refined',
+                                      formatAgo(t.createdAt),
+                                    ].join(' · '),
+                                  ),
+                                  trailing: t.refinement != null
+                                      ? const Icon(Icons.edit_note, size: 16, color: AlembraColors.memory)
+                                      : null,
+                                  onTap: () => state.selectTurn(c.id, t.id),
+                                ),
+                            if (!_collapsed.contains(c.id) && c.turns.isEmpty)
+                              const Padding(
+                                padding: EdgeInsets.only(left: 40, bottom: 8),
+                                child: Text('No turns yet', style: TextStyle(fontStyle: FontStyle.italic)),
+                              ),
+                          ],
+                        ],
                       ),
-                      trailing: t.refinement != null
-                          ? const Icon(Icons.edit_note, size: 16, color: AlembraColors.memory)
-                          : null,
-                      onTap: () => state.selectTurn(c.id, t.id),
-                    ),
-                if (!_collapsed.contains(c.id) && c.turns.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.only(left: 40, bottom: 8),
-                    child: Text('No turns yet', style: TextStyle(fontStyle: FontStyle.italic)),
-                  ),
-              ],
+              ),
             ],
           ),
         ),
+        _Rail(
+          tabs: [
+            for (final t in CollaborationTab.values)
+              _RailTab(
+                key: ValueKey('collaboration-tab-${t.name}'),
+                icon: _icons[t]!,
+                label: t.label,
+                tooltip: switch (t) {
+                  CollaborationTab.active => 'Every consultation that is not archived',
+                  CollaborationTab.pinned => 'The consultations you pinned',
+                  CollaborationTab.archived => 'Archived consultations: restore one to continue it, or delete it',
+                },
+                selected: tab == t,
+                onTap: () => state.showCollaborationTab(t),
+              ),
+          ],
+        ),
       ],
+    );
+  }
+}
+
+/// A column of vertical tabs on a panel's right edge (D38): Panel 2's
+/// Active, Pinned and Archived, and Panel 3's Models, Summary and Refinement.
+class _Rail extends StatelessWidget {
+  const _Rail({required this.tabs});
+
+  final List<Widget> tabs;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      width: 40,
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLow,
+        border: Border(left: BorderSide(color: theme.dividerColor)),
+      ),
+      // Scrolls when the window is too short for its tabs.
+      child: SingleChildScrollView(child: Column(children: tabs)),
+    );
+  }
+}
+
+/// One vertical tab: an icon over a label turned on its side.
+class _RailTab extends StatelessWidget {
+  const _RailTab({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.tooltip,
+    required this.selected,
+    required this.onTap,
+    this.busy = false,
+    this.iconColor,
+  });
+
+  final IconData icon;
+  final String label;
+  final String tooltip;
+  final bool selected;
+  final VoidCallback onTap;
+  final bool busy;
+  final Color? iconColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Tooltip(
+      message: tooltip,
+      preferBelow: false,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          decoration: BoxDecoration(
+            color: selected ? scheme.surface : null,
+            border: Border(
+              left: BorderSide(color: selected ? scheme.primary : Colors.transparent, width: 2),
+              bottom: BorderSide(color: theme.dividerColor),
+            ),
+          ),
+          child: Column(
+            children: [
+              if (busy)
+                const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+              else
+                Icon(icon, size: 18, color: iconColor),
+              const SizedBox(height: 8),
+              RotatedBox(
+                quarterTurns: 1,
+                child: Text(label, style: TextStyle(fontWeight: selected ? FontWeight.w600 : FontWeight.normal)),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -202,11 +405,19 @@ class _ConsultationTitleState extends State<_ConsultationTitle> {
         controller: _controller,
         focusNode: _focus,
         style: theme.textTheme.bodyMedium,
-        decoration: const InputDecoration(
+        decoration: InputDecoration(
           hintText: Conversation.newConversationTitle,
           isDense: true,
-          border: InputBorder.none,
-          contentPadding: EdgeInsets.symmetric(vertical: 8),
+          // An outline and a pencil, so an unnamed consultation reads as a
+          // name to type rather than a label.
+          border: OutlineInputBorder(borderSide: BorderSide(color: theme.dividerColor)),
+          enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: theme.dividerColor)),
+          contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+          suffixIcon: Tooltip(
+            message: 'Name this consultation',
+            child: Icon(Icons.edit_outlined, size: 16, key: const Key('consultation-title-pencil')),
+          ),
+          suffixIconConstraints: const BoxConstraints(minWidth: 32, minHeight: 24),
         ),
         textInputAction: TextInputAction.done,
         onSubmitted: (_) => _commit(),
@@ -338,105 +549,35 @@ class _SectionRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final theme = Theme.of(context);
     bool running(ResponseStatus s) => s == ResponseStatus.waiting || s == ResponseStatus.streaming;
-    return Container(
-      width: 40,
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerLow,
-        border: Border(left: BorderSide(color: theme.dividerColor)),
-      ),
-      // Scrolls when the window is too short for the three tabs.
-      child: SingleChildScrollView(
-        child: Column(
-          children: [
-            for (final s in ConsultationSection.values)
-              _SectionTab(
-                section: s,
-                selected: state.section == s,
-                tooltip: switch (s) {
-                  ConsultationSection.models => 'Each model\'s response, in tabs or Split-Grid View',
-                  ConsultationSection.summary => 'The Consultation LLM\'s analysis of the responses',
-                  ConsultationSection.refinement =>
-                    'Your own answer, refined with your own knowledge and judgment: the only training material',
-                },
-                busy: switch (s) {
-                  ConsultationSection.models => turn.responses.any((r) => running(r.status)),
-                  ConsultationSection.summary => turn.summaryStatus == ResponseStatus.streaming,
-                  ConsultationSection.refinement => false,
-                },
-                marked: s == ConsultationSection.refinement && turn.refinement != null,
-                onTap: () => state.selectSection(s),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SectionTab extends StatelessWidget {
-  const _SectionTab({
-    required this.section,
-    required this.selected,
-    required this.tooltip,
-    required this.busy,
-    required this.marked,
-    required this.onTap,
-  });
-
-  final ConsultationSection section;
-  final bool selected;
-  final String tooltip;
-  final bool busy;
-
-  /// Shows Memory Amber: a Refinement is saved.
-  final bool marked;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final icon = switch (section) {
-      ConsultationSection.models => Icons.hub_outlined,
-      ConsultationSection.summary => Icons.insights_outlined,
-      ConsultationSection.refinement => Icons.edit_note,
-    };
-    return Tooltip(
-      message: tooltip,
-      preferBelow: false,
-      child: InkWell(
-        key: ValueKey('section-${section.name}'),
-        onTap: onTap,
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          decoration: BoxDecoration(
-            color: selected ? scheme.surface : null,
-            border: Border(
-              left: BorderSide(color: selected ? scheme.primary : Colors.transparent, width: 2),
-              bottom: BorderSide(color: theme.dividerColor),
-            ),
+    return _Rail(
+      tabs: [
+        for (final s in ConsultationSection.values)
+          _RailTab(
+            key: ValueKey('section-${s.name}'),
+            icon: switch (s) {
+              ConsultationSection.models => Icons.hub_outlined,
+              ConsultationSection.summary => Icons.insights_outlined,
+              ConsultationSection.refinement => Icons.edit_note,
+            },
+            label: s.label,
+            selected: state.section == s,
+            tooltip: switch (s) {
+              ConsultationSection.models => 'Each model\'s response, in tabs or Split-Grid View',
+              ConsultationSection.summary => 'The Consultation LLM\'s analysis of the responses',
+              ConsultationSection.refinement =>
+                'Your own answer, refined with your own knowledge and judgment: the only training material',
+            },
+            busy: switch (s) {
+              ConsultationSection.models => turn.responses.any((r) => running(r.status)),
+              ConsultationSection.summary => turn.summaryStatus == ResponseStatus.streaming,
+              ConsultationSection.refinement => false,
+            },
+            // Memory Amber: a Refinement is saved.
+            iconColor: s == ConsultationSection.refinement && turn.refinement != null ? Colors.amber.shade600 : null,
+            onTap: () => state.selectSection(s),
           ),
-          child: Column(
-            children: [
-              if (busy)
-                const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-              else
-                Icon(icon, size: 18, color: marked ? Colors.amber.shade600 : null),
-              const SizedBox(height: 8),
-              RotatedBox(
-                quarterTurns: 1,
-                child: Text(
-                  section.label,
-                  style: TextStyle(fontWeight: selected ? FontWeight.w600 : FontWeight.normal),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      ],
     );
   }
 }
