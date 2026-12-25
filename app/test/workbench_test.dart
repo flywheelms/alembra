@@ -1,4 +1,5 @@
 import 'package:alembra/app.dart';
+import 'package:alembra/domain/models.dart';
 import 'package:alembra/state/app_state.dart';
 import 'package:alembra/ui/activity_bar.dart';
 import 'package:alembra/ui/brand.dart';
@@ -34,7 +35,7 @@ Future<void> openView(WidgetTester tester, String tooltipPrefix) async {
 void main() {
   testWidgets('workbench shows all four panels', (tester) async {
     await pumpApp(tester);
-    expect(find.text('COLLABORATION HISTORY'), findsOneWidget);
+    expect(find.text('CONSULTATIONS'), findsOneWidget);
     expect(find.text('Model Roster'), findsOneWidget);
     // The Model Roster glyph sits to the left of the Model Roster label.
     final row = find.ancestor(of: find.text('Model Roster'), matching: find.byType(Row)).first;
@@ -84,25 +85,31 @@ void main() {
     expect(glyphColor(Icons.forum_outlined), isNot(AlembraColors.memory));
   });
 
-  testWidgets('Panel 3\'s heading is a description box until it has one, then the description and a pencil', (
+  testWidgets('Panel 3\'s heading is its description, or "New consultation", with a pencil right after it', (
     tester,
   ) async {
     await pumpApp(tester);
     appStateOf(tester).newConversation();
     await tester.pumpAndSettle();
     final field = find.byKey(const Key('consultation-title-field'));
+    final placeholder = find.byKey(const Key('consultation-title-placeholder'));
+    final pencil = find.byKey(const Key('consultation-title-pencil'));
+    expect(field, findsNothing);
+    expect(find.text('NEW CONSULTATION'), findsOneWidget);
+    expect(find.byKey(const Key('edit-consultation-title')), findsNothing);
+    // The pencil sits right after the text, as it does after a description.
+    expect(tester.getTopLeft(pencil).dx - tester.getTopRight(placeholder).dx, lessThan(16));
+
+    await tester.tap(pencil);
+    await tester.pumpAndSettle();
     expect(field, findsOneWidget);
     expect(find.descendant(of: field, matching: find.text('New consultation')), findsOneWidget); // the hint
-    // A pencil shows it can be named.
-    expect(find.descendant(of: field, matching: find.byKey(const Key('consultation-title-pencil'))), findsOneWidget);
-    expect(find.byKey(const Key('edit-consultation-title')), findsNothing);
-
     await tester.enterText(field, 'Pricing research');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     expect(field, findsNothing);
     expect(find.text('PRICING RESEARCH'), findsOneWidget);
-    expect(find.text('Pricing research'), findsOneWidget); // in Collaboration History
+    expect(find.text('Pricing research'), findsOneWidget); // in Consultations
 
     // The pencil edits it; Escape leaves it as it was.
     await tester.tap(find.byKey(const Key('edit-consultation-title')));
@@ -206,6 +213,23 @@ void main() {
       expect(find.byKey(ValueKey('pin-${c.id}')), findsOneWidget);
       expect(find.byKey(ValueKey('archive-${c.id}')), findsOneWidget);
       expect(find.byKey(ValueKey('delete-${c.id}')), findsNothing);
+    });
+
+    testWidgets('counts are singular for one: one response, one model', (tester) async {
+      await pumpApp(tester);
+      final state = appStateOf(tester);
+      final keep = state.consultRoster.firstWhere((m) => m.health != HealthStatus.unreachable);
+      for (final m in List.of(state.consultRoster)) {
+        if (m.id != keep.id) state.toggleActive(m.id);
+      }
+      await tester.pumpAndSettle();
+      expect(state.consultRoster.map((m) => m.id), [keep.id]);
+      expect(find.textContaining('Consult with your Active Roster (1 model)…'), findsOneWidget);
+
+      await tester.enterText(find.byKey(const Key('composer')), 'One question');
+      await tester.tap(find.byTooltip('Send to the Active Roster (Ctrl+Enter)'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(RegExp(r'^1 response · ')), findsOneWidget);
     });
 
     testWidgets('a consultation with no turns cannot be pinned or archived', (tester) async {
@@ -484,10 +508,10 @@ void main() {
 
   testWidgets('narrow windows show Panel 2 as an overlay', (tester) async {
     await pumpApp(tester, size: const Size(700, 900));
-    expect(find.text('COLLABORATION HISTORY'), findsOneWidget);
+    expect(find.text('CONSULTATIONS'), findsOneWidget);
     await tester.tapAt(const Offset(650, 450));
     await tester.pumpAndSettle();
-    expect(find.text('COLLABORATION HISTORY'), findsNothing);
+    expect(find.text('CONSULTATIONS'), findsNothing);
   });
 
   group('keyboard shortcuts', () {
@@ -549,7 +573,7 @@ void main() {
       await press(tester, LogicalKeyboardKey.keyX, control: true, shift: true);
       expect(find.text('MODEL INVENTORY'), findsOneWidget);
       await press(tester, LogicalKeyboardKey.keyE, control: true, shift: true);
-      expect(find.text('COLLABORATION HISTORY'), findsOneWidget);
+      expect(find.text('CONSULTATIONS'), findsOneWidget);
     });
 
     testWidgets('Ctrl+P goes to a conversation', (tester) async {

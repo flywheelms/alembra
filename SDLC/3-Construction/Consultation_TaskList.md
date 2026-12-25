@@ -44,8 +44,8 @@ Capture is in scope. D36 makes it independent of training, so everything capture
 
 | Area | Today | File |
 | :--- | :--- | :--- |
-| Panel 2 | **Collaboration History**: a tree of conversations that expand to their turns; search with `Ctrl+Shift+F`. No tabs, pinning, archive or delete. | `app/lib/ui/views/consultation_view.dart` |
-| Panel 3 heading | The consultation's description: a text box with the hint *New consultation* until one is given, then the description with a pencil. | `consultation_view.dart` (`_ConsultationTitle`) |
+| Panel 2 | **Consultations**: a tree of conversations that expand to their turns; search with `Ctrl+Shift+F`. No tabs, pinning, archive or delete. | `app/lib/ui/views/consultation_view.dart` |
+| Panel 3 heading | The consultation's description, or *New consultation* until one is given, with a pencil immediately to its right that turns it into a text box. | `consultation_view.dart` (`_ConsultationTitle`) |
 | Vertical tabs | **Models**, **Summary** and **Refinement** (D38), in Tabbed or Split-Grid View. Models reopens on the Model tab last shown; that is remembered once for the whole app, not per turn. | `consultation_view.dart`, `app_state.dart` |
 | Streaming | `GatewayClient.streamCompletion(model, prompt)` sends a single prompt with no conversation history. **Only a mock implements it**, for every category including On Device. Failures are simulated: out of memory, timeout, template, and other. *(C1 added the history; C2 made On Device answers real.)* | `app/lib/data/repositories.dart`, `app/lib/data/mock/mock_repositories.dart` |
 | Summary | `streamConsultation` (mock) runs automatically once every response has finished or failed, with blind labels as keys. Shown as plain text. | `app_state.dart` (`_runConsultation`) |
