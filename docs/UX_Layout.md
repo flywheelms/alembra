@@ -255,7 +255,7 @@ Settings > Keyboard Shortcuts (or `Ctrl+K Ctrl+S`) shows the current list in the
 | `F11` | Toggle full screen | Toggle Full Screen |
 | `Ctrl+Q` | Quit Alembra (desktop app only; in a browser, close the tab with `Ctrl+W`) | Quit |
 
-A Panel 1 shortcut (all but Settings, which opens a window) also puts focus in its view's Panel 2, so the vertical-tab keys act there next: `Ctrl+Shift+C` then `Ctrl+Alt+2` shows Pinned. About Alembra and Data Steward Review have no shortcut yet; they are reached from the activity bar or the command palette.
+**Digits work on the numeric keypad too** (with NumLock on): `Ctrl+Alt+NumPad2` is `Ctrl+Alt+2`, and `Alt+NumPad1` is `Alt+1`. Two exceptions: `Ctrl+NumPad0` keeps its own job, Reset zoom; and on Windows, where Alt with keypad digits types a character (`Alt+0233` is é), `Alt+1` … `Alt+9` take the top row only. A Panel 1 shortcut (all but Settings, which opens a window) also puts focus in its view's Panel 2, so the vertical-tab keys act there next: `Ctrl+Shift+C` then `Ctrl+Alt+2` shows Pinned. About Alembra and Data Steward Review have no shortcut yet; they are reached from the activity bar or the command palette.
 
 ---
 
