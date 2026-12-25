@@ -86,8 +86,11 @@ class _AboutAlembraDialogState extends State<AboutAlembraDialog> {
     final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     return Dialog(
       key: const Key('about-dialog'),
+      // A smaller margin above and below than Material's 24 px, so the share
+      // buttons show in full in the default 800 px tall window.
+      insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 12),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 600, maxHeight: 760),
+        constraints: const BoxConstraints(maxWidth: 600, maxHeight: 800),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -103,7 +106,7 @@ class _AboutAlembraDialogState extends State<AboutAlembraDialog> {
             ),
             Flexible(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -138,7 +141,7 @@ class _AboutAlembraDialogState extends State<AboutAlembraDialog> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 16),
                     const _Feature(
                       icon: Icons.forum_outlined,
                       title: 'Consult multiple models at once',
@@ -167,7 +170,7 @@ class _AboutAlembraDialogState extends State<AboutAlembraDialog> {
                           'Runs in your own cloud account and is source-available (BSL 1.1). '
                           'Your data moves with you to each new base model.',
                     ),
-                    const Divider(height: 28),
+                    const Divider(height: 24),
                     Text(
                       'Know someone who would like this?',
                       style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
