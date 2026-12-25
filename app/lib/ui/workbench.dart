@@ -122,13 +122,21 @@ class _WorkbenchState extends State<Workbench> {
   /// Shows [v] with Panel 2 open and focused, like VS Code's view shortcuts,
   /// so keys for the panel with focus act on it next: `Ctrl+Shift+C` then
   /// `Ctrl+Alt+2` shows Pinned.
+  ///
+  /// Like a click on its glyph, the shortcut of the view already shown
+  /// toggles Panel 2: pressed again and again, it hides and shows Panel 2,
+  /// and focus goes to Panel 3 while Panel 2 is hidden.
   void _show(AppState state, AppView v) {
     if (v != AppView.account && !state.visibleViews.contains(v)) return;
-    if (state.view != v) state.setView(v);
-    if (!state.sidePanelVisible) state.toggleSidePanel();
-    // After the frame that builds the view's Panel 2.
+    state.setView(v);
+    // After the frame that builds the view's Panel 2, or hides it.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _focusSideScope();
+      if (!mounted) return;
+      if (state.sidePanelVisible) {
+        _focusSideScope();
+      } else {
+        _focusDetail(state);
+      }
     });
   }
 

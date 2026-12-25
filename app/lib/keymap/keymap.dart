@@ -133,8 +133,11 @@ enum AppShortcut {
     category: ShortcutCategory.views,
     action: 'Show Knowledge Cloud Training',
     description: 'Open the Knowledge Cloud Training view.',
-    defaultKeys: ['ctrl+shift+k'],
+    defaultKeys: ['ctrl+shift+t', 'ctrl+shift+k'],
     command: 'alembra.view.training',
+    // Chrome keeps Ctrl+Shift+T to reopen a closed tab; Ctrl+Shift+K still
+    // works in the browser.
+    browserMayCapture: true,
   ),
   showAccount(
     category: ShortcutCategory.views,

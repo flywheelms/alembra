@@ -31,7 +31,7 @@ Glyphs shown are placeholders; final glyphs are not yet chosen.
 
 ### Panel 1 — Activity Bar
 
-A narrow vertical bar of glyphs that selects the active view. The active view's glyph is highlighted in Memory Amber: an amber icon, an amber bar on its left edge and a faint amber fill. VS Code puts global items at the bottom of the bar; Alembra does the same. The Alembra logo sits at the top and opens About Alembra. Each glyph's tooltip names its view and release on the first line and its shortcut on the second, such as *Model Inventory · Release 27.1* over *Ctrl+Shift+M*.
+A narrow vertical bar of glyphs that selects the active view. The active view's glyph is highlighted in Memory Amber: an amber icon, an amber bar on its left edge and a faint amber fill. VS Code puts global items at the bottom of the bar; Alembra does the same. The Alembra logo sits at the top and opens About Alembra. Clicking the glyph of the view already shown hides Panel 2, giving Panel 3 the room, and clicking it again shows Panel 2, as in VS Code; pressing that view's shortcut again does the same. Each glyph's tooltip names its view and release on the first line and its shortcut on the second, such as *Model Inventory · Release 27.1* over *Ctrl+Shift+M*.
 
 | Glyph | View | Release | Panels 2 and 3 show |
 | :--- | :--- | :--- | :--- |
@@ -241,7 +241,7 @@ Settings > Keyboard Shortcuts (or `Ctrl+K Ctrl+S`) shows the current list in the
 | `Ctrl+Shift+M`, `Ctrl+Shift+X` | Show Model Inventory | Show Extensions (`Ctrl+Shift+X`) |
 | `Ctrl+Shift+C`, `Ctrl+Shift+E` | Show Consultation (Chrome keeps `Ctrl+Shift+C` for its DevTools) | Show Explorer (`Ctrl+Shift+E`) |
 | `Ctrl+Shift+D` | Show Dataset | *(Alembra)* |
-| `Ctrl+Shift+K` | Show Knowledge Cloud Training | *(Alembra)* |
+| `Ctrl+Shift+T`, `Ctrl+Shift+K` | Show Knowledge Cloud Training (Chrome keeps `Ctrl+Shift+T` to reopen a closed tab) | *(Alembra)* |
 | `Ctrl+Shift+A` | Show Account (Chrome may keep it for its tab search) | *(Alembra)* |
 | `Ctrl+N` | New conversation | New Untitled Text File |
 | `Ctrl+Enter` | Send prompt | *(Alembra)* |
@@ -255,7 +255,7 @@ Settings > Keyboard Shortcuts (or `Ctrl+K Ctrl+S`) shows the current list in the
 | `F11` | Toggle full screen | Toggle Full Screen |
 | `Ctrl+Q` | Quit Alembra (desktop app only; in a browser, close the tab with `Ctrl+W`) | Quit |
 
-**Ctrl and a panel's number focuses it:** `Ctrl+2` for Panel 2 and `Ctrl+3` for Panel 3. `Ctrl+1` is kept free for Panel 1, and VS Code's `Ctrl+0` and `Ctrl+1` are not defaults (users can add them back), so the keypad's `Ctrl+NumPad0` keeps Reset zoom. **Digits work on the numeric keypad too** (with NumLock on): `Ctrl+Alt+NumPad2` is `Ctrl+Alt+2`, and `Alt+NumPad1` is `Alt+1`. Two exceptions: `Ctrl+NumPad0` keeps its own job, Reset zoom; and on Windows, where Alt with keypad digits types a character (`Alt+0233` is é), `Alt+1` … `Alt+9` take the top row only. A Panel 1 shortcut (all but Settings, which opens a window) also puts focus in its view's Panel 2, so the vertical-tab keys act there next: `Ctrl+Shift+C` then `Ctrl+Alt+2` shows Pinned. About Alembra and Data Steward Review have no shortcut yet; they are reached from the activity bar or the command palette.
+**Ctrl and a panel's number focuses it:** `Ctrl+2` for Panel 2 and `Ctrl+3` for Panel 3. `Ctrl+1` is kept free for Panel 1, and VS Code's `Ctrl+0` and `Ctrl+1` are not defaults (users can add them back), so the keypad's `Ctrl+NumPad0` keeps Reset zoom. **Digits work on the numeric keypad too** (with NumLock on): `Ctrl+Alt+NumPad2` is `Ctrl+Alt+2`, and `Alt+NumPad1` is `Alt+1`. Two exceptions: `Ctrl+NumPad0` keeps its own job, Reset zoom; and on Windows, where Alt with keypad digits types a character (`Alt+0233` is é), `Alt+1` … `Alt+9` take the top row only. A Panel 1 shortcut (all but Settings, which opens a window) also puts focus in its view's Panel 2, so the vertical-tab keys act there next: from another view, `Ctrl+Shift+C` then `Ctrl+Alt+2` shows Pinned. Like a click on its glyph, the shortcut of the view already shown toggles Panel 2: pressed again and again, it hides and shows Panel 2, and focus goes to Panel 3 while Panel 2 is hidden. About Alembra and Data Steward Review have no shortcut yet; they are reached from the activity bar or the command palette.
 
 ---
 
