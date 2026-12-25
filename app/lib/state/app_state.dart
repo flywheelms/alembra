@@ -90,6 +90,7 @@ class Services {
     this.clientChecker = const NoClientCheck(),
     this.driveRoot,
     this.publicPreview = false,
+    this.appVersion = knownAlembraVersion,
   });
 
   final GatewayClient gateway;
@@ -125,6 +126,10 @@ class Services {
   /// The public preview at alembra.org/app: sample data, no sign-in, and
   /// nothing saved (G6).
   final bool publicPreview;
+
+  /// This build's version, compared with the Local Model Gateway's release;
+  /// null in a build from source, which does not know it ([knownAlembraVersion]).
+  final String? appVersion;
 }
 
 /// Client state for the whole workbench.
@@ -374,6 +379,18 @@ class AppState extends ChangeNotifier {
   /// The Local Model Gateway and the machine it runs on, or null when it cannot be
   /// reached. Its machine is "this device" for On Device models (G2).
   LocalModelGatewayInfo? localModelGateway;
+
+  /// The Local Model Gateway offers another interface than this client needs.
+  /// The workbench explains it in a modal, once for each mismatch
+  /// ([explainedLocalModelGatewayMismatch]), and the Doctor offers it again.
+  LocalModelGatewayMismatch? localModelGatewayMismatch;
+
+  /// The [LocalModelGatewayMismatch.key] the user has already been shown.
+  String? explainedLocalModelGatewayMismatch;
+
+  void markLocalModelGatewayMismatchExplained(LocalModelGatewayMismatch m) {
+    explainedLocalModelGatewayMismatch = m.key;
+  }
 
   /// The URL the desktop app's own Local Model Gateway answers at, when it
   /// started one on another port than the one in Settings (step B7).
@@ -790,6 +807,7 @@ class AppState extends ChangeNotifier {
     final url = localModelGatewayUrl;
     if (url.isEmpty) {
       localModelGateway = null;
+      localModelGatewayMismatch = null;
       return DoctorCheck(
         id: id,
         label: label,
@@ -802,27 +820,48 @@ class AppState extends ChangeNotifier {
     try {
       final info = await services.onDevice.status();
       localModelGateway = info;
-      if (!sameRelease(info.version, alembraVersion)) {
+      final measured = '${info.version} · ${info.deviceName} · $url';
+      if (info.api != localModelGatewayApi) {
+        final mismatch = LocalModelGatewayMismatch(
+          info: info,
+          needed: localModelGatewayApi,
+          url: url,
+          startedByApp: _startedLocalModelGatewayUrl != null && url == _startedLocalModelGatewayUrl,
+          builtFromSource: services.appVersion == null,
+        );
+        localModelGatewayMismatch = mismatch;
+        return DoctorCheck(
+          id: id,
+          label: label,
+          // Too old, it lacks routes the client calls: On Device models cannot
+          // answer. Too new, it most likely still serves this client.
+          status: mismatch.gatewayOutOfDate ? CheckStatus.fail : CheckStatus.warn,
+          measured: mismatch.gatewayOutOfDate ? 'Out of date: $measured' : 'Newer than Alembra: $measured',
+          message: mismatch.gatewayOutOfDate
+              ? 'This Local Model Gateway is older than this copy of Alembra needs, so On Device models cannot answer. '
+                    'Update it.'
+              : 'This Local Model Gateway is newer than this copy of Alembra. Update Alembra.',
+          remediationId: Remediations.updateLocalModelGateway,
+        );
+      }
+      localModelGatewayMismatch = null;
+      final appVersion = services.appVersion;
+      if (appVersion != null && !sameRelease(info.version, appVersion)) {
         return DoctorCheck(
           id: id,
           label: label,
           status: CheckStatus.warn,
-          measured: '${info.version} · ${info.deviceName} · $url',
+          measured: measured,
           message:
-              'This Local Model Gateway is version ${info.version} and Alembra is $alembraVersion. '
+              'This Local Model Gateway is version ${info.version} and Alembra is $appVersion. '
               'Install the Local Model Gateway again to bring it up to date.',
           remediationId: Remediations.installLocalModelGateway,
         );
       }
-      return DoctorCheck(
-        id: id,
-        label: label,
-        status: CheckStatus.pass,
-        measured: '${info.version} · ${info.deviceName} · $url',
-        message: 'Ready.',
-      );
+      return DoctorCheck(id: id, label: label, status: CheckStatus.pass, measured: measured, message: 'Ready.');
     } on LocalModelGatewayException {
       localModelGateway = null;
+      localModelGatewayMismatch = null;
       return DoctorCheck(
         id: id,
         label: label,
@@ -833,6 +872,7 @@ class AppState extends ChangeNotifier {
       );
     } on LocalModelGatewayUnreachableException catch (e) {
       localModelGateway = null;
+      localModelGatewayMismatch = null;
       if (e.localNetworkDenied && onWeb) {
         return DoctorCheck(
           id: id,
@@ -1794,10 +1834,14 @@ class AppState extends ChangeNotifier {
 
   Conversation? _conversation(String id) => conversations.where((c) => c.id == id).firstOrNull;
 
+  /// Whether it can be pinned or archived: only once it has a turn. A new
+  /// consultation has nothing to keep yet.
+  bool canPinOrArchive(Conversation c) => !c.isArchived && c.turns.isNotEmpty;
+
   /// Pins it at the end of Pinned, or unpins it.
   void togglePin(String id) {
     final c = _conversation(id);
-    if (c == null || c.isArchived) return;
+    if (c == null || c.isArchived || (c.pinnedOrder == null && !canPinOrArchive(c))) return;
     _ensureStored(c);
     final pin = c.pinnedOrder == null;
     c.pinnedOrder = pin ? conversations.map((c) => c.pinnedOrder ?? -1).fold(-1, max) + 1 : null;
@@ -1809,7 +1853,7 @@ class AppState extends ChangeNotifier {
   /// training, and can be restored.
   void archiveConsultation(String id) {
     final c = _conversation(id);
-    if (c == null || c.isArchived) return;
+    if (c == null || !canPinOrArchive(c)) return;
     _ensureStored(c);
     c
       ..archivedAt = DateTime.now()

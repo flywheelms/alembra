@@ -277,6 +277,7 @@ class HttpOnDeviceService implements OnDeviceService, LocalModelGatewayEndpoint 
       version: j['version'] as String,
       deviceId: j['deviceId'] as String,
       deviceName: j['deviceName'] as String,
+      api: (j['api'] as num?)?.toInt() ?? 0,
     );
   }
 

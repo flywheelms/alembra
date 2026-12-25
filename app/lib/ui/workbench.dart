@@ -13,6 +13,7 @@ import 'status_bar.dart';
 import 'views/account_view.dart';
 import 'views/consultation_view.dart';
 import 'views/dataset_view.dart';
+import 'views/local_device_doctor.dart';
 import 'views/memory_view.dart';
 import 'views/roster_view.dart';
 import 'views/stewardship_view.dart';
@@ -178,11 +179,25 @@ class _WorkbenchState extends State<Workbench> {
     };
   }
 
+  /// Explains a Local Model Gateway that does not fit this client in a modal,
+  /// once for each mismatch; the Doctor offers it again.
+  void _explainLocalModelGatewayMismatch(AppState state) {
+    final m = state.localModelGatewayMismatch;
+    if (m == null || m.key == state.explainedLocalModelGatewayMismatch) return;
+    state.markLocalModelGatewayMismatchExplained(m);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && state.localModelGatewayMismatch?.key == m.key) {
+        unawaited(showLocalModelGatewayMismatch(context, m));
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final theme = Theme.of(context);
     final (side, detail) = _panelsFor(state.view);
+    _explainLocalModelGatewayMismatch(state);
 
     return WorkbenchFocus(
       composer: _composerFocus,

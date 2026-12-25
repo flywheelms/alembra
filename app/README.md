@@ -39,6 +39,8 @@ bin/alembra.sh --help    # Usage
 
 Logs go to `~/.local/state/alembra/`. Set `ALEMBRA_WEB_PORT` to use a different port.
 
+The desktop build bundles the Local Model Gateway that `gateway/dist` holds. Before building, the launcher packages it again when the Gateway's source is newer than that copy, or there is none, so the app never bundles a Local Model Gateway older than itself. It needs the Gateway's environment with PyInstaller (`cd gateway && python3 -m venv .venv && .venv/bin/pip install -e '.[dev,package]'`); without it, the launcher says so and builds with what `gateway/dist` holds. A plain `flutter build linux` does not package it.
+
 To type just `alembra` anywhere, link it onto your PATH once:
 
 ```bash

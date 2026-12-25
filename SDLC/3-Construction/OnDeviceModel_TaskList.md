@@ -89,7 +89,7 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 
   | Method | Route |
   | :--- | :--- |
-  | `status()`: the Local Model Gateway's version and this machine's id and name (G2) | `GET /api/v1/device` |
+  | `status()`: the Local Model Gateway's version, interface level (`api`) and this machine's id and name (G2) | `GET /api/v1/device` |
   | `listInstalled()`: models in Ollama, including ones Alembra did not install | `GET /api/v1/device/models` |
   | `hardwareProfile()` | `GET /api/v1/device/hardware` |
   | `runDoctor()` / `recheck(checkId)` | `GET /api/v1/device/doctor`, `POST /api/v1/device/doctor/{checkId}` |
@@ -280,6 +280,14 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 - [x] **Remove** always deletes the weights when they are on this device and no other entry uses them (this replaces A8's **Remove from Alembra only**, which the next scan would undo), and cannot be done while Ollama cannot be reached.
 - [x] Tests: `ollama_sync_test.dart`, `remove_on_device_test.dart`, and the real-device integration test's steps.
 - [x] Docs: HuggingFace_Integration.md, FirestoreSchema.md, `app/README.md`.
+- [x] **An out-of-date Local Model Gateway is caught and explained.** A Linux build from source bundled a Local Model Gateway packaged before Consultation C2, which answered every chat with *Method Not Allowed*. The version check passed, because a build from source calls itself `0.1.0` and compares releases only. Now:
+  - The Local Model Gateway reports an interface level (`api` in `GET /api/v1/device`; 1 = chat), and the client knows the level it needs (`localModelGatewayApi`).
+  - A lower level, or none, fails the Local Model Gateway check, so On Device models read as offline instead of failing one by one.
+  - A modal, shown once for each mismatch when it is found and again from the Doctor's **How to fix this**, explains how to update it. That depends on where it came from: the bundle of a build from source (the commands to package it again and build the app again, for this system), the bundle of a release (install Alembra again), or one installed on its own (the install command, or let the app start its own).
+  - A higher level warns that Alembra needs updating (reload the page on web).
+  - `bin/alembra.sh` packages the Local Model Gateway again before a desktop build whenever its source (the package, the packaging scripts, `pyproject.toml`) is newer than `gateway/dist`'s copy, or there is none. When `gateway/.venv` has no PyInstaller, it says how to set it up and builds with what `gateway/dist` holds. On Linux, the modal for a build from source also offers the launcher. Docs: `app/README.md`.
+  - A build from source does not know its own version (`knownAlembraVersion` is null), so it no longer compares releases. Otherwise it would warn wrongly against a freshly packaged `0.1.2-35-g…` Gateway.
+  - Tests: `local_model_gateway_launch_test.dart` and `local_model_gateway_mismatch_test.dart` (each kind of modal, shown once, reopened from the Doctor); the Gateway's `test_app.py`. Docs: `gateway/README.md`.
 - [x] **Recommended** leaves out models too large for this machine's GPU, and those already in the Model Inventory on this device in any quantization (matched by the Hugging Face repository in their Ollama name), and counts them under the list (*Not shown: 2 already in your Model Inventory, 1 too large for this GPU.*). When nothing is left it points to the other two tabs. Tests in `add_on_device_model_test.dart`.
 - [x] The Recommended list changes without a release: the site publishes `recommended.json` at `alembra.org/local-model-gateway/recommended.json`, and the Local Model Gateway (`recommended.py`) checks it every 6 hours, 5 minutes after a failure, keeps the last good copy in its config folder, and uses the highest `version` among that, the download and its own. Unreadable copies are ignored, Offline Lock contacts nothing, and the Hugging Face token is not sent. Tests in `test_recommended.py`. Docs: HuggingFace_Integration.md, `gateway/README.md`, `site.yml`.
 - [x] Every build and release bundles the latest published list as the fallback: CI runs `packaging/refresh_recommended.py` before packaging, which writes the published list over the commit's when its `version` is higher and it is valid, and warns without failing when alembra.org cannot be reached. The desktop builds reuse that packaged Gateway. Tests in `test_recommended.py`.

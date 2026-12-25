@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from alembra_gateway import __version__
+from alembra_gateway import API, __version__
 from alembra_gateway.__main__ import parse_args
 from alembra_gateway.app import create_app
 from alembra_gateway.device import device_id
@@ -23,7 +23,8 @@ def test_health_reports_the_mode(device):
 
 def test_status_matches_the_client_contract(device):
     body = device.get("/api/v1/device").json()
-    assert set(body) == {"version", "deviceId", "deviceName"}
+    assert set(body) == {"version", "api", "deviceId", "deviceName"}
+    assert body["api"] == API
     assert body["version"] == __version__
     assert body["deviceName"]
 

@@ -4,6 +4,7 @@
 
 import 'dart:io';
 
+import 'package:alembra/data/local_model_gateway/http_on_device_service.dart';
 import 'package:alembra/data/local_model_gateway/launcher_io.dart';
 import 'package:alembra/data/mock/mock_on_device.dart';
 import 'package:alembra/data/repositories.dart';
@@ -43,12 +44,16 @@ class FakeLauncher implements LocalModelGatewayLauncher {
 
 /// A Local Model Gateway of another release than this client.
 class OlderGateway extends MockOnDeviceService {
-  OlderGateway() : super(stepInterval: const Duration(milliseconds: 1));
+  OlderGateway({this.version = '0.0.9', this.api = localModelGatewayApi})
+    : super(stepInterval: const Duration(milliseconds: 1));
+
+  final String version;
+  final int api;
 
   @override
   Future<LocalModelGatewayInfo> status() async {
     final info = await super.status();
-    return LocalModelGatewayInfo(version: '0.0.9', deviceId: info.deviceId, deviceName: info.deviceName);
+    return LocalModelGatewayInfo(version: version, api: api, deviceId: info.deviceId, deviceName: info.deviceName);
   }
 }
 
@@ -76,7 +81,12 @@ class StartsSomethingElse extends FakeLauncher {
   }
 }
 
-Services withDevice(MockOnDeviceService onDevice, LocalModelGatewayLauncher launcher) {
+/// [appVersion] null stands for a build from source, which does not know its version.
+Services withDevice(
+  MockOnDeviceService onDevice,
+  LocalModelGatewayLauncher launcher, {
+  String? appVersion = alembraVersion,
+}) {
   final s = fastServices();
   return Services(
     gateway: s.gateway,
@@ -88,6 +98,8 @@ Services withDevice(MockOnDeviceService onDevice, LocalModelGatewayLauncher laun
     memory: s.memory,
     stewardship: s.stewardship,
     config: s.config,
+    auth: s.auth,
+    appVersion: appVersion,
   );
 }
 
@@ -118,6 +130,68 @@ void main() {
       // A warning, not a blocker: the other checks run and models work.
       expect(state.doctorChecks.firstWhere((c) => c.id == DoctorCheckIds.ollama).status, CheckStatus.pass);
       expect(state.deviceBlocker, isNull);
+      expect(state.localModelGatewayMismatch, isNull);
+    });
+
+    test('a build from source does not know its version, so it does not compare releases', () async {
+      final state = AppState(withDevice(OlderGateway(), const _NoLauncher(), appVersion: null));
+      await state.load();
+      await state.runDoctor();
+      expect(gatewayCheck(state).status, CheckStatus.pass);
+    });
+
+    test('a Local Model Gateway older than the interface the client needs is a blocker', () async {
+      // A Local Model Gateway from before step C2 reports no interface at all.
+      final mock = OlderGateway(version: '0.1.0-176-g4eafca4', api: 0)
+        ..localModelGatewayState = LocalModelGatewayState.stopped;
+      final state = AppState(withDevice(mock, FakeLauncher(mock, url: 'http://127.0.0.1:4002'), appVersion: null));
+      await state.load();
+      await state.runDoctor();
+      final check = gatewayCheck(state);
+      expect(check.status, CheckStatus.fail);
+      expect(check.measured, startsWith('Out of date: 0.1.0-176-g4eafca4'));
+      expect(check.message, contains('older than this copy of Alembra needs'));
+      expect(check.remediationId, Remediations.updateLocalModelGateway);
+      expect(state.deviceBlocker?.id, DoctorCheckIds.localModelGateway);
+      final m = state.localModelGatewayMismatch!;
+      expect(m.gatewayOutOfDate, isTrue);
+      expect(m.startedByApp, isTrue);
+      expect(m.builtFromSource, isTrue);
+      expect(m.url, 'http://127.0.0.1:4002');
+    });
+
+    test('a Local Model Gateway newer than the client warns that Alembra needs updating', () async {
+      final state = AppState(
+        withDevice(OlderGateway(version: '0.9.0', api: localModelGatewayApi + 1), const _NoLauncher()),
+      );
+      await state.load();
+      await state.runDoctor();
+      final check = gatewayCheck(state);
+      expect(check.status, CheckStatus.warn);
+      expect(check.message, contains('Update Alembra'));
+      expect(state.deviceBlocker, isNull);
+      final m = state.localModelGatewayMismatch!;
+      expect(m.gatewayOutOfDate, isFalse);
+      expect(m.startedByApp, isFalse);
+      expect(m.builtFromSource, isFalse);
+    });
+
+    test('reads the interface the Local Model Gateway reports, and none as 0', () async {
+      for (final (body, api) in [('', 0), (',"api":1', 1)]) {
+        final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        server.listen((r) {
+          r.response.headers.contentType = ContentType.json;
+          r.response
+            ..write('{"version":"0.1.0","deviceId":"d","deviceName":"n"$body}')
+            ..close();
+        });
+        try {
+          final info = await HttpOnDeviceService(baseUrl: 'http://127.0.0.1:${server.port}').status();
+          expect(info.api, api);
+        } finally {
+          await server.close(force: true);
+        }
+      }
     });
   });
 

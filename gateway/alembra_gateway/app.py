@@ -16,7 +16,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
-from . import __version__
+from . import API, __version__
 from .chat import chat_events, ollama_body
 from .device import config_dir, device_id, device_name
 from .doctor import CHECK_IDS, Doctor, DoctorContext, public_key_path
@@ -262,9 +262,10 @@ def _device_router(device: Device) -> APIRouter:
     ollama = device.ollama
 
     @router.get("")
-    def status() -> dict[str, str]:
-        """`OnDeviceService.status`: the Local Model Gateway's version and this machine."""
-        return {"version": __version__, "deviceId": device_id(device.home), "deviceName": device_name()}
+    def status() -> dict[str, str | int]:
+        """`OnDeviceService.status`: the Local Model Gateway's version and
+        interface level ([API]), and this machine."""
+        return {"version": __version__, "api": API, "deviceId": device_id(device.home), "deviceName": device_name()}
 
     @router.get("/hardware")
     async def hardware() -> dict:

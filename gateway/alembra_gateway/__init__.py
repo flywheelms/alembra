@@ -6,3 +6,14 @@ try:
     from ._build import VERSION as __version__
 except ImportError:  # a source checkout
     __version__ = "0.1.0"
+
+#: The interface this Local Model Gateway offers the client, reported by
+#: `GET /api/v1/device` as `api`. Raise it whenever the client comes to need a
+#: route or field an older Local Model Gateway lacks, and raise
+#: `localModelGatewayApi` in app/lib/version.dart with it: the client then
+#: tells the user that the Local Model Gateway is out of date and how to
+#: update it, instead of failing on the missing route. A Local Model Gateway
+#: that reports none is older than level 1.
+#:
+#: 1: chat (`POST /api/v1/device/models/{name}/chat`, step C2).
+API = 1

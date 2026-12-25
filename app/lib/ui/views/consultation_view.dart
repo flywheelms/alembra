@@ -140,7 +140,7 @@ class _ConversationTreeState extends State<ConversationTree> {
                                     ),
                                   ),
                                 ),
-                                if (!c.isArchived)
+                                if (c.pinnedOrder != null || state.canPinOrArchive(c))
                                   c.pinnedOrder == null
                                       ? _action(
                                           'pin-${c.id}',
@@ -149,14 +149,14 @@ class _ConversationTreeState extends State<ConversationTree> {
                                           () => state.togglePin(c.id),
                                         )
                                       : _action('unpin-${c.id}', 'Unpin', Icons.push_pin, () => state.togglePin(c.id)),
-                                if (!c.isArchived)
+                                if (state.canPinOrArchive(c))
                                   _action(
                                     'archive-${c.id}',
                                     'Archive',
                                     Icons.archive_outlined,
                                     () => state.archiveConsultation(c.id),
                                   )
-                                else ...[
+                                else if (c.isArchived) ...[
                                   _action(
                                     'restore-${c.id}',
                                     'Restore',
