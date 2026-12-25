@@ -17,13 +17,13 @@ This document covers signing in, what is stored where, how it is laid out in Dri
 | :--- | :--- | :--- |
 | **D49** | **Google sign-in is required, and is the only authentication.** An Alembra account is a Google account. There is no Firebase account, no Alembra password, and no other identity provider. | Decided 2026-12-23 |
 | **D50** | **Google Drive is the store.** On web and desktop, the client reads and writes the user's Drive directly. This holds consultations, Refinements, Contribution Records, Preference Pairs, analytics and configuration. The Preference Store and the configuration store are both Drive (supersedes C1 and D16; partly supersedes A2). | Decided 2026-12-23 |
-| **G1** | **A visible `Alembra` folder** in My Drive, with the `drive.file` scope: Alembra can see only the files it created, and the user can browse, download and keep the folder. Drive's hidden app folder was the alternative. It can't be browsed, and it is deleted if the user removes the app's access. | Proposed |
-| **G2** | **Records that are only ever added.** Every change is a new, small JSON file that is never edited afterwards. A device's state is computed from the set of records, so two devices can never overwrite each other's files. | Proposed |
-| **G3** | **Hybrid logical clocks** order the records. Where two devices change the same field, the later change wins. Turns, responses, Summaries and Refinement versions are never overwritten: all of them are kept. | Proposed |
-| **G4** | **A full local copy on every device:** IndexedDB on web and a file in the app's data folder on desktop, through one Dart database that works on both (proposed: `sembast`). Writes go through a local **outbox**. | Proposed |
-| **G5** | **Polling for changes** with Drive's changes feed, every 15 seconds while the app is in front, and at once when it regains focus, comes back online or leaves Offline Lock. Drive's push notifications need a public web server, which Alembra doesn't have. | Proposed |
-| **G6** | **The public preview** at alembra.org/preview (alembra.org/app until it became the real app) keeps working without sign-in. It shows sample data, saves nothing, and says so in a banner. | Proposed |
-| **G7** | **Device settings and secrets stay on the device** (see [What is stored where](#what-is-stored-where)). | Proposed |
+| **G1** | **A visible `Alembra` folder** in My Drive, with the `drive.file` scope: Alembra can see only the files it created, and the user can browse, download and keep the folder. Drive's hidden app folder was the alternative. It can't be browsed, and it is deleted if the user removes the app's access. | Decided 2026-12-24 |
+| **G2** | **Records that are only ever added.** Every change is a new, small JSON file that is never edited afterwards. A device's state is computed from the set of records, so two devices can never overwrite each other's files. | Decided 2026-12-24 |
+| **G3** | **Hybrid logical clocks** order the records. Where two devices change the same field, the later change wins. Turns, responses, Summaries and Refinement versions are never overwritten: all of them are kept. | Decided 2026-12-24 |
+| **G4** | **A full local copy on every device:** IndexedDB on web and a file in the app's data folder on desktop, through one Dart database that works on both (`sembast`). Writes go through a local **outbox**. | Decided 2026-12-24 |
+| **G5** | **Polling for changes** with Drive's changes feed, every 15 seconds while the app is in front, and at once when it regains focus, comes back online or leaves Offline Lock. Drive's push notifications need a public web server, which Alembra doesn't have. | Decided 2026-12-24 |
+| **G6** | **The public preview** at alembra.org/preview (alembra.org/app until it became the real app) keeps working without sign-in. It shows sample data, saves nothing, and says so in a banner. | Decided 2026-12-24 |
+| **G7** | **Device settings and secrets stay on the device** (see [What is stored where](#what-is-stored-where)). | Decided 2026-12-24 |
 
 ---
 
