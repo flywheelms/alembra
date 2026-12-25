@@ -110,6 +110,39 @@ class KeyStroke {
 
   bool get hasModifier => ctrl || alt || meta;
 
+  static const _digits = [
+    LogicalKeyboardKey.digit0,
+    LogicalKeyboardKey.digit1,
+    LogicalKeyboardKey.digit2,
+    LogicalKeyboardKey.digit3,
+    LogicalKeyboardKey.digit4,
+    LogicalKeyboardKey.digit5,
+    LogicalKeyboardKey.digit6,
+    LogicalKeyboardKey.digit7,
+    LogicalKeyboardKey.digit8,
+    LogicalKeyboardKey.digit9,
+  ];
+  static const _numpadDigits = [
+    LogicalKeyboardKey.numpad0,
+    LogicalKeyboardKey.numpad1,
+    LogicalKeyboardKey.numpad2,
+    LogicalKeyboardKey.numpad3,
+    LogicalKeyboardKey.numpad4,
+    LogicalKeyboardKey.numpad5,
+    LogicalKeyboardKey.numpad6,
+    LogicalKeyboardKey.numpad7,
+    LogicalKeyboardKey.numpad8,
+    LogicalKeyboardKey.numpad9,
+  ];
+
+  /// The same stroke with the numeric keypad's digit, for a stroke with a
+  /// top-row digit (`Ctrl+Alt+2` gives `Ctrl+Alt+NumPad2`); null otherwise. The
+  /// keypad sends its own keys, so a digit shortcut accepts both.
+  KeyStroke? get numpadTwin {
+    final i = _digits.indexOf(key);
+    return i < 0 ? null : KeyStroke(_numpadDigits[i], ctrl: ctrl, shift: shift, alt: alt, meta: meta);
+  }
+
   SingleActivator get activator => ctrl && alt
       ? _CtrlAltActivator(key, shift: shift, meta: meta)
       : SingleActivator(key, control: ctrl, shift: shift, alt: alt, meta: meta);

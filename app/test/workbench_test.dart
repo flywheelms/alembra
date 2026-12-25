@@ -692,6 +692,33 @@ void main() {
       expect(state.section, ConsultationSection.refinement);
     });
 
+    testWidgets('digit shortcuts also work on the numeric keypad', (tester) async {
+      await pumpApp(tester);
+      final state = stateOf(tester);
+      await press(tester, LogicalKeyboardKey.numpad2, control: true, alt: true);
+      expect(state.section, ConsultationSection.summary);
+      await press(tester, LogicalKeyboardKey.numpad2, alt: true);
+      expect(state.activeResponseIndex, 1);
+      // Ctrl+NumPad0 keeps its own job, Reset zoom, rather than Ctrl+0's.
+      await state.zoomBy(2);
+      await press(tester, LogicalKeyboardKey.numpad0, control: true);
+      expect(state.config.zoomLevel, 0);
+    });
+
+    testWidgets('on Windows, Alt with keypad digits still types a character', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      try {
+        await pumpApp(tester);
+        final state = stateOf(tester);
+        await press(tester, LogicalKeyboardKey.numpad2, alt: true);
+        expect(state.activeResponseIndex, 0);
+        await press(tester, LogicalKeyboardKey.numpad2, control: true, alt: true);
+        expect(state.section, ConsultationSection.summary);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+
     testWidgets('vertical tabs show their key on a second line', (tester) async {
       await pumpApp(tester);
       expect(find.byTooltip('The consultations you pinned\nCtrl+Alt+2'), findsOneWidget);

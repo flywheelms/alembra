@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 
 import '../platform/window_mode.dart';
@@ -186,6 +187,23 @@ class _WorkbenchState extends State<Workbench> {
         } else {
           single[b.strokes.first] = run;
         }
+      }
+    }
+    // A digit key also works on the numeric keypad, unless the keypad key has
+    // its own shortcut (Ctrl+NumPad0 resets zoom; Ctrl+0 focuses Panel 2). On
+    // Windows, Alt with keypad digits types a character (Alt+0233 is é), so an
+    // Alt shortcut without Ctrl keeps to the top row there.
+    bool twinAllowed(KeyStroke t) => !(defaultTargetPlatform == TargetPlatform.windows && t.alt && !t.ctrl);
+    for (final stroke in [...single.keys]) {
+      final twin = stroke.numpadTwin;
+      if (twin != null && twinAllowed(twin) && !single.containsKey(twin) && !chords.containsKey(twin)) {
+        single[twin] = single[stroke]!;
+      }
+    }
+    for (final second in chords.values) {
+      for (final stroke in [...second.keys]) {
+        final twin = stroke.numpadTwin;
+        if (twin != null && twinAllowed(twin) && !second.containsKey(twin)) second[twin] = second[stroke]!;
       }
     }
     final strokes = {...single.keys, ...chords.keys, for (final m in chords.values) ...m.keys};
