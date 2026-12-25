@@ -247,7 +247,7 @@ Settings > Keyboard Shortcuts (or `Ctrl+K Ctrl+S`) shows the current list in the
 | `Ctrl+Enter` | Send prompt | *(Alembra)* |
 | `Escape` | Stop responses | *(Alembra)* |
 | `Alt+1` … `Alt+9` | Show response 1–9 | Open Editor at Index |
-| `Ctrl+PageDown` / `Ctrl+PageUp` | Next / previous vertical tab of the panel with focus, wrapping around: Active, Pinned and Archived in Panel 2; Models, Summary and Refinement in Panel 3 | Open Next / Previous Editor |
+| `Ctrl+PageDown` / `Ctrl+PageUp` | Next / previous vertical tab of the panel with focus (the panel last clicked, or reached with `Ctrl+0`, `Ctrl+1` or a Panel 1 shortcut), wrapping around: Active, Pinned and Archived in Panel 2; Models, Summary and Refinement in Panel 3 | Open Next / Previous Editor |
 | `Ctrl+Alt+1` … `Ctrl+Alt+3` | Show that vertical tab of the panel with focus, counted from the top. On Windows only the left Alt works, so AltGr keeps typing characters such as `@` | *(Alembra)* |
 | `Ctrl+\` | Toggle Tabbed / Split-Grid View | Split Editor |
 | `Ctrl+=` / `Ctrl+-` | Zoom in / out (10% steps, 50–200%) | Zoom In / Zoom Out |

@@ -673,6 +673,25 @@ void main() {
       expect(state.collaborationTab, CollaborationTab.pinned);
     });
 
+    testWidgets('a click in a panel gives it focus, so the vertical-tab keys act there', (tester) async {
+      await pumpApp(tester);
+      final state = stateOf(tester);
+      // Ctrl+Shift+C leaves focus in Panel 2.
+      await press(tester, LogicalKeyboardKey.keyC, control: true, shift: true);
+      // A click on Panel 3's Summary tab moves focus to Panel 3.
+      await tester.tap(find.byKey(const ValueKey('section-summary')));
+      await tester.pumpAndSettle();
+      await press(tester, LogicalKeyboardKey.pageDown, control: true);
+      expect(state.section, ConsultationSection.refinement);
+      expect(state.collaborationTab, CollaborationTab.active);
+      // A click on Panel 2's Pinned tab moves focus back to Panel 2.
+      await tester.tap(find.byKey(const ValueKey('collaboration-tab-pinned')));
+      await tester.pumpAndSettle();
+      await press(tester, LogicalKeyboardKey.pageDown, control: true);
+      expect(state.collaborationTab, CollaborationTab.archived);
+      expect(state.section, ConsultationSection.refinement);
+    });
+
     testWidgets('vertical tabs show their key on a second line', (tester) async {
       await pumpApp(tester);
       expect(find.byTooltip('The consultations you pinned\nCtrl+Alt+2'), findsOneWidget);

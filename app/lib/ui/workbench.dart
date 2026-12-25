@@ -263,15 +263,21 @@ class _WorkbenchState extends State<Workbench> {
                         width: narrow ? defaultWidth : sideWidth,
                         child: Material(
                           color: theme.colorScheme.surfaceContainerLow,
-                          child: FocusScope(
-                            node: _sideScope,
-                            child: KeyedSubtree(key: ValueKey('side-${state.view}'), child: side),
+                          child: _FocusOnPointerDown(
+                            scope: _sideScope,
+                            child: FocusScope(
+                              node: _sideScope,
+                              child: KeyedSubtree(key: ValueKey('side-${state.view}'), child: side),
+                            ),
                           ),
                         ),
                       );
-                      final detailPanel = FocusScope(
-                        node: _detailScope,
-                        child: KeyedSubtree(key: ValueKey('detail-${state.view}'), child: detail),
+                      final detailPanel = _FocusOnPointerDown(
+                        scope: _detailScope,
+                        child: FocusScope(
+                          node: _detailScope,
+                          child: KeyedSubtree(key: ValueKey('detail-${state.view}'), child: detail),
+                        ),
                       );
 
                       if (narrow) {
@@ -358,5 +364,27 @@ class _Splitter extends StatelessWidget {
         child: Center(child: VerticalDivider(width: 1, color: Theme.of(context).dividerColor)),
       ),
     ),
+  );
+}
+
+/// Gives a panel keyboard focus when the user clicks or taps anywhere in it,
+/// as the user expects of "the panel with focus": most of a panel (rows, tabs,
+/// empty space) takes no focus of its own, so without this a click left focus
+/// in the other panel, and keys such as Ctrl+PageDown acted there. Focus
+/// already inside the panel stays where it is, and a field clicked still takes
+/// focus itself.
+class _FocusOnPointerDown extends StatelessWidget {
+  const _FocusOnPointerDown({required this.scope, required this.child});
+
+  final FocusScopeNode scope;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    behavior: HitTestBehavior.translucent,
+    onPointerDown: (_) {
+      if (!scope.hasFocus) scope.requestFocus();
+    },
+    child: child,
   );
 }
