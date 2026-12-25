@@ -40,7 +40,7 @@ void main() {
       final others = state.selectedTurn!.responses.where((r) => r != qwen);
       expect(others.every((r) => r.status != ResponseStatus.error || r.failure == null), isTrue);
       expect(others.any((r) => r.status == ResponseStatus.done), isTrue);
-      // The Consultation LLM still runs over what arrived.
+      // The Consultation Model still runs over what arrived.
       expect(state.selectedTurn!.summaryStatus, isNot(ResponseStatus.waiting));
     });
 

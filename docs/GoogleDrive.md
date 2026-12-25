@@ -64,7 +64,7 @@ This document covers signing in, what is stored where, how it is laid out in Dri
 
 | Where | What |
 | :--- | :--- |
-| **Drive** (the only lasting copy) | Consultations, turns, responses with provenance, Summaries, Refinement versions, Contribution Records, Preference Pair reviews, what Model Analytics records, the Model Inventory, and the settings that follow the user: keyboard shortcuts, Blind Mode, Consultation LLM, Training Modes |
+| **Drive** (the only lasting copy) | Consultations, turns, responses with provenance, Summaries, Refinement versions, Contribution Records, Preference Pair reviews, what Model Analytics records, the Model Inventory, and the settings that follow the user: keyboard shortcuts, Blind Mode, Consultation Model, Training Modes |
 | **The device's local copy** | Everything in Drive, plus the outbox and the changes-feed position. It can always be rebuilt from Drive |
 | **The device only** (never synced) | The Gateway and Local Model Gateway URLs, Offline Lock, zoom, window and panel sizes, per-turn view state (Consultation K9), which Panel 2 tab is shown, and the device's own name and replica id |
 | **Never stored by the client** | Provider API keys and the Hugging Face token: they stay in the Gateway (D7, D45). The Google refresh token is kept only in the desktop's credential store |

@@ -648,7 +648,7 @@ void main() {
       expect(state.collaborationTab, CollaborationTab.pinned);
       expect(state.section, ConsultationSection.models);
       // Panel 3 once it has focus: Models, Summary, Refinement.
-      await press(tester, LogicalKeyboardKey.digit1, control: true);
+      await press(tester, LogicalKeyboardKey.digit3, control: true);
       await press(tester, LogicalKeyboardKey.pageDown, control: true);
       expect(state.section, ConsultationSection.summary);
       await press(tester, LogicalKeyboardKey.digit3, control: true, alt: true);
@@ -656,8 +656,8 @@ void main() {
       await press(tester, LogicalKeyboardKey.digit1, control: true, alt: true);
       expect(state.section, ConsultationSection.models);
       expect(state.collaborationTab, CollaborationTab.pinned);
-      // Ctrl+0 brings focus back to Panel 2.
-      await press(tester, LogicalKeyboardKey.digit0, control: true);
+      // Ctrl+2 brings focus back to Panel 2.
+      await press(tester, LogicalKeyboardKey.digit2, control: true);
       await press(tester, LogicalKeyboardKey.pageDown, control: true);
       expect(state.collaborationTab, CollaborationTab.archived);
     });
@@ -670,8 +670,8 @@ void main() {
       await press(tester, LogicalKeyboardKey.digit2, control: true, alt: true);
       expect(state.collaborationTab, CollaborationTab.pinned);
       expect(state.section, ConsultationSection.models);
-      // Ctrl+1 moves focus to Panel 3, whose tabs the keys then switch.
-      await press(tester, LogicalKeyboardKey.digit1, control: true);
+      // Ctrl+3 moves focus to Panel 3, whose tabs the keys then switch.
+      await press(tester, LogicalKeyboardKey.digit3, control: true);
       await press(tester, LogicalKeyboardKey.digit2, control: true, alt: true);
       expect(state.section, ConsultationSection.summary);
       expect(state.collaborationTab, CollaborationTab.pinned);
@@ -701,12 +701,12 @@ void main() {
       final state = stateOf(tester);
       await press(tester, LogicalKeyboardKey.numpad2, control: true, alt: true);
       expect(state.collaborationTab, CollaborationTab.pinned);
-      await press(tester, LogicalKeyboardKey.numpad1, control: true);
+      await press(tester, LogicalKeyboardKey.numpad3, control: true);
       await press(tester, LogicalKeyboardKey.numpad2, control: true, alt: true);
       expect(state.section, ConsultationSection.summary);
       await press(tester, LogicalKeyboardKey.numpad2, alt: true);
       expect(state.activeResponseIndex, 1);
-      // Ctrl+NumPad0 keeps its own job, Reset zoom, rather than Ctrl+0's.
+      // Ctrl+NumPad0 is Reset zoom.
       await state.zoomBy(2);
       await press(tester, LogicalKeyboardKey.numpad0, control: true);
       expect(state.config.zoomLevel, 0);
@@ -717,7 +717,7 @@ void main() {
       try {
         await pumpApp(tester);
         final state = stateOf(tester);
-        await press(tester, LogicalKeyboardKey.digit1, control: true);
+        await press(tester, LogicalKeyboardKey.digit3, control: true);
         await press(tester, LogicalKeyboardKey.numpad2, alt: true);
         expect(state.activeResponseIndex, 0);
         await press(tester, LogicalKeyboardKey.numpad2, control: true, alt: true);
@@ -730,7 +730,7 @@ void main() {
     testWidgets('vertical tabs show their key on a second line', (tester) async {
       await pumpApp(tester);
       expect(find.byTooltip('The consultations you pinned\nCtrl+Alt+2'), findsOneWidget);
-      expect(find.byTooltip('The Consultation LLM\'s analysis of the responses\nCtrl+Alt+2'), findsOneWidget);
+      expect(find.byTooltip('The Consultation Model\'s analysis of the responses\nCtrl+Alt+2'), findsOneWidget);
     });
 
     testWidgets('on Windows, AltGr (Ctrl with the right Alt) still types instead of switching tabs', (tester) async {
@@ -738,7 +738,7 @@ void main() {
       try {
         await pumpApp(tester);
         final state = stateOf(tester);
-        await press(tester, LogicalKeyboardKey.digit1, control: true);
+        await press(tester, LogicalKeyboardKey.digit3, control: true);
         await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
         await tester.sendKeyDownEvent(LogicalKeyboardKey.altRight);
         await tester.sendKeyEvent(LogicalKeyboardKey.digit2);
@@ -910,15 +910,25 @@ void main() {
       expect(find.text('Alembra'), findsWidgets);
     });
 
-    testWidgets('Ctrl+1 focuses the composer and Ctrl+0 focuses Panel 2', (tester) async {
+    testWidgets('Ctrl+3 focuses the composer and Ctrl+2 focuses Panel 2', (tester) async {
       await pumpApp(tester);
-      await press(tester, LogicalKeyboardKey.digit1, control: true);
+      await press(tester, LogicalKeyboardKey.digit3, control: true);
       final composer = tester.widget<TextField>(find.byKey(const Key('composer')));
       expect(composer.focusNode?.hasFocus, isTrue);
-      await press(tester, LogicalKeyboardKey.digit0, control: true);
+      await press(tester, LogicalKeyboardKey.digit2, control: true);
       expect(composer.focusNode?.hasFocus, isFalse);
       final focused = FocusManager.instance.primaryFocus!.context!;
       expect(find.ancestor(of: find.byWidget(focused.widget), matching: find.byType(ConversationTree)), findsOneWidget);
+      // The keypad works too, and VS Code's Ctrl+1 and Ctrl+0 are not defaults.
+      await press(tester, LogicalKeyboardKey.numpad3, control: true);
+      expect(composer.focusNode?.hasFocus, isTrue);
+      await press(tester, LogicalKeyboardKey.numpad2, control: true);
+      expect(composer.focusNode?.hasFocus, isFalse);
+      await press(tester, LogicalKeyboardKey.digit1, control: true);
+      expect(composer.focusNode?.hasFocus, isFalse);
+      await press(tester, LogicalKeyboardKey.digit3, control: true);
+      await press(tester, LogicalKeyboardKey.digit0, control: true);
+      expect(composer.focusNode?.hasFocus, isTrue);
     });
 
     testWidgets('Ctrl+Shift+F searches prompts and responses', (tester) async {

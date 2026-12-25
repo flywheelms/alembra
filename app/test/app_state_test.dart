@@ -70,7 +70,7 @@ void main() {
     state.stopStreaming();
   });
 
-  test('the Consultation LLM analyzes the responses once they have all arrived', () async {
+  test('the Consultation Model analyzes the responses once they have all arrived', () async {
     final state = await loadedState();
     state.newConversation();
     state.sendPrompt('Compare these');

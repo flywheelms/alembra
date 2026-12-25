@@ -30,9 +30,9 @@ abstract interface class GatewayClient {
   /// material.
   bool isSample(RosterModel model);
 
-  /// Streams the Consultation LLM's analysis of a turn's [responses], keyed by
+  /// Streams the Consultation Model's analysis of a turn's [responses], keyed by
   /// blind label (A, B, C...) so the analysis never reveals which model wrote
-  /// which response. Which model is the Consultation LLM is open (Q38).
+  /// which response. Which model is the Consultation Model is open (Q38).
   Stream<String> streamConsultation(String prompt, Map<String, String> responses);
 
   /// Checks that the model's provider is reachable.

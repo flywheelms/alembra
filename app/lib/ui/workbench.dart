@@ -202,7 +202,7 @@ class _WorkbenchState extends State<Workbench> {
       }
     }
     // A digit key also works on the numeric keypad, unless the keypad key has
-    // its own shortcut (Ctrl+NumPad0 resets zoom; Ctrl+0 focuses Panel 2). On
+    // its own shortcut (Ctrl+NumPad0 resets zoom). On
     // Windows, Alt with keypad digits types a character (Alt+0233 is é), so an
     // Alt shortcut without Ctrl keeps to the top row there.
     bool twinAllowed(KeyStroke t) => !(defaultTargetPlatform == TargetPlatform.windows && t.alt && !t.ctrl);
@@ -365,7 +365,7 @@ class _WorkbenchState extends State<Workbench> {
   }
 }
 
-/// Focus targets the workbench shortcuts move to (`Ctrl+1` focuses [composer]).
+/// Focus targets the workbench shortcuts move to (`Ctrl+3` focuses [composer]).
 class WorkbenchFocus extends InheritedWidget {
   const WorkbenchFocus({super.key, required this.composer, required super.child});
 
