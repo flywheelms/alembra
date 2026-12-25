@@ -72,7 +72,7 @@ void main() {
       // The user's own data, not the sample consultations.
       expect(state.conversations.map((c) => c.title), ['From the other device']);
       expect(find.text('From the other device'), findsWidgets);
-    expect(find.text('Drive: synced'), findsOneWidget);
+      expect(find.text('Drive: synced'), findsOneWidget);
 
       // A change here is uploaded.
       state.newConversation();
