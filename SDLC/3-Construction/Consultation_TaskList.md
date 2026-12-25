@@ -347,6 +347,7 @@ Proposed 2026-12-23. **K** numbers are local to this list; each becomes a D-numb
 ## Deferred
 
 * **Training** in any form: [ModelTraining_TaskList.md](ModelTraining_TaskList.md).
+* **Long-Term Memory** (27.3): its glyph is left out of Panel 1, and so has no shortcut, until its implementation begins.
 * **Analytics**, including the per-consultation cost meter (Q12) and contribution rates: [ModelAnalytics_TaskList.md](ModelAnalytics_TaskList.md).
 * **Personal and Shared Knowledge Clouds:** deploying them, and training them from the records in Drive (Q31, Q33, Q35, Q42).
 * **Configuration in Drive:** moving the Model Inventory and settings from the Firestore mock to Drive `config.set` records ([GoogleDrive.md](../../docs/GoogleDrive.md)), after C4.

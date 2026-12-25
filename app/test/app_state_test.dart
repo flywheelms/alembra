@@ -160,10 +160,9 @@ void main() {
 
   test('there is one Alembra: every view is shown, Data Steward Review only to Data Stewards', () async {
     final state = await loadedState();
-    expect(
-      state.visibleViews,
-      containsAll([AppView.roster, AppView.consultation, AppView.dataset, AppView.training, AppView.memory]),
-    );
+    expect(state.visibleViews, containsAll([AppView.roster, AppView.consultation, AppView.dataset, AppView.training]));
+    // Long-Term Memory returns when its implementation begins.
+    expect(state.visibleViews, isNot(contains(AppView.memory)));
     expect(state.visibleViews, isNot(contains(AppView.stewardship)));
 
     await state.saveConfig(state.config.copy()..isDataSteward = true);

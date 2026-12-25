@@ -584,7 +584,7 @@ class AppState extends ChangeNotifier {
     AppView.consultation,
     AppView.dataset,
     AppView.training,
-    AppView.memory,
+    // Long-Term Memory returns when its implementation begins (27.3).
     if (config.isDataSteward) AppView.stewardship,
   ];
 
