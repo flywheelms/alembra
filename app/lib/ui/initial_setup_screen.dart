@@ -55,6 +55,10 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
   /// client created minutes ago may be unknown to Google for a while.
   var _unverified = false;
 
+  /// Whether the user set up a Google Cloud project for Alembra on another
+  /// device, so only this device's client is missing; null until they say.
+  bool? _anotherDevice;
+
   @override
   void dispose() {
     _clientId.dispose();
@@ -110,7 +114,7 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
           case ClientCheck.unknownClient:
             _idError =
                 'Google does not recognize this client ID. Check that you copied all of it, from the client '
-                'you created in step 4. If you created it just now, Google can take from a few minutes to a '
+                'you created in step ${_anotherDevice == true ? 1 : 4}. If you created it just now, Google can take from a few minutes to a '
                 'few hours to recognize it.';
             _unverified = true;
           case ClientCheck.wrongSecret:
@@ -146,6 +150,155 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
     }
   }
 
+  /// The step that creates the client this device signs in with: step 4 the
+  /// first time, step 1 when the project was set up on another device.
+  Widget _clientStep(int number, {required bool web, required bool anotherDevice}) => _Step(
+    number: number,
+    title: 'Create an OAuth client',
+    body: web
+        ? 'The client lets this web page sign you in with your project.'
+        : 'The client lets this desktop app sign you in with your project.',
+    extra: _Part(
+      key: const Key('setup-4'),
+      link: ('Open Clients', SetupLinks.createClient),
+      actions: [
+        if (anotherDevice)
+          'Check that the project picker at the top shows the project you set up on your other device.',
+        web
+            ? 'For **Application type**, choose **Web application**.'
+            : 'For **Application type**, choose **Desktop app**.',
+        'For **Name**, paste the name below. Only you see it, in the console.',
+        if (web)
+          'Under **Authorized JavaScript origins**, click **Add URI** and paste this address, where '
+              'Alembra runs:',
+        'Leave **Use this client for an AI-powered agent** unchecked: you sign in to Alembra yourself.',
+        'Click **Create**.',
+        web
+            ? 'Google shows the new client. Copy its **Client ID** for step ${number + 1}.'
+            : 'Google shows the new client. Copy its **Client ID** and **Client secret** for step ${number + 1} '
+                  'now, or click **Download JSON**: Google may not show the secret again.',
+      ],
+      extras: {
+        (anotherDevice ? 2 : 1): const _Copyable('Alembra', key: Key('client-name')),
+        if (web) (anotherDevice ? 3 : 2): _Copyable(webOrigin(), key: const Key('web-origin')),
+      },
+      note:
+          'Google says a new client can take from 5 minutes to a few hours to work. If signing in '
+          'fails at first, wait a little and try again.',
+    ),
+  );
+
+  /// The step that takes the pasted client and keeps it.
+  Widget _pasteStep(int number, AppState state, {required bool web, required bool canSave}) {
+    final theme = Theme.of(context);
+    return _Step(
+      number: number,
+      title: 'Paste the client here',
+      body: web
+          ? 'Alembra checks it with Google, then keeps it in this browser only.'
+          : 'Alembra checks it with Google, then keeps it on this computer only: the ID in Alembra\'s '
+                'settings, and the secret in your system\'s credential store.',
+      extra: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 8),
+          TextField(
+            key: const Key('setup-client-id'),
+            controller: _clientId,
+            enabled: canSave && !_saving && !_checking,
+            onChanged: (_) => setState(() => _unverified = false),
+            decoration: InputDecoration(
+              labelText: 'Client ID',
+              hintText: '1234567890-abc123.apps.googleusercontent.com',
+              helperText: 'Or paste the whole JSON file you downloaded.',
+              errorMaxLines: 4,
+              errorText: _idError,
+              border: const OutlineInputBorder(),
+              isDense: true,
+            ),
+          ),
+          if (!web) ...[
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('setup-client-secret'),
+              controller: _secret,
+              enabled: canSave && !_saving && !_checking,
+              onChanged: (_) => setState(() => _unverified = false),
+              obscureText: true,
+              decoration: InputDecoration(
+                labelText: 'Client secret',
+                errorMaxLines: 3,
+                errorText: _secretError,
+                border: const OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 12,
+            children: [
+              FilledButton(
+                key: const Key('setup-save'),
+                onPressed: canSave && !_saving && !_checking ? () => _save(state) : null,
+                child: Text(_checking ? 'Checking with Google…' : 'Save and continue'),
+              ),
+              if (_unverified)
+                TextButton(
+                  key: const Key('setup-save-anyway'),
+                  onPressed: _saving ? null : () => _save(state, checked: true),
+                  child: const Text('Save anyway'),
+                ),
+            ],
+          ),
+          if (_saveError case final error?) ...[
+            const SizedBox(height: 8),
+            Text(error, style: TextStyle(color: theme.colorScheme.error)),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// The first question: a first device, or one more for a project already
+  /// set up. Neither can be told from here: this browser or computer has
+  /// nothing of the other, and cannot sign in to look.
+  Widget _choosePath(ThemeData theme, bool web) {
+    final device = web ? 'browser' : 'computer';
+    Widget option(String key, IconData icon, String title, String detail, bool another) => Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: ListTile(
+        key: Key(key),
+        leading: Icon(icon),
+        title: Text(title),
+        subtitle: Text(detail),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => setState(() => _anotherDevice = another),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Have you set up Alembra before?', style: theme.textTheme.titleMedium),
+        const SizedBox(height: 12),
+        option(
+          'setup-another-device',
+          Icons.devices_outlined,
+          'Yes, on another device',
+          'Add this $device to the Google Cloud project you set up there. About two minutes.',
+          true,
+        ),
+        option(
+          'setup-first-device',
+          Icons.add_circle_outline,
+          'No, this is my first time',
+          'Create a Google Cloud project for Alembra and set up Google sign-in. About ten minutes.',
+          false,
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
@@ -164,213 +317,161 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
               children: [
                 const Center(child: AlembraMark(size: 72)),
                 const SizedBox(height: 12),
-                Center(child: Text('Initial Setup', style: theme.textTheme.headlineMedium)),
+                Center(
+                  child: Text(
+                    _anotherDevice == true ? 'Add this ${web ? 'browser' : 'computer'}' : 'Initial Setup',
+                    style: theme.textTheme.headlineMedium,
+                  ),
+                ),
                 const SizedBox(height: 20),
                 Text(
                   'Alembra signs you in with Google and saves your work in your own Google Drive. To sign in, '
                   'this copy of Alembra needs an OAuth client: a few lines of configuration from a Google Cloud '
-                  'project. It was built without one, so set one up once, in your own Google Cloud project. It is '
-                  'free and takes about ten minutes.',
+                  'project. It was built without one, so it uses one from your own Google Cloud project, which is '
+                  'free.',
                   style: muted,
                 ),
                 const SizedBox(height: 20),
-                _Step(
-                  number: 1,
-                  title: 'Create a Google Cloud project',
-                  body:
-                      'Sign in to the Google Cloud console with your Google account and create a project, '
-                      'for example named Alembra.',
-                  link: ('Open Google Cloud', SetupLinks.createProject),
-                ),
-                _Step(
-                  number: 2,
-                  title: 'Turn on the Google Drive API',
-                  body:
-                      'In that project, enable the Google Drive API. Alembra keeps its folder in your Drive through it.',
-                  link: ('Open the Google Drive API', SetupLinks.driveApi),
-                ),
-                _Step(
-                  number: 3,
-                  title: 'Set up Google sign-in for the project',
-                  body:
-                      'Four short parts in Google Auth Platform. Check that the project picker at the top of the '
-                      'console shows the project from step 1.',
-                  extra: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                if (_anotherDevice == null)
+                  _choosePath(theme, web)
+                else ...[
+                  Row(
                     children: [
-                      _Part(
-                        key: const Key('setup-3a'),
-                        label: 'a',
-                        title: 'Describe the app',
-                        actions: const [
-                          'Click **Get started**.',
-                          'App information: for **App name**, paste the name below. For **User support email**, '
-                              'choose your email address. Click **Next**.',
-                          'Audience: choose **External**. Click **Next**.',
-                          'Contact information: type your email address. Click **Next**.',
-                          'Finish: agree to the Google API Services User Data Policy, then click **Continue** and '
-                              '**Create**.',
-                        ],
-                        extras: const {1: _Copyable('Alembra')},
-                        note: 'If you see an overview instead of Get started, this part is already done.',
-                        link: ('Open Google Auth Platform', SetupLinks.authPlatform),
-                      ),
-                      _Part(
-                        key: const Key('setup-3b'),
-                        label: 'b',
-                        title: 'Add yourself as a test user',
-                        actions: const [
-                          'Under **Test users**, click **Add users**.',
-                          'Type the email address of the Google account you will sign in to Alembra with. Click '
-                              '**Save**.',
-                        ],
-                        note:
-                            'While the app is in Testing, only its test users can sign in, so leave it in Testing: '
-                            'there is nothing to publish.',
-                        link: ('Open Audience', SetupLinks.audience),
-                      ),
-                      _Part(
-                        key: const Key('setup-3c'),
-                        label: 'c',
-                        title: 'Add the scopes Alembra asks for',
-                        actions: const [
-                          'Click **Add or remove scopes**.',
-                          'At the bottom of the panel, paste the line below into **Manually add scopes**, and click '
-                              '**Add to table**.',
-                          'Click **Update**, then **Save** at the bottom of the page.',
-                        ],
-                        extras: {1: _Copyable(setupScopesLine, key: const Key('setup-scopes'))},
-                        note:
-                            'Your identity, and only the files Alembra creates in your Drive. All four are '
-                            'non-sensitive, so Google does not need to review the app.',
-                        link: ('Open Data Access', SetupLinks.dataAccess),
-                      ),
-                      _Part(
-                        key: const Key('setup-3d'),
-                        label: 'd',
-                        title: "Link Alembra's privacy policy and terms",
-                        actions: const [
-                          'Under **App domain**, for **Application home page**, paste:',
-                          'For **Application privacy policy link**, paste:',
-                          'For **Application terms of service link**, paste:',
-                          'Under **Authorized domains**, click **Add domain** and paste:',
-                          'Click **Save** at the bottom of the page.',
-                        ],
-                        extras: const {
-                          0: _Copyable('https://alembra.org'),
-                          1: _Copyable(privacyUrl, key: Key('setup-privacy')),
-                          2: _Copyable(termsUrl, key: Key('setup-terms')),
-                          3: _Copyable('alembra.org'),
-                        },
-                        note:
-                            "Google's sign-in page then links to them, instead of saying the app gave Google no "
-                            'privacy policy or terms. They say what Alembra does with your data: it keeps it on your '
-                            'device and in your own Google Drive.',
-                        link: ('Open Branding', SetupLinks.branding),
-                      ),
-                    ],
-                  ),
-                ),
-                _Step(
-                  number: 4,
-                  title: 'Create an OAuth client',
-                  body: web
-                      ? 'The client lets this web page sign you in with your project.'
-                      : 'The client lets this desktop app sign you in with your project.',
-                  extra: _Part(
-                    key: const Key('setup-4'),
-                    link: ('Open Clients', SetupLinks.createClient),
-                    actions: [
-                      web
-                          ? 'For **Application type**, choose **Web application**.'
-                          : 'For **Application type**, choose **Desktop app**.',
-                      'For **Name**, paste the name below. Only you see it, in the console.',
-                      if (web)
-                        'Under **Authorized JavaScript origins**, click **Add URI** and paste this address, where '
-                            'Alembra runs:',
-                      'Leave **Use this client for an AI-powered agent** unchecked: you sign in to Alembra yourself.',
-                      'Click **Create**.',
-                      web
-                          ? 'Google shows the new client. Copy its **Client ID** for step 5.'
-                          : 'Google shows the new client. Copy its **Client ID** and **Client secret** for step 5 '
-                                'now, or click **Download JSON**: Google may not show the secret again.',
-                    ],
-                    extras: {
-                      1: const _Copyable('Alembra', key: Key('client-name')),
-                      if (web) 2: _Copyable(webOrigin(), key: const Key('web-origin')),
-                    },
-                    note:
-                        'Google says a new client can take from 5 minutes to a few hours to work. If signing in '
-                        'fails at first, wait a little and try again.',
-                  ),
-                ),
-                _Step(
-                  number: 5,
-                  title: 'Paste the client here',
-                  body: web
-                      ? 'Alembra checks it with Google, then keeps it in this browser only.'
-                      : 'Alembra checks it with Google, then keeps it on this computer only: the ID in Alembra\'s '
-                            'settings, and the secret in your system\'s credential store.',
-                  extra: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 8),
-                      TextField(
-                        key: const Key('setup-client-id'),
-                        controller: _clientId,
-                        enabled: canSave && !_saving && !_checking,
-                        onChanged: (_) => setState(() => _unverified = false),
-                        decoration: InputDecoration(
-                          labelText: 'Client ID',
-                          hintText: '1234567890-abc123.apps.googleusercontent.com',
-                          helperText: 'Or paste the whole JSON file you downloaded.',
-                          errorMaxLines: 4,
-                          errorText: _idError,
-                          border: const OutlineInputBorder(),
-                          isDense: true,
+                      Expanded(
+                        child: Text(
+                          _anotherDevice!
+                              ? 'Adding this ${web ? 'browser' : 'computer'} to the Google Cloud project you set up '
+                                    'on another device.'
+                              : 'Setting up Alembra for the first time.',
+                          style: theme.textTheme.titleSmall,
                         ),
                       ),
-                      if (!web) ...[
-                        const SizedBox(height: 12),
-                        TextField(
-                          key: const Key('setup-client-secret'),
-                          controller: _secret,
-                          enabled: canSave && !_saving && !_checking,
-                          onChanged: (_) => setState(() => _unverified = false),
-                          obscureText: true,
-                          decoration: InputDecoration(
-                            labelText: 'Client secret',
-                            errorMaxLines: 3,
-                            errorText: _secretError,
-                            border: const OutlineInputBorder(),
-                            isDense: true,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 12,
-                        children: [
-                          FilledButton(
-                            key: const Key('setup-save'),
-                            onPressed: canSave && !_saving && !_checking ? () => _save(state) : null,
-                            child: Text(_checking ? 'Checking with Google…' : 'Save and continue'),
-                          ),
-                          if (_unverified)
-                            TextButton(
-                              key: const Key('setup-save-anyway'),
-                              onPressed: _saving ? null : () => _save(state, checked: true),
-                              child: const Text('Save anyway'),
-                            ),
-                        ],
+                      TextButton(
+                        key: const Key('setup-change-path'),
+                        onPressed: () => setState(() => _anotherDevice = null),
+                        child: const Text('Change'),
                       ),
-                      if (_saveError case final error?) ...[
-                        const SizedBox(height: 8),
-                        Text(error, style: TextStyle(color: theme.colorScheme.error)),
-                      ],
                     ],
                   ),
-                ),
+                  const SizedBox(height: 12),
+                ],
+                if (_anotherDevice == false) ...[
+                  _Step(
+                    number: 1,
+                    title: 'Create a Google Cloud project',
+                    body:
+                        'Sign in to the Google Cloud console with your Google account and create a project, '
+                        'for example named Alembra.',
+                    link: ('Open Google Cloud', SetupLinks.createProject),
+                  ),
+                  _Step(
+                    number: 2,
+                    title: 'Turn on the Google Drive API',
+                    body:
+                        'In that project, enable the Google Drive API. Alembra keeps its folder in your Drive through it.',
+                    link: ('Open the Google Drive API', SetupLinks.driveApi),
+                  ),
+                  _Step(
+                    number: 3,
+                    title: 'Set up Google sign-in for the project',
+                    body:
+                        'Four short parts in Google Auth Platform. Check that the project picker at the top of the '
+                        'console shows the project from step 1.',
+                    extra: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _Part(
+                          key: const Key('setup-3a'),
+                          label: 'a',
+                          title: 'Describe the app',
+                          actions: const [
+                            'Click **Get started**.',
+                            'App information: for **App name**, paste the name below. For **User support email**, '
+                                'choose your email address. Click **Next**.',
+                            'Audience: choose **External**. Click **Next**.',
+                            'Contact information: type your email address. Click **Next**.',
+                            'Finish: agree to the Google API Services User Data Policy, then click **Continue** and '
+                                '**Create**.',
+                          ],
+                          extras: const {1: _Copyable('Alembra')},
+                          note: 'If you see an overview instead of Get started, this part is already done.',
+                          link: ('Open Google Auth Platform', SetupLinks.authPlatform),
+                        ),
+                        _Part(
+                          key: const Key('setup-3b'),
+                          label: 'b',
+                          title: 'Add yourself as a test user',
+                          actions: const [
+                            'Under **Test users**, click **Add users**.',
+                            'Type the email address of the Google account you will sign in to Alembra with. Click '
+                                '**Save**.',
+                          ],
+                          note:
+                              'While the app is in Testing, only its test users can sign in, so leave it in Testing: '
+                              'there is nothing to publish.',
+                          link: ('Open Audience', SetupLinks.audience),
+                        ),
+                        _Part(
+                          key: const Key('setup-3c'),
+                          label: 'c',
+                          title: 'Add the scopes Alembra asks for',
+                          actions: const [
+                            'Click **Add or remove scopes**.',
+                            'At the bottom of the panel, paste the line below into **Manually add scopes**, and click '
+                                '**Add to table**.',
+                            'Click **Update**, then **Save** at the bottom of the page.',
+                          ],
+                          extras: {1: _Copyable(setupScopesLine, key: const Key('setup-scopes'))},
+                          note:
+                              'Your identity, and only the files Alembra creates in your Drive. All four are '
+                              'non-sensitive, so Google does not need to review the app.',
+                          link: ('Open Data Access', SetupLinks.dataAccess),
+                        ),
+                        _Part(
+                          key: const Key('setup-3d'),
+                          label: 'd',
+                          title: "Link Alembra's privacy policy and terms",
+                          actions: const [
+                            'Under **App domain**, for **Application home page**, paste:',
+                            'For **Application privacy policy link**, paste:',
+                            'For **Application terms of service link**, paste:',
+                            'Under **Authorized domains**, click **Add domain** and paste:',
+                            'Click **Save** at the bottom of the page.',
+                          ],
+                          extras: const {
+                            0: _Copyable('https://alembra.org'),
+                            1: _Copyable(privacyUrl, key: Key('setup-privacy')),
+                            2: _Copyable(termsUrl, key: Key('setup-terms')),
+                            3: _Copyable('alembra.org'),
+                          },
+                          note:
+                              "Google's sign-in page then links to them, instead of saying the app gave Google no "
+                              'privacy policy or terms. They say what Alembra does with your data: it keeps it on your '
+                              'device and in your own Google Drive.',
+                          link: ('Open Branding', SetupLinks.branding),
+                        ),
+                      ],
+                    ),
+                  ),
+                  _clientStep(4, web: web, anotherDevice: false),
+                  _pasteStep(5, state, web: web, canSave: canSave),
+                ],
+                if (_anotherDevice == true) ...[
+                  Text(
+                    'Your project already has the Google Drive API on, and Google sign-in set up with you as a test '
+                    'user, so only this ${web ? 'browser' : 'computer'} needs a client of its own.',
+                    style: muted,
+                  ),
+                  const SizedBox(height: 16),
+                  _clientStep(1, web: web, anotherDevice: true),
+                  _pasteStep(2, state, web: web, canSave: canSave),
+                  Text(
+                    'If Google then refuses to sign you in, a part of the project may be missing: choose Change and '
+                    'follow the first-time steps, skipping what is already done.',
+                    style: muted,
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 const Divider(height: 40),
                 Text('Just want to look around?', style: theme.textTheme.titleMedium),
                 const SizedBox(height: 6),
