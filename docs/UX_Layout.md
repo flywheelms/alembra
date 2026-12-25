@@ -35,7 +35,7 @@ A narrow vertical bar of glyphs that selects the active view. The active view's 
 
 | Glyph | View | Release | Panels 2 and 3 show |
 | :--- | :--- | :--- | :--- |
-| *(top)* Alembra logo | **About Alembra** | 27.1 | Opens a **modal window**: tagline, version, four key benefits, and share buttons (email, text message, LinkedIn, copy link). Also the command **Help: About Alembra**. |
+| *(top)* Alembra logo | **About Alembra** | 27.1 | Opens a **modal window**: *The Knowledge Development Environment*, the tagline, version, four key benefits, and share buttons (email, text message, LinkedIn, copy link). Also the command **Help: About Alembra**. |
 | Roster | **Model Inventory** | 27.1 | Panel 2: list of LLMs, with a Roster column of checkboxes and a Manage button per category. Panel 3: details and per-model settings of the selected LLM, or a category's management page. |
 | Consultation | **Roster Consultation** | 27.1 | Panel 2: **Consultations** as a conversation tree. Panel 3: the selected turn's responses, the Active Roster button row, and the prompt composer. |
 | Dataset | **Dataset review & curation** (EP-005) | 27.1 | Detailed UX later. |

@@ -6,7 +6,8 @@ The canonical vocabulary used across Alembra documentation, UI copy, and code. W
 
 | Term | Definition |
 | :--- | :--- |
-| **Alembra** | The one and only version of the product: a Flutter client (desktop or web browser) and a source-available backend. Every feature is available to every user. What a user gets depends on which **model categories** they configure, not on an edition. Free and source-available under the Business Source License 1.1 (BSL 1.1). |
+| **Knowledge Development Environment** | What Alembra is: what an IDE is to code, Alembra is to knowledge. It is where the user develops knowledge, by consulting several models, comparing their answers and the Summary, refining them into Refined Knowledge, and training their own model on it. Always written out in full, never abbreviated: *KDE* is the name of a well-known Linux desktop. |
+| **Alembra** | A Knowledge Development Environment. The one and only version of the product: a Flutter client (desktop or web browser) and a source-available backend. Every feature is available to every user. What a user gets depends on which **model categories** they configure, not on an edition. Free and source-available under the Business Source License 1.1 (BSL 1.1). |
 
 ## Model Categories
 

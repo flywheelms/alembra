@@ -9,7 +9,9 @@ Today's AI landscape forces individuals and organizations into an unsustainable 
 * **Fragmented Organizational Knowledge:** Across a company or consultancy, team members use different frontier models (Gemini, Claude, OpenAI) with no shared memory of what worked. When an employee leaves, or when a new base model drops, their accumulated prompts, reasoning standards, and institutional judgment vanish.
 
 ## 2. The Vision
-**Alembra** is a free, source-available (BSL 1.1) AI workspace that turns everyday prompting into permanent, continuously improving intelligence, for one person or a whole organization.
+**Alembra** is a free, source-available (BSL 1.1) **Knowledge Development Environment** that turns everyday prompting into permanent, continuously improving intelligence, for one person or a whole organization.
+
+**What an IDE is to code, Alembra is to knowledge.** An integrated development environment brings everything a developer needs to write, run, test and improve code into one place. Alembra does the same for knowledge: it asks several models (run), lays their answers side by side with a Summary of the best elements (inspect), lets the user refine them with their own knowledge and judgment (edit), and trains the user's own model on the result (build). It also looks and works like the IDE many of its users already know: a VS Code layout, VS Code's keyboard shortcuts where they fit, and a command palette.
 
 **The objective is the discovery and creation of Refined Knowledge, leveraging the experience and wisdom of the Human in the Loop (HITL).** Models are fast at proposing answers and AI is good at finding the best elements among them, but neither knows what is right for the user's work. The user does.
 
