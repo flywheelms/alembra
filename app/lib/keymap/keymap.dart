@@ -177,23 +177,33 @@ enum AppShortcut {
     browserMayCapture: true,
     indexed: true,
   ),
-  nextResponse(
-    category: ShortcutCategory.consultation,
-    action: 'Next response',
-    description: 'Show the next response tab, wrapping around.',
+  nextTab(
+    category: ShortcutCategory.views,
+    action: 'Next vertical tab',
+    description:
+        'Show the next vertical tab of the panel with focus, wrapping around: Active, Pinned and Archived in Panel 2, '
+        'Models, Summary and Refinement in Panel 3.',
     defaultKeys: ['ctrl+pagedown'],
     command: 'workbench.action.nextEditor',
     vsCodeAction: 'Open Next Editor',
     browserMayCapture: true,
   ),
-  previousResponse(
-    category: ShortcutCategory.consultation,
-    action: 'Previous response',
-    description: 'Show the previous response tab, wrapping around.',
+  previousTab(
+    category: ShortcutCategory.views,
+    action: 'Previous vertical tab',
+    description: 'Show the previous vertical tab of the panel with focus, wrapping around.',
     defaultKeys: ['ctrl+pageup'],
     command: 'workbench.action.previousEditor',
     vsCodeAction: 'Open Previous Editor',
     browserMayCapture: true,
+  ),
+  tabAtIndex(
+    category: ShortcutCategory.views,
+    action: 'Show vertical tab 1–3',
+    description: 'Show that vertical tab of the panel with focus, counted from the top.',
+    defaultKeys: ['ctrl+alt+1', 'ctrl+alt+2', 'ctrl+alt+3'],
+    command: 'alembra.showVerticalTab',
+    indexed: true,
   ),
   toggleLayout(
     category: ShortcutCategory.consultation,
@@ -317,7 +327,8 @@ class Keymap {
   Keymap([Map<String, List<String>> overrides = const {}])
     : overrides = {
         for (final e in overrides.entries)
-          if (AppShortcut.values.any((s) => s.name == e.key)) e.key: List.unmodifiable(e.value),
+          if (AppShortcut.values.any((s) => s.name == (_renamed[e.key] ?? e.key)))
+            _renamed[e.key] ?? e.key: List.unmodifiable(e.value),
       } {
     for (final s in AppShortcut.values) {
       final keys = this.overrides[s.name] ?? s.defaultKeys;
@@ -326,6 +337,9 @@ class Keymap {
   }
 
   static final defaults = Keymap();
+
+  /// Shortcuts saved under an earlier name, so a user's keys for them carry over.
+  static const _renamed = {'nextResponse': 'nextTab', 'previousResponse': 'previousTab'};
 
   final Map<String, List<String>> overrides;
   final _bindings = <AppShortcut, List<KeyBinding?>>{};
@@ -359,6 +373,14 @@ class Keymap {
   /// activity bar's tooltips.
   String hintBelow(String text, AppShortcut s) {
     final key = first(s);
+    return key == null ? text : '$text\n$key';
+  }
+
+  /// [text] with position [index]'s key of the indexed shortcut [s] on a
+  /// second line, for vertical tabs' tooltips.
+  String hintBelowAt(String text, AppShortcut s, int index) {
+    final keys = of(s);
+    final key = index < keys.length ? keys[index] : null;
     return key == null ? text : '$text\n$key';
   }
 

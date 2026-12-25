@@ -30,6 +30,15 @@ void main() {
     expect(AppShortcut.quit.desktopOnly, isTrue);
   });
 
+  test('keys saved for Next and Previous response carry over to the vertical-tab shortcuts', () {
+    final k = Keymap({
+      'nextResponse': ['ctrl+alt+pagedown'],
+      'previousResponse': [],
+    });
+    expect(k.label(AppShortcut.nextTab), 'Ctrl+Alt+PageDown');
+    expect(k.label(AppShortcut.previousTab), 'Unassigned');
+  });
+
   test('labels and hints', () {
     final k = Keymap.defaults;
     expect(k.label(AppShortcut.commandPalette), 'Ctrl+Shift+P or F1');
