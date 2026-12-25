@@ -222,6 +222,9 @@ String exportedMessage(({int exported, int sampleLeftOut}) r) {
   return 'Exported $pairs as JSONL. Left out $sample on sample answers, which are never training material.';
 }
 
+/// `1 response`, `2 responses`: a count with its noun, singular for one.
+String countOf(int n, String noun, [String? plural]) => '$n ${n == 1 ? noun : plural ?? '${noun}s'}';
+
 String formatAgo(DateTime t) {
   final d = DateTime.now().difference(t);
   if (d.inMinutes < 1) return 'just now';

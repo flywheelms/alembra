@@ -45,7 +45,7 @@ Future<void> showRecentConversations(BuildContext context) => _showPalette(
   initialHighlight: 1,
 );
 
-/// Opens Search Collaboration History (VS Code: Find in Files).
+/// Opens Search Consultations (VS Code: Find in Files).
 Future<void> showSearchHistory(BuildContext context) =>
     _showPalette(context, hint: 'Search prompts and responses', source: _searchHistory);
 

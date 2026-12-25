@@ -37,7 +37,7 @@ A narrow vertical bar of glyphs that selects the active view. The active view's 
 | :--- | :--- | :--- | :--- |
 | *(top)* Alembra logo | **About Alembra** | 27.1 | Opens a **modal window**: tagline, version, four key benefits, and share buttons (email, text message, LinkedIn, copy link). Also the command **Help: About Alembra**. |
 | Roster | **Model Inventory** | 27.1 | Panel 2: list of LLMs, with a Roster column of checkboxes and a Manage button per category. Panel 3: details and per-model settings of the selected LLM, or a category's management page. |
-| Consultation | **Roster Consultation** | 27.1 | Panel 2: **Collaboration History** as a conversation tree. Panel 3: the selected turn's responses, the Active Roster button row, and the prompt composer. |
+| Consultation | **Roster Consultation** | 27.1 | Panel 2: **Consultations** as a conversation tree. Panel 3: the selected turn's responses, the Active Roster button row, and the prompt composer. |
 | Dataset | **Dataset review & curation** (EP-005) | 27.1 | Detailed UX later. |
 | Training | **Knowledge Cloud training** (EP-006 – EP-008) | 27.2 | Detailed UX later. |
 | Memory | **Long-Term Memory** (EP-009, EP-010) | 27.3 | Detailed UX later. |
@@ -55,7 +55,7 @@ A view's glyph appears only once that view ships, and only when the user's confi
   - **On Device sizes:** an On Device model's second line shows its size on disk and the GPU memory it needs at its context window, such as *5.4 GB · 7.0 GB GPU memory*, instead of the provider. On the management page the line reads *Ollama · Q4_0 · 5.4 GB · 7.0 GB GPU memory*. Neither says whether the model is loaded now: that changes by the minute and is shown where it can be acted on, in the status bar and the model's details.
   - **Not on this device (D42):** an On Device model whose weights are on another of the user's machines is offline here, and its second line reads *Not on this device · laptop*. Its details start with **Install here**, which pulls it and adds an entry for this device with the same settings; the other device's entry stays. Each management page is also a command palette entry (`Model Inventory: Manage … models`).
   - **Training indicator (D36):** a Knowledge Cloud model being trained shows a monochrome glyph after its name: an infinity sign (∞) for **Continuous** training, a repeating calendar for **Batch** training; its tooltip names the mode and schedule. A model that is not training shows nothing. Panel 2 starts wide enough to show every category name in full beside its Manage button (at least 300 px, measured in the app's font); dragging its edge still resizes it.
-- **Consultation view:** **Collaboration History, a tree of conversations,** with three vertical tabs on its right edge (D52): **Active** (every consultation not archived), **Pinned** and **Archived**. Each row has **Pin** or **Unpin**, **Archive** or **Restore**, and, when archived, **Delete permanently** (confirmed); it shows no turn count. A consultation with no turns yet has nothing to keep, so it cannot be pinned or archived and shows neither button. Each conversation expands to its turns; selecting a turn shows it in Panel 3. Each turn carries its Refinement, or else its Summary, into the next turn (D51).
+- **Consultation view:** **Consultations, a tree of conversations,** with three vertical tabs on its right edge (D52): **Active** (every consultation not archived), **Pinned** and **Archived**. Each row has **Pin** or **Unpin**, **Archive** or **Restore**, and, when archived, **Delete permanently** (confirmed); it shows no turn count. A consultation with no turns yet has nothing to keep, so it cannot be pinned or archived and shows neither button. Each conversation expands to its turns; selecting a turn shows it in Panel 3. Each turn carries its Refinement, or else its Summary, into the next turn (D51).
 
 ### Panel 3 — Details
 
@@ -87,7 +87,7 @@ The details of each page are open (Q41).
 
 **Consultation view**, from top to bottom:
 
-0. **Heading: the consultation's description.** A new consultation's heading is a text box in edit mode with the hint *New consultation*; Enter or clicking away saves what was typed. Once it has a description, the heading shows it like any panel heading, with a pencil to its right that turns it back into a text box (Escape leaves it unchanged). If a prompt is sent before a description is given, the prompt's opening words become the description. Collaboration History lists a consultation without one as *New consultation*.
+0. **Heading: the consultation's description.** The heading shows the description like any panel heading, or *New consultation* until one is given, with a pencil immediately to its right. The pencil, or clicking the text, turns it into a text box (with the hint *New consultation* when empty); Enter or clicking away saves what was typed, and Escape leaves it unchanged. If a prompt is sent before a description is given, the prompt's opening words become the description. Panel 2 lists a consultation without one as *New consultation*.
 1. **Response area (the Consultation panel):** three **vertical tabs** run down its right edge, **Models**, **Summary** and **Refinement**, so the models are kept apart from the Summary and the Refinement (D38). A newly submitted prompt opens on **Models**; Models reopens on the Model tab last shown. Each vertical tab shows a spinner while its content is still arriving, and Refinement turns Memory Amber once a Refinement is saved.
    * **Models → Model tabs:** one per Active Roster model, in a row of tabs in the **Tabbed View** (the default for 3+ models), or side by side in the **Split-Grid View**, which shows only the models. Choosing either view shows Models. Each Model tab shows that model's streamed response. Its status glyph uses the same monochrome shapes as connection status: a spinner while the response streams, ● when it is complete, ■ if it failed.
    * **Summary:** the output of the **Consultation LLM**, AI (usually the user's own custom Knowledge Cloud model) that compares, analyzes and summarizes the Model tabs' responses: where they agree and disagree, likely errors, and their strongest elements. It never names a best answer (D46). Its output is model output: it is never training material on its own.
@@ -191,7 +191,7 @@ VS Code's editor area already supports tabs and side-by-side split groups, which
 | **Tabbed View** (default for 3+ models) | Tabs in a single editor group |
 | **Split-Grid View** | Split editor groups |
 | Active Roster button row + prompt composer | Chat input pinned below the editor |
-| Collaboration History conversation tree | Explorer tree |
+| Consultations conversation tree | Explorer tree |
 | Status Bar | Status Bar |
 
 ---
@@ -232,7 +232,7 @@ Settings > Keyboard Shortcuts (or `Ctrl+K Ctrl+S`) shows the current list in the
 | `Ctrl+Shift+P`, `F1` | Show all commands (command palette) | Show All Commands |
 | `Ctrl+P` | Go to conversation | Go to File (Quick Open) |
 | `Ctrl+Tab` | Recent conversations: hold Ctrl, press Tab to move, release to open | Quick Open Previous Recently Used Editor |
-| `Ctrl+Shift+F` | Search Collaboration History (prompts and responses) | Search: Find in Files |
+| `Ctrl+Shift+F` | Search Consultations (prompts and responses) | Search: Find in Files |
 | `Ctrl+,` | Open Settings | Open Settings |
 | `Ctrl+K Ctrl+S` | Show keyboard shortcuts | Keyboard Shortcuts |
 | `Ctrl+B` | Show or hide Panel 2 | Toggle Primary Side Bar |

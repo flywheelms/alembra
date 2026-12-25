@@ -1,6 +1,6 @@
 // The Drive store in the app (Consultation C4): signed in, the app's
 // consultations come from the user's Drive, what is done here is uploaded,
-// and another device's changes show up in Collaboration History.
+// and another device's changes show up in Consultations.
 
 import 'dart:async';
 import 'dart:math';

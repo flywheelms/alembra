@@ -14,7 +14,7 @@ import '../workbench.dart';
 import '../widgets/common.dart';
 import 'add_on_device_model.dart' show showAddOnDeviceModel;
 
-// ── Panel 2: Collaboration History as a conversation tree ──────────────────
+// ── Panel 2: Consultations as a conversation tree ──────────────────
 
 class ConversationTree extends StatefulWidget {
   const ConversationTree({super.key});
@@ -83,7 +83,7 @@ class _ConversationTreeState extends State<ConversationTree> {
           child: Column(
             children: [
               PanelHeader(
-                title: 'Collaboration History',
+                title: 'Consultations',
                 actions: [
                   IconButton(
                     tooltip: keyHint(context, 'New conversation', AppShortcut.newConversation),
@@ -182,7 +182,7 @@ class _ConversationTreeState extends State<ConversationTree> {
                                   title: Text(t.prompt, maxLines: 2, overflow: TextOverflow.ellipsis),
                                   subtitle: Text(
                                     [
-                                      '${t.responses.length} responses',
+                                      countOf(t.responses.length, 'response'),
                                       if (t.refinement != null) 'refined',
                                       formatAgo(t.createdAt),
                                     ].join(' · '),
@@ -377,20 +377,26 @@ class _ConsultationTitleState extends State<_ConsultationTitle> {
     final title = c?.title.trim() ?? '';
     final style = theme.textTheme.labelMedium?.copyWith(letterSpacing: 0.8, fontWeight: FontWeight.w600);
 
-    if (title.isNotEmpty && !_editing) {
+    // Named or not, the heading is its text with a pencil right after it; an
+    // unnamed consultation shows "New consultation" in its place.
+    if (!_editing) {
+      final named = title.isNotEmpty;
       return Row(
         children: [
           Flexible(
-            child: Text(
-              title.toUpperCase(),
-              key: const Key('consultation-title'),
-              overflow: TextOverflow.ellipsis,
-              style: style,
+            child: GestureDetector(
+              onTap: () => _startEditing(title),
+              child: Text(
+                (named ? title : Conversation.newConversationTitle).toUpperCase(),
+                key: Key(named ? 'consultation-title' : 'consultation-title-placeholder'),
+                overflow: TextOverflow.ellipsis,
+                style: style,
+              ),
             ),
           ),
           IconButton(
-            key: const Key('edit-consultation-title'),
-            tooltip: 'Edit description',
+            key: Key(named ? 'edit-consultation-title' : 'consultation-title-pencil'),
+            tooltip: named ? 'Edit description' : 'Name this consultation',
             icon: const Icon(Icons.edit_outlined, size: 16),
             visualDensity: VisualDensity.compact,
             onPressed: () => _startEditing(title),
@@ -408,16 +414,9 @@ class _ConsultationTitleState extends State<_ConsultationTitle> {
         decoration: InputDecoration(
           hintText: Conversation.newConversationTitle,
           isDense: true,
-          // An outline and a pencil, so an unnamed consultation reads as a
-          // name to type rather than a label.
           border: OutlineInputBorder(borderSide: BorderSide(color: theme.dividerColor)),
           enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: theme.dividerColor)),
           contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-          suffixIcon: Tooltip(
-            message: 'Name this consultation',
-            child: Icon(Icons.edit_outlined, size: 16, key: const Key('consultation-title-pencil')),
-          ),
-          suffixIconConstraints: const BoxConstraints(minWidth: 32, minHeight: 24),
         ),
         textInputAction: TextInputAction.done,
         onSubmitted: (_) => _commit(),
@@ -642,7 +641,7 @@ class _SummaryBody extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'Consultation LLM: analysis of ${turn.responses.length} responses',
+                  'Consultation LLM: analysis of ${countOf(turn.responses.length, 'response')}',
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -1356,7 +1355,7 @@ class _ComposerState extends State<_Composer> {
                     decoration: InputDecoration(
                       hintText: [
                         count == reachable
-                            ? 'Consult with your Active Roster ($count models)…'
+                            ? 'Consult with your Active Roster (${countOf(count, 'model')})…'
                             : 'Consult with your Active Roster ($reachable of $count reachable)…',
                         if (state.keymap.first(AppShortcut.sendPrompt) case final k?) '   $k to send',
                       ].join(),
