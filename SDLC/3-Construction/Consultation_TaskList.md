@@ -38,7 +38,7 @@ Capture is in scope. D36 makes it independent of training, so everything capture
     * the public preview at alembra.org/preview, which has no Local Model Gateway.
 * **Step C1 defines the contract.** The client implements `KnowledgeCloudService` over Google Drive (C4); a mock of it backs the tests and the public preview. The chat call written in C1 is the API the Local Model Gateway implements, and later a Personal Knowledge Cloud's Gateway.
 * **Web and desktop, fully.** Every step works the same in the web app (Chrome) and the desktop app (Linux first). Where the platforms differ, the step says how each one works.
-* **Decisions** below are proposed. Confirm or change them before C1 starts; each confirmed one is recorded in [OutstandingQuestions.md](../../docs/OutstandingQuestions.md) as a D-number.
+* **Decisions** below are proposed. Confirm or change them before C1 starts; each confirmed one is recorded in the decision log as a D-number.
 
 ## What already exists
 

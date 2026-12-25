@@ -55,7 +55,7 @@
 
 ### AN0. Decisions and docs *(M1–M6)*
 
-- [ ] Record the confirmed ideas in [OutstandingQuestions.md](../../docs/OutstandingQuestions.md).
+- [ ] Record the confirmed ideas in the decision log.
 - [ ] Redefine the North Star in [Alembra_ProductVision.md](../../docs/Alembra_ProductVision.md).
 - [ ] Add **Contribution Rate** and **Your own share** to [CoreLexicon.md](../../docs/CoreLexicon.md).
 - [ ] Add an epic to the roadmap.

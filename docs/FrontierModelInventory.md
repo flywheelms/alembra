@@ -4,7 +4,7 @@
 
 This document defines how Alembra fills and maintains the **Frontier SaaS** (`LLM_type: frontierSaas`) section of a new user's default Model Inventory. It sets the rules: the activation routes, the catalog data model, how models are placed and retired, and the first-run experience. The models themselves are **data in a remote catalog**, not text in this document or code in the app, so the list can keep up with new models without a release. The tables in [Seed Catalog](#seed-catalog-as-of-2026-12-18) are a dated starting point for that catalog.
 
-Every Frontier SaaS model exposes a programmatic HTTP API (native or OpenAI-compatible) that the Gateway invokes directly or through LiteLLM. Open design decisions are listed in [OutstandingQuestions.md](OutstandingQuestions.md#onboarding--frontier-saas-model-inventory) (Q25–Q30).
+Every Frontier SaaS model exposes a programmatic HTTP API (native or OpenAI-compatible) that the Gateway invokes directly or through LiteLLM. Its open design questions are Q25 to Q30.
 
 ---
 

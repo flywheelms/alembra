@@ -73,7 +73,7 @@ The layout follows [docs/UX_Layout.md](../docs/UX_Layout.md):
 
 To try the whole On Device flow offline (step A13): download a model from **Add model** on the On Device management page, add it to the Active Roster from its details, leave only On Device models active, turn on **Offline Lock** in the status bar, then consult and save a Refinement; the Preference Pairs appear in the Dataset. `test/on_device_end_to_end_test.dart` runs the same flow, on the desktop VM and with `flutter test --platform chrome`.
 
-Controls tagged **Q3**, **Q4**, **Q5**, **Q8**, or **Q18** depend on open questions in [docs/OutstandingQuestions.md](../docs/OutstandingQuestions.md).
+Controls tagged **Q3**, **Q4**, **Q5**, **Q8**, or **Q18** depend on open questions, cited by number.
 
 ### Keyboard shortcuts
 

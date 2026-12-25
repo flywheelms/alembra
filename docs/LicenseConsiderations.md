@@ -58,5 +58,5 @@ Steven D. Stamps (https://alembra.org).
 * **Change Date and Change License:** for example, four years after each release, converting to the Apache License 2.0 or the GNU AGPL v3.0.
 * **Official license text:** the unmodified BSL 1.1 terms must still be appended to [LICENSE.md](../LICENSE.md).
 * **Earlier Apache 2.0 versions:** versions published before 2026-12-19 were released under Apache 2.0, and anyone who obtained them keeps those rights for those versions.
-* **Contributions:** the Licensor needs the right to offer contributors' code under a Commercial License too. Is a Contributor License Agreement (CLA) or a Developer Certificate of Origin required (Q40 in [OutstandingQuestions.md](OutstandingQuestions.md#q40-contributions-under-bsl-11))?
+* **Contributions:** the Licensor needs the right to offer contributors' code under a Commercial License too. Is a Contributor License Agreement (CLA) or a Developer Certificate of Origin required (Q40)?
 * **Paid hosting:** an Alembra-hosted Knowledge Cloud may be a paid service (Q31); the license permits commercially hosted Knowledge Clouds.
