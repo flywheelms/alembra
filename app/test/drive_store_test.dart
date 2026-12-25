@@ -1,0 +1,437 @@
+// The Drive store and sync (Consultation C4): two or three simulated devices
+// over one FakeDrive, each with its own clock (some skewed), its own local
+// copy and its own offline switch (docs/GoogleDrive.md, Testing).
+
+import 'dart:convert';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:alembra/data/consultation_json.dart';
+import 'package:alembra/data/drive/drive_client.dart';
+import 'package:alembra/data/mock/mock_knowledge_cloud.dart';
+import 'package:alembra/data/repositories.dart';
+import 'package:alembra/data/sync/drive_knowledge_cloud.dart';
+import 'package:alembra/data/sync/fold.dart';
+import 'package:alembra/data/sync/hlc.dart';
+import 'package:alembra/data/sync/local_store.dart';
+import 'package:alembra/data/sync/sync_record.dart';
+import 'package:alembra/domain/models.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sembast/sembast_memory.dart';
+
+import 'fake_drive.dart';
+import 'google_drive_test.dart' show TokenAuth;
+
+/// The time every device's clock reads, plus its own skew. Each reading
+/// moves it on a millisecond, so records are never stamped alike by accident.
+var _time = DateTime.utc(2026, 12, 24, 12);
+DateTime _tick() => _time = _time.add(const Duration(milliseconds: 1));
+
+class Device {
+  Device(this.drive, this.name, {Duration skew = Duration.zero, int seed = 1}) : link = DeviceLink(drive) {
+    service = DriveKnowledgeCloudService(
+      openStore: (account) => LocalStore.open(databaseFactoryMemory, '$name/$account'),
+      deviceName: name,
+      fallback: MockKnowledgeCloudService(seeded: false),
+      pollInterval: const Duration(hours: 1),
+      now: () => _tick().add(skew),
+      random: Random(seed),
+    );
+  }
+
+  final FakeDrive drive;
+  final String name;
+  final DeviceLink link;
+  late final DriveKnowledgeCloudService service;
+
+  DriveClient get client => DriveClient(auth: TokenAuth(), http: Dio()..httpClientAdapter = link, sleep: (_) async {});
+
+  Future<void> start() async {
+    await service.openFor('acct');
+    service.connect(client, 'root');
+    await service.sync();
+  }
+
+  set offline(bool value) => link.offline = value;
+
+  Future<Conversation> consultation(String id) async => (await service.loadConsultation(id))!;
+
+  /// The whole state, as text, to compare devices.
+  Future<String> snapshot() async {
+    final page = await service.listConsultations(limit: 1000);
+    final archived = await service.listConsultations(tab: ConsultationTab.archived, limit: 1000);
+    final ids = [...page.items, ...archived.items].map((h) => h.id).toList()..sort();
+    return jsonEncode({
+      'consultations': [for (final id in ids) conversationToJson(await consultation(id))],
+      'pairs': [for (final p in await service.listPairs()) pairToJson(p)],
+    });
+  }
+}
+
+ModelResponse done(String model, String text) => ModelResponse(modelId: model, blindLabel: model.toUpperCase())
+  ..text = text
+  ..status = ResponseStatus.done;
+
+Turn turn(String id, String prompt) => Turn(id: id, prompt: prompt, createdAt: _time, responses: []);
+
+Conversation newConsultation(String id) => Conversation(id: id, title: '', turns: [], createdAt: _time);
+
+void main() {
+  late FakeDrive drive;
+  late Device a, b;
+
+  setUp(() async {
+    drive = FakeDrive();
+    drive.add(name: 'Alembra', id: 'root', appProperties: {'alembraRoot': '1'});
+    a = Device(drive, 'Linux desktop', seed: 1);
+    b = Device(drive, 'Chrome on Linux', seed: 2);
+  });
+
+  tearDown(() async {
+    await a.service.close();
+    await b.service.close();
+    await databaseFactoryMemory.deleteDatabase('Linux desktop/account-acct');
+    await databaseFactoryMemory.deleteDatabase('Chrome on Linux/account-acct');
+  });
+
+  /// One consultation with a turn, two answers, a Summary and a Refinement.
+  Future<void> consult(Device d, String id) async {
+    final s = d.service;
+    await s.createConsultation(newConsultation(id));
+    await s.renameConsultation(id, 'Pricing');
+    await s.appendTurn(id, turn('$id-t1', 'What should we charge?'));
+    await s.recordResponse(id, '$id-t1', done('a', 'Ten dollars.'));
+    await s.recordResponse(id, '$id-t1', done('b', 'Twelve dollars.'));
+    await s.recordSummary(
+      id,
+      turn('$id-t1', '')
+        ..summary = 'They differ on price.'
+        ..summaryStatus = ResponseStatus.done,
+    );
+    await s.saveRefinement(id, '$id-t1', Refinement(text: 'Eleven dollars.', savedAt: _time));
+  }
+
+  group('writing and reading', () {
+    test('a change on one device reaches another, with its Preference Pairs', () async {
+      await a.start();
+      await consult(a, 'c1');
+      await a.service.sync();
+      expect(a.service.syncStatus.value.pending, 0);
+      expect(drive.contents('record'), hasLength(7));
+
+      await b.start();
+      final c = await b.consultation('c1');
+      expect(c.title, 'Pricing');
+      expect(c.turns.single.responses.map((r) => r.text), ['Ten dollars.', 'Twelve dollars.']);
+      expect(c.turns.single.summary, 'They differ on price.');
+      expect(c.turns.single.refinement!.text, 'Eleven dollars.');
+      expect((await b.service.listPairs()).map((p) => p.id), unorderedEquals(['c1-t1~a', 'c1-t1~b']));
+      expect(await b.snapshot(), await a.snapshot());
+    });
+
+    test('records are filed by consultation, with readable names and tags', () async {
+      await a.start();
+      await consult(a, 'c1');
+      await a.service.sync();
+      final records = drive.live.where((f) => f.appProperties['kind'] == 'record').toList();
+      final folder = drive.live.singleWhere((f) => f.appProperties['folder'] == 'consultation:c1');
+      expect(records.every((f) => f.parents.contains(folder.id)), isTrue);
+      expect(records.every((f) => f.appProperties['consultationId'] == 'c1'), isTrue);
+      expect(records.first.name, matches(RegExp(r'^2026-12-24T12-00-00Z_consultation-created_\w{6}-0000\.json$')));
+    });
+
+    test('changes made later arrive through the changes feed, and the views hear of them', () async {
+      await a.start();
+      await b.start();
+      var heard = 0;
+      final sub = b.service.remoteChanges.listen((_) => heard++);
+      await consult(a, 'c1');
+      await a.service.sync();
+      await b.service.sync();
+      await Future<void>.delayed(Duration.zero);
+      expect((await b.consultation('c1')).turns.single.refinement!.text, 'Eleven dollars.');
+      expect(heard, 1);
+      await sub.cancel();
+    });
+
+    test('offline, changes wait in the outbox, then drain in order', () async {
+      await a.start();
+      a.offline = true;
+      await consult(a, 'c1');
+      await a.service.sync();
+      expect(a.service.syncStatus.value.pending, 7);
+      expect(a.service.syncStatus.value.error, contains('cannot be reached'));
+      // Still readable on this device.
+      expect((await a.consultation('c1')).turns.single.refinement!.text, 'Eleven dollars.');
+
+      a.offline = false;
+      await a.service.sync();
+      expect(a.service.syncStatus.value.pending, 0);
+      expect(a.service.syncStatus.value.error, isNull);
+      final uploaded = [for (final f in drive.contents('record')) f['recordId'] as String];
+      expect(uploaded, [...uploaded]..sort(), reason: 'uploaded in record order');
+    });
+
+    test('under Offline Lock no Drive call is made until it is lifted', () async {
+      await a.start();
+      final before = drive.requests.length;
+      a.service.paused = true;
+      await consult(a, 'c1');
+      await a.service.sync();
+      expect(drive.requests.length, before);
+      a.service.paused = false;
+      await a.service.sync();
+      expect(a.service.syncStatus.value.pending, 0);
+    });
+
+    test('an upload sent again after a lost answer is never stored twice', () async {
+      await a.start();
+      final lossy = _LoseFirstUploadAnswer(drive);
+      a.service.connect(
+        DriveClient(auth: TokenAuth(), http: Dio()..httpClientAdapter = lossy, sleep: (_) async {}),
+        'root',
+      );
+      await a.service.createConsultation(newConsultation('c1'));
+      await a.service.sync(); // Drive stored it, but the answer was lost.
+      expect(a.service.syncStatus.value.pending, 1);
+      await a.service.sync(); // Sent again with the same reserved id: refused, and counted as done.
+      expect(a.service.syncStatus.value.pending, 0);
+      expect(drive.contents('record'), hasLength(1));
+    });
+
+    test('restarting keeps the outbox: it uploads after the app opens again', () async {
+      await a.start();
+      a.offline = true;
+      await consult(a, 'c1');
+      await a.service.close();
+      a.offline = false;
+      await a.start();
+      expect(a.service.syncStatus.value.pending, 0);
+      expect(drive.contents('record'), hasLength(7));
+    });
+
+    test('each account has its own local copy', () async {
+      await a.start();
+      await consult(a, 'c1');
+      await a.service.openFor('other');
+      expect((await a.service.listConsultations()).items, isEmpty);
+      await a.service.openFor('acct');
+      expect((await a.service.listConsultations()).items.single.id, 'c1');
+    });
+
+    test('a file the user broke is skipped, and the rest still loads', () async {
+      await a.start();
+      await consult(a, 'c1');
+      await a.service.sync();
+      drive.add(
+        name: 'broken.json',
+        mimeType: 'application/json',
+        appProperties: {'kind': 'record', 'recordId': '9999999999999-0000-zzzzzz'},
+      );
+      await b.start();
+      expect((await b.consultation('c1')).turns, hasLength(1));
+    });
+  });
+
+  group('when two devices change the same thing', () {
+    Future<void> bothStartWith(String id) async {
+      await a.start();
+      await b.start();
+      await a.service.createConsultation(newConsultation(id));
+      await a.service.sync();
+      await b.service.sync();
+    }
+
+    Future<void> exchange() async {
+      a.offline = b.offline = false;
+      await a.service.sync();
+      await b.service.sync();
+      await a.service.sync();
+    }
+
+    test('both send a prompt: both turns are kept, in the same order everywhere', () async {
+      await bothStartWith('c1');
+      a.offline = b.offline = true;
+      await a.service.appendTurn('c1', turn('ta', 'From A'));
+      await b.service.appendTurn('c1', turn('tb', 'From B'));
+      await exchange();
+      final onA = (await a.consultation('c1')).turns.map((t) => t.id).toList();
+      expect(onA, hasLength(2));
+      expect((await b.consultation('c1')).turns.map((t) => t.id), onA);
+      expect(await b.snapshot(), await a.snapshot());
+    });
+
+    test('both save a Refinement: both are versions, and the later one is current', () async {
+      await bothStartWith('c1');
+      await a.service.appendTurn('c1', turn('t1', 'Q'));
+      await exchange();
+      a.offline = b.offline = true;
+      await a.service.saveRefinement('c1', 't1', Refinement(text: 'From A', savedAt: _time));
+      await b.service.saveRefinement('c1', 't1', Refinement(text: 'From B', savedAt: _time));
+      await exchange();
+      final t = (await a.consultation('c1')).turns.single;
+      expect(t.refinementVersions.map((r) => r.text), ['From A', 'From B']);
+      expect(t.refinementVersions.map((r) => r.version), [1, 2]);
+      expect(await b.snapshot(), await a.snapshot());
+    });
+
+    test('both rename: the latest wins, even when a device clock runs an hour fast', () async {
+      final fast = Device(drive, 'Fast laptop', skew: const Duration(hours: 1), seed: 3);
+      addTearDown(() async {
+        await fast.service.close();
+        await databaseFactoryMemory.deleteDatabase('Fast laptop/account-acct');
+      });
+      await a.start();
+      await fast.start();
+      await a.service.createConsultation(newConsultation('c1'));
+      await a.service.sync();
+      await fast.service.sync();
+      await fast.service.renameConsultation('c1', 'From the fast clock');
+      await fast.service.sync();
+      await a.service.sync();
+      // A has seen the fast clock's change, so its own later change sorts after it.
+      await a.service.renameConsultation('c1', 'From A, afterwards');
+      await a.service.sync();
+      await fast.service.sync();
+      expect((await fast.consultation('c1')).title, 'From A, afterwards');
+      expect((await a.consultation('c1')).title, 'From A, afterwards');
+    });
+
+    test('archived on one device while another, offline, continues it: nothing is lost', () async {
+      await bothStartWith('c1');
+      b.offline = true;
+      await a.service.archive('c1');
+      await b.service.appendTurn('c1', turn('tb', 'Offline turn'));
+      await exchange();
+      final c = await a.consultation('c1');
+      expect(c.isArchived, isTrue);
+      expect(c.turns.single.id, 'tb');
+      expect(await b.snapshot(), await a.snapshot());
+    });
+
+    test('deleted on one device while another holds changes to it: the tombstone wins', () async {
+      await bothStartWith('c1');
+      await a.service.archive('c1');
+      await exchange();
+      b.offline = true;
+      await a.service.delete('c1');
+      await b.service.renameConsultation('c1', 'Late change');
+      await exchange();
+      expect(await a.service.loadConsultation('c1'), isNull);
+      expect(await b.service.loadConsultation('c1'), isNull);
+      expect(drive.live.any((f) => f.appProperties['folder'] == 'tombstones'), isTrue);
+    });
+
+    test('two devices review the same Preference Pair: the latest review wins', () async {
+      await a.start();
+      await b.start();
+      await consult(a, 'c1');
+      await exchange();
+      final pair = (await a.service.listPairs()).first;
+      await a.service.updatePair(pair..status = PairStatus.approved);
+      await a.service.sync();
+      await b.service.sync();
+      final onB = (await b.service.listPairs()).firstWhere((p) => p.id == pair.id);
+      await b.service.updatePair(onB..status = PairStatus.excluded);
+      await exchange();
+      expect((await a.service.listPairs()).firstWhere((p) => p.id == pair.id).status, PairStatus.excluded);
+    });
+  });
+
+  group('the fold', () {
+    test('the same records in any order, with duplicates, give the same state', () async {
+      await a.start();
+      await b.start();
+      await consult(a, 'c1');
+      await a.service.sync();
+      await b.service.sync();
+      await b.service.appendTurn('c1', turn('t2', 'And then?'));
+      await b.service.recordResponse('c1', 't2', done('a', 'Then this.'));
+      await b.service.saveRefinement('c1', 't2', Refinement(text: 'Mine', savedAt: _time));
+      final pair = (await b.service.listPairs()).first;
+      await b.service.updatePair(pair..status = PairStatus.approved);
+      await a.service.deleteRefinement('c1', 'c1-t1');
+      await a.service.archive('c1');
+      await a.service.sync();
+      await b.service.sync();
+
+      final records = [for (final j in drive.contents('record')) SyncRecord.fromJson(j.cast<String, Object?>())];
+      String state(Iterable<SyncRecord> rs) {
+        final f = fold(rs);
+        return jsonEncode({
+          'c': [for (final c in f.consultations.values) conversationToJson(c)],
+          'p': [for (final p in f.pairs) pairToJson(p)],
+        });
+      }
+
+      final expected = state(records);
+      final rng = Random(7);
+      for (var i = 0; i < 25; i++) {
+        final shuffled = [...records, ...records.take(rng.nextInt(records.length))]..shuffle(rng);
+        expect(state(shuffled), expected);
+      }
+    });
+
+    test('a record from a newer Alembra is kept but not folded', () {
+      final r = SyncRecord(
+        recordId: '1766577600000-0000-abcdef',
+        kind: RecordKind.consultationCreated,
+        consultationId: 'c9',
+        replica: 'abcdef',
+        at: DateTime.utc(2026, 12, 24),
+        body: const {},
+        schemaVersion: recordSchemaVersion + 1,
+      );
+      final f = fold([r]);
+      expect(f.consultations, isEmpty);
+      expect(f.newer, 1);
+    });
+  });
+
+  group('hybrid logical clocks', () {
+    test('ids sort in causal order, and a clock behind a remote one moves past it', () {
+      final clock = HlcClock('aaaaaa', now: () => DateTime.utc(2026, 12, 24));
+      final first = clock.next();
+      final second = clock.next();
+      expect(second.compareTo(first), greaterThan(0));
+      expect(second.counter, 1);
+      final remote = Hlc(DateTime.utc(2026, 12, 25).millisecondsSinceEpoch, 3, 'bbbbbb');
+      clock.observe(remote);
+      expect(clock.next().compareTo(remote), greaterThan(0));
+      expect(Hlc.parse(first.toString()), first);
+    });
+  });
+
+  test('the sync status starts idle before an account is open', () {
+    final s = DriveKnowledgeCloudService(
+      openStore: (_) => throw StateError('not opened'),
+      deviceName: 'x',
+      fallback: MockKnowledgeCloudService(seeded: false),
+    );
+    expect(s.syncStatus.value, isA<SyncStatus>());
+    expect(s.isOpen, isFalse);
+  });
+}
+
+/// Passes requests to Drive, but loses the answer to the first upload, as a
+/// timeout after Drive stored the file would.
+class _LoseFirstUploadAnswer implements HttpClientAdapter {
+  _LoseFirstUploadAnswer(this.drive);
+
+  final FakeDrive drive;
+  var _lost = false;
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancel) async {
+    final answer = await drive.fetch(options, requestStream, cancel);
+    if (!_lost && options.uri.path.startsWith('/upload/')) {
+      _lost = true;
+      throw DioException.connectionTimeout(timeout: const Duration(seconds: 20), requestOptions: options);
+    }
+    return answer;
+  }
+
+  @override
+  void close({bool force = false}) {}
+}

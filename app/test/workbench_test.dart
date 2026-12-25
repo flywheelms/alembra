@@ -93,6 +93,8 @@ void main() {
     final field = find.byKey(const Key('consultation-title-field'));
     expect(field, findsOneWidget);
     expect(find.descendant(of: field, matching: find.text('New consultation')), findsOneWidget); // the hint
+    // A pencil shows it can be named.
+    expect(find.descendant(of: field, matching: find.byKey(const Key('consultation-title-pencil'))), findsOneWidget);
     expect(find.byKey(const Key('edit-consultation-title')), findsNothing);
 
     await tester.enterText(field, 'Pricing research');
@@ -186,6 +188,106 @@ void main() {
     expect(find.byKey(const ValueKey('refinement-body')), findsOneWidget);
   });
 
+  group('Panel 2: Active, Pinned and Archived', () {
+    Finder inPanel2(Finder f) => find.descendant(of: find.byType(ConversationTree), matching: f);
+
+    testWidgets('three vertical tabs, and no turn count on a consultation', (tester) async {
+      await pumpApp(tester);
+      final active = tester.getTopLeft(find.byKey(const ValueKey('collaboration-tab-active')));
+      final pinned = tester.getTopLeft(find.byKey(const ValueKey('collaboration-tab-pinned')));
+      final archived = tester.getTopLeft(find.byKey(const ValueKey('collaboration-tab-archived')));
+      expect(pinned.dy, greaterThan(active.dy));
+      expect(archived.dy, greaterThan(pinned.dy));
+      expect(pinned.dx, active.dx);
+      final c = appStateOf(tester).conversations.first;
+      final row = find.byKey(ValueKey('consultation-row-${c.id}'));
+      expect(find.descendant(of: row, matching: find.text('${c.turns.length}')), findsNothing);
+      // Active shows pin and archive; delete only once archived.
+      expect(find.byKey(ValueKey('pin-${c.id}')), findsOneWidget);
+      expect(find.byKey(ValueKey('archive-${c.id}')), findsOneWidget);
+      expect(find.byKey(ValueKey('delete-${c.id}')), findsNothing);
+    });
+
+    testWidgets('pin and unpin: Pinned lists what is pinned', (tester) async {
+      await pumpApp(tester);
+      final state = appStateOf(tester);
+      final c = state.conversations[1];
+      await tester.tap(find.byKey(const ValueKey('collaboration-tab-pinned')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('collaboration-empty')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('collaboration-tab-active')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('pin-${c.id}')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(ValueKey('unpin-${c.id}')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('collaboration-tab-pinned')));
+      await tester.pumpAndSettle();
+      expect(inPanel2(find.byKey(ValueKey('consultation-row-${c.id}'))), findsOneWidget);
+      expect(state.consultationsIn(CollaborationTab.pinned).map((c) => c.id), [c.id]);
+
+      await tester.tap(find.byKey(ValueKey('unpin-${c.id}')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('collaboration-empty')), findsOneWidget);
+      expect((await state.services.knowledgeCloud.loadConsultation(c.id))!.pinnedOrder, isNull);
+    });
+
+    testWidgets('archive, restore, and delete permanently after a confirmation', (tester) async {
+      await pumpApp(tester);
+      final state = appStateOf(tester);
+      final c = state.conversations.first;
+      final turnIds = {for (final t in c.turns) t.id};
+      await tester.tap(find.byKey(ValueKey('pin-${c.id}')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('archive-${c.id}')));
+      await tester.pumpAndSettle();
+      // It leaves Active and Pinned.
+      expect(inPanel2(find.byKey(ValueKey('consultation-row-${c.id}'))), findsNothing);
+      expect(state.consultationsIn(CollaborationTab.pinned), isEmpty);
+      expect((await state.services.knowledgeCloud.loadConsultation(c.id))!.isArchived, isTrue);
+
+      await tester.tap(find.byKey(const ValueKey('collaboration-tab-archived')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(ValueKey('restore-${c.id}')), findsOneWidget);
+      expect(find.byKey(ValueKey('pin-${c.id}')), findsNothing);
+      // An archived consultation cannot be continued.
+      state.selectConversation(c.id);
+      expect(state.sendPrompt('More?'), contains('Restore it to continue'));
+
+      await tester.tap(find.byKey(ValueKey('restore-${c.id}')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('collaboration-empty')), findsOneWidget);
+      expect(state.consultationsIn(CollaborationTab.active).map((c) => c.id), contains(c.id));
+
+      state.archiveConsultation(c.id);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('delete-${c.id}')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(state.conversations.any((x) => x.id == c.id), isTrue);
+
+      await tester.tap(find.byKey(ValueKey('delete-${c.id}')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('cannot be undone'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('confirm-delete-consultation')));
+      await tester.pumpAndSettle();
+      expect(state.conversations.any((x) => x.id == c.id), isFalse);
+      expect(state.pairs.any((p) => turnIds.contains(p.turnId)), isFalse);
+      expect(await state.services.knowledgeCloud.loadConsultation(c.id), isNull);
+    });
+
+    testWidgets('a new conversation shows the Active tab', (tester) async {
+      await pumpApp(tester);
+      final state = appStateOf(tester);
+      state.showCollaborationTab(CollaborationTab.archived);
+      await tester.pumpAndSettle();
+      state.newConversation();
+      await tester.pumpAndSettle();
+      expect(state.collaborationTab, CollaborationTab.active);
+    });
+  });
+
   testWidgets('a new prompt opens on the Models tab', (tester) async {
     await pumpApp(tester);
     await tester.tap(find.byKey(const ValueKey('section-refinement')));
@@ -266,6 +368,7 @@ void main() {
     expect(dialog, findsOneWidget);
     for (final id in [
       'gateway',
+      'sync',
       'gpu',
       'downloads',
       'training',
@@ -289,7 +392,7 @@ void main() {
     );
 
     // Every row opens its item's details dialog, over the summary.
-    expect(find.descendant(of: dialog, matching: find.byIcon(Icons.chevron_right)), findsNWidgets(11));
+    expect(find.descendant(of: dialog, matching: find.byIcon(Icons.chevron_right)), findsNWidgets(12));
     await tester.ensureVisible(find.byKey(const ValueKey('status-detail-blind-mode')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('status-detail-blind-mode')));

@@ -6,6 +6,8 @@
 /// implementations will call the Gateway and Firestore.
 library;
 
+import 'package:flutter/foundation.dart';
+
 import '../domain/consultation.dart';
 import '../domain/models.dart';
 
@@ -227,6 +229,12 @@ abstract interface class KnowledgeCloudService {
   /// Which Knowledge Cloud this is, where its store lives, and what it holds.
   Future<KnowledgeCloudInfo> info();
 
+  /// Fires when changes from another device arrive: the views reload.
+  Stream<void> get remoteChanges;
+
+  /// Changes waiting to be uploaded, the last sync, and why it failed.
+  ValueListenable<SyncStatus> get syncStatus;
+
   /// One page of the consultations in [tab]: Active newest first, Pinned in
   /// their order, History by last activity, Archived by when archived.
   Future<ConsultationPage> listConsultations({
@@ -298,6 +306,54 @@ abstract interface class KnowledgeCloudService {
   /// those with [status] only when given. Pairs on sample responses are left
   /// out unless [includeSample].
   Future<String> exportPairs({PairStatus? status, bool includeSample = false});
+}
+
+/// How the Preference Store stands with Google Drive (Consultation C4).
+class SyncStatus {
+  const SyncStatus({
+    this.pending = 0,
+    this.syncing = false,
+    this.connected = false,
+    this.paused = false,
+    this.lastSynced,
+    this.error,
+    this.firstSync,
+  });
+
+  /// Changes made on this device and not yet uploaded.
+  final int pending;
+  final bool syncing;
+
+  /// Signed in, with the `Alembra` folder found.
+  final bool connected;
+
+  /// Waiting under Offline Lock.
+  final bool paused;
+  final DateTime? lastSynced;
+
+  /// Why the last sync failed; it is tried again.
+  final String? error;
+
+  /// A new device's first download: records read, of how many.
+  final (int, int)? firstSync;
+
+  SyncStatus copyWith({
+    int? pending,
+    bool? syncing,
+    bool? connected,
+    bool? paused,
+    DateTime? lastSynced,
+    String? Function()? error,
+    (int, int)? Function()? firstSync,
+  }) => SyncStatus(
+    pending: pending ?? this.pending,
+    syncing: syncing ?? this.syncing,
+    connected: connected ?? this.connected,
+    paused: paused ?? this.paused,
+    lastSynced: lastSynced ?? this.lastSynced,
+    error: error == null ? this.error : error(),
+    firstSync: firstSync == null ? this.firstSync : firstSync(),
+  );
 }
 
 /// The Training Pipeline in the Knowledge Cloud.

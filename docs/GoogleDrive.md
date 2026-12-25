@@ -145,6 +145,8 @@ Each device folds the records it holds into the C1 domain objects, and every dev
 
 **Two devices holding the same records always compute the same state, whatever order the records arrived in.** That property is what makes the design safe. It is tested by applying the same records in shuffled orders.
 
+*Built in C4:* `app/lib/data/sync/` holds the record envelope (`sync_record.dart`), the clocks (`hlc.dart`), the fold (`fold.dart`), the local copy and outbox (`local_store.dart`, on `sembast`) and `DriveKnowledgeCloudService`, which writes and syncs. Records are tagged `kind=record` with their `recordId` and `consultationId`; folders are found by a `folder` tag (`consultations`, `consultation:<id>`, `tombstones`).
+
 ---
 
 ## Keeping devices in step

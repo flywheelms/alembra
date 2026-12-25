@@ -27,6 +27,7 @@ class FakeFile {
   final Map<String, String> appProperties;
   final String? content;
   bool trashed = false;
+  bool deleted = false;
 
   Map<String, Object?> toJson() => {
     'id': id,
@@ -56,6 +57,18 @@ class FakeDrive implements HttpClientAdapter {
   var _ids = 0;
   var _clock = DateTime.utc(2026, 12, 24, 10);
 
+  /// The changes feed: file ids in the order they were added, changed or
+  /// removed. A page token is a position in it.
+  final List<String> changeLog = [];
+
+  /// Ids reserved with `generateIds` and not used yet.
+  final Set<String> reserved = {};
+
+  /// Every record file's content, decoded.
+  Iterable<Map<String, dynamic>> contents(String kind) => live
+      .where((f) => f.appProperties['kind'] == kind && f.content != null)
+      .map((f) => jsonDecode(f.content!) as Map<String, dynamic>);
+
   /// Adds a file as if another device or the user had made it.
   FakeFile add({
     required String name,
@@ -76,7 +89,7 @@ class FakeDrive implements HttpClientAdapter {
     return files[file.id] = file;
   }
 
-  Iterable<FakeFile> get live => files.values.where((f) => !f.trashed);
+  Iterable<FakeFile> get live => files.values.where((f) => !f.trashed && !f.deleted);
 
   Iterable<FakeFile> roots() => live.where((f) => f.appProperties['alembraRoot'] == '1');
 
@@ -106,6 +119,45 @@ class FakeDrive implements HttpClientAdapter {
     final path = options.uri.path;
     final q = options.uri.queryParameters;
     switch ((options.method, path)) {
+      case ('GET', '/drive/v3/files/generateIds'):
+        final ids = [for (var i = 0; i < int.parse(q['count'] ?? '10'); i++) 'g${++_ids}'];
+        reserved.addAll(ids);
+        return _json({'ids': ids});
+      case ('GET', '/drive/v3/changes/startPageToken'):
+        return _json({'startPageToken': '${changeLog.length}'});
+      case ('GET', '/drive/v3/changes'):
+        final from = int.parse(q['pageToken']!);
+        return _json({
+          'newStartPageToken': '${changeLog.length}',
+          'changes': [
+            for (final id in changeLog.sublist(from.clamp(0, changeLog.length)))
+              if (files[id] case final f?)
+                {
+                  'fileId': id,
+                  'removed': f.deleted,
+                  if (!f.deleted) 'file': {...f.toJson(), 'trashed': f.trashed},
+                },
+          ],
+        });
+      case ('GET', _) when path.startsWith('/drive/v3/files/') && q['alt'] == 'media':
+        final file = files[path.split('/').last];
+        if (file == null || file.deleted || file.content == null) {
+          return _json({
+            'error': {'code': 404},
+          }, 404);
+        }
+        return ResponseBody.fromString(
+          file.content!,
+          200,
+          headers: {
+            Headers.contentTypeHeader: ['application/json'],
+          },
+        );
+      case ('DELETE', _) when path.startsWith('/drive/v3/files/'):
+        final file = files[path.split('/').last]!;
+        file.deleted = true;
+        changeLog.add(file.id);
+        return ResponseBody.fromString('', 204);
       case ('GET', '/drive/v3/files'):
         beforeList?.call();
         return _json({'files': _query(q['q']!).map((f) => f.toJson()).toList()});
@@ -117,6 +169,16 @@ class FakeDrive implements HttpClientAdapter {
         final parts = text.split(RegExp(r'--alembra-[0-9a-f]+(--)?\r?\n?')).where((p) => p.trim().isNotEmpty).toList();
         final metadata = jsonDecode(parts[0].split('\r\n\r\n')[1].trim()) as Map<String, dynamic>;
         final content = parts[1].split('\r\n\r\n')[1].trim();
+        if (metadata['id'] case final String id when files.containsKey(id)) {
+          return _json({
+            'error': {
+              'code': 409,
+              'errors': [
+                {'reason': 'conflict'},
+              ],
+            },
+          }, 409);
+        }
         return _json(_create(metadata, content).toJson());
       case ('PATCH', _) when path.startsWith('/drive/v3/files/'):
         final file = files[path.split('/').last]!;
@@ -125,6 +187,7 @@ class FakeDrive implements HttpClientAdapter {
         if (q['addParents'] case final to?) {
           file.parents = [...file.parents.where((p) => p != q['removeParents']), to];
         }
+        changeLog.add(file.id);
         return _json({'id': file.id});
     }
     return _json({
@@ -133,8 +196,10 @@ class FakeDrive implements HttpClientAdapter {
   }
 
   FakeFile _create(Map<String, dynamic> body, String? content) {
+    final id = body['id'] as String?;
+    reserved.remove(id);
     final file = FakeFile(
-      id: 'f${++_ids}',
+      id: id ?? 'f${++_ids}',
       name: body['name'] as String,
       mimeType: body['mimeType'] as String,
       createdTime: _clock = _clock.add(const Duration(seconds: 1)),
@@ -142,6 +207,7 @@ class FakeDrive implements HttpClientAdapter {
       appProperties: {...?(body['appProperties'] as Map?)?.cast<String, String>()},
       content: content,
     );
+    changeLog.add(file.id);
     return files[file.id] = file;
   }
 
@@ -171,4 +237,21 @@ class FakeDrive implements HttpClientAdapter {
 
 extension on List<String> {
   List<String> ifEmpty(List<String> other) => isEmpty ? other : this;
+}
+
+/// One device's connection to a shared [FakeDrive], with its own offline switch.
+class DeviceLink implements HttpClientAdapter {
+  DeviceLink(this.drive);
+
+  final FakeDrive drive;
+  bool offline = false;
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancel) {
+    if (offline) throw DioException.connectionError(requestOptions: options, reason: 'offline');
+    return drive.fetch(options, requestStream, cancel);
+  }
+
+  @override
+  void close({bool force = false}) {}
 }

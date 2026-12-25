@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
@@ -7,6 +8,7 @@ import '../data/auth/auth_service.dart';
 import '../data/drive/drive_client.dart';
 import '../data/drive/drive_root.dart';
 import '../data/repositories.dart';
+import '../data/sync/drive_knowledge_cloud.dart';
 import '../domain/consultation.dart';
 import '../domain/models.dart';
 import '../keymap/keymap.dart';
@@ -174,7 +176,10 @@ class AppState extends ChangeNotifier {
     await setup.save(clients);
     if (services.auth.available) uxReview = false;
     account = await services.auth.restore();
-    if (account != null) unawaited(connectDrive());
+    if (account != null) {
+      await _openKnowledgeFor(account);
+      unawaited(connectDrive());
+    }
     notifyListeners();
   }
 
@@ -218,6 +223,10 @@ class AppState extends ChangeNotifier {
       if (interactive) await services.auth.accessToken(interactive: true);
       driveFolder = await root.ensure();
       driveStatus = DriveStatus.ready;
+      // The Preference Store syncs with the folder from now on (step C4).
+      if (services.knowledgeCloud case final DriveKnowledgeCloudService store) {
+        store.connect(root.drive, driveFolder!.id);
+      }
     } on DriveAccessNeeded {
       driveStatus = DriveStatus.accessNeeded;
     } on DriveUnreachable {
@@ -232,9 +241,72 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Changes made on this device and not yet uploaded to Drive. The outbox
-  /// arrives with the Drive store (step C4); until then nothing waits.
-  int get pendingUploads => 0;
+  /// Changes made on this device and not yet uploaded to Drive (step C4).
+  int get pendingUploads => services.knowledgeCloud.syncStatus.value.pending;
+
+  /// How the Preference Store stands with Drive: waiting changes, the last
+  /// sync, and any error.
+  SyncStatus get syncStatus => services.knowledgeCloud.syncStatus.value;
+
+  StreamSubscription<void>? _remoteChanges;
+  AppLifecycleListener? _lifecycle;
+
+  /// Opens [account]'s local copy of the Preference Store (each account has
+  /// its own) and shows what it holds. Without an account, the sample data
+  /// of the non-functional UX review.
+  Future<void> _openKnowledgeFor(GoogleAccount? account) async {
+    final store = services.knowledgeCloud;
+    if (store is! DriveKnowledgeCloudService) return;
+    await store.openFor(account?.id);
+    store.paused = offlineLock;
+    await _reloadKnowledge();
+  }
+
+  /// Rereads consultations and pairs, after another device's changes arrive
+  /// or the account changes. A turn still answering here keeps its live
+  /// object, so its stream goes on showing; a new consultation not stored
+  /// yet stays.
+  Future<void> _reloadKnowledge() async {
+    bool live(Turn t) =>
+        t.summaryStatus == ResponseStatus.streaming ||
+        t.responses.any((r) => r.status == ResponseStatus.waiting || r.status == ResponseStatus.streaming);
+    final liveTurns = {
+      for (final c in conversations)
+        for (final t in c.turns)
+          if (live(t)) t.id: t,
+    };
+    final fresh = await _loadConsultations();
+    for (final c in fresh) {
+      for (var i = 0; i < c.turns.length; i++) {
+        if (liveTurns[c.turns[i].id] case final t?) c.turns[i] = t;
+      }
+    }
+    final ids = {for (final c in fresh) c.id};
+    final unsaved = conversations.where((c) => !ids.contains(c.id) && !_stored.contains(c.id)).toList();
+    conversations = [...unsaved, ...fresh];
+    _stored
+      ..clear()
+      ..addAll(ids);
+    pairs = await services.knowledgeCloud.listPairs();
+    if (!conversations.any((c) => c.id == selectedConversationId)) {
+      selectedConversationId = conversations.firstOrNull?.id;
+      selectedTurnId = conversations.firstOrNull?.turns.lastOrNull?.id;
+    }
+    if (!pairs.any((p) => p.id == selectedPairId)) selectedPairId = pairs.firstOrNull?.id;
+    notifyListeners();
+  }
+
+  /// Listens for other devices' changes and the sync status, once.
+  void _listenToKnowledgeCloud() {
+    final store = services.knowledgeCloud;
+    _remoteChanges ??= store.remoteChanges.listen((_) => unawaited(_reloadKnowledge()));
+    store.syncStatus.removeListener(notifyListeners);
+    store.syncStatus.addListener(notifyListeners);
+    // Drive is read at once when the app comes back to the front.
+    if (store is DriveKnowledgeCloudService) {
+      _lifecycle ??= AppLifecycleListener(onResume: () => unawaited(store.sync()));
+    }
+  }
 
   /// Signs in with Google: the system browser on the desktop, Google's window
   /// on the web.
@@ -245,6 +317,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     try {
       account = await services.auth.signIn();
+      await _openKnowledgeFor(account);
       unawaited(connectDrive());
     } on SignInException catch (e) {
       signInError = e.cancelled ? null : e.message;
@@ -262,6 +335,7 @@ class AppState extends ChangeNotifier {
   Future<void> signOut() async {
     await services.auth.signOut();
     account = null;
+    await _openKnowledgeFor(null);
     signInError = null;
     driveStatus = DriveStatus.notConnected;
     driveFolder = null;
@@ -368,6 +442,17 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  /// An id no other device makes: consultations and turns are synced, so
+  /// a counter alone could collide (step C4). Such as `c1004-mj3x9k2a-q7f1`.
+  String _uniqueId(String prefix) {
+    final n = _ids++;
+    final time = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+    final rnd = [for (var i = 0; i < 4; i++) 'abcdefghijklmnopqrstuvwxyz0123456789'[_idRandom.nextInt(36)]].join();
+    return '$prefix$n-$time-$rnd';
+  }
+
+  final _idRandom = Random();
+
   // ── Dataset ──────────────────────────────────────────────────────────────
   List<PreferencePair> pairs = [];
   PairFilter pairFilter = PairFilter.all;
@@ -426,6 +511,10 @@ class AppState extends ChangeNotifier {
 
   Future<void> load() async {
     account = services.publicPreview ? null : await services.auth.restore();
+    if (services.knowledgeCloud case final DriveKnowledgeCloudService store) {
+      await store.openFor(account?.id);
+    }
+    _listenToKnowledgeCloud();
     config = await services.config.load();
     _useLocalModelGatewayUrl();
     _keymap = null;
@@ -511,6 +600,7 @@ class AppState extends ChangeNotifier {
     // Drive waits under the lock, and is reached again when it is lifted.
     if (offlineLock && driveStatus != DriveStatus.notConnected) driveStatus = DriveStatus.offlineLock;
     if (!offlineLock && driveStatus == DriveStatus.offlineLock) unawaited(connectDrive());
+    if (services.knowledgeCloud case final DriveKnowledgeCloudService store) store.paused = offlineLock;
     notifyListeners();
   }
 
@@ -1662,19 +1752,96 @@ class AppState extends ChangeNotifier {
     selectTurn(c.id, c.turns.isEmpty ? '' : c.turns.last.id);
   }
 
-  /// Every consultation in History (not archived), with its turns.
+  /// Every consultation, archived ones last, with its turns.
   Future<List<Conversation>> _loadConsultations() async {
     final store = services.knowledgeCloud;
     final result = <Conversation>[];
-    String? cursor;
-    do {
-      final page = await store.listConsultations(cursor: cursor);
-      for (final h in page.items) {
-        if (await store.loadConsultation(h.id) case final c?) result.add(c);
-      }
-      cursor = page.nextCursor;
-    } while (cursor != null);
+    for (final tab in const [ConsultationTab.history, ConsultationTab.archived]) {
+      String? cursor;
+      do {
+        final page = await store.listConsultations(tab: tab, cursor: cursor);
+        for (final h in page.items) {
+          if (await store.loadConsultation(h.id) case final c?) result.add(c);
+        }
+        cursor = page.nextCursor;
+      } while (cursor != null);
+    }
     return result;
+  }
+
+  /// Which of Panel 2's vertical tabs is shown.
+  CollaborationTab collaborationTab = CollaborationTab.active;
+
+  void showCollaborationTab(CollaborationTab tab) {
+    collaborationTab = tab;
+    notifyListeners();
+  }
+
+  /// The consultations [tab] lists: Active by last activity, Pinned in their
+  /// order, Archived newest first.
+  List<Conversation> consultationsIn(CollaborationTab tab) {
+    final list = conversations.where(tab.lists).toList();
+    switch (tab) {
+      case CollaborationTab.active:
+        break; // Already by last activity.
+      case CollaborationTab.pinned:
+        list.sort((a, b) => a.pinnedOrder!.compareTo(b.pinnedOrder!));
+      case CollaborationTab.archived:
+        list.sort((a, b) => b.archivedAt!.compareTo(a.archivedAt!));
+    }
+    return list;
+  }
+
+  Conversation? _conversation(String id) => conversations.where((c) => c.id == id).firstOrNull;
+
+  /// Pins it at the end of Pinned, or unpins it.
+  void togglePin(String id) {
+    final c = _conversation(id);
+    if (c == null || c.isArchived) return;
+    _ensureStored(c);
+    final pin = c.pinnedOrder == null;
+    c.pinnedOrder = pin ? conversations.map((c) => c.pinnedOrder ?? -1).fold(-1, max) + 1 : null;
+    _persist((s) => s.setPinned(id, pin));
+    notifyListeners();
+  }
+
+  /// Archives it: it leaves Active and Pinned, stays captured and usable for
+  /// training, and can be restored.
+  void archiveConsultation(String id) {
+    final c = _conversation(id);
+    if (c == null || c.isArchived) return;
+    _ensureStored(c);
+    c
+      ..archivedAt = DateTime.now()
+      ..activeSince = null
+      ..pinnedOrder = null;
+    _persist((s) => s.archive(id));
+    notifyListeners();
+  }
+
+  void restoreConsultation(String id) {
+    final c = _conversation(id);
+    if (c == null || !c.isArchived) return;
+    c.archivedAt = null;
+    _persist((s) => s.restore(id));
+    notifyListeners();
+  }
+
+  /// Deletes an archived consultation, its Refinements and its Preference
+  /// Pairs, for good.
+  void deleteConsultation(String id) {
+    final c = _conversation(id);
+    if (c == null || !c.isArchived) return;
+    conversations.remove(c);
+    final turnIds = {for (final t in c.turns) t.id};
+    pairs.removeWhere((p) => turnIds.contains(p.turnId));
+    if (!pairs.any((p) => p.id == selectedPairId)) selectedPairId = pairs.firstOrNull?.id;
+    if (selectedConversationId == id) {
+      selectedConversationId = null;
+      selectedTurnId = null;
+    }
+    _persist((s) => s.delete(id));
+    notifyListeners();
   }
 
   /// The last write to the Knowledge Cloud that failed, for the status bar.
@@ -1699,7 +1866,7 @@ class AppState extends ChangeNotifier {
   }
 
   void newConversation() {
-    final c = Conversation(id: 'c${_ids++}', title: '', turns: [], activeSince: DateTime.now());
+    final c = Conversation(id: _uniqueId('c'), title: '', turns: [], activeSince: DateTime.now());
     conversations.insert(0, c);
     _touchConversation(c.id);
     selectedConversationId = c.id;
@@ -1707,6 +1874,7 @@ class AppState extends ChangeNotifier {
     activeResponseIndex = 0;
     _lastModelIndex = 0;
     view = AppView.consultation;
+    collaborationTab = CollaborationTab.active;
     notifyListeners();
   }
 
@@ -1829,7 +1997,7 @@ class AppState extends ChangeNotifier {
     final histories = [for (final m in models) chatHistoryFor(c, m.id, text)];
     const labels = 'ABCDEFGHIJ';
     final turn = Turn(
-      id: 't${_ids++}',
+      id: _uniqueId('t'),
       prompt: text,
       createdAt: DateTime.now(),
       responses: [
@@ -1996,6 +2164,7 @@ class AppState extends ChangeNotifier {
   /// checked separately, before sending (see [checkConsultRoster]).
   String? validatePrompt(String prompt) {
     if (prompt.trim().isEmpty) return 'Type a prompt first.';
+    if (selectedConversation?.isArchived ?? false) return 'This consultation is archived. Restore it to continue.';
     if (!gatewayConnected) return 'The Gateway is not connected.';
     if (consultRoster.isEmpty) {
       return offlineLock
@@ -2254,6 +2423,9 @@ class AppState extends ChangeNotifier {
       s.cancel();
     }
     _trainSub?.cancel();
+    _remoteChanges?.cancel();
+    _lifecycle?.dispose();
+    services.knowledgeCloud.syncStatus.removeListener(notifyListeners);
     super.dispose();
   }
 }
@@ -2263,4 +2435,26 @@ class AppScope extends InheritedNotifier<AppState> {
   const AppScope({super.key, required AppState state, required super.child}) : super(notifier: state);
 
   static AppState of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
+}
+
+/// Panel 2's vertical tabs.
+enum CollaborationTab {
+  /// Every consultation that is not archived.
+  active('Active'),
+
+  /// The pinned ones, in the order they were pinned.
+  pinned('Pinned'),
+
+  /// Archived: read-only until restored; only these can be deleted.
+  archived('Archived');
+
+  const CollaborationTab(this.label);
+
+  final String label;
+
+  bool lists(Conversation c) => switch (this) {
+    active => !c.isArchived,
+    pinned => !c.isArchived && c.pinnedOrder != null,
+    archived => c.isArchived,
+  };
 }

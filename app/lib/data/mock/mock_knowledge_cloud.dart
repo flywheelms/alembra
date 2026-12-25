@@ -1,8 +1,11 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+
 import '../../domain/consultation.dart';
 import '../../domain/models.dart';
 import '../consultation_json.dart';
+import '../knowledge_queries.dart';
 import '../repositories.dart';
 import 'mock_data.dart';
 
@@ -75,6 +78,12 @@ class MockKnowledgeCloudService implements KnowledgeCloudService, SampleData {
   }
 
   @override
+  final Stream<void> remoteChanges = const Stream.empty();
+
+  @override
+  final ValueListenable<SyncStatus> syncStatus = ValueNotifier(const SyncStatus());
+
+  @override
   Future<KnowledgeCloudInfo> info() async {
     final all = [for (final id in _consultations.keys) _load(id)];
     return KnowledgeCloudInfo(
@@ -94,26 +103,7 @@ class MockKnowledgeCloudService implements KnowledgeCloudService, SampleData {
     ConsultationTab tab = ConsultationTab.history,
     String? cursor,
     int limit = 50,
-  }) async {
-    final all = [
-      for (final id in _consultations.keys)
-        if (_load(id) case final c when c.isIn(tab)) c,
-    ];
-    int newest(DateTime? a, DateTime? b) => (b ?? DateTime(0)).compareTo(a ?? DateTime(0));
-    all.sort(
-      (a, b) => switch (tab) {
-        ConsultationTab.active => newest(a.activeSince, b.activeSince),
-        ConsultationTab.pinned => a.pinnedOrder!.compareTo(b.pinnedOrder!),
-        ConsultationTab.history => newest(a.updatedAt, b.updatedAt),
-        ConsultationTab.archived => newest(a.archivedAt, b.archivedAt),
-      },
-    );
-    final start = int.tryParse(cursor ?? '') ?? 0;
-    final end = (start + limit).clamp(0, all.length);
-    return ConsultationPage([
-      for (final c in all.sublist(start.clamp(0, all.length), end)) ConsultationHeader.of(c),
-    ], nextCursor: end < all.length ? '$end' : null);
-  }
+  }) async => consultationPage(_consultations.keys.map(_load), tab, cursor, limit);
 
   @override
   Future<Conversation?> loadConsultation(String id) async => _consultations.containsKey(id) ? _load(id) : null;
@@ -218,44 +208,16 @@ class MockKnowledgeCloudService implements KnowledgeCloudService, SampleData {
       _updateTurn(consultationId, turnId, (t) => t.clearRefinement());
 
   @override
-  Future<List<SearchHit>> search(String query, {bool includeArchived = false}) async {
-    final q = query.trim().toLowerCase();
-    if (q.isEmpty) return const [];
-    final hits = <SearchHit>[];
-    for (final id in _consultations.keys) {
-      final c = _load(id);
-      if (c.isArchived && !includeArchived) continue;
-      for (final t in c.turns) {
-        final texts = [t.prompt, ...t.responses.map((r) => r.text), ?t.refinement?.text];
-        final match = texts.where((x) => x.toLowerCase().contains(q)).firstOrNull;
-        if (match != null) hits.add(SearchHit(consultationId: c.id, turnId: t.id, snippet: _snippet(match, q)));
-      }
-    }
-    return hits;
-  }
-
-  static String _snippet(String text, String q) {
-    final at = text.toLowerCase().indexOf(q);
-    final start = (at - 40).clamp(0, text.length);
-    final end = (at + q.length + 40).clamp(0, text.length);
-    return '${start > 0 ? '…' : ''}${text.substring(start, end)}${end < text.length ? '…' : ''}';
-  }
+  Future<List<SearchHit>> search(String query, {bool includeArchived = false}) async =>
+      searchConsultations(_consultations.keys.map(_load), query, includeArchived: includeArchived);
 
   @override
-  Future<String> exportConsultations({bool includeArchived = true, bool includeSample = false}) async {
-    final lines = <String>[];
-    for (final id in _consultations.keys) {
-      final c = _load(id);
-      if (c.isArchived && !includeArchived) continue;
-      if (!includeSample) {
-        for (final t in c.turns) {
-          t.responses.removeWhere((r) => r.sample);
-        }
-      }
-      lines.add(jsonEncode(conversationToJson(c)));
-    }
-    return lines.join('\n');
-  }
+  Future<String> exportConsultations({bool includeArchived = true, bool includeSample = false}) async =>
+      exportConsultationsJsonl(
+        _consultations.keys.map(_load),
+        includeArchived: includeArchived,
+        includeSample: includeSample,
+      );
 
   @override
   Future<List<PreferencePair>> listPairs() async {
@@ -273,10 +235,6 @@ class MockKnowledgeCloudService implements KnowledgeCloudService, SampleData {
   Future<void> deletePair(String id) async => _pairs.remove(id);
 
   @override
-  Future<String> exportPairs({PairStatus? status, bool includeSample = false}) async {
-    final pairs = (await listPairs()).where(
-      (p) => (status == null || p.status == status) && (includeSample || !p.sample),
-    );
-    return pairs.map((p) => jsonEncode(pairToTrainingJson(p))).join('\n');
-  }
+  Future<String> exportPairs({PairStatus? status, bool includeSample = false}) async =>
+      exportPairsJsonl(await listPairs(), status: status, includeSample: includeSample);
 }

@@ -20,6 +20,8 @@ import 'data/mock/review_store.dart';
 import 'data/repositories.dart';
 import 'state/app_state.dart';
 import 'version.dart';
+import 'data/sync/drive_knowledge_cloud.dart';
+import 'data/sync/local_database.dart';
 
 /// The sample-data build at alembra.org/app sets this, so it never reaches
 /// for a Local Model Gateway: in a browser that would ask every visitor for
@@ -81,7 +83,15 @@ Future<void> main() async {
         onDevice: onDevice,
         launcher: launcher,
         roster: MockRosterRepository(firestore: firestore),
-        knowledgeCloud: MockKnowledgeCloudService(),
+        // The user's own Preference Store in their Google Drive once they
+        // sign in (step C4); the sample data until then, and in the preview.
+        knowledgeCloud: sampleDataOnly
+            ? MockKnowledgeCloudService()
+            : DriveKnowledgeCloudService(
+                openStore: openLocalStore,
+                deviceName: _deviceName(),
+                fallback: MockKnowledgeCloudService(),
+              ),
         training: MockTrainingService(),
         memory: MockMemoryService(),
         stewardship: MockStewardshipRepository(),
@@ -99,4 +109,17 @@ Future<void> main() async {
       ),
     ),
   );
+}
+
+/// This device's name in Drive records, such as `Web browser on Linux`.
+String _deviceName() {
+  final os = switch (defaultTargetPlatform) {
+    TargetPlatform.linux => 'Linux',
+    TargetPlatform.macOS => 'macOS',
+    TargetPlatform.windows => 'Windows',
+    TargetPlatform.android => 'Android',
+    TargetPlatform.iOS => 'iOS',
+    TargetPlatform.fuchsia => 'Fuchsia',
+  };
+  return kIsWeb ? 'Web browser on $os' : '$os desktop';
 }
