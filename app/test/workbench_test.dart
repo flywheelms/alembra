@@ -176,6 +176,16 @@ void main() {
     expect(find.byKey(const ValueKey('response-done')), findsWidgets);
   });
 
+  testWidgets('the vertical tabs scroll, rather than overflow, in a short window', (tester) async {
+    await pumpApp(tester, size: const Size(1280, 720));
+    expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.byKey(const ValueKey('section-refinement')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('section-refinement')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('refinement-body')), findsOneWidget);
+  });
+
   testWidgets('a new prompt opens on the Models tab', (tester) async {
     await pumpApp(tester);
     await tester.tap(find.byKey(const ValueKey('section-refinement')));

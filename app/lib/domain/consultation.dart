@@ -41,22 +41,28 @@ List<PreferencePair> preferencePairsFor(Turn t) {
   ];
 }
 
-/// The messages [modelId] is sent for a new [prompt] in [c] (Consultation
-/// K7): each earlier turn's prompt, then the user's saved Refinement of that
-/// turn or, without one, the model's own answer. Earlier turns the model did
-/// not answer and the user did not refine are left out, so a model new to the
-/// consultation sees only prompts and Refinements.
+/// The messages [modelId] is sent for a new [prompt] in [c] (D51, Consultation
+/// K7): one thread that every model shares. Each earlier turn gives its
+/// prompt, then what it carries forward: the user's saved Refinement of that
+/// turn, or, without one, its Summary. A turn with neither (the Summary
+/// failed, or had not finished when the next prompt was sent) gives the
+/// model's own answer instead; one the model did not answer either is left
+/// out.
 List<ChatMessage> chatHistoryFor(Conversation c, String modelId, String prompt) => [
   for (final t in c.turns)
-    if (_answerFor(t, modelId) case final answer?) ...[
+    if (carriedForward(t, modelId) case final answer?) ...[
       ChatMessage(ChatRole.user, t.prompt),
       ChatMessage(ChatRole.assistant, answer),
     ],
   ChatMessage(ChatRole.user, prompt),
 ];
 
-String? _answerFor(Turn t, String modelId) {
+/// What [t] carries forward to the next turn, for [modelId] (D51): its saved
+/// Refinement, else its finished Summary, else the model's own finished
+/// answer, else nothing.
+String? carriedForward(Turn t, String modelId) {
   if (t.refinement case final r?) return r.text;
+  if (t.summaryStatus == ResponseStatus.done && t.summary.trim().isNotEmpty) return t.summary;
   final own = t.responses.where((r) => r.modelId == modelId && r.status == ResponseStatus.done).firstOrNull;
   return own == null || own.text.isEmpty ? null : own.text;
 }

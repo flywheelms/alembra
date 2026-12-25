@@ -1824,7 +1824,8 @@ class AppState extends ChangeNotifier {
       c.title = text.length > 48 ? '${text.substring(0, 48)}…' : text;
     }
 
-    // Each model's history, before this turn is added (Consultation K7).
+    // What each model is sent, before this turn is added (D51): the shared
+    // thread of Refinements and Summaries.
     final histories = [for (final m in models) chatHistoryFor(c, m.id, text)];
     const labels = 'ABCDEFGHIJ';
     final turn = Turn(
