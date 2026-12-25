@@ -36,7 +36,7 @@
 
 ## Decisions
 
-Settled 2026-12-20 and recorded in [OutstandingQuestions.md](../../docs/OutstandingQuestions.md).
+Settled 2026-12-20 and recorded in the decision log.
 
 | # | Question | Decision | Used in |
 | :--- | :--- | :--- | :--- |

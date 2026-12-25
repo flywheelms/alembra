@@ -12,7 +12,7 @@ export 'links.dart' show urlOpener;
 
 const _tagline = 'Models change. You retain and build on what you learn.';
 
-/// Where share links send people: the web site (docs/OutstandingQuestions.md, D13).
+/// Where share links send people: the web site (decision D13).
 const websiteUrl = 'https://alembra.org';
 
 /// The source code, for Star on GitHub.
@@ -20,7 +20,7 @@ const repoUrl = 'https://github.com/flywheelms/alembra';
 
 /// The web site link for one share channel. The `ref` tag records where the
 /// link was shared from, for analytics once alembra.org has them
-/// (docs/OutstandingQuestions.md, D14).
+/// (decision D14).
 String shareUrl(String ref) => '$websiteUrl/?ref=$ref';
 
 /// The message people share. Short enough for SMS, and it carries the link.

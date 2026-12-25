@@ -88,3 +88,7 @@ venv/
 # The packaged Local Model Gateway (gateway/packaging/build.py)
 gateway/dist/
 gateway/alembra_gateway/_build.py
+
+# The decision log (D- and Q-numbers) is kept in the maintainer's personal
+# storage; docs/OutstandingQuestions.md is a local link to it.
+/docs/OutstandingQuestions.md

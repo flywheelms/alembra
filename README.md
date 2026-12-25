@@ -74,7 +74,7 @@ All of Alembra is free and source-available under the Business Source License 1.
 
 Alembra is free and source-available under BSL 1.1, and we actively welcome **contributors and co-maintainers** who share the vision of continuously improving AI that you own.
 * Whether your strength is **Flutter/Dart** (cross-platform & web UX), **Python/ML** (Unsloth QLoRA/DPO pipelines, evaluation suites, vLLM/Ollama integrations), **cloud infrastructure** (Google Cloud deployment, GPU training and serving), **distributed systems** (Shared Knowledge Cloud access control, PII redaction, RAG), or **documentation and testing**, there is meaningful work to own.
-* Open an issue to discuss an architectural idea, pick up an item from the [Product Roadmap](SDLC/1-ProductManagement/ProductRoadmap.md), or submit a pull request. Open design decisions are tracked in [docs/OutstandingQuestions.md](docs/OutstandingQuestions.md).
+* Open an issue to discuss an architectural idea, pick up an item from the [Product Roadmap](SDLC/1-ProductManagement/ProductRoadmap.md), or submit a pull request. Design decisions (D1, D2, …) and open questions (Q1, Q2, …) are numbered in the maintainer's decision log, which is kept outside the repository; the docs cite them by number. Open an issue to ask about one.
 * If you are interested in helping steward the project long-term as a maintainer, [open an issue](https://github.com/flywheelms/alembra/issues/new) to introduce yourself.
 * Writing about Alembra or building on it? The logo, colors, and the simple rules for using the name are in [docs/BrandGuidelines.md](docs/BrandGuidelines.md).
 
@@ -144,7 +144,7 @@ alembra/
 
 **Frontier SaaS models:** An account with each provider you want to use (see [docs/FrontierModelInventory.md](docs/FrontierModelInventory.md)).
 
-**Knowledge Clouds:** A Google Cloud account with access to GPU compute for training and serving, or the Alembra-hosted option. The Google Cloud services used are still being chosen (see [OutstandingQuestions.md](docs/OutstandingQuestions.md)).
+**Knowledge Clouds:** A Google Cloud account with access to GPU compute for training and serving, or the Alembra-hosted option. The Google Cloud services used are still being chosen (an open question).
 
 **On Device Knowledge Cloud models (optional):** A local GPU with enough memory for the models you run:
 

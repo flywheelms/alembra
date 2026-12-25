@@ -2,7 +2,7 @@
 
 The Alembra client UX is loosely based on the **VS Code** workbench layout. The pattern is familiar to Alembra's audience, works with the keyboard, and fits the same Flutter codebase on desktop and in a web browser.
 
-Status: **draft**. The panel structure and the decisions below are agreed. Detailed visual design for Panels 2 and 3 comes later. Items marked *Proposed* are still open; see the UX Layout section of [OutstandingQuestions.md](OutstandingQuestions.md).
+Status: **draft**. The panel structure and the decisions below are agreed. Detailed visual design for Panels 2 and 3 comes later. Items marked *Proposed* are still open; they have matching open questions (Q-numbers).
 
 ---
 
@@ -198,7 +198,7 @@ VS Code's editor area already supports tabs and side-by-side split groups, which
 
 ## Proposed Improvements
 
-Still open. Each has a matching question in [OutstandingQuestions.md](OutstandingQuestions.md).
+Still open. Each has a matching open question (Q-number).
 
 1. **Responsive collapse:** on narrow browser windows, Panel 2 collapses while Panel 1 stays visible. *(Q21)*
 

@@ -87,7 +87,7 @@ class OpenQuestionBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Tooltip(
-      message: tooltip ?? 'Behavior pending $question in docs/OutstandingQuestions.md',
+      message: tooltip ?? 'Behavior pending open question $question',
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(

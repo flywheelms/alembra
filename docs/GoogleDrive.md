@@ -1,6 +1,6 @@
 # Google Sign-In and Drive Storage
 
-*Draft 1, 2026-12-23. Decided: D49 and D50. The **G** proposals below still need confirming; each confirmed one becomes a D-number in [OutstandingQuestions.md](OutstandingQuestions.md).*
+*Draft 1, 2026-12-23. Decided: D49 and D50, and the **G** decisions below (2026-12-24).*
 
 Alembra keeps every user's data in that user's own **Google Drive**, and Google sign-in is the only account a user needs.
 * The client, on the web and on the desktop, reads and writes Drive **directly**. No Alembra server is involved, and nothing passes through the Local Model Gateway.

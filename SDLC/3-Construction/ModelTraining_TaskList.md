@@ -59,7 +59,7 @@ Personal and Shared Knowledge Cloud training in Google Cloud comes later ([Later
 
 ### TR0. Decisions and docs *(T1–T8)*
 
-- [ ] Record the confirmed ideas in [OutstandingQuestions.md](../../docs/OutstandingQuestions.md), resolving the training parts of Q8, Q34, Q42 and Q43.
+- [ ] Record the confirmed ideas in the decision log, resolving the training parts of Q8, Q34, Q42 and Q43.
 - [ ] Update HuggingFace_Integration.md, TechnologyStack.md, CoreLexicon (Versions, Eval Gate) and the roadmap.
 
 ### TR1. Reviewing and curating captured data *(T5, T6)*
