@@ -35,7 +35,7 @@ cat > ~/.local/share/applications/alembra.desktop <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=Alembra
-Comment=Alembra desktop preview
+Comment=The Knowledge Development Environment
 Exec=$HOME/.local/opt/alembra/alembra
 Icon=$HOME/.local/opt/alembra/alembra.png
 Categories=Development;Utility;

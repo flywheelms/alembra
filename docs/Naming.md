@@ -15,6 +15,11 @@
 - **Use `Alembra` as the product name** and **`alembra.org` as the domain** (decided; the `.org` suits a free, community-driven project). Dropping the `AI` suffix from the core wordmark makes it feel like permanent, executive-grade infrastructure (like *Obsidian*, *Ollama*, or *Synology*) rather than a transient AI wrapper.
 - **Use `AlembraAI` for handles and namespaces** (GitHub org, X/LinkedIn, or PyPI if `alembra` is ever unavailable).
 
+### Category
+
+- **Alembra is a Knowledge Development Environment.** What an IDE is to code, Alembra is to knowledge. Use the phrase where a product category is wanted: the site's title and opening line, the About window, store listings, and the first sentence that describes Alembra anywhere.
+- **Write it out in full.** Never abbreviate it to *KDE*, which is the name of a well-known free-software desktop for Linux (KDE Plasma).
+
 ### Taglines
 
 - *"Models change. You retain and build on what you learn."*
