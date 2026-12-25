@@ -121,6 +121,7 @@ class MockKnowledgeCloudService implements KnowledgeCloudService, SampleData {
         activeSince: consultation.activeSince,
         pinnedOrder: consultation.pinnedOrder,
         archivedAt: consultation.archivedAt,
+        blindMode: consultation.blindMode,
       ),
     );
   }
@@ -142,6 +143,9 @@ class MockKnowledgeCloudService implements KnowledgeCloudService, SampleData {
       c.pinnedOrder = pinned ? (c.pinnedOrder ?? last + 1) : null;
     });
   }
+
+  @override
+  Future<void> setBlindMode(String id, bool on) async => _update(id, (c) => c.blindMode = on);
 
   @override
   Future<void> reorderPins(List<String> ids) async {

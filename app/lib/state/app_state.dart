@@ -353,7 +353,10 @@ class AppState extends ChangeNotifier {
   bool sidePanelVisible = true;
   bool gatewayConnected = true;
   bool offlineLock = false;
-  bool blindMode = false;
+
+  /// Blind Mode in the selected consultation; the user's default when none
+  /// is selected. Each consultation keeps its own.
+  bool get blindMode => selectedConversation?.blindMode ?? config.blindModeDefault;
 
   // ── Roster ───────────────────────────────────────────────────────────────
   List<RosterModel> roster = [];
@@ -535,7 +538,6 @@ class AppState extends ChangeNotifier {
     config = await services.config.load();
     _useLocalModelGatewayUrl();
     _keymap = null;
-    blindMode = config.blindModeDefault;
     roster = await services.roster.loadRoster();
     // Before anything adds a model: syncing with Ollama below can.
     _idsAbove(roster.map((m) => m.id));
@@ -621,8 +623,14 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Turns Blind Mode on or off in the selected consultation only, starting
+  /// one when none is selected.
   void toggleBlindMode() {
-    blindMode = !blindMode;
+    if (selectedConversation == null) newConversation();
+    final c = selectedConversation!;
+    c.blindMode = !c.blindMode;
+    // A consultation not stored yet keeps it when it is stored.
+    if (_stored.contains(c.id)) _persist((s) => s.setBlindMode(c.id, c.blindMode));
     notifyListeners();
   }
 
@@ -1910,7 +1918,13 @@ class AppState extends ChangeNotifier {
   }
 
   void newConversation() {
-    final c = Conversation(id: _uniqueId('c'), title: '', turns: [], activeSince: DateTime.now());
+    final c = Conversation(
+      id: _uniqueId('c'),
+      title: '',
+      turns: [],
+      activeSince: DateTime.now(),
+      blindMode: config.blindModeDefault,
+    );
     conversations.insert(0, c);
     _touchConversation(c.id);
     selectedConversationId = c.id;

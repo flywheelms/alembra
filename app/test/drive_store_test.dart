@@ -130,6 +130,20 @@ void main() {
       expect(await b.snapshot(), await a.snapshot());
     });
 
+    test("each consultation's Blind Mode reaches the other device, and only that consultation's", () async {
+      await a.start();
+      await a.service.createConsultation(newConsultation('c1')..blindMode = true);
+      await a.service.createConsultation(newConsultation('c2'));
+      await a.service.setBlindMode('c2', true);
+      await a.service.setBlindMode('c2', false);
+      await a.service.sync();
+
+      await b.start();
+      expect((await b.consultation('c1')).blindMode, isTrue, reason: 'created in Blind Mode');
+      expect((await b.consultation('c2')).blindMode, isFalse, reason: 'the latest change wins');
+      expect(await b.snapshot(), await a.snapshot());
+    });
+
     test('records are filed by consultation, with readable names and tags', () async {
       await a.start();
       await consult(a, 'c1');

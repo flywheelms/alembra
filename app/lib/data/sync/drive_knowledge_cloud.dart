@@ -394,6 +394,7 @@ class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
       if (c.activeSince != null) _set('activeSince', c.activeSince),
       if (c.pinnedOrder != null) _set('pinnedOrder', c.pinnedOrder),
       if (c.archivedAt != null) _set('archivedAt', c.archivedAt),
+      if (c.blindMode) _set('blindMode', true),
     ]);
   }
 
@@ -423,6 +424,13 @@ class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
     final value = pinned ? (c.pinnedOrder ?? last + 1) : null;
     if (value == c.pinnedOrder) return;
     await _write(id, [_set('pinnedOrder', value)]);
+  }
+
+  @override
+  Future<void> setBlindMode(String id, bool on) async {
+    if (!isOpen) return fallback.setBlindMode(id, on);
+    if (_consultation(id).blindMode == on) return;
+    await _write(id, [_set('blindMode', on)]);
   }
 
   @override

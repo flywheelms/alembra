@@ -40,7 +40,7 @@ abstract final class RecordKind {
   /// `{pairId}`: hides the pair, unless a newer Refinement version brings it back.
   static const pairDeleted = 'pair.deleted';
 
-  static const consultationFields = {'title', 'activeSince', 'pinnedOrder', 'archivedAt'};
+  static const consultationFields = {'title', 'activeSince', 'pinnedOrder', 'archivedAt', 'blindMode'};
 }
 
 class SyncRecord {

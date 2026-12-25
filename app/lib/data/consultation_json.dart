@@ -19,6 +19,7 @@ Map<String, Object?> conversationToJson(Conversation c) => {
   'activeSince': _date(c.activeSince),
   'pinnedOrder': c.pinnedOrder,
   'archivedAt': _date(c.archivedAt),
+  'blindMode': c.blindMode,
   'turns': [for (final t in c.turns) turnToJson(t)],
 };
 
@@ -33,6 +34,7 @@ Conversation conversationFromJson(Map<String, Object?> j) {
     activeSince: _parse(j['activeSince']),
     pinnedOrder: j['pinnedOrder'] as int?,
     archivedAt: _parse(j['archivedAt']),
+    blindMode: j['blindMode'] as bool? ?? false,
   );
 }
 

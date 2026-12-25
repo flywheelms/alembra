@@ -150,7 +150,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                       children: [
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: const Text('Start new sessions in Blind Mode'),
+                          title: const Text('Start new consultations in Blind Mode'),
                           value: _draft.blindModeDefault,
                           onChanged: (v) => setState(() => _draft.blindModeDefault = v),
                         ),

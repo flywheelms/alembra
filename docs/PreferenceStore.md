@@ -60,6 +60,7 @@ Defined in [`app/lib/data/consultation_json.dart`](../app/lib/data/consultation_
 | `activeSince` | string or null | When it was opened in the Active tab; null when closed |
 | `pinnedOrder` | integer or null | Its place in the Pinned tab; null when not pinned |
 | `archivedAt` | string or null | When it was archived; null when not |
+| `blindMode` | boolean | Blind Mode in this consultation (D53); false when missing |
 | `turns` | array of turns | Oldest first |
 
 ### Turn

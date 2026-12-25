@@ -94,6 +94,8 @@ FoldedState fold(Iterable<SyncRecord> input) {
               c.pinnedOrder = (value as num?)?.toInt();
             case 'archivedAt':
               c.archivedAt = value == null ? null : DateTime.parse(value as String);
+            case 'blindMode':
+              c.blindMode = value as bool? ?? false;
           }
         case RecordKind.turnAppended:
           final t = turnFromJson((body['turn']! as Map).cast<String, Object?>());
