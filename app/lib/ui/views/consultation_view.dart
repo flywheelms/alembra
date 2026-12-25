@@ -213,7 +213,7 @@ class _ConversationTreeState extends State<ConversationTree> {
                 label: t.label,
                 tooltip: state.keymap.hintBelowAt(
                   switch (t) {
-                    CollaborationTab.active => 'Every consultation that is not archived',
+                    CollaborationTab.active => 'Consultations that are neither pinned nor archived',
                     CollaborationTab.pinned => 'The consultations you pinned',
                     CollaborationTab.archived => 'Archived consultations: restore one to continue it, or delete it',
                   },

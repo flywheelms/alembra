@@ -288,7 +288,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(ValueKey('pin-${c.id}')));
       await tester.pumpAndSettle();
-      expect(find.byKey(ValueKey('unpin-${c.id}')), findsOneWidget);
+      // A consultation is on one tab only: pinning moves it from Active to Pinned.
+      expect(inPanel2(find.byKey(ValueKey('consultation-row-${c.id}'))), findsNothing);
+      expect(state.consultationsIn(CollaborationTab.active).map((c) => c.id), isNot(contains(c.id)));
       await tester.tap(find.byKey(const ValueKey('collaboration-tab-pinned')));
       await tester.pumpAndSettle();
       expect(inPanel2(find.byKey(ValueKey('consultation-row-${c.id}'))), findsOneWidget);
@@ -298,6 +300,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('collaboration-empty')), findsOneWidget);
       expect((await state.services.knowledgeCloud.loadConsultation(c.id))!.pinnedOrder, isNull);
+      // Unpinned, it is back on Active.
+      expect(state.consultationsIn(CollaborationTab.active).map((c) => c.id), contains(c.id));
     });
 
     testWidgets('archive, restore, and delete permanently after a confirmation', (tester) async {
@@ -307,9 +311,11 @@ void main() {
       final turnIds = {for (final t in c.turns) t.id};
       await tester.tap(find.byKey(ValueKey('pin-${c.id}')));
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('collaboration-tab-pinned')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(ValueKey('archive-${c.id}')));
       await tester.pumpAndSettle();
-      // It leaves Active and Pinned.
+      // It leaves Pinned, and is on Archived only.
       expect(inPanel2(find.byKey(ValueKey('consultation-row-${c.id}'))), findsNothing);
       expect(state.consultationsIn(CollaborationTab.pinned), isEmpty);
       expect((await state.services.knowledgeCloud.loadConsultation(c.id))!.isArchived, isTrue);

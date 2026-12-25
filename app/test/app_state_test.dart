@@ -219,6 +219,25 @@ void main() {
     expect(state.activeResponseIndex, n + 1);
   });
 
+  test('each consultation is on exactly one of Active, Pinned and Archived', () async {
+    final state = await loadedState();
+    final c = state.conversations.first;
+    void onlyOn(CollaborationTab tab) {
+      for (final t in CollaborationTab.values) {
+        expect(state.consultationsIn(t).any((x) => x.id == c.id), t == tab, reason: '$t');
+      }
+    }
+
+    onlyOn(CollaborationTab.active);
+    state.togglePin(c.id);
+    onlyOn(CollaborationTab.pinned);
+    state.archiveConsultation(c.id);
+    onlyOn(CollaborationTab.archived);
+    for (final other in state.conversations) {
+      expect(CollaborationTab.values.where((t) => t.lists(other)).length, 1, reason: other.title);
+    }
+  });
+
   test('cycleCollaborationTab moves through Active, Pinned and Archived, wrapping around', () async {
     final state = await loadedState();
     expect(state.collaborationTab, CollaborationTab.active);
