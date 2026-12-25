@@ -23,7 +23,7 @@ import 'version.dart';
 import 'data/sync/drive_knowledge_cloud.dart';
 import 'data/sync/local_database.dart';
 
-/// The sample-data build at alembra.org/app sets this, so it never reaches
+/// The public preview at alembra.org/preview sets this, so it never reaches
 /// for a Local Model Gateway: in a browser that would ask every visitor for
 /// permission to reach their computer.
 const sampleDataOnly = bool.fromEnvironment('ALEMBRA_SAMPLE_DATA');
@@ -33,12 +33,16 @@ const sampleDataOnly = bool.fromEnvironment('ALEMBRA_SAMPLE_DATA');
 /// on Initial Setup, which walks the user through making one, or opens a
 /// non-functional UX review. The public preview never signs in.
 ///
-/// Every repository is a mock except On Device models, which use
-/// the real Local Model Gateway when the desktop build bundles one (the app
-/// starts it, step B7) or one answers at the URL in Settings. With the real
-/// one, On Device models answer for real (Consultation C2), and the sample On
-/// Device models, which name machines that do not exist, leave the Model
-/// Inventory. Other categories still answer with sample text (K10).
+/// Every build but the public preview uses the real Local Model Gateway for
+/// On Device models: the one the desktop build bundles and starts (step B7),
+/// or the one at the URL in Settings. It never falls back to the sample one:
+/// when nothing answers, the Local Device Doctor says so and shows how to fix
+/// it. In a browser the first request can wait on Chrome's Local Network
+/// Access prompt, so deciding by whether it answered in time would show sample
+/// models to a user who had not clicked Allow yet. On Device models answer for
+/// real (Consultation C2), and the sample On Device models, which name machines
+/// that do not exist, leave the Model Inventory. Other categories still answer
+/// with sample text (K10).
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Configuration (Model Inventory, settings) lives in one mock Firestore. It
@@ -52,12 +56,11 @@ Future<void> main() async {
   final OnDeviceService onDevice;
   final GatewayClient gateway;
   final LocalModelGatewayLauncher launcher;
-  final bundled = sampleDataOnly ? null : bundledLocalModelGatewayLauncher();
-  if (bundled != null || (!sampleDataOnly && await HttpOnDeviceService.answers(url))) {
+  if (!sampleDataOnly) {
     final http = HttpOnDeviceService(baseUrl: url);
     onDevice = http;
     gateway = HttpGatewayClient(localModelGateway: http, fallback: MockGatewayClient());
-    launcher = bundled ?? const UnbundledLocalModelGatewayLauncher();
+    launcher = bundledLocalModelGatewayLauncher() ?? const UnbundledLocalModelGatewayLauncher();
     sample.useRealDevice();
   } else {
     onDevice = mock;
