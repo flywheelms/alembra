@@ -477,6 +477,7 @@ class Conversation {
     this.activeSince,
     this.pinnedOrder,
     this.archivedAt,
+    this.blindMode = false,
   }) : createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? createdAt ?? DateTime.now();
 
@@ -496,6 +497,11 @@ class Conversation {
 
   /// Its place in the Pinned tab; null when not pinned.
   int? pinnedOrder;
+
+  /// Blind Mode: model names are hidden in this consultation, its responses
+  /// labeled A, B, C. Each consultation keeps its own, starting from the
+  /// user's default, so revealing one reveals no other.
+  bool blindMode;
 
   /// When it was archived; null when not. An archived consultation can be
   /// read but not continued until it is restored.

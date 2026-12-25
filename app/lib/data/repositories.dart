@@ -258,6 +258,9 @@ abstract interface class KnowledgeCloudService {
   /// Pins it at the end of the Pinned tab, or unpins it.
   Future<void> setPinned(String id, bool pinned);
 
+  /// Turns Blind Mode on or off in this consultation only.
+  Future<void> setBlindMode(String id, bool on);
+
   /// Puts the pinned consultations in the order of [ids].
   Future<void> reorderPins(List<String> ids);
 

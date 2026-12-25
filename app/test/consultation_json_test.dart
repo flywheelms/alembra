@@ -66,6 +66,7 @@ Conversation fullConsultation() {
     activeSince: at,
     pinnedOrder: 2,
     archivedAt: at.add(const Duration(days: 1)),
+    blindMode: true,
   );
 }
 
@@ -79,6 +80,7 @@ void main() {
     // Writing it again gives the same document: nothing is lost.
     expect(conversationToJson(back), json);
     expect(back.pinnedOrder, 2);
+    expect(back.blindMode, isTrue);
     expect(back.isArchived, isTrue);
     final t = back.turns.single;
     expect(t.responses.first.provenance!.providerModelId, 'gemma3:12b');
@@ -104,6 +106,11 @@ void main() {
   test('a document from a newer version of the format is refused, not misread', () {
     final json = conversationToJson(fullConsultation())..['schemaVersion'] = 2;
     expect(() => conversationFromJson(json), throwsFormatException);
+  });
+
+  test('a consultation written before Blind Mode was kept reads as not blind', () {
+    final json = conversationToJson(fullConsultation())..remove('blindMode');
+    expect(conversationFromJson(json).blindMode, isFalse);
   });
 
   test('values this client does not know read as safe defaults', () {

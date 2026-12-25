@@ -121,7 +121,7 @@ Every change is one record, written once and never edited.
 | Kind | Body | Merge rule |
 | :--- | :--- | :--- |
 | `consultation.created` | id, created at | Kept once |
-| `consultation.set` | one field: `title`, `activeSince`, `pinOrder` or `archivedAt` | Latest record wins, per field |
+| `consultation.set` | one field: `title`, `activeSince`, `pinnedOrder`, `archivedAt` or `blindMode` | Latest record wins, per field |
 | `turn.appended` | the turn: prompt, Active Roster, sent at, and the turn it followed | All kept, in HLC order |
 | `response.recorded` | turn, model, attempt, final state, text, tokens, timings, provenance, `sample` | All kept; per turn and model, the latest attempt is shown |
 | `summary.recorded` | turn, model, template version, text | All kept; the latest is shown |

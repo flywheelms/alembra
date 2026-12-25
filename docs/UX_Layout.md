@@ -160,7 +160,7 @@ Every item in the Status bar dialog ends with a `>` glyph and opens that item's 
 | Knowledge Cloud training | Every model being trained, with its Training Mode (each opens its details); progress, the serving checkpoint, approved pairs; **Train now**; open Knowledge Cloud Training. The status bar shows how many models are training, or the progress of a run. |
 | Unreachable models | Each unreachable Active Roster model, with **Test connection** and **Remove from the Active Roster**; open the Model Inventory. |
 | Offline Lock | An on/off switch, and which Active Roster models it blocks. |
-| Blind Mode | An on/off switch for this session, and whether it is on for every new session. |
+| Blind Mode | **Blind Mode for this consultation**, an on/off switch, and **On for every new consultation**, the default a new consultation starts from, off until the user turns it on. Each consultation keeps its own (D53), so revealing one reveals no other. |
 | Session cost | This session's cost, and the rate of each paid Active Roster model and of the Consultation LLM. |
 | Zoom | Zoom out, zoom in, and reset to 100%. |
 | Keyboard chord | Show keyboard shortcuts. |

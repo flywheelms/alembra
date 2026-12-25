@@ -232,6 +232,28 @@ void main() {
       expect(find.textContaining(RegExp(r'^1 response · ')), findsOneWidget);
     });
 
+    testWidgets('Blind Mode belongs to each consultation, and new ones start from the default', (tester) async {
+      await pumpApp(tester);
+      final state = appStateOf(tester);
+      state.newConversation();
+      final first = state.selectedConversation!;
+      expect(state.blindMode, isFalse);
+      state.toggleBlindMode();
+      expect(first.blindMode, isTrue);
+
+      state.newConversation();
+      final second = state.selectedConversation!;
+      expect(state.blindMode, isFalse, reason: 'turning it on in one reveals nothing in another');
+      state.selectConversation(first.id);
+      expect(state.blindMode, isTrue);
+
+      await state.saveConfig(state.config.copy()..blindModeDefault = true);
+      state.newConversation();
+      expect(state.blindMode, isTrue, reason: 'On for every new consultation');
+      expect(second.blindMode, isFalse, reason: 'the default changes no consultation already made');
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('a consultation with no turns cannot be pinned or archived', (tester) async {
       await pumpApp(tester);
       final state = appStateOf(tester);

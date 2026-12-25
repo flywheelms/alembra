@@ -307,7 +307,7 @@ class StatusItemDialog extends StatelessWidget {
     SwitchListTile(
       key: const Key('blind-mode-switch'),
       contentPadding: EdgeInsets.zero,
-      title: const Text('Blind Mode'),
+      title: const Text('Blind Mode for this consultation'),
       subtitle: const Text('Responses are labeled A, B, C until you reveal them'),
       value: state.blindMode,
       onChanged: (_) => state.toggleBlindMode(),
@@ -315,7 +315,7 @@ class StatusItemDialog extends StatelessWidget {
     SwitchListTile(
       key: const Key('blind-mode-default'),
       contentPadding: EdgeInsets.zero,
-      title: const Text('On for every new session'),
+      title: const Text('On for every new consultation'),
       value: state.config.blindModeDefault,
       onChanged: (v) => state.saveConfig(state.config.copy()..blindModeDefault = v),
     ),
