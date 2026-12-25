@@ -639,23 +639,27 @@ void main() {
     testWidgets('vertical-tab keys act on the panel with focus', (tester) async {
       await pumpApp(tester);
       final state = stateOf(tester);
-      // Panel 3 by default: Models, Summary, Refinement.
-      await press(tester, LogicalKeyboardKey.pageDown, control: true);
-      expect(state.section, ConsultationSection.summary);
-      await press(tester, LogicalKeyboardKey.digit3, control: true, alt: true);
-      expect(state.section, ConsultationSection.refinement);
-      await press(tester, LogicalKeyboardKey.pageUp, control: true);
-      expect(state.section, ConsultationSection.summary);
-      expect(state.collaborationTab, CollaborationTab.active);
-      // Panel 2 once it has focus: Active, Pinned, Archived.
-      await press(tester, LogicalKeyboardKey.digit0, control: true);
+      // The app opens with focus in Panel 2: Active, Pinned, Archived.
       await press(tester, LogicalKeyboardKey.pageDown, control: true);
       expect(state.collaborationTab, CollaborationTab.pinned);
       await press(tester, LogicalKeyboardKey.digit3, control: true, alt: true);
       expect(state.collaborationTab, CollaborationTab.archived);
-      await press(tester, LogicalKeyboardKey.digit1, control: true, alt: true);
-      expect(state.collaborationTab, CollaborationTab.active);
+      await press(tester, LogicalKeyboardKey.pageUp, control: true);
+      expect(state.collaborationTab, CollaborationTab.pinned);
+      expect(state.section, ConsultationSection.models);
+      // Panel 3 once it has focus: Models, Summary, Refinement.
+      await press(tester, LogicalKeyboardKey.digit1, control: true);
+      await press(tester, LogicalKeyboardKey.pageDown, control: true);
       expect(state.section, ConsultationSection.summary);
+      await press(tester, LogicalKeyboardKey.digit3, control: true, alt: true);
+      expect(state.section, ConsultationSection.refinement);
+      await press(tester, LogicalKeyboardKey.digit1, control: true, alt: true);
+      expect(state.section, ConsultationSection.models);
+      expect(state.collaborationTab, CollaborationTab.pinned);
+      // Ctrl+0 brings focus back to Panel 2.
+      await press(tester, LogicalKeyboardKey.digit0, control: true);
+      await press(tester, LogicalKeyboardKey.pageDown, control: true);
+      expect(state.collaborationTab, CollaborationTab.archived);
     });
 
     testWidgets('a Panel 1 shortcut focuses its Panel 2: Ctrl+Shift+C then Ctrl+Alt+2 shows Pinned', (tester) async {
@@ -696,6 +700,9 @@ void main() {
       await pumpApp(tester);
       final state = stateOf(tester);
       await press(tester, LogicalKeyboardKey.numpad2, control: true, alt: true);
+      expect(state.collaborationTab, CollaborationTab.pinned);
+      await press(tester, LogicalKeyboardKey.numpad1, control: true);
+      await press(tester, LogicalKeyboardKey.numpad2, control: true, alt: true);
       expect(state.section, ConsultationSection.summary);
       await press(tester, LogicalKeyboardKey.numpad2, alt: true);
       expect(state.activeResponseIndex, 1);
@@ -710,6 +717,7 @@ void main() {
       try {
         await pumpApp(tester);
         final state = stateOf(tester);
+        await press(tester, LogicalKeyboardKey.digit1, control: true);
         await press(tester, LogicalKeyboardKey.numpad2, alt: true);
         expect(state.activeResponseIndex, 0);
         await press(tester, LogicalKeyboardKey.numpad2, control: true, alt: true);
@@ -730,6 +738,7 @@ void main() {
       try {
         await pumpApp(tester);
         final state = stateOf(tester);
+        await press(tester, LogicalKeyboardKey.digit1, control: true);
         await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
         await tester.sendKeyDownEvent(LogicalKeyboardKey.altRight);
         await tester.sendKeyEvent(LogicalKeyboardKey.digit2);

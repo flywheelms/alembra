@@ -58,6 +58,18 @@ class _WorkbenchState extends State<Workbench> {
   final _composerFocus = FocusNode(debugLabel: 'Composer');
 
   @override
+  void initState() {
+    super.initState();
+    // The app opens with focus in Panel 2, beside the view Panel 1 shows, as
+    // after that view's shortcut.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final state = context.getInheritedWidgetOfExactType<AppScope>()?.notifier;
+      if (state != null && state.sidePanelVisible) _focusSideScope();
+    });
+  }
+
+  @override
   void dispose() {
     _chordTimer?.cancel();
     _sideScope.dispose();
