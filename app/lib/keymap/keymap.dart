@@ -65,7 +65,7 @@ enum AppShortcut {
     category: ShortcutCategory.general,
     action: 'Open Settings',
     description: 'Open the Settings of the current Alembra version.',
-    defaultKeys: ['ctrl+,'],
+    defaultKeys: ['ctrl+shift+s', 'ctrl+,'],
     command: 'workbench.action.openSettings',
     vsCodeAction: 'Open Settings',
   ),
@@ -106,17 +106,42 @@ enum AppShortcut {
     category: ShortcutCategory.views,
     action: 'Show Consultation',
     description: 'Open the Consultation view and its list of consultations.',
-    defaultKeys: ['ctrl+shift+e'],
+    defaultKeys: ['ctrl+shift+c', 'ctrl+shift+e'],
     command: 'workbench.view.explorer',
     vsCodeAction: 'Show Explorer',
+    // Chrome keeps Ctrl+Shift+C for its DevTools; Ctrl+Shift+E still works.
+    browserMayCapture: true,
   ),
   showRoster(
     category: ShortcutCategory.views,
     action: 'Show Model Inventory',
     description: 'Open the Model Inventory to add and configure models.',
-    defaultKeys: ['ctrl+shift+x'],
+    defaultKeys: ['ctrl+shift+m', 'ctrl+shift+x'],
     command: 'workbench.view.extensions',
     vsCodeAction: 'Show Extensions',
+  ),
+  showDataset(
+    category: ShortcutCategory.views,
+    action: 'Show Dataset',
+    description: 'Open the Dataset view to review and curate captured responses.',
+    defaultKeys: ['ctrl+shift+d'],
+    command: 'alembra.view.dataset',
+  ),
+  showTraining(
+    category: ShortcutCategory.views,
+    action: 'Show Knowledge Cloud Training',
+    description: 'Open the Knowledge Cloud Training view.',
+    defaultKeys: ['ctrl+shift+k'],
+    command: 'alembra.view.training',
+  ),
+  showAccount(
+    category: ShortcutCategory.views,
+    action: 'Show Account',
+    description: 'Open the Account view: your Google account and Knowledge Cloud connections.',
+    defaultKeys: ['ctrl+shift+a'],
+    command: 'alembra.view.account',
+    // Chrome may keep Ctrl+Shift+A for its tab search.
+    browserMayCapture: true,
   ),
   newConversation(
     category: ShortcutCategory.consultation,
@@ -328,6 +353,13 @@ class Keymap {
   String hint(String text, AppShortcut s) {
     final key = first(s);
     return key == null ? text : '$text ($key)';
+  }
+
+  /// [text] with the key on a second line when [s] has a key, for the
+  /// activity bar's tooltips.
+  String hintBelow(String text, AppShortcut s) {
+    final key = first(s);
+    return key == null ? text : '$text\n$key';
   }
 
   /// Other shortcuts already using [binding].

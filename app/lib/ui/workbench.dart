@@ -85,6 +85,9 @@ class _WorkbenchState extends State<Workbench> {
       AppShortcut.focusDetail => (_) => _focusDetail(state),
       AppShortcut.showConsultation => (_) => _show(state, AppView.consultation),
       AppShortcut.showRoster => (_) => _show(state, AppView.roster),
+      AppShortcut.showDataset => (_) => _show(state, AppView.dataset),
+      AppShortcut.showTraining => (_) => _show(state, AppView.training),
+      AppShortcut.showAccount => (_) => _show(state, AppView.account),
       AppShortcut.newConversation => (_) => state.newConversation(),
       AppShortcut.sendPrompt => null,
       AppShortcut.stopResponses => (_) => inConsultation(() {
@@ -104,6 +107,7 @@ class _WorkbenchState extends State<Workbench> {
 
   /// Shows [v] with Panel 2 open, like VS Code's view shortcuts.
   void _show(AppState state, AppView v) {
+    if (v != AppView.account && !state.visibleViews.contains(v)) return;
     if (state.view != v) state.setView(v);
     if (!state.sidePanelVisible) state.toggleSidePanel();
   }

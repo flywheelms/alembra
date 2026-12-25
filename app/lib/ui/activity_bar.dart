@@ -20,6 +20,16 @@ class ActivityBar extends StatelessWidget {
     AppView.account => Icons.account_circle_outlined,
   };
 
+  /// The shortcut that opens [v], shown on the second line of its tooltip.
+  static AppShortcut? shortcutFor(AppView v) => switch (v) {
+    AppView.roster => AppShortcut.showRoster,
+    AppView.consultation => AppShortcut.showConsultation,
+    AppView.dataset => AppShortcut.showDataset,
+    AppView.training => AppShortcut.showTraining,
+    AppView.account => AppShortcut.showAccount,
+    AppView.memory || AppView.stewardship => null,
+  };
+
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
@@ -35,7 +45,7 @@ class ActivityBar extends StatelessWidget {
           const _Glyph(view: AppView.account),
           _GlyphButton(
             icon: Icons.settings_outlined,
-            tooltip: keyHint(context, 'Settings', AppShortcut.openSettings),
+            tooltip: AppScope.of(context).keymap.hintBelow('Settings', AppShortcut.openSettings),
             selected: false,
             onTap: () => showSettingsDialog(context),
           ),
@@ -72,12 +82,10 @@ class _Glyph extends StatelessWidget {
     final state = AppScope.of(context);
     return _GlyphButton(
       icon: ActivityBar.iconFor(view),
-      tooltip:
-          '${switch (view) {
-            AppView.consultation => keyHint(context, view.label, AppShortcut.showConsultation),
-            AppView.roster => keyHint(context, view.label, AppShortcut.showRoster),
-            _ => view.label,
-          }}  · Release ${view.release}',
+      tooltip: switch (ActivityBar.shortcutFor(view)) {
+        final s? => state.keymap.hintBelow('${view.label} · Release ${view.release}', s),
+        null => '${view.label} · Release ${view.release}',
+      },
       selected: state.view == view,
       onTap: () => state.setView(view),
     );

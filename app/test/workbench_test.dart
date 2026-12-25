@@ -4,6 +4,7 @@ import 'package:alembra/state/app_state.dart';
 import 'package:alembra/ui/activity_bar.dart';
 import 'package:alembra/ui/brand.dart';
 import 'package:alembra/ui/keyboard_shortcuts.dart';
+import 'package:alembra/ui/settings_dialog.dart';
 import 'package:alembra/ui/views/consultation_view.dart';
 import 'package:alembra/ui/workbench.dart';
 import 'package:flutter/material.dart';
@@ -69,9 +70,11 @@ void main() {
     expect(find.text('TRAINING DATA REVIEW'), findsOneWidget);
     await openView(tester, 'Knowledge Cloud Training');
     expect(find.text('CONTINUAL TRAINING'), findsOneWidget);
-    await openView(tester, 'Long-Term Memory');
-    expect(find.text('BASE MODEL RE-HYDRATION'.toLowerCase()), findsNothing);
-    expect(find.text('Base Model Re-Hydration'), findsOneWidget);
+    // Long-Term Memory is left out until its implementation begins.
+    expect(
+      find.descendant(of: find.byType(ActivityBar), matching: find.byIcon(Icons.psychology_outlined)),
+      findsNothing,
+    );
   });
 
   testWidgets('the active view\'s glyph in Panel 1 is highlighted in Memory Amber', (tester) async {
@@ -590,7 +593,23 @@ void main() {
       expect(find.byKey(const Key('shortcuts-dialog')), findsNothing);
     });
 
-    testWidgets('view shortcuts follow VS Code', (tester) async {
+    testWidgets('each Panel 1 view has Ctrl+Shift and its letter', (tester) async {
+      await pumpApp(tester);
+      await press(tester, LogicalKeyboardKey.keyM, control: true, shift: true);
+      expect(find.text('MODEL INVENTORY'), findsOneWidget);
+      await press(tester, LogicalKeyboardKey.keyC, control: true, shift: true);
+      expect(find.text('CONSULTATIONS'), findsOneWidget);
+      await press(tester, LogicalKeyboardKey.keyD, control: true, shift: true);
+      expect(find.text('TRAINING DATA REVIEW'), findsOneWidget);
+      await press(tester, LogicalKeyboardKey.keyK, control: true, shift: true);
+      expect(find.text('CONTINUAL TRAINING'), findsOneWidget);
+      await press(tester, LogicalKeyboardKey.keyA, control: true, shift: true);
+      expect(AppScope.of(tester.element(find.byType(ActivityBar))).view, AppView.account);
+      await press(tester, LogicalKeyboardKey.keyS, control: true, shift: true);
+      expect(find.byType(SettingsDialog), findsOneWidget);
+    });
+
+    testWidgets('VS Code\'s view keys still work', (tester) async {
       await pumpApp(tester);
       await press(tester, LogicalKeyboardKey.keyX, control: true, shift: true);
       expect(find.text('MODEL INVENTORY'), findsOneWidget);
@@ -817,15 +836,16 @@ void main() {
 
     testWidgets('tooltips show the current key', (tester) async {
       await pumpApp(tester);
-      expect(find.byTooltip('Settings (Ctrl+,)'), findsOneWidget);
-      // Panel 1's glyph, and the same glyph beside the Active Roster label.
-      expect(
-        find.byWidgetPredicate(
-          (w) => w is Tooltip && (w.message ?? '').startsWith('Model Inventory (Ctrl+Shift+X)  · '),
-        ),
-        findsOneWidget,
-      );
-      expect(find.byTooltip('Model Inventory (Ctrl+Shift+X)'), findsOneWidget);
+      // Panel 1 shows the key on a second line.
+      expect(find.byTooltip('Settings\nCtrl+Shift+S'), findsOneWidget);
+      expect(find.byTooltip('Model Inventory · Release 27.1\nCtrl+Shift+M'), findsOneWidget);
+      expect(find.byTooltip('Roster Consultation · Release 27.1\nCtrl+Shift+C'), findsOneWidget);
+      expect(find.byTooltip('Dataset · Release 27.1\nCtrl+Shift+D'), findsOneWidget);
+      expect(find.byTooltip('Knowledge Cloud Training · Release 27.2\nCtrl+Shift+K'), findsOneWidget);
+      expect(find.byTooltip('Account · Release 27.2\nCtrl+Shift+A'), findsOneWidget);
+      // Elsewhere the key follows the text, as in VS Code: the glyph beside
+      // the Model Roster label.
+      expect(find.byTooltip('Model Inventory (Ctrl+Shift+M)'), findsOneWidget);
       expect(find.byTooltip('Response 1 (Alt+1)'), findsOneWidget);
       expect(find.byTooltip('Send to the Active Roster (Ctrl+Enter)'), findsOneWidget);
     });

@@ -31,7 +31,7 @@ Glyphs shown are placeholders; final glyphs are not yet chosen.
 
 ### Panel 1 — Activity Bar
 
-A narrow vertical bar of glyphs that selects the active view. The active view's glyph is highlighted in Memory Amber: an amber icon, an amber bar on its left edge and a faint amber fill. VS Code puts global items at the bottom of the bar; Alembra does the same. The Alembra logo sits at the top and opens About Alembra.
+A narrow vertical bar of glyphs that selects the active view. The active view's glyph is highlighted in Memory Amber: an amber icon, an amber bar on its left edge and a faint amber fill. VS Code puts global items at the bottom of the bar; Alembra does the same. The Alembra logo sits at the top and opens About Alembra. Each glyph's tooltip names its view and release on the first line and its shortcut on the second, such as *Model Inventory · Release 27.1* over *Ctrl+Shift+M*.
 
 | Glyph | View | Release | Panels 2 and 3 show |
 | :--- | :--- | :--- | :--- |
@@ -40,7 +40,7 @@ A narrow vertical bar of glyphs that selects the active view. The active view's 
 | Consultation | **Roster Consultation** | 27.1 | Panel 2: **Consultations** as a conversation tree. Panel 3: the selected turn's responses, the Active Roster button row, and the prompt composer. |
 | Dataset | **Dataset review & curation** (EP-005) | 27.1 | Detailed UX later. |
 | Training | **Knowledge Cloud training** (EP-006 – EP-008) | 27.2 | Detailed UX later. |
-| Memory | **Long-Term Memory** (EP-009, EP-010) | 27.3 | Detailed UX later. |
+| Memory | **Long-Term Memory** (EP-009, EP-010) | 27.3 | Detailed UX later. Left out of Panel 1 until its implementation begins. |
 | Stewardship | **Data Steward review** (EP-013, Shared Knowledge Cloud; scope depends on Q35) | 27.4 | Detailed UX later. |
 | *(bottom)* Account | **Account**: Knowledge Cloud connections and Shared Knowledge Cloud membership | 27.2 | Detailed UX later. |
 | *(bottom)* Settings | **Settings** | 27.1 | Opens its own **modal window**; does not use Panels 2 or 3. |
@@ -210,10 +210,10 @@ Alembra is built for power users, and many of them already know VS Code. Alembra
 
 ### Guidelines
 
-1. **VS Code first.** When an Alembra action is like a VS Code action, use VS Code's default key for it (Linux/Windows keymap) and VS Code's command id. Examples: `Ctrl+Shift+P` shows all commands, `Ctrl+P` goes to a conversation as Quick Open goes to a file, and `Ctrl+\` splits the responses as Split Editor splits editors.
-2. **Never change a VS Code key's meaning.** If no Alembra action is like the VS Code action, leave that key unused rather than giving it a different job. Alembra-only actions use keys that VS Code leaves free and an `alembra.*` command id.
+1. **VS Code where it makes sense.** When an Alembra action is like a VS Code action, use VS Code's default key for it (Linux/Windows keymap) and VS Code's command id, as long as that key is a sensible one for Alembra. Examples: `Ctrl+Shift+P` shows all commands, `Ctrl+P` goes to a conversation as Quick Open goes to a file, and `Ctrl+\` splits the responses as Split Editor splits editors.
+2. **VS Code does not limit Alembra.** VS Code's keys are a guide, not a restriction: when a key that VS Code uses for something else makes sense for an Alembra action, use it. For example, each Panel 1 view has `Ctrl+Shift` and its own letter (`M` for Model Inventory, `C` for Consultations), with VS Code's view keys kept as second keys where VS Code has a similar view. Alembra-only actions use an `alembra.*` command id.
 3. **Everything is in the command palette.** Every shortcut action is also a command palette entry, and the palette shows its current key. The palette is the fallback when a browser takes a key.
-4. **Show the key everywhere.** Every tooltip and menu item for an action with a shortcut ends with its current key, as VS Code does: `New conversation (Ctrl+N)`. Hints follow the user's own keys.
+4. **Show the key everywhere.** Every tooltip and menu item for an action with a shortcut ends with its current key, as VS Code does: `New conversation (Ctrl+N)`. In Panel 1 the key goes on a second line. Hints follow the user's own keys.
 5. **One registry.** All shortcuts are defined in one place in the code ([keymap.dart](../app/lib/keymap/keymap.dart)): the default keys, a short description, and the VS Code command id. Key handling, the command palette, tooltips, and **Settings > Keyboard Shortcuts** all read from it, so the list the user sees is always the list that is implemented.
 6. **Definition of done.** A new feature with a keyboard-reachable action is not done until it is in the registry with a description. The workbench handles shortcuts with an exhaustive switch over the registry, so an entry without a handler does not compile. Tests check that Settings and the command palette list every entry, that defaults never collide, and that defaults never take over typing.
 7. **Don't hijack typing.** Shortcuts need a modifier key (`Ctrl`, `Alt`, or `Super`), except function keys and `Escape`, so they never steal characters from text fields. The key recorder enforces this.
@@ -233,13 +233,16 @@ Settings > Keyboard Shortcuts (or `Ctrl+K Ctrl+S`) shows the current list in the
 | `Ctrl+P` | Go to conversation | Go to File (Quick Open) |
 | `Ctrl+Tab` | Recent conversations: hold Ctrl, press Tab to move, release to open | Quick Open Previous Recently Used Editor |
 | `Ctrl+Shift+F` | Search Consultations (prompts and responses) | Search: Find in Files |
-| `Ctrl+,` | Open Settings | Open Settings |
+| `Ctrl+Shift+S`, `Ctrl+,` | Open Settings | Open Settings (`Ctrl+,`) |
 | `Ctrl+K Ctrl+S` | Show keyboard shortcuts | Keyboard Shortcuts |
 | `Ctrl+B` | Show or hide Panel 2 | Toggle Primary Side Bar |
 | `Ctrl+0` | Focus Panel 2 | Focus into Primary Side Bar |
 | `Ctrl+1` | Focus Panel 3 (the prompt composer in Consultation) | Focus First Editor Group |
-| `Ctrl+Shift+E` | Show Consultation | Show Explorer |
-| `Ctrl+Shift+X` | Show Model Inventory | Show Extensions |
+| `Ctrl+Shift+M`, `Ctrl+Shift+X` | Show Model Inventory | Show Extensions (`Ctrl+Shift+X`) |
+| `Ctrl+Shift+C`, `Ctrl+Shift+E` | Show Consultation (Chrome keeps `Ctrl+Shift+C` for its DevTools) | Show Explorer (`Ctrl+Shift+E`) |
+| `Ctrl+Shift+D` | Show Dataset | *(Alembra)* |
+| `Ctrl+Shift+K` | Show Knowledge Cloud Training | *(Alembra)* |
+| `Ctrl+Shift+A` | Show Account (Chrome may keep it for its tab search) | *(Alembra)* |
 | `Ctrl+N` | New conversation | New Untitled Text File |
 | `Ctrl+Enter` | Send prompt | *(Alembra)* |
 | `Escape` | Stop responses | *(Alembra)* |
@@ -251,7 +254,7 @@ Settings > Keyboard Shortcuts (or `Ctrl+K Ctrl+S`) shows the current list in the
 | `F11` | Toggle full screen | Toggle Full Screen |
 | `Ctrl+Q` | Quit Alembra (desktop app only; in a browser, close the tab with `Ctrl+W`) | Quit |
 
-Views without a VS Code counterpart (Dataset, Training, Long-Term Memory) are reached from the activity bar or the command palette (`View: …`).
+About Alembra and Data Steward Review have no shortcut yet; they are reached from the activity bar or the command palette.
 
 ---
 
