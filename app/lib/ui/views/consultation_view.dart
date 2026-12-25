@@ -35,7 +35,6 @@ class _ConversationTreeState extends State<ConversationTree> {
         PanelHeader(
           title: 'Collaboration History',
           actions: [
-            const OpenQuestionBadge('Q4', tooltip: 'How turns carry history forward is open: Q4'),
             IconButton(
               tooltip: keyHint(context, 'New conversation', AppShortcut.newConversation),
               icon: const Icon(Icons.add_comment_outlined, size: 18),
@@ -347,27 +346,30 @@ class _SectionRail extends StatelessWidget {
         color: theme.colorScheme.surfaceContainerLow,
         border: Border(left: BorderSide(color: theme.dividerColor)),
       ),
-      child: Column(
-        children: [
-          for (final s in ConsultationSection.values)
-            _SectionTab(
-              section: s,
-              selected: state.section == s,
-              tooltip: switch (s) {
-                ConsultationSection.models => 'Each model\'s response, in tabs or Split-Grid View',
-                ConsultationSection.summary => 'The Consultation LLM\'s analysis of the responses',
-                ConsultationSection.refinement =>
-                  'Your own answer, refined with your own knowledge and judgment: the only training material',
-              },
-              busy: switch (s) {
-                ConsultationSection.models => turn.responses.any((r) => running(r.status)),
-                ConsultationSection.summary => turn.summaryStatus == ResponseStatus.streaming,
-                ConsultationSection.refinement => false,
-              },
-              marked: s == ConsultationSection.refinement && turn.refinement != null,
-              onTap: () => state.selectSection(s),
-            ),
-        ],
+      // Scrolls when the window is too short for the three tabs.
+      child: SingleChildScrollView(
+        child: Column(
+          children: [
+            for (final s in ConsultationSection.values)
+              _SectionTab(
+                section: s,
+                selected: state.section == s,
+                tooltip: switch (s) {
+                  ConsultationSection.models => 'Each model\'s response, in tabs or Split-Grid View',
+                  ConsultationSection.summary => 'The Consultation LLM\'s analysis of the responses',
+                  ConsultationSection.refinement =>
+                    'Your own answer, refined with your own knowledge and judgment: the only training material',
+                },
+                busy: switch (s) {
+                  ConsultationSection.models => turn.responses.any((r) => running(r.status)),
+                  ConsultationSection.summary => turn.summaryStatus == ResponseStatus.streaming,
+                  ConsultationSection.refinement => false,
+                },
+                marked: s == ConsultationSection.refinement && turn.refinement != null,
+                onTap: () => state.selectSection(s),
+              ),
+          ],
+        ),
       ),
     );
   }

@@ -35,12 +35,12 @@ These rules apply to every implementation:
 
 ## What each model is sent
 
-A follow-up prompt sends each model the conversation so far (Consultation K7; `chatHistoryFor` in [`app/lib/domain/consultation.dart`](../app/lib/domain/consultation.dart)):
+A follow-up prompt sends every model the same thread (D51, Consultation K7; `chatHistoryFor` in [`app/lib/domain/consultation.dart`](../app/lib/domain/consultation.dart)):
 * each earlier turn's prompt;
-* then the user's saved Refinement of that turn, or, without one, the model's own answer;
-* earlier turns the model did not answer, and the user did not refine, are left out.
+* then what that turn carries forward: the user's saved Refinement or, without one, its finished Summary;
+* a turn with neither (the Summary failed, or had not finished when the next prompt was sent) gives the model's own answer, and is left out for a model that did not answer it.
 
-So a model new to a consultation sees only prompts and Refinements. The model's own settings (system prompt, temperature, context window, `keep_alive`) are applied by the Gateway that serves it. Cancelling the response stream stops the answer.
+So a model new to a consultation sees the same thread as the others. The model's own settings (system prompt, temperature, context window, `keep_alive`) are applied by the Gateway that serves it. Cancelling the response stream stops the answer.
 
 ## The capture format, version 1
 
