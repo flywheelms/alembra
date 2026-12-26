@@ -136,6 +136,16 @@ List<RosterModel> mockRoster() => [
     costPer1kTokens: 0.012,
   ),
   RosterModel(
+    id: 'meta-muse',
+    name: 'Muse',
+    provider: 'Meta via LiteLLM',
+    llmType: LlmType.frontierSaas,
+    governance: Governance.ragOnly,
+    contextWindow: 256000,
+    inRosterBar: true,
+    costPer1kTokens: 0.004,
+  ),
+  RosterModel(
     id: 'team-llm',
     name: 'Acme Shared LLM 2026.12',
     provider: 'Acme Shared Knowledge Cloud (vLLM)',
@@ -171,6 +181,10 @@ const _responses = <String, String>{
   'openai-gpt':
       'Use the repository pattern with constructor injection. Keep mocks in a separate folder so they can be excluded '
       'from production builds, and add widget tests that run against the mocks.',
+  'meta-muse':
+      'Start with the interfaces and a mock for each, so the whole UI can be built and tested before any backend '
+      'exists. Then swap in real implementations one at a time behind the same interfaces, and keep the mocks for '
+      'tests and the public preview.',
   'team-llm':
       'Following our team standard: interfaces in lib/data, mocks under lib/data/mock, and one ChangeNotifier per '
       'feature. Document each interface with the Gateway endpoint it will call.',

@@ -16,7 +16,7 @@ Today's AI landscape forces individuals and organizations into an unsustainable 
 **The objective is the discovery and creation of Refined Knowledge, leveraging the experience and wisdom of the Human in the Loop (HITL).** Models are fast at proposing answers and AI is good at finding the best elements among them, but neither knows what is right for the user's work. The user does.
 
 Every **Roster Consultation** follows one workflow:
-1. **Several models answer** the same prompt: Frontier SaaS, On Device Knowledge Cloud and the user's own Knowledge Cloud models. Each sees the question differently, which is how the best elements are discovered.
+1. **Several models answer** the same prompt: Frontier Models, On Device Knowledge Cloud and the user's own Knowledge Cloud models. Each sees the question differently, which is how the best elements are discovered.
 2. **The user's model distills them.** The Consultation Model, usually the user's own Knowledge Cloud model, compares and analyzes the answers and writes a **Summary** of the best elements of each.
 3. **The Human in the Loop refines the Summary** with their own knowledge and judgment, drawing on elements of any answer, or writes their own from scratch. The result is **Refined Knowledge**, better than any of the models' answers.
 4. **The user's model learns it.** Alembra captures the Refinement and **continually trains the models you choose to train in your Knowledge Cloud**, which holds your Consultation Model, any other models you configure, and the Training Pipeline that updates them, so your knowledge and judgment are decoupled from any single vendor or set of model weights. Because that model also writes the Summaries, each Summary starts closer to what the user would write, and the knowledge compounds. When a frontier vendor changes its prices, when team members rotate, or when a superior open-weight model is released, what you have learned stays with you and keeps improving.
@@ -28,12 +28,12 @@ There is **one version of Alembra**. Every feature is available to every user; w
 
 | Category | What it is | Learns from your Consultations? |
 | :--- | :--- | :--- |
-| **Frontier SaaS** | Third-party hosted models (OpenAI, Anthropic, Google, and others) through the user's own accounts. See [FrontierModelInventory.md](FrontierModelInventory.md). | No |
+| **Frontier Models** | Third-party hosted models (OpenAI, Anthropic, Google, Meta, and others) through the user's own accounts. See [FrontierModelInventory.md](FrontierModelInventory.md). | No |
 | **On Device Knowledge Cloud** | LLMs running on the user's own GPU workstation through Ollama: trained On Device Knowledge Cloud LLMs and plain open-weight models alike. Works offline and under Offline Lock. | **Yes**: on the user's own GPU workstation (where it trains is open, Q42) |
 | **Personal Knowledge Cloud** | A hosted LLM belonging to one user, continually trained with the knowledge acquired during that user's Roster Consultations. | **Yes**: from one user |
 | **Shared Knowledge Cloud** | A hosted LLM shared by a team or organization, continually trained with the knowledge acquired during its members' Roster Consultations. | **Yes**: from every member |
 
-A new user can start with Frontier SaaS models alone and add a Personal Knowledge Cloud, On Device Knowledge Cloud models, or membership of a Shared Knowledge Cloud whenever they choose. All four categories sit side by side in one **Model Inventory**:
+A new user can start with Frontier Models alone and add a Personal Knowledge Cloud, On Device Knowledge Cloud models, or membership of a Shared Knowledge Cloud whenever they choose. All four categories sit side by side in one **Model Inventory**:
 * **Model Inventory:** The full configured pool of models, grouped by category.
 * **Model Roster:** The models checked in the Model Inventory, shown as a row of chips above the prompt composer.
 * **Active Roster:** The models selected in the Model Roster to receive the next prompt in parallel.
@@ -67,7 +67,7 @@ Your intelligence is your dataset, not your current weights:
 
 ### 2. High-Velocity Roster Consultation UX
 * **Cross-Platform & Web-Ready UX:** Because Alembra's Flutter client is strictly decoupled from inference, storage, and training, the exact same codebase compiles natively for **Windows, macOS, and Linux** as well as **modern web browsers (WASM / PWA)**. The client talks to one configurable Gateway URL.
-* **Parallel Fan-Out:** Submit one prompt simultaneously to an Active Roster that mixes Frontier SaaS, On Device Knowledge Cloud, and Knowledge Cloud models.
+* **Parallel Fan-Out:** Submit one prompt simultaneously to an Active Roster that mixes Frontier Models, On Device Knowledge Cloud, and Knowledge Cloud models.
 * **Hybrid Layout:** Defaults to a clean **Tabbed View** (`Alt+1..N`) for 3+ models, with a one-click toggle to a **Split-Grid View** on wide monitors.
 * **Three Kinds of Tab:** A **Model tab** for each Active Roster model; a **Summary tab**, where the **Consultation Model**, usually the user's own custom Knowledge Cloud model, compares and analyzes the responses and summarizes the best elements of each; and a **Refinement tab**, where the user writes their Refinement. Vertical tabs on the right, **Models**, **Summary** and **Refinement**, keep the models apart from the Summary and the Refinement; a new prompt opens on Models.
 * **Zero-Friction Highlighting:** Highlight the elements you agree with in any response or in the Summary tab, and submit them. Alembra silently records each contribution in the background in a **Contribution Record**, for in-depth analysis of the Consultation, win rates, and memory.
@@ -91,7 +91,7 @@ When a superior open-weight model is released, neither individuals nor teams sta
 A Shared Knowledge Cloud turns Alembra into an organizational intelligence platform:
 * **No Hardware Bottleneck:** A 30-person consultancy does not need 30 GPU workstations. Everyone runs Alembra on their existing machine or in a browser, while the Shared Knowledge Cloud trains and serves the shared model in everyone's Model Inventory.
 * **Institutional Judgment Stays:** When a senior partner or principal engineer leaves, their prompts, reasoning standards, and formatting preferences normally leave with them. With Alembra, their Refinements stay behind and build up inside the Shared Knowledge Cloud LLM.
-* **Unified Frontier Usage:** If half the team prefers Claude for code and the other half prefers Gemini for strategy, everyone keeps their preferred Frontier SaaS models while their Refinements train one shared model. (See the frontier terms-of-service question, Q5.)
+* **Unified Frontier Usage:** If half the team prefers Claude for code and the other half prefers Gemini for strategy, everyone keeps their preferred Frontier Models while their Refinements train one shared model. (See the frontier terms-of-service question, Q5.)
 * **Concurrent Serving:** When 20 members query the shared model at once, it is served by a continuous-batching server such as **vLLM** or **SGLang** behind the same OpenAI-compatible Gateway API, so the client is unchanged.
 
 **Guardrails, to be decided (Q35).** These proposals carry over from earlier designs:
@@ -106,7 +106,7 @@ A Shared Knowledge Cloud turns Alembra into an organizational intelligence platf
 Initial supported clients: **Chrome** (web) and **Linux desktop**, both thoroughly tested. Other desktop platforms and browsers are built from the same codebase on a best-effort basis.
 
 ## 8. Day-1 Design Discipline
-The client reaches storage, inference, memory, and training only through repository interfaces backed by the configured Gateway. Moving a user from Frontier SaaS alone to a Personal Knowledge Cloud, or adding a Shared Knowledge Cloud, is then a configuration change, not a rewrite.
+The client reaches storage, inference, memory, and training only through repository interfaces backed by the configured Gateway. Moving a user from Frontier Models alone to a Personal Knowledge Cloud, or adding a Shared Knowledge Cloud, is then a configuration change, not a rewrite.
 
 ## 9. North Star Metric
-The transition from **renting intelligence** to **owning it**, measured by how often a user's Personal or Shared Knowledge Cloud LLM wins blind side-by-side Roster Consultations against Frontier SaaS models on real domain tasks.
+The transition from **renting intelligence** to **owning it**, measured by how often a user's Personal or Shared Knowledge Cloud LLM wins blind side-by-side Roster Consultations against Frontier Models on real domain tasks.

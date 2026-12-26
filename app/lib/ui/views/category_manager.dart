@@ -208,7 +208,7 @@ class _RemoveModelDialog extends StatelessWidget {
   }
 }
 
-// ── Frontier SaaS ──────────────────────────────────────────────────────────
+// ── Frontier Models ──────────────────────────────────────────────────────────
 
 class _AddFrontierModel extends StatefulWidget {
   const _AddFrontierModel();
@@ -218,7 +218,7 @@ class _AddFrontierModel extends StatefulWidget {
 }
 
 class _AddFrontierModelState extends State<_AddFrontierModel> {
-  static const _providers = ['Anthropic', 'Google', 'OpenAI', 'Mistral', 'Other (LiteLLM)'];
+  static const _providers = ['Anthropic', 'Google', 'Meta', 'OpenAI', 'Mistral', 'Other (LiteLLM)'];
   var _provider = _providers.first;
   final _name = TextEditingController();
 
@@ -237,7 +237,7 @@ class _AddFrontierModelState extends State<_AddFrontierModel> {
 
   @override
   Widget build(BuildContext context) => Section(
-    title: 'Add a Frontier SaaS model',
+    title: 'Add a Frontier Model',
     trailing: const OpenQuestionBadge('Q5', tooltip: 'Frontier terms of service and training eligibility: Q5'),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -263,7 +263,7 @@ class _AddFrontierModelState extends State<_AddFrontierModel> {
         const SizedBox(height: 8),
         Text(
           "The provider's API key stays on your Gateway, never in the app. "
-          'New Frontier SaaS models start as RAG-only.',
+          'New Frontier Models start as RAG-only.',
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 12),

@@ -29,7 +29,7 @@ Firestore holds **configuration only**. Secrets (provider API keys) stay in the 
 | `inRosterBar` | boolean | Checked in the Roster column of the Model Inventory: in the Model Roster. Only a reachable model can be checked; an offline one is unchecked |
 | `active` | boolean | Selected in the Model Roster: in the Active Roster. Only true when `inRosterBar` is true |
 | `costPer1kTokens` | number | Estimated cost; 0 for self-hosted models |
-| `trainingMode` | string | Whether, and how, the model is trained (D36): `off`, `continuous`, or `batch`. Always `off` for Frontier SaaS. Missing in older documents, which read as `off`. |
+| `trainingMode` | string | Whether, and how, the model is trained (D36): `off`, `continuous`, or `batch`. Always `off` for Frontier Models. Missing in older documents, which read as `off`. |
 | `batchSchedule` | string | When a `batch` model is trained: `nightly`, `weekly`, or `whenEnoughData`. |
 | `source` | string or null | On Device only: where the model came from: `ollamaLibrary`, `huggingFace`, or `imported` (already in Ollama, added by the scan). Null for other categories. An On Device document without it reads as `imported`. |
 | `providerModelId` | string or null | On Device only: the exact Ollama name, such as `gemma3:12b` or `hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q4_K_M` |

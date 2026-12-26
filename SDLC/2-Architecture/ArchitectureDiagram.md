@@ -47,7 +47,7 @@ flowchart TB
         CloudTrain --> CloudServe
     end
 
-    Frontier["Frontier SaaS APIs - OpenAI, Anthropic, Google, xAI, Mistral, DeepSeek, OpenRouter"]
+    Frontier["Frontier Model APIs - OpenAI, Anthropic, Google, Meta, xAI, Mistral, DeepSeek, OpenRouter"]
     HF["Hugging Face Hub and Ollama Library - Blocked under Offline Lock"]
 
     Auth <--> OAuth

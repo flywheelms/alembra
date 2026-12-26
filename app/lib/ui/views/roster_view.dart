@@ -59,7 +59,7 @@ class RosterList extends StatelessWidget {
 
 /// What an empty category invites the user to do; it opens the category's management page.
 String emptyCategoryAction(LlmType type) => switch (type) {
-  LlmType.frontierSaas => 'Add a Frontier SaaS model',
+  LlmType.frontierSaas => 'Add a Frontier Model',
   LlmType.personalKnowledgeCloud => 'Connect a Personal Knowledge Cloud',
   LlmType.onDevice => 'Pull an On Device Knowledge Cloud model',
   LlmType.sharedKnowledgeCloud => 'Join a Shared Knowledge Cloud',
@@ -813,7 +813,7 @@ class _TrainingSettings extends StatelessWidget {
     final muted = Theme.of(context).textTheme.bodySmall;
     if (!m.llmType.isKnowledgeCloud) {
       return Text(
-        'Frontier SaaS models are not trained. Their responses are still captured with every Consultation, '
+        'Frontier Models are not trained. Their responses are still captured with every Consultation, '
         'for analytics and as training data for your Knowledge Clouds.',
         style: muted,
       );

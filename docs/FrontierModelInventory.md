@@ -1,10 +1,10 @@
-# Alembra — Frontier SaaS Model Inventory
+# Alembra — Frontier Model Inventory
 
 *Last updated: 2026-12-18*
 
-This document defines how Alembra fills and maintains the **Frontier SaaS** (`LLM_type: frontierSaas`) section of a new user's default Model Inventory. It sets the rules: the activation routes, the catalog data model, how models are placed and retired, and the first-run experience. The models themselves are **data in a remote catalog**, not text in this document or code in the app, so the list can keep up with new models without a release. The tables in [Seed Catalog](#seed-catalog-as-of-2026-12-18) are a dated starting point for that catalog.
+This document defines how Alembra fills and maintains the **Frontier Models** (`LLM_type: frontierSaas`) section of a new user's default Model Inventory. It sets the rules: the activation routes, the catalog data model, how models are placed and retired, and the first-run experience. The models themselves are **data in a remote catalog**, not text in this document or code in the app, so the list can keep up with new models without a release. The tables in [Seed Catalog](#seed-catalog-as-of-2026-12-18) are a dated starting point for that catalog.
 
-Every Frontier SaaS model exposes a programmatic HTTP API (native or OpenAI-compatible) that the Gateway invokes directly or through LiteLLM. Its open design questions are Q25 to Q30.
+Every Frontier Model exposes a programmatic HTTP API (native or OpenAI-compatible) that the Gateway invokes directly or through LiteLLM. Its open design questions are Q25 to Q30.
 
 ---
 
@@ -15,7 +15,7 @@ Rapid, frictionless adoption is a primary design goal for Alembra.
 | # | Priority | Measurable target |
 | :--- | :--- | :--- |
 | E1 | A new user can start their first Roster Consultation within 2 minutes | From first launch to the first streamed token, with no install beyond the app and no credit card |
-| E2 | A user can quickly bring the Frontier SaaS vendor accounts they already have | Connecting an existing vendor account takes one browser round trip, with Alembra opening the right page and testing the key |
+| E2 | A user can quickly bring the Frontier Model vendor accounts they already have | Connecting an existing vendor account takes one browser round trip, with Alembra opening the right page and testing the key |
 | E3 | A user has easy access to a broad, constantly evolving range of LLMs with no outside research | New models appear in the catalog within days of release, each with plain-language role, price, and context length |
 
 ### How each priority is met
@@ -67,7 +67,7 @@ When a user adds a catalog model, a `users/{uid}/roster/{modelId}` document is c
 | Field | Type | Notes |
 | :--- | :--- | :--- |
 | `name` | string | Display name, such as `Claude Sonnet 5.5` |
-| `provider` | string | `OpenAI`, `Anthropic`, `Google`, … |
+| `provider` | string | `OpenAI`, `Anthropic`, `Google`, `Meta`, … |
 | `providerModelId` | string | The exact model id the provider's API expects |
 | `tier` | string | `core` or `challenger` (see [Placement Rules](#placement-rules)) |
 | `role` | string | Plain-language role, such as `Flagship (Reasoning / Agentic)` |
@@ -95,7 +95,7 @@ Prices are always **indicative**, show their `source`, and are never presented a
 
 ### Placement rules
 
-* **Core (default visible).** Each core provider's current flagship, everyday workhorse, and fast/budget model. These are shown at the top of the Frontier SaaS picker.
+* **Core (default visible).** Each core provider's current flagship, everyday workhorse, and fast/budget model. These are shown at the top of the Frontier Model picker.
 * **Challenger (expandable).** High-performing alternatives that add diversity to a Roster Consultation, often at much lower cost. These sit behind "Show more".
 * A model is promoted or demoted when the reviewer changes its `tier`. No app change is needed.
 
@@ -134,6 +134,7 @@ The first catalog will be loaded from these tables. **Model names, prices, and f
 | **Google** | Gemini 4 Carbon | Flagship (Multimodal / Long Context) | Gemini / OpenAI-compatible | $4.00 / $20.00 | BYOK (Google AI Studio), aggregator |
 | **Google** | Gemini Helium | Value Flagship (1M Context) | Gemini / OpenAI-compatible | $1.50 / $7.50 | BYOK (Google AI Studio), aggregator |
 | **Google** | Gemini 4 Hydrogen | Fast / Free-Tier Entry | Gemini / OpenAI-compatible | $1.50 / $7.50; free tier | **Free API tier** (Google sign-in), BYOK, aggregator |
+| **Meta** | Muse Spark 1.1 | Flagship (Multimodal / Reasoning) | OpenAI-compatible (`api.meta.ai/v1`) | $1.25 / $4.25 | BYOK (Meta Model API; public preview, US only) |
 
 ### Challengers
 
