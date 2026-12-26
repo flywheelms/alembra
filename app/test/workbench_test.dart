@@ -616,8 +616,7 @@ void main() {
       expect(find.byType(SettingsDialog), findsOneWidget);
     });
 
-    testWidgets('the second letter is the backup key for Consultation and Training',
-        (tester) async {
+    testWidgets('the second letter is the backup key for Consultation and Training', (tester) async {
       // Chrome keeps Ctrl+Shift+C and Ctrl+Shift+T, so the browser needs these.
       await pumpApp(tester);
       await press(tester, LogicalKeyboardKey.keyR, control: true, shift: true);

@@ -142,9 +142,13 @@ void main() {
     // Other shortcuts are unchanged.
     expect(web.hintBelow('M', AppShortcut.showRoster), 'M\nCtrl+Shift+M');
     // A user's own keys: the first key Chrome does not keep, else the first.
-    expect(web.withKeys(AppShortcut.showTraining, ['ctrl+shift+t', 'ctrl+alt+t']).first(AppShortcut.showTraining).toString(),
-        'Ctrl+Alt+T');
-    expect(web.withKeys(AppShortcut.showTraining, ['ctrl+shift+t']).first(AppShortcut.showTraining).toString(),
-        'Ctrl+Shift+T');
+    expect(
+      web.withKeys(AppShortcut.showTraining, ['ctrl+shift+t', 'ctrl+alt+t']).first(AppShortcut.showTraining).toString(),
+      'Ctrl+Alt+T',
+    );
+    expect(
+      web.withKeys(AppShortcut.showTraining, ['ctrl+shift+t']).first(AppShortcut.showTraining).toString(),
+      'Ctrl+Shift+T',
+    );
   });
 }
