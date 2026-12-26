@@ -131,4 +131,20 @@ void main() {
     expect(AppShortcut.forCommand('workbench.action.openEditorAtIndex12'), isNull);
     expect(AppShortcut.forCommand('git.commit'), isNull);
   });
+
+  test('in the browser, tooltips show a key that Chrome does not keep', () {
+    final desktop = Keymap(const {}, false);
+    final web = Keymap(const {}, true);
+    expect(desktop.hintBelow('C', AppShortcut.showConsultation), 'C\nCtrl+Shift+C');
+    expect(web.hintBelow('C', AppShortcut.showConsultation), 'C\nCtrl+Shift+O');
+    expect(desktop.hint('T', AppShortcut.showTraining), 'T (Ctrl+Shift+T)');
+    expect(web.hint('T', AppShortcut.showTraining), 'T (Ctrl+Shift+R)');
+    // Other shortcuts are unchanged.
+    expect(web.hintBelow('M', AppShortcut.showRoster), 'M\nCtrl+Shift+M');
+    // A user's own keys: the first key Chrome does not keep, else the first.
+    expect(web.withKeys(AppShortcut.showTraining, ['ctrl+shift+t', 'ctrl+alt+t']).first(AppShortcut.showTraining).toString(),
+        'Ctrl+Alt+T');
+    expect(web.withKeys(AppShortcut.showTraining, ['ctrl+shift+t']).first(AppShortcut.showTraining).toString(),
+        'Ctrl+Shift+T');
+  });
 }

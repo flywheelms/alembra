@@ -610,14 +610,20 @@ void main() {
       expect(find.text('TRAINING DATA REVIEW'), findsOneWidget);
       await press(tester, LogicalKeyboardKey.keyT, control: true, shift: true);
       expect(find.text('CONTINUAL TRAINING'), findsOneWidget);
-      // Ctrl+Shift+K, for the browser, where Chrome keeps Ctrl+Shift+T.
-      await press(tester, LogicalKeyboardKey.keyM, control: true, shift: true);
-      await press(tester, LogicalKeyboardKey.keyK, control: true, shift: true);
-      expect(find.text('CONTINUAL TRAINING'), findsOneWidget);
       await press(tester, LogicalKeyboardKey.keyA, control: true, shift: true);
       expect(AppScope.of(tester.element(find.byType(ActivityBar))).view, AppView.account);
       await press(tester, LogicalKeyboardKey.keyS, control: true, shift: true);
       expect(find.byType(SettingsDialog), findsOneWidget);
+    });
+
+    testWidgets('the second letter is the backup key for Consultation and Training',
+        (tester) async {
+      // Chrome keeps Ctrl+Shift+C and Ctrl+Shift+T, so the browser needs these.
+      await pumpApp(tester);
+      await press(tester, LogicalKeyboardKey.keyR, control: true, shift: true);
+      expect(find.text('CONTINUAL TRAINING'), findsOneWidget);
+      await press(tester, LogicalKeyboardKey.keyO, control: true, shift: true);
+      expect(find.text('CONSULTATIONS'), findsOneWidget);
     });
 
     testWidgets('VS Code\'s view keys still work', (tester) async {
@@ -1011,6 +1017,16 @@ void main() {
       expect(find.byTooltip('Dataset · Release 27.1\nCtrl+Shift+D'), findsOneWidget);
       expect(find.byTooltip('Knowledge Cloud Training · Release 27.2\nCtrl+Shift+T'), findsOneWidget);
       expect(find.byTooltip('Account · Release 27.2\nCtrl+Shift+A'), findsOneWidget);
+      // In a browser, where Chrome keeps Ctrl+Shift+C and Ctrl+Shift+T, Panel 1
+      // shows the backup keys.
+      appStateOf(tester).simulateWeb = true;
+      appStateOf(tester).selectSection(appStateOf(tester).section); // rebuild
+      await tester.pump();
+      expect(find.byTooltip('Roster Consultation · Release 27.1\nCtrl+Shift+O'), findsOneWidget);
+      expect(find.byTooltip('Knowledge Cloud Training · Release 27.2\nCtrl+Shift+R'), findsOneWidget);
+      appStateOf(tester).simulateWeb = false;
+      appStateOf(tester).selectSection(appStateOf(tester).section);
+      await tester.pump();
       // Elsewhere the key follows the text, as in VS Code: the glyph beside
       // the Model Roster label.
       expect(find.byTooltip('Model Inventory (Ctrl+Shift+M)'), findsOneWidget);

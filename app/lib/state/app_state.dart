@@ -433,7 +433,12 @@ class AppState extends ChangeNotifier {
 
   /// Set by the UX review build's simulator to show the web or desktop
   /// version of platform-specific screens; null follows the real platform.
-  bool? simulateWeb;
+  bool? get simulateWeb => _simulateWeb;
+  bool? _simulateWeb;
+  set simulateWeb(bool? web) {
+    _simulateWeb = web;
+    _keymap = null; // Its tooltips depend on the platform.
+  }
 
   /// Whether the app runs in a browser, so it cannot start programs (G1).
   bool get onWeb => simulateWeb ?? kIsWeb;
@@ -1980,7 +1985,7 @@ class AppState extends ChangeNotifier {
   Keymap? _keymap;
 
   /// The keys in effect: defaults plus the user's changes from Settings.
-  Keymap get keymap => _keymap ??= Keymap(config.keybindings);
+  Keymap get keymap => _keymap ??= Keymap(config.keybindings, onWeb);
 
   /// Saves [next] as the user's keyboard shortcuts.
   Future<void> setKeymap(Keymap next) => saveConfig(config.copy()..keybindings = next.overrides);

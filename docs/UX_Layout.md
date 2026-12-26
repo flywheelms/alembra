@@ -213,7 +213,7 @@ Alembra is built for power users, and many of them already know VS Code. Alembra
 1. **VS Code where it makes sense.** When an Alembra action is like a VS Code action, use VS Code's default key for it (Linux/Windows keymap) and VS Code's command id, as long as that key is a sensible one for Alembra. Examples: `Ctrl+Shift+P` shows all commands, `Ctrl+P` goes to a conversation as Quick Open goes to a file, and `Ctrl+\` splits the responses as Split Editor splits editors.
 2. **VS Code does not limit Alembra.** VS Code's keys are a guide, not a restriction: when a key that VS Code uses for something else makes sense for an Alembra action, use it. For example, each Panel 1 view has `Ctrl+Shift` and its own letter (`M` for Model Inventory, `C` for Consultations), with VS Code's view keys kept as second keys where VS Code has a similar view. Alembra-only actions use an `alembra.*` command id.
 3. **Everything is in the command palette.** Every shortcut action is also a command palette entry, and the palette shows its current key. The palette is the fallback when a browser takes a key.
-4. **Show the key everywhere.** Every tooltip and menu item for an action with a shortcut ends with its current key, as VS Code does: `New conversation (Ctrl+N)`. In Panel 1 and on vertical tabs the key goes on a second line. Hints follow the user's own keys.
+4. **Show the key everywhere.** Every tooltip and menu item for an action with a shortcut ends with its current key, as VS Code does: `New conversation (Ctrl+N)`. In Panel 1 and on vertical tabs the key goes on a second line. Hints follow the user's own keys. In a browser, a hint skips a key that Chrome keeps for itself and shows the shortcut's next key: Panel 1 shows `Ctrl+Shift+O` for Consultation and `Ctrl+Shift+R` for Knowledge Cloud Training.
 5. **One registry.** All shortcuts are defined in one place in the code ([keymap.dart](../app/lib/keymap/keymap.dart)): the default keys, a short description, and the VS Code command id. Key handling, the command palette, tooltips, and **Settings > Keyboard Shortcuts** all read from it, so the list the user sees is always the list that is implemented.
 6. **Definition of done.** A new feature with a keyboard-reachable action is not done until it is in the registry with a description. The workbench handles shortcuts with an exhaustive switch over the registry, so an entry without a handler does not compile. Tests check that Settings and the command palette list every entry, that defaults never collide, and that defaults never take over typing.
 7. **Don't hijack typing.** Shortcuts need a modifier key (`Ctrl`, `Alt`, or `Super`), except function keys and `Escape`, so they never steal characters from text fields. The key recorder enforces this. Windows reports AltGr as `Ctrl` with the right `Alt`, so there a `Ctrl+Alt` shortcut takes the left `Alt` only.
@@ -239,9 +239,9 @@ Settings > Keyboard Shortcuts (or `Ctrl+K Ctrl+S`) shows the current list in the
 | `Ctrl+2` | Focus Panel 2 | *(Alembra; VS Code's `Ctrl+0`)* |
 | `Ctrl+3` | Focus Panel 3 (the prompt composer in Consultation) | *(Alembra; VS Code's `Ctrl+1`)* |
 | `Ctrl+Shift+M`, `Ctrl+Shift+X` | Show Model Inventory | Show Extensions (`Ctrl+Shift+X`) |
-| `Ctrl+Shift+C`, `Ctrl+Shift+E` | Show Consultation (Chrome keeps `Ctrl+Shift+C` for its DevTools) | Show Explorer (`Ctrl+Shift+E`) |
+| `Ctrl+Shift+C`, `Ctrl+Shift+O`, `Ctrl+Shift+E` | Show Consultation (Chrome keeps `Ctrl+Shift+C` for its DevTools; `O` is the second letter of c**O**nsultation) | Show Explorer (`Ctrl+Shift+E`) |
 | `Ctrl+Shift+D` | Show Dataset | *(Alembra)* |
-| `Ctrl+Shift+T`, `Ctrl+Shift+K` | Show Knowledge Cloud Training (Chrome keeps `Ctrl+Shift+T` to reopen a closed tab) | *(Alembra)* |
+| `Ctrl+Shift+T`, `Ctrl+Shift+R` | Show Knowledge Cloud Training (Chrome keeps `Ctrl+Shift+T` to reopen a closed tab; `R` is the second letter of t**R**aining) | *(Alembra)* |
 | `Ctrl+Shift+A` | Show Account (Chrome may keep it for its tab search) | *(Alembra)* |
 | `Ctrl+N` | New conversation | New Untitled Text File |
 | `Ctrl+Enter` | Send prompt | *(Alembra)* |
