@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../domain/models.dart';
 import '../state/app_state.dart';
 import 'about_dialog.dart';
+import 'consultation_sharing.dart';
 import 'links.dart';
 import 'keyboard_shortcuts.dart';
 import 'views/account_view.dart';
@@ -98,6 +99,8 @@ List<_Command> _allCommands(AppState state, String q, ShortcutRunner? run) {
     for (final t in LlmType.values)
       _Command('Model Inventory: Manage ${t.label} models', (_, s) => s.manageCategory(t)),
     _Command('Model Inventory: Run Local Device Doctor', (_, s) => s.openDoctor()),
+    _Command('Consultation: Share', (ctx, _) => showShareConsultation(ctx)),
+    _Command('Consultation: Import', (ctx, _) => showImportConsultation(ctx)),
     _Command('Toggle Blind Mode', (_, s) => s.toggleBlindMode()),
     _Command('Toggle Offline Lock', (_, s) => s.toggleOfflineLock()),
     _Command('Training: Train now', (_, s) => s.trainNow()),
