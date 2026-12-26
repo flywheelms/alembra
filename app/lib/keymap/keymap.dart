@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import 'key_binding.dart';
 
 export 'key_binding.dart';
@@ -108,11 +110,13 @@ enum AppShortcut {
     category: ShortcutCategory.views,
     action: 'Show Consultation',
     description: 'Open the Consultation view and its list of consultations.',
-    defaultKeys: ['ctrl+shift+c', 'ctrl+shift+e'],
+    // C, then O, the second letter of cOnsultation; E is VS Code's Explorer.
+    defaultKeys: ['ctrl+shift+c', 'ctrl+shift+o', 'ctrl+shift+e'],
     command: 'workbench.view.explorer',
     vsCodeAction: 'Show Explorer',
-    // Chrome keeps Ctrl+Shift+C for its DevTools; Ctrl+Shift+E still works.
+    // Chrome keeps Ctrl+Shift+C for its DevTools; Ctrl+Shift+O still works.
     browserMayCapture: true,
+    browserKeeps: ['ctrl+shift+c'],
   ),
   showRoster(
     category: ShortcutCategory.views,
@@ -133,11 +137,13 @@ enum AppShortcut {
     category: ShortcutCategory.views,
     action: 'Show Knowledge Cloud Training',
     description: 'Open the Knowledge Cloud Training view.',
-    defaultKeys: ['ctrl+shift+t', 'ctrl+shift+k'],
+    // T, then R, the second letter of tRaining.
+    defaultKeys: ['ctrl+shift+t', 'ctrl+shift+r'],
     command: 'alembra.view.training',
-    // Chrome keeps Ctrl+Shift+T to reopen a closed tab; Ctrl+Shift+K still
+    // Chrome keeps Ctrl+Shift+T to reopen a closed tab; Ctrl+Shift+R still
     // works in the browser.
     browserMayCapture: true,
+    browserKeeps: ['ctrl+shift+t'],
   ),
   showAccount(
     category: ShortcutCategory.views,
@@ -272,6 +278,7 @@ enum AppShortcut {
     this.aliases = const [],
     this.vsCodeAction,
     this.browserMayCapture = false,
+    this.browserKeeps = const [],
     this.desktopOnly = false,
     this.handledByComposer = false,
     this.indexed = false,
@@ -296,6 +303,10 @@ enum AppShortcut {
 
   /// True when Chrome may keep the key for itself in a browser tab (Q22).
   final bool browserMayCapture;
+
+  /// Default keys that never reach the app in a Chrome tab, in VS Code
+  /// format. In the browser, tooltips and menus show the shortcut's next key.
+  final List<String> browserKeeps;
 
   /// True when the shortcut works only in the desktop app, such as Quit: a web
   /// page cannot close its own browser tab.
@@ -329,7 +340,7 @@ enum AppShortcut {
 /// Code format. A shortcut that is not listed keeps its defaults. An empty list
 /// removes its keys. For an indexed shortcut an empty string leaves a position free.
 class Keymap {
-  Keymap([Map<String, List<String>> overrides = const {}])
+  Keymap([Map<String, List<String>> overrides = const {}, this.web = kIsWeb])
     : overrides = {
         for (final e in overrides.entries)
           if (AppShortcut.values.any((s) => s.name == (_renamed[e.key] ?? e.key)))
@@ -347,6 +358,11 @@ class Keymap {
   static const _renamed = {'nextResponse': 'nextTab', 'previousResponse': 'previousTab'};
 
   final Map<String, List<String>> overrides;
+
+  /// Whether the app runs in a browser, where [AppShortcut.browserKeeps] keys
+  /// are not shown in tooltips and menus.
+  final bool web;
+
   final _bindings = <AppShortcut, List<KeyBinding?>>{};
 
   bool isCustomized(AppShortcut s) => overrides.containsKey(s.name);
@@ -354,8 +370,17 @@ class Keymap {
   /// The keys for [s]. For an indexed shortcut, null marks a free position.
   List<KeyBinding?> of(AppShortcut s) => _bindings[s]!;
 
-  /// The first key for [s], for tooltips and menus.
-  KeyBinding? first(AppShortcut s) => _bindings[s]!.nonNulls.firstOrNull;
+  /// The first key for [s], for tooltips and menus. In the browser, the first
+  /// key that Chrome does not keep, if [s] has one.
+  KeyBinding? first(AppShortcut s) {
+    final bound = _bindings[s]!.nonNulls;
+    if (web && s.browserKeeps.isNotEmpty) {
+      final kept = s.browserKeeps.map(KeyBinding.parse).toSet();
+      final reachable = bound.where((b) => !kept.contains(b)).firstOrNull;
+      if (reachable != null) return reachable;
+    }
+    return bound.firstOrNull;
+  }
 
   /// The keys as text, such as `Ctrl+Shift+P or F1`, or `Alt+1 … Alt+9`.
   String label(AppShortcut s) {
@@ -425,7 +450,7 @@ class Keymap {
     } else {
       next[s.name] = keys;
     }
-    return Keymap(next);
+    return Keymap(next, web);
   }
 
   /// The user's changes as a VS Code `keybindings.json` document.
