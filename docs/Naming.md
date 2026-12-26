@@ -17,8 +17,9 @@
 
 ### Category
 
-- **Alembra is a Knowledge Development Environment.** What an IDE is to code, Alembra is to knowledge. Use the phrase where a product category is wanted: the site's title and opening line, the About window, store listings, and the first sentence that describes Alembra anywhere.
-- **Write it out in full.** Never abbreviate it to *KDE*, which is the name of a well-known free-software desktop for Linux (KDE Plasma).
+- **Alembra is a Knowledge Distillation & Refinement Environment.** What an IDE is to code, Alembra is to knowledge. Use the phrase where a product category is wanted: the site's title and opening line, the About window, store listings, and the first sentence that describes Alembra anywhere.
+- **Write it out in full first.** After the full name, it may be shortened to **KDRE**, pronounced *cadre* (D65). Never abbreviate it to *KDE*, which is the name of a well-known free-software desktop for Linux (KDE Plasma).
+- **Distillation means the answers, not the models.** In machine learning, *knowledge distillation* is training a smaller model to imitate a larger one. In Alembra, the Distillation Model distills the best elements of several answers and the Human in the Loop refines them. Where a reader might confuse the two, say so.
 
 ### Taglines
 

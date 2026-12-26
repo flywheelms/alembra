@@ -13,7 +13,7 @@ export 'links.dart' show urlOpener;
 const _tagline = 'Models change. You retain and build on what you learn.';
 
 /// What Alembra is (docs/Naming.md, Category).
-const _category = 'The Knowledge Development Environment';
+const _category = 'The Knowledge Distillation & Refinement Environment';
 
 /// Where share links send people: the web site (decision D13).
 const websiteUrl = 'https://alembra.org';
@@ -28,14 +28,17 @@ String shareUrl(String ref) => '$websiteUrl/?ref=$ref';
 
 /// The message people share. Short enough for SMS, and it carries the link.
 String shareMessage(String ref) =>
-    "I'm trying Alembra, a Knowledge Development Environment: several AI models answer, my model distills the best "
+    "I'm trying Alembra, a Knowledge Distillation & Refinement Environment: several AI models answer, my model distills the best "
     'of them, and I refine that into knowledge that trains my own AI model. Free and source-available: ${shareUrl(ref)}';
 
 /// Share links for each channel.
 abstract final class ShareLinks {
   static String email() => Uri(
     scheme: 'mailto',
-    query: _query({'subject': 'Try Alembra, the Knowledge Development Environment', 'body': shareMessage('app-email')}),
+    query: _query({
+      'subject': 'Try Alembra, the Knowledge Distillation & Refinement Environment',
+      'body': shareMessage('app-email'),
+    }),
   ).toString();
 
   // `sms:?&body=` works on both iOS and Android.

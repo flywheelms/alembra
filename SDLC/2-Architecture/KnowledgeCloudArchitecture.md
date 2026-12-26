@@ -8,7 +8,7 @@
 
 ## 1. Executive Overview
 
-**Alembra** is a **Knowledge Development Environment** built around one decoupled Flutter client (native **Linux, Windows, macOS** and **Flutter Web / WASM PWA**) and a modular, source-available (BSL 1.1) backend architecture called the **Knowledge Cloud**.
+**Alembra** is a **Knowledge Distillation & Refinement Environment** built around one decoupled Flutter client (native **Linux, Windows, macOS** and **Flutter Web / WASM PWA**) and a modular, source-available (BSL 1.1) backend architecture called the **Knowledge Cloud**.
 
 Every **Roster Consultation** follows the same human-in-the-loop flywheel:
 1. One prompt fans out in parallel across the user's **Active Roster** (any mix of **Frontier Models**, **On Device Knowledge Cloud**, **Personal Knowledge Cloud**, and **Shared Knowledge Cloud** models).
