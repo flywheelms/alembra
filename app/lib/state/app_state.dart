@@ -91,6 +91,7 @@ class Services {
     this.driveRoot,
     this.publicPreview = false,
     this.appVersion = knownAlembraVersion,
+    this.cloudCost = const NoCloudCostService(),
   });
 
   final GatewayClient gateway;
@@ -109,6 +110,9 @@ class Services {
   final MemoryService memory;
   final StewardshipRepository stewardship;
   final ConfigRepository config;
+
+  /// What the Personal Knowledge Cloud costs in Google Cloud.
+  final CloudCostService cloudCost;
 
   /// The review build's saved sample data; null with real services.
   final SampleData? sampleData;
@@ -577,6 +581,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     // Connection health is checked on startup (docs/UX_Layout.md, Connection health).
     unawaited(checkAllHealth());
+    unawaited(refreshCloudCost());
     if (account != null) unawaited(connectDrive());
   }
 
@@ -1589,6 +1594,48 @@ class AppState extends ChangeNotifier {
 
   /// How often the open app scans Ollama again.
   static const ollamaRescanInterval = Duration(seconds: 30);
+
+  // ── Cloud cost ───────────────────────────────────────────────────────────
+
+  /// What the Personal Knowledge Cloud has cost in Google Cloud this month,
+  /// last asked; null before the first answer.
+  CloudCost? cloudCost;
+
+  /// Why the last request for [cloudCost] failed, or null.
+  String? cloudCostError;
+
+  /// How often the open app asks for [cloudCost] again; also when the window
+  /// comes back to the front.
+  static const cloudCostRefreshInterval = Duration(minutes: 5);
+
+  /// Whether the Model Inventory has a Personal Knowledge Cloud model, whose
+  /// Google Cloud cost is shown.
+  bool get hasPersonalKnowledgeCloud => roster.any((m) => m.llmType == LlmType.personalKnowledgeCloud);
+
+  /// Whether this month's cost so far is more than the cloud budget.
+  bool get overCloudBudget => cloudCost?.exceeds(config.cloudBudget) ?? false;
+
+  /// Asks the Personal Knowledge Cloud's Gateway for this month's cost so far.
+  /// Not under Offline Lock, which blocks the request: the last amount stays,
+  /// with its time.
+  Future<void> refreshCloudCost() async {
+    if (!hasPersonalKnowledgeCloud) {
+      // Its last Personal Knowledge Cloud model was removed.
+      if (cloudCost != null) {
+        cloudCost = null;
+        notifyListeners();
+      }
+      return;
+    }
+    if (offlineLock) return;
+    try {
+      cloudCost = await services.cloudCost.monthToDate();
+      cloudCostError = null;
+    } on Object catch (e) {
+      cloudCostError = '$e';
+    }
+    notifyListeners();
+  }
 
   /// Models in this device's Ollama that are not in the Model Inventory for
   /// this device and are not downloading now, such as models pulled outside

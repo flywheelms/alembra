@@ -96,6 +96,8 @@ Future<void> main() async {
                 fallback: MockKnowledgeCloudService(),
               ),
         training: MockTrainingService(),
+        // Sample Google Cloud cost until Personal Knowledge Clouds exist (27.2).
+        cloudCost: const MockCloudCostService(),
         memory: MockMemoryService(),
         stewardship: MockStewardshipRepository(),
         config: config,

@@ -35,7 +35,7 @@ flowchart TB
 
     subgraph GCP["Google Cloud Platform - Personal and Shared Knowledge Cloud 27.2 - 27.4"]
         CGW["Cloud Gateway - LiteLLM + FastAPI - CORS and Server-Side Secrets"]
-        CloudServe["Cloud LLM Serving - vLLM or SGLang on Cloud GPU"]
+        CloudServe["Cloud LLM Serving - llama-server + LoRA on Cloud Run L4 (Personal), vLLM (Shared)"]
         RAG[("Long-Term Memory - Qdrant or Chroma Vector DB - 27.3")]
         CloudStage[("Training Staging and Checkpoint Store - Cloud Storage")]
         CloudTrain["Cloud Training Pipeline - Unsloth QLoRA SFT + DPO + Eval Gate"]

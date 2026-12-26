@@ -35,6 +35,10 @@ abstract final class AlembraColors {
 
   /// Off-white: unselected Active Roster chip labels on dark surfaces.
   static const offWhite = Color(0xFFF8FAFC);
+
+  /// Over budget: a cost that has passed its budget. Brighter than Frontier
+  /// Coral, so it reads as a warning, not a model category.
+  static const overBudget = Color(0xFFFF5252);
 }
 
 extension LlmTypeBrand on LlmType {

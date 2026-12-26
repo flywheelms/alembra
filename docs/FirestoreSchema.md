@@ -75,6 +75,7 @@ Example:
 | `zoomLevel` | integer | Steps of 10%; 0 is 100% |
 | `localModelGatewayUrl` | string | The Local Model Gateway on the user's machine (D41). Default `http://127.0.0.1:4001`; a document without it reads the earlier name, `deviceGatewayUrl`, or else the default. Empty means none. |
 | `voiceInputSeconds` | integer | Voice input turns off after this many seconds (default 10; D39). A document without it reads as 10. |
+| `cloudBudget` | number or null | What the user plans to spend on their Personal Knowledge Cloud in Google Cloud each calendar month, in US dollars (D61). Null, or missing in older documents, means no budget. |
 
 There is no theme setting: the app is dark only. There is no product or edition setting: there is one version of Alembra.
 

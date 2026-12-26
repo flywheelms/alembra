@@ -109,6 +109,26 @@ class MockRosterRepository implements RosterRepository {
   Future<void> deleteModel(String id) async => firestore.delete(FirestorePaths.rosterModel(uid, id));
 }
 
+/// Sample Google Cloud cost until Personal Knowledge Clouds exist (27.2): the
+/// month so far at a steady [monthlyPace], so it rises while the app is open.
+class MockCloudCostService implements CloudCostService {
+  const MockCloudCostService({this.monthlyPace = 63, this.now = DateTime.now});
+
+  /// The month's cost at its end, in US dollars: PersonalGCP.md's estimate for
+  /// about 2 hours a day on one NVIDIA L4.
+  final double monthlyPace;
+  final DateTime Function() now;
+
+  @override
+  Future<CloudCost?> monthToDate() async {
+    final t = now();
+    final start = DateTime(t.year, t.month);
+    final end = DateTime(t.year, t.month + 1);
+    final share = t.difference(start).inSeconds / end.difference(start).inSeconds;
+    return CloudCost(monthToDate: (monthlyPace * share * 100).roundToDouble() / 100, asOf: t);
+  }
+}
+
 class MockTrainingService implements TrainingService {
   MockTrainingService({this.stepInterval = const Duration(milliseconds: 120)});
 

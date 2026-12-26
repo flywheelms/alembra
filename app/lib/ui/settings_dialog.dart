@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../domain/models.dart';
 import '../state/app_state.dart';
+import 'brand.dart';
 import 'keyboard_shortcuts.dart';
 import 'widgets/common.dart';
 
@@ -23,6 +24,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
   late AppConfig _draft;
   late final TextEditingController _gateway;
   late final TextEditingController _localModelGateway;
+  late final TextEditingController _cloudBudget;
   final _keys = <String, TextEditingController>{
     'Anthropic': TextEditingController(),
     'Google': TextEditingController(),
@@ -37,6 +39,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
     _draft = AppScope.of(context).config.copy();
     _gateway = TextEditingController(text: _draft.gatewayUrl);
     _localModelGateway = TextEditingController(text: _draft.localModelGatewayUrl);
+    _cloudBudget = TextEditingController(text: _budgetText(_draft.cloudBudget));
     _initialized = true;
   }
 
@@ -44,16 +47,35 @@ class _SettingsDialogState extends State<SettingsDialog> {
   void dispose() {
     _gateway.dispose();
     _localModelGateway.dispose();
+    _cloudBudget.dispose();
     for (final c in _keys.values) {
       c.dispose();
     }
     super.dispose();
   }
 
+  static String _budgetText(double? budget) => switch (budget) {
+    null => '',
+    final b when b == b.roundToDouble() => b.round().toString(),
+    final b => b.toStringAsFixed(2),
+  };
+
+  /// The cloud budget as typed: null when empty, NaN when it is not an amount.
+  double? get _typedBudget {
+    final text = _cloudBudget.text.trim().replaceAll(RegExp(r'[\$,]'), '');
+    if (text.isEmpty) return null;
+    final value = double.tryParse(text);
+    return value == null || value < 0 ? double.nan : value;
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final theme = Theme.of(context);
+    final budget = _typedBudget;
+    final budgetValid = budget == null || !budget.isNaN;
+    final cost = state.cloudCost;
+    final over = budgetValid && (cost?.exceeds(budget) ?? false);
     return Dialog(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 640, maxHeight: 720),
@@ -100,6 +122,51 @@ class _SettingsDialogState extends State<SettingsDialog> {
                         helperMaxLines: 2,
                         border: OutlineInputBorder(),
                       ),
+                    ),
+                  ),
+                  Section(
+                    title: 'Personal Knowledge Cloud',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        TextField(
+                          key: const Key('cloud-budget'),
+                          controller: _cloudBudget,
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          onChanged: (_) => setState(() {}),
+                          decoration: InputDecoration(
+                            labelText: 'Cloud budget',
+                            prefixText: '\$ ',
+                            suffixText: 'a month',
+                            helperText:
+                                'What you plan to spend each month in your Google Cloud account. Leave it empty for '
+                                'no budget',
+                            helperMaxLines: 2,
+                            errorText: budgetValid ? null : 'Enter an amount in dollars, such as 80',
+                            border: const OutlineInputBorder(),
+                          ),
+                        ),
+                        if (cost != null) ...[
+                          const SizedBox(height: 8),
+                          Text.rich(
+                            key: const Key('cloud-cost-in-settings'),
+                            TextSpan(
+                              text: 'This month so far: ',
+                              children: [
+                                TextSpan(
+                                  text: formatDollars(cost.monthToDate),
+                                  style: over
+                                      ? const TextStyle(color: AlembraColors.overBudget, fontWeight: FontWeight.w600)
+                                      : null,
+                                ),
+                                if (budgetValid && budget != null) TextSpan(text: ' of ${formatDollars(budget)}'),
+                                if (over) const TextSpan(text: ', over budget'),
+                              ],
+                            ),
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                   Section(
@@ -196,15 +263,19 @@ class _SettingsDialogState extends State<SettingsDialog> {
                   TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
                   const SizedBox(width: 8),
                   FilledButton(
-                    onPressed: () {
-                      _draft.gatewayUrl = _gateway.text.trim();
-                      _draft.localModelGatewayUrl = _localModelGateway.text.trim();
-                      // Shortcuts and zoom save as they change; keep changes made while Settings was open.
-                      _draft.keybindings = state.config.keybindings;
-                      _draft.zoomLevel = state.config.zoomLevel;
-                      state.saveConfig(_draft);
-                      Navigator.pop(context);
-                    },
+                    key: const Key('settings-save'),
+                    onPressed: !budgetValid
+                        ? null
+                        : () {
+                            _draft.cloudBudget = budget;
+                            _draft.gatewayUrl = _gateway.text.trim();
+                            _draft.localModelGatewayUrl = _localModelGateway.text.trim();
+                            // Shortcuts and zoom save as they change; keep changes made while Settings was open.
+                            _draft.keybindings = state.config.keybindings;
+                            _draft.zoomLevel = state.config.zoomLevel;
+                            state.saveConfig(_draft);
+                            Navigator.pop(context);
+                          },
                     child: const Text('Save'),
                   ),
                 ],

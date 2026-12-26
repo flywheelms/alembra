@@ -138,6 +138,7 @@ A thin bar across the bottom of the window, as in VS Code, showing at a glance:
 - Offline Lock state
 - Blind Mode state
 - Running cost of the current Consultation
+- Cloud cost (only with a Personal Knowledge Cloud model): this month's Google Cloud cost so far against the cloud budget, **Cloud $30.48 / $80.00**, in red once over the budget (D61)
 - Zoom (only when it is not 100%)
 - A waiting chord (only after the first key of a two-key shortcut)
 - Approved Preference Pairs
@@ -162,6 +163,7 @@ Every item in the Status bar dialog ends with a `>` glyph and opens that item's 
 | Offline Lock | An on/off switch, and which Active Roster models it blocks. |
 | Blind Mode | **Blind Mode for this consultation**, an on/off switch, and **On for every new consultation**, the default a new consultation starts from, off until the user turns it on. Each consultation keeps its own (D53), so revealing one reveals no other. |
 | Session cost | This session's cost, and the rate of each paid Active Roster model and of the Consultation Model. |
+| Cloud cost | This month's Google Cloud cost so far for the Personal Knowledge Cloud, in red once over the budget; the cloud budget; what is left, or by how much it is exceeded; when it was updated; **Update now**; **Set a budget in Settings**. It is asked for again every 5 minutes and when the window comes back to the front, but not under Offline Lock (D61). |
 | Zoom | Zoom out, zoom in, and reset to 100%. |
 | Keyboard chord | Show keyboard shortcuts. |
 | Approved pairs | Approved and total Preference Pairs; open the Dataset; export approved pairs as JSONL. |
@@ -170,7 +172,7 @@ An action that opens a view or another window (for example, open the Dataset) cl
 
 ### Settings
 
-Settings opens in its own modal window and does not use Panels 2 or 3. It holds **app-wide settings only**: Gateway URL, Local Model Gateway URL (D41), Knowledge Cloud connections, behavior, and account. There is no theme setting: the app is dark only. Per-model settings live in the Roster view (Panel 3).
+Settings opens in its own modal window and does not use Panels 2 or 3. It holds **app-wide settings only**: Gateway URL, Local Model Gateway URL (D41), the Personal Knowledge Cloud's **cloud budget** (dollars a month, empty for none, with this month's cost so far shown under it, in red once over; D61), Knowledge Cloud connections, behavior, and account. There is no theme setting: the app is dark only. Per-model settings live in the Roster view (Panel 3).
 
 **API keys** may be entered in Settings, but they are sent to the Gateway and stored only there, never in Firestore or the client.
 

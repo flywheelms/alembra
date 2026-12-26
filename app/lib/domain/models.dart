@@ -645,6 +645,7 @@ class AppConfig {
     this.zoomLevel = 0,
     this.voiceInputSeconds = defaultVoiceInputSeconds,
     this.localModelGatewayUrl = defaultLocalModelGatewayUrl,
+    this.cloudBudget,
   });
 
   static const defaultVoiceInputSeconds = 10;
@@ -675,6 +676,11 @@ class AppConfig {
   /// Knowledge Cloud models (G1). Empty means none.
   String localModelGatewayUrl;
 
+  /// What the user plans to spend on their Personal Knowledge Cloud in Google
+  /// Cloud each calendar month, in US dollars. This month's cost so far is
+  /// shown against it, in red once it is exceeded. Null means no budget.
+  double? cloudBudget;
+
   AppConfig copy() => AppConfig(
     isDataSteward: isDataSteward,
     gatewayUrl: gatewayUrl,
@@ -683,8 +689,28 @@ class AppConfig {
     zoomLevel: zoomLevel,
     voiceInputSeconds: voiceInputSeconds,
     localModelGatewayUrl: localModelGatewayUrl,
+    cloudBudget: cloudBudget,
   );
 }
+
+/// What the user's Personal Knowledge Cloud has cost in Google Cloud in the
+/// current calendar month, as its Gateway reports it.
+class CloudCost {
+  const CloudCost({required this.monthToDate, required this.asOf});
+
+  /// The cost so far this month, in US dollars.
+  final double monthToDate;
+
+  /// When the amount was worked out. Google's billing data lags by some
+  /// hours, so the Gateway adds its own estimate of the compute used since.
+  final DateTime asOf;
+
+  /// Whether [monthToDate] is more than [budget].
+  bool exceeds(double? budget) => budget != null && monthToDate > budget;
+}
+
+/// [amount] in US dollars with cents, such as `\$41.20`.
+String formatDollars(double amount) => '\$${amount.toStringAsFixed(2)}';
 
 // ── Chat and the Knowledge Cloud ─────────────────────────────────────────────
 
