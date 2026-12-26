@@ -11,6 +11,7 @@ import '../connection_health.dart';
 import '../keyboard_shortcuts.dart';
 import '../voice_input.dart';
 import '../workbench.dart';
+import '../consultation_sharing.dart';
 import '../widgets/common.dart';
 import 'add_on_device_model.dart' show showAddOnDeviceModel;
 
@@ -85,6 +86,12 @@ class _ConversationTreeState extends State<ConversationTree> {
               PanelHeader(
                 title: 'Consultations',
                 actions: [
+                  IconButton(
+                    key: const Key('import-consultation'),
+                    tooltip: 'Import a consultation',
+                    icon: const Icon(Icons.move_to_inbox_outlined, size: 18),
+                    onPressed: () => showImportConsultation(context),
+                  ),
                   IconButton(
                     tooltip: keyHint(context, 'New conversation', AppShortcut.newConversation),
                     icon: const Icon(Icons.add_comment_outlined, size: 18),
@@ -452,6 +459,12 @@ class ConsultationDetail extends StatelessWidget {
                   label: const Text('Stop'),
                 ),
               ),
+            IconButton(
+              key: const Key('share-consultation'),
+              tooltip: 'Share this consultation',
+              icon: const Icon(Icons.ios_share, size: 18),
+              onPressed: () => showShareConsultation(context),
+            ),
             IconButton(
               tooltip: state.blindMode ? 'Blind Mode on: show model names' : 'Blind Mode off: hide model names',
               isSelected: state.blindMode,
