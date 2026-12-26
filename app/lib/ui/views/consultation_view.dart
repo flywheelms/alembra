@@ -13,6 +13,7 @@ import '../voice_input.dart';
 import '../workbench.dart';
 import '../consultation_sharing.dart';
 import '../widgets/common.dart';
+import '../widgets/consultation_import_icon.dart';
 import 'add_on_device_model.dart' show showAddOnDeviceModel;
 
 // ── Panel 2: Consultations as a conversation tree ──────────────────
@@ -89,7 +90,7 @@ class _ConversationTreeState extends State<ConversationTree> {
                   IconButton(
                     key: const Key('import-consultation'),
                     tooltip: 'Import a consultation',
-                    icon: const Icon(Icons.move_to_inbox_outlined, size: 18),
+                    icon: const ConsultationImportIcon(size: 18),
                     onPressed: () => showImportConsultation(context),
                   ),
                   IconButton(
@@ -462,7 +463,7 @@ class ConsultationDetail extends StatelessWidget {
             IconButton(
               key: const Key('share-consultation'),
               tooltip: 'Share this consultation',
-              icon: const Icon(Icons.ios_share, size: 18),
+              icon: const Icon(Icons.share_outlined, size: 18),
               onPressed: () => showShareConsultation(context),
             ),
             IconButton(

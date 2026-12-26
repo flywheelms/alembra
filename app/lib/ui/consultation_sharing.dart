@@ -6,6 +6,7 @@ library;
 import 'package:flutter/material.dart';
 
 import 'widgets/common.dart';
+import 'widgets/consultation_import_icon.dart';
 
 /// Explains Share, from the Consultation view's Panel 3 header.
 Future<void> showShareConsultation(BuildContext context) => showDialog<void>(
@@ -13,7 +14,7 @@ Future<void> showShareConsultation(BuildContext context) => showDialog<void>(
   builder: (_) => const PlannedFeatureDialog(
     key: Key('share-dialog'),
     title: 'Share a consultation',
-    icon: Icons.ios_share,
+    icon: Icon(Icons.share_outlined),
     intro:
         'Pass the ball: send this consultation to another Alembra user, so they can continue it with their own '
         'models and their own knowledge and judgment, and pass it back to you.',
@@ -56,7 +57,7 @@ Future<void> showImportConsultation(BuildContext context) => showDialog<void>(
   builder: (_) => const PlannedFeatureDialog(
     key: Key('import-dialog'),
     title: 'Import a consultation',
-    icon: Icons.move_to_inbox_outlined,
+    icon: ConsultationImportIcon(),
     intro:
         'Open a consultation that another Alembra user shared with you, or one you saved, and continue it as your '
         'own.',
@@ -114,7 +115,9 @@ class PlannedFeatureDialog extends StatelessWidget {
   });
 
   final String title;
-  final IconData icon;
+
+  /// Shown beside the introduction, at 28 px in the primary color.
+  final Widget icon;
   final String intro;
   final List<PlannedSection> sections;
 
@@ -180,7 +183,10 @@ class PlannedFeatureDialog extends StatelessWidget {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(icon, size: 28, color: scheme.primary),
+                        IconTheme.merge(
+                          data: IconThemeData(size: 28, color: scheme.primary),
+                          child: icon,
+                        ),
                         const SizedBox(width: 12),
                         Expanded(child: Text(intro, style: theme.textTheme.bodyLarge)),
                       ],

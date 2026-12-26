@@ -1,3 +1,4 @@
+import 'package:alembra/ui/widgets/consultation_import_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -42,5 +43,16 @@ void main() {
     expect(texts, contains('Pass the ball on a hard problem.'));
     expect(texts, contains('Ask for a second opinion.'));
     expect(texts, isNot(contains('**')));
+  });
+  testWidgets('Import uses the custom consultation import icon, and Share the three-node share icon', (tester) async {
+    await pumpApp(tester);
+    expect(
+      find.descendant(of: find.byKey(const Key('import-consultation')), matching: find.byType(ConsultationImportIcon)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: find.byKey(const Key('share-consultation')), matching: find.byIcon(Icons.share_outlined)),
+      findsOneWidget,
+    );
   });
 }
