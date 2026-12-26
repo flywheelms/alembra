@@ -12,7 +12,7 @@
 [![Python](https://img.shields.io/badge/Backend-Python_%7C_FastAPI_%7C_Unsloth-3776AB.svg)](https://github.com/unslothai/unsloth)
 [![Your Accounts](https://img.shields.io/badge/Data-Your_Own_Accounts-2EA44F.svg)](docs/Alembra_ProductVision.md#5-ownership--zero-lock-in)
 
-**Alembra** is a **Knowledge Development Environment**: what an IDE is to code, Alembra is to knowledge. It is a Flutter app, for desktop and the web, that runs **Roster Consultations** across your **Active Roster** of Frontier Models, On Device Knowledge Cloud, and Knowledge Cloud LLMs, distills the best elements of their answers, and lets you, the Human in the Loop, refine that Distillation into **Refined Knowledge**, which continually trains the models you choose to train in your own **Knowledge Cloud**: your **Distillation Model**, which writes the Distillations, and any other models you configure there.
+**Alembra** is a **Knowledge Distillation & Refinement Environment**: what an IDE is to code, Alembra is to knowledge. It is a Flutter app, for desktop and the web, that runs **Roster Consultations** across your **Active Roster** of Frontier Models, On Device Knowledge Cloud, and Knowledge Cloud LLMs, distills the best elements of their answers, and lets you, the Human in the Loop, refine that Distillation into **Refined Knowledge**, which continually trains the models you choose to train in your own **Knowledge Cloud**: your **Distillation Model**, which writes the Distillations, and any other models you configure there.
 
 ---
 

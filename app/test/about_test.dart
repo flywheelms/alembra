@@ -44,7 +44,7 @@ void main() {
   testWidgets('the Panel 1 logo opens About with what Alembra is, its tagline, version and features', (tester) async {
     await openAbout(tester);
     expect(find.byKey(const Key('about-dialog')), findsOneWidget);
-    expect(find.text('The Knowledge Development Environment'), findsOneWidget);
+    expect(find.text('The Knowledge Distillation & Refinement Environment'), findsOneWidget);
     expect(find.text('Models change. You retain and build on what you learn.'), findsOneWidget);
     expect(find.text('Version $alembraVersion · UX preview with sample data'), findsOneWidget);
     expect(find.text('Consult multiple models at once'), findsOneWidget);
