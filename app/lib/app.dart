@@ -44,19 +44,31 @@ class _AlembraAppState extends State<AlembraApp> {
   ///
   /// Ollama is scanned again when the window comes back to the front, and
   /// every [AppState.ollamaRescanInterval] while the app is open, so models
-  /// pulled or deleted outside Alembra show up in the Model Inventory.
+  /// pulled or deleted outside Alembra show up in the Model Inventory. The
+  /// Personal Knowledge Cloud's cost this month is asked for again then too,
+  /// and every [AppState.cloudCostRefreshInterval].
   late final AppLifecycleListener _lifecycle = AppLifecycleListener(
     onExitRequested: () async {
       await _state.stopLocalModelGateway();
       return AppExitResponse.exit;
     },
-    onResume: _rescan,
+    onResume: () {
+      _rescan();
+      _refreshCost();
+    },
   );
 
   late final Timer _rescanTimer = Timer.periodic(AppState.ollamaRescanInterval, (_) => _rescan());
 
+  /// The Personal Knowledge Cloud's cost this month, asked for again.
+  late final Timer _costTimer = Timer.periodic(AppState.cloudCostRefreshInterval, (_) => _refreshCost());
+
   void _rescan() {
     if (_state.loaded) unawaited(_state.rescanOllama());
+  }
+
+  void _refreshCost() {
+    if (_state.loaded) unawaited(_state.refreshCloudCost());
   }
 
   @override
@@ -64,11 +76,13 @@ class _AlembraAppState extends State<AlembraApp> {
     super.initState();
     _lifecycle;
     _rescanTimer;
+    _costTimer;
   }
 
   @override
   void dispose() {
     _rescanTimer.cancel();
+    _costTimer.cancel();
     _lifecycle.dispose();
     _state.dispose();
     super.dispose();

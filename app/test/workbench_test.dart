@@ -452,6 +452,7 @@ void main() {
       'cost',
       'zoom',
       'chord',
+      'cloud-cost',
       'pairs',
     ]) {
       expect(find.descendant(of: dialog, matching: find.byKey(ValueKey('status-detail-$id'))), findsOneWidget);
@@ -466,7 +467,7 @@ void main() {
     );
 
     // Every row opens its item's details dialog, over the summary.
-    expect(find.descendant(of: dialog, matching: find.byIcon(Icons.chevron_right)), findsNWidgets(12));
+    expect(find.descendant(of: dialog, matching: find.byIcon(Icons.chevron_right)), findsNWidgets(13));
     await tester.ensureVisible(find.byKey(const ValueKey('status-detail-blind-mode')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('status-detail-blind-mode')));
@@ -570,7 +571,11 @@ void main() {
       await pumpApp(tester, size: const Size(1600, 1400));
       await press(tester, LogicalKeyboardKey.comma, control: true);
       expect(find.text('ALEMBRA SETTINGS'), findsOneWidget);
-      await tester.ensureVisible(find.byKey(const Key('open-shortcuts')));
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('open-shortcuts')),
+        200,
+        scrollable: find.descendant(of: find.byType(Dialog), matching: find.byType(Scrollable)).first,
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('open-shortcuts')));
       await tester.pumpAndSettle();

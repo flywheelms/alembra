@@ -50,7 +50,7 @@ List<RosterModel> mockRoster() => [
   RosterModel(
     id: 'alembra-personal',
     name: 'Alembra Personal v7',
-    provider: 'Personal Knowledge Cloud (vLLM on Google Cloud)',
+    provider: 'Personal Knowledge Cloud (llama-server on Google Cloud)',
     llmType: LlmType.personalKnowledgeCloud,
     inRosterBar: true,
     active: true,

@@ -143,10 +143,13 @@ class Section extends StatelessWidget {
 
 /// A label/value row.
 class InfoRow extends StatelessWidget {
-  const InfoRow(this.label, this.value, {super.key});
+  const InfoRow(this.label, this.value, {super.key, this.valueColor});
 
   final String label;
   final String value;
+
+  /// The value's color when it must stand out, such as a cost over budget.
+  final Color? valueColor;
 
   @override
   Widget build(BuildContext context) {
@@ -160,7 +163,14 @@ class InfoRow extends StatelessWidget {
             width: 150,
             child: Text(label, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
           ),
-          Expanded(child: SelectableText(value, style: theme.textTheme.bodyMedium)),
+          Expanded(
+            child: SelectableText(
+              value,
+              style: valueColor == null
+                  ? theme.textTheme.bodyMedium
+                  : theme.textTheme.bodyMedium?.copyWith(color: valueColor, fontWeight: FontWeight.w600),
+            ),
+          ),
         ],
       ),
     );

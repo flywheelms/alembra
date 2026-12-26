@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../domain/models.dart';
 import '../state/app_state.dart';
+import 'brand.dart';
 import 'keyboard_shortcuts.dart';
 import 'settings_dialog.dart';
 import 'status_bar.dart';
@@ -96,6 +97,7 @@ class StatusItemDialog extends StatelessWidget {
     'offline-lock' => _offlineLock(context, state),
     'blind-mode' => _blindMode(context, state),
     'cost' => _cost(context, state),
+    'cloud-cost' => _cloudCost(context, state),
     'zoom' => _zoom(context, state),
     'chord' => _chord(context, state),
     'pairs' => _pairs(context, state),
@@ -328,7 +330,52 @@ class StatusItemDialog extends StatelessWidget {
       for (final m in paid) InfoRow(m.name, '\$${m.costPer1kTokens.toStringAsFixed(3)} / 1k tokens'),
       InfoRow('Consultation Model', '\$${(AppState.consultationCostPerToken * 1000).toStringAsFixed(3)} / 1k tokens'),
       const InfoRow('On Device Knowledge Cloud', 'Free'),
-      const InfoRow('Personal and Shared Knowledge Clouds', 'Billed by your cloud account'),
+      const InfoRow('Personal and Shared Knowledge Clouds', 'Billed by your cloud account; see Cloud cost'),
+    ];
+  }
+
+  List<Widget> _cloudCost(BuildContext context, AppState state) {
+    final cost = state.cloudCost;
+    final budget = state.config.cloudBudget;
+    final over = state.overCloudBudget;
+    return [
+      InfoRow(
+        'This month so far',
+        cost == null ? 'Not known yet' : formatDollars(cost.monthToDate),
+        key: const Key('cloud-cost-month'),
+        valueColor: over ? AlembraColors.overBudget : null,
+      ),
+      InfoRow('Cloud budget', budget == null ? 'Not set' : '${formatDollars(budget)} a month'),
+      if (cost != null && budget != null && budget > 0)
+        InfoRow(
+          over ? 'Over budget by' : 'Left this month',
+          over
+              ? '${formatDollars(cost.monthToDate - budget)} (${(cost.monthToDate * 100 / budget).round()}% of budget)'
+              : '${formatDollars(budget - cost.monthToDate)} (${(cost.monthToDate * 100 / budget).round()}% used)',
+          valueColor: over ? AlembraColors.overBudget : null,
+        ),
+      if (cost != null) InfoRow('Updated', TimeOfDay.fromDateTime(cost.asOf).format(context)),
+      if (state.cloudCostError case final error?) InfoRow('Last update failed', error),
+      if (state.offlineLock) const InfoRow('Offline Lock', 'On: the cost is not updated until it is off'),
+      _actions([
+        OutlinedButton.icon(
+          key: const Key('cloud-budget-settings'),
+          onPressed: () {
+            // Opened from the navigator's context: this dialog's own context goes away.
+            final host = Navigator.of(context).context;
+            _closeDialogs(context);
+            showSettingsDialog(host);
+          },
+          icon: const Icon(Icons.settings_outlined, size: 16),
+          label: Text(budget == null ? 'Set a budget in Settings' : 'Change the budget in Settings'),
+        ),
+        OutlinedButton.icon(
+          key: const Key('cloud-cost-refresh'),
+          onPressed: state.offlineLock ? null : state.refreshCloudCost,
+          icon: const Icon(Icons.refresh, size: 16),
+          label: const Text('Update now'),
+        ),
+      ]),
     ];
   }
 

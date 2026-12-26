@@ -4,6 +4,7 @@ import '../data/repositories.dart';
 
 import '../domain/models.dart';
 import '../state/app_state.dart';
+import 'brand.dart';
 import 'keyboard_shortcuts.dart';
 import 'status_item_dialog.dart';
 import 'widgets/common.dart';
@@ -40,6 +41,7 @@ class StatusBar extends StatelessWidget {
                     key: e.barKey,
                     icon: e.icon,
                     iconColor: e.iconColor,
+                    textColor: e.textColor,
                     text: e.text,
                     tooltip: e.tooltip == null ? '${e.name} details' : '${e.tooltip} · click for details',
                     onTap: () => showStatusItem(context, e.id),
@@ -64,6 +66,7 @@ class StatusEntry {
     this.shown = true,
     this.tooltip,
     this.iconColor,
+    this.textColor,
     this.barKey,
   });
 
@@ -87,6 +90,9 @@ class StatusEntry {
   /// details dialog (status_item_dialog.dart).
   final String? tooltip;
   final Color? iconColor;
+
+  /// The item's text color when it must stand out, such as a cost over budget.
+  final Color? textColor;
   final Key? barKey;
 }
 
@@ -213,9 +219,11 @@ List<StatusEntry> statusEntries(AppState state) {
       text: 'Session cost \$${state.consultationCost.toStringAsFixed(3)}',
       description:
           'The estimated cost of the consultations in this session: Frontier SaaS models and the Consultation Model. '
-          'On Device Knowledge Cloud models cost nothing; Personal and Shared Knowledge Cloud compute is billed by your cloud account.',
+          'On Device Knowledge Cloud models cost nothing; Personal and Shared Knowledge Cloud compute is billed by your cloud '
+          'account (see Cloud cost).',
       tooltip: 'Estimated cost of consultations in this session',
     ),
+    _cloudCostEntry(state),
     StatusEntry(
       id: 'zoom',
       barKey: const Key('zoom-indicator'),
@@ -251,6 +259,35 @@ List<StatusEntry> statusEntries(AppState state) {
       tooltip: 'Preference Pairs approved for training',
     ),
   ];
+}
+
+/// The Personal Knowledge Cloud's Google Cloud cost this month, against the
+/// cloud budget in Settings: red once the budget is exceeded.
+StatusEntry _cloudCostEntry(AppState state) {
+  final cost = state.cloudCost;
+  final budget = state.config.cloudBudget;
+  final over = state.overCloudBudget;
+  return StatusEntry(
+    id: 'cloud-cost',
+    barKey: const Key('cloud-cost-status'),
+    shown: state.hasPersonalKnowledgeCloud && (cost != null || budget != null),
+    icon: Icons.cloud_outlined,
+    iconColor: over ? AlembraColors.overBudget : null,
+    textColor: over ? AlembraColors.overBudget : null,
+    name: 'Cloud cost',
+    text: switch ((cost, budget)) {
+      (final c?, final b?) => 'Cloud ${formatDollars(c.monthToDate)} / ${formatDollars(b)}',
+      (final c?, null) => 'Cloud ${formatDollars(c.monthToDate)} this month',
+      (null, final b?) => 'Cloud budget ${formatDollars(b)}',
+      (null, null) => 'Cloud cost not known yet',
+    },
+    description:
+        'What your Personal Knowledge Cloud has cost in your Google Cloud account this month, against the cloud '
+        'budget you set in Settings. Updated every 5 minutes while Alembra is open, and when its window comes back '
+        'to the front. The amount turns red once it is over the budget. Google reports billing some hours late, so '
+        'your Gateway adds its own estimate of the compute used since.',
+    tooltip: over ? 'Over your cloud budget this month' : 'Google Cloud cost this month',
+  );
 }
 
 /// First status bar item: the word "Alembra". Clicking it opens a dialog
@@ -342,13 +379,22 @@ class StatusDetailsDialog extends StatelessWidget {
 }
 
 class _Item extends StatelessWidget {
-  const _Item({super.key, required this.icon, required this.text, this.tooltip, this.onTap, this.iconColor});
+  const _Item({
+    super.key,
+    required this.icon,
+    required this.text,
+    this.tooltip,
+    this.onTap,
+    this.iconColor,
+    this.textColor,
+  });
 
   final IconData icon;
   final String text;
   final String? tooltip;
   final VoidCallback? onTap;
   final Color? iconColor;
+  final Color? textColor;
 
   @override
   Widget build(BuildContext context) {
@@ -359,7 +405,10 @@ class _Item extends StatelessWidget {
         children: [
           Icon(icon, size: 13, color: iconColor ?? style.color),
           const SizedBox(width: 4),
-          Text(text),
+          Text(
+            text,
+            style: textColor == null ? null : TextStyle(color: textColor, fontWeight: FontWeight.w600),
+          ),
         ],
       ),
     );

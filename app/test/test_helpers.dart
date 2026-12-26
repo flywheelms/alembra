@@ -22,6 +22,7 @@ Services fastServices({
   DriveRoot? driveRoot,
   bool publicPreview = false,
   KnowledgeCloudService? knowledgeCloud,
+  CloudCostService cloudCost = const MockCloudCostService(now: testNow),
 }) {
   var onDevice = MockOnDeviceService(stepInterval: const Duration(milliseconds: 1));
   var db = firestore ?? seededMockFirestore();
@@ -49,8 +50,13 @@ Services fastServices({
     clientChecker: clientChecker,
     driveRoot: driveRoot,
     publicPreview: publicPreview,
+    cloudCost: cloudCost,
   );
 }
+
+/// A fixed time for the sample cloud cost: halfway through December 2026,
+/// when \$63 a month comes to \$30.48 so far.
+DateTime testNow() => DateTime(2026, 12, 16);
 
 /// Already signed in, as most tests start: the app opens on the workbench.
 class SignedInAuth implements AuthService {

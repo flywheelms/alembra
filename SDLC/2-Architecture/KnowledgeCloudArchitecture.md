@@ -545,7 +545,7 @@ flowchart TB
         end
 
         subgraph ServingTier["Cloud Inference Tier (Cloud GPU - 27.2 / 27.4)"]
-            VLLM["Continuous-Batching Server (vLLM / SGLang - OpenAI-Compatible API)"]
+            VLLM["Inference Server (Personal: llama-server + LoRA on Cloud Run; Shared: vLLM / SGLang) - OpenAI-Compatible API"]
             ModelReg[("Model & LoRA Artifact Registry (Cloud Storage - Versioned Checkpoints)")]
             VLLM <--> ModelReg
         end
@@ -603,10 +603,10 @@ flowchart TB
 | :--- | :--- | :--- |
 | **Ownership & Hosting** | User's own GCP project (or Alembra-hosted, Q31). | Organization's GCP project / private VPC (or Alembra-hosted). |
 | **Client Access** | Native Desktop or Web WASM PWA pointing to user's Gateway URL. | Zero-install Web WASM PWA or Desktop; members join via invite code; shared LLM auto-appears in every member's Model Inventory. |
-| **Inference Serving** | vLLM or SGLang on cloud GPU behind Cloud Gateway. | High-concurrency continuous-batching vLLM / SGLang serving concurrent team members behind the same OpenAI-compatible Gateway API. |
+| **Inference Serving** | `llama-server` with the base GGUF and its LoRA adapters on a scale-to-zero Cloud Run L4, behind the Cloud Gateway: the same files as on a GPU workstation (D60; [PersonalGCP.md](PersonalGCP.md)). | High-concurrency continuous-batching vLLM / SGLang serving concurrent team members behind the same OpenAI-compatible Gateway API. |
 | **Training Data Approval** | User's saved Refinement is ground truth (approved by default; user can exclude/edit in Dataset view). | Guardrails to be finalized (Q35): automated PII/client-entity redaction + **Data Steward** review gate or role-weighted approval to prevent weight poisoning. |
 | **Confidentiality Boundary (Weights vs. RAG)** | User's own private context and weights. | Strict separation proposed (Q35): **client-specific facts** remain isolated in **RBAC-scoped RAG**; only **de-identified reasoning, methodology, and style** feed shared model weights. |
-| **Training Compute & Cost Control** | Cloud GPU provisioned on demand (Continuous or Batch cadence, Q34) and released when idle to control cost; also serves workstations lacking a local GPU (T1). | Scheduled / threshold-triggered cloud GPU runs on steward-approved organizational datasets; versioned checkpoints with instant rollback. |
+| **Training Compute & Cost Control** | A Cloud Run Job on one L4 per run (Continuous or Batch cadence, Q34), released when it finishes; also serves workstations lacking a local GPU (T1). This month's cost so far is shown in the app against the user's **cloud budget**, in red once over, and a Cloud Billing budget is kept in step with it (D61). | Scheduled / threshold-triggered cloud GPU runs on steward-approved organizational datasets; versioned checkpoints with instant rollback. |
 | **Base Model Re-Hydration (27.3)** | Replays full approved dataset onto a newly released base model in one click. | Replays steward-approved organizational dataset onto a newer base model, preserving institutional judgment across model churn. |
 
 ### 5.4 Hybrid Multi-Cloud Consultation & Training Flywheel

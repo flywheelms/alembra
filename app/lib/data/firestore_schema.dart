@@ -120,6 +120,7 @@ Map<String, Object?> appConfigToDoc(AppConfig c) => {
   'zoomLevel': c.zoomLevel,
   'voiceInputSeconds': c.voiceInputSeconds,
   'localModelGatewayUrl': c.localModelGatewayUrl,
+  'cloudBudget': c.cloudBudget,
 };
 
 AppConfig appConfigFromDoc(Map<String, Object?> d) => AppConfig(
@@ -136,4 +137,6 @@ AppConfig appConfigFromDoc(Map<String, Object?> d) => AppConfig(
   // named deviceGatewayUrl before it was renamed.
   localModelGatewayUrl:
       d['localModelGatewayUrl'] as String? ?? d['deviceGatewayUrl'] as String? ?? AppConfig.defaultLocalModelGatewayUrl,
+  // Missing in documents written before the cloud budget, and when none is set.
+  cloudBudget: (d['cloudBudget'] as num?)?.toDouble(),
 );

@@ -367,6 +367,22 @@ abstract interface class TrainingService {
   Stream<double> train();
 }
 
+/// What the user's Personal Knowledge Cloud costs in Google Cloud, from its
+/// Gateway (SDLC/2-Architecture/PersonalGCP.md).
+abstract interface class CloudCostService {
+  /// The current calendar month's cost so far, or null when there is no
+  /// Personal Knowledge Cloud to ask.
+  Future<CloudCost?> monthToDate();
+}
+
+/// No Personal Knowledge Cloud: no cost to report.
+class NoCloudCostService implements CloudCostService {
+  const NoCloudCostService();
+
+  @override
+  Future<CloudCost?> monthToDate() async => null;
+}
+
 /// Long-Term Memory and Re-Hydration.
 abstract interface class MemoryService {
   Future<List<MemorySource>> loadSources();
