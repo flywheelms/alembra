@@ -12,7 +12,7 @@
 [![Python](https://img.shields.io/badge/Backend-Python_%7C_FastAPI_%7C_Unsloth-3776AB.svg)](https://github.com/unslothai/unsloth)
 [![Your Accounts](https://img.shields.io/badge/Data-Your_Own_Accounts-2EA44F.svg)](docs/Alembra_ProductVision.md#5-ownership--zero-lock-in)
 
-**Alembra** is a **Knowledge Development Environment**: what an IDE is to code, Alembra is to knowledge. It is a Flutter app, for desktop and the web, that runs **Roster Consultations** across your **Active Roster** of Frontier SaaS, On Device Knowledge Cloud, and Knowledge Cloud LLMs, summarizes the best elements of their answers, and lets you, the Human in the Loop, refine that Summary into **Refined Knowledge**, which continually trains the models you choose to train in your own **Knowledge Cloud**: your **Consultation Model**, which writes the Summaries, and any other models you configure there.
+**Alembra** is a **Knowledge Development Environment**: what an IDE is to code, Alembra is to knowledge. It is a Flutter app, for desktop and the web, that runs **Roster Consultations** across your **Active Roster** of Frontier Models, On Device Knowledge Cloud, and Knowledge Cloud LLMs, summarizes the best elements of their answers, and lets you, the Human in the Loop, refine that Summary into **Refined Knowledge**, which continually trains the models you choose to train in your own **Knowledge Cloud**: your **Consultation Model**, which writes the Summaries, and any other models you configure there.
 
 ---
 
@@ -32,7 +32,7 @@ There is one version of Alembra, with every feature available to everyone. What 
 
 | Category | What it is | Learns from your Consultations? |
 | :--- | :--- | :--- |
-| **Frontier SaaS** | Third-party hosted models (OpenAI, Anthropic, Google, and others) through your own accounts | No |
+| **Frontier Models** | Third-party hosted models (OpenAI, Anthropic, Google, Meta, and others) through your own accounts | No |
 | **On Device Knowledge Cloud** | LLMs running on your own GPU workstation through Ollama, trained LLMs and plain open-weight models alike; works offline | **Yes**: on your own GPU workstation (where it trains is open, Q42) |
 | **Personal Knowledge Cloud** | A hosted LLM of your own, continually trained with the knowledge acquired during your Roster Consultations | **Yes** |
 | **Shared Knowledge Cloud** | A hosted LLM shared by your team or organization, continually trained with the knowledge acquired during its members' Roster Consultations | **Yes** |
@@ -59,7 +59,7 @@ All of Alembra is free and source-available under the Business Source License 1.
 *Release tags show when each feature is planned to ship; nothing has shipped yet.*
 
 * **Cross-Platform & Web-Ready UX:** Because Alembra's Flutter client is strictly decoupled from inference, storage, and training, the exact same codebase compiles natively for **Windows, macOS, and Linux** as well as **modern web browsers (WASM / PWA)**. Initially tested on **Chrome** and **Linux desktop**. *(27.1)*
-* **Model Inventory, Model Roster & Active Roster:** Maintain one **Model Inventory** of Frontier SaaS models (e.g., Gemini, Claude via **LiteLLM**), On Device Knowledge Cloud open-weight models (via **Ollama**), and Personal and Shared Knowledge Cloud LLMs, color-coded by category; check the ones you use into your **Model Roster**; and toggle on any subset as your **Active Roster** to receive a prompt in parallel. *(27.1)*
+* **Model Inventory, Model Roster & Active Roster:** Maintain one **Model Inventory** of Frontier Models (e.g., Claude, Gemini, GPT, Muse via **LiteLLM**), On Device Knowledge Cloud open-weight models (via **Ollama**), and Personal and Shared Knowledge Cloud LLMs, color-coded by category; check the ones you use into your **Model Roster**; and toggle on any subset as your **Active Roster** to receive a prompt in parallel. *(27.1)*
 * **Roster Consultation UX (Tabbed & Split-Grid):** Broadcast one prompt across your **Active Roster**: a **Model tab** for each model's response, a **Summary tab** where a purpose-built **Consultation Model**, usually your own Knowledge Cloud model, compares and analyzes them and summarizes the best elements of each, and a **Refinement tab** where you refine the Summary with your own knowledge and judgment, each behind its own vertical tab on the right: **Models**, **Summary** and **Refinement**. Review them in a scalable **Tabbed View** (default for 3+ models, `Alt+1..N` to switch) with a one-click toggle to a **Split-Grid View** on wide monitors. *(27.1)*
 * **Zero-Friction Preference Capture:** Highlight the elements you agree with in any response or the Summary during a **Roster Consultation**, and refine them in place; a **Contribution Record** keeps every contribution. Each saved Refinement becomes an SFT record and DPO Preference Pairs (against every response that finished) in your Preference Store, kept in your own Google Drive. *(27.1)*
 * **Personal Knowledge Cloud with Continual Training:** Deploy the source-available backend into your own Google Cloud account. Approved Refinements continually train your hosted LLM with **QLoRA SFT + DPO** via **Unsloth** on cloud GPU compute. *(27.2)*
@@ -96,7 +96,7 @@ flowchart LR
         Train --> Eval{"Regression<br/>Eval Gate"}
         Eval -->|Pass: promote| Serve
     end
-    Gateway --> Frontier["Frontier SaaS APIs<br/>(keys server-side)"]
+    Gateway --> Frontier["Frontier Model APIs<br/>(keys server-side)"]
     User -->|Fetch SSE + REST| DGW["Local Model Gateway<br/>(on your machine)"]
     DGW --> Ollama["Ollama<br/>(On Device Knowledge Cloud models)"]
 ```
@@ -142,7 +142,7 @@ alembra/
 
 **Client:** Any machine running Chrome or the Linux desktop app (other platforms best-effort). No GPU is needed.
 
-**Frontier SaaS models:** An account with each provider you want to use (see [docs/FrontierModelInventory.md](docs/FrontierModelInventory.md)).
+**Frontier Models:** An account with each provider you want to use (see [docs/FrontierModelInventory.md](docs/FrontierModelInventory.md)).
 
 **Knowledge Clouds:** A Google Cloud account with access to GPU compute for training and serving, or the Alembra-hosted option. The Google Cloud services used are still being chosen (an open question).
 

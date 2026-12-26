@@ -2,7 +2,7 @@
 
 Alembra is a **Knowledge Development Environment**: what an IDE is to code, Alembra is to knowledge. It asks several AI models the same question, side by side. Your Consultation Model summarizes the best elements of their answers, and you refine that Summary with your own knowledge and judgment into refined knowledge, better than any model's answer. Your refinements continually train the models you choose to train in your own Knowledge Cloud.
 
-This is **early access**, not ready for daily use yet. You sign in with Google, and your consultations are saved in your own Google Drive, kept in step across your devices. Your [Ollama](https://ollama.com) models answer for real through the Local Model Gateway; Frontier SaaS models, Knowledge Clouds and the Summary still answer with sample text.
+This is **early access**, not ready for daily use yet. You sign in with Google, and your consultations are saved in your own Google Drive, kept in step across your devices. Your [Ollama](https://ollama.com) models answer for real through the Local Model Gateway; Frontier Models, Knowledge Clouds and the Summary still answer with sample text.
 
 ## What you need
 

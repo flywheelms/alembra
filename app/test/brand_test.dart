@@ -10,7 +10,7 @@ import 'workbench_test.dart' show pumpApp;
 void main() {
   test('each LLM_type has the Roster Palette colors of docs/BrandGuidelines.md', () {
     expect(LlmType.values.map((t) => t.label), [
-      'Frontier SaaS',
+      'Frontier Models',
       'Personal Knowledge Cloud',
       'On Device Knowledge Cloud',
       'Shared Knowledge Cloud',
@@ -72,7 +72,7 @@ void main() {
       of: find
           .ancestor(of: find.byKey(const ValueKey('roster-header-rule-frontierSaas')), matching: find.byType(Column))
           .first,
-      matching: find.text('Frontier SaaS'),
+      matching: find.text('Frontier Models'),
     );
     expect(tester.getTopLeft(dot).dx, moreOrLessEquals(tester.getTopLeft(frontier).dx, epsilon: 1));
 

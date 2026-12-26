@@ -31,7 +31,7 @@ These rules apply to every implementation:
   * the latest saved Refinement is the chosen side;
   * every response that finished is a rejected side;
   * pair ids are `<turnId>~<modelId>`, so the client and the store name each pair the same way.
-* **Sample responses are never training material** (Consultation K10). A response from the review build's mock Gateway, which still serves Frontier SaaS models, is captured with `sample: true`. Its pairs are marked `sample`. Exports leave sample responses and pairs out unless asked for.
+* **Sample responses are never training material** (Consultation K10). A response from the review build's mock Gateway, which still serves Frontier Models, is captured with `sample: true`. Its pairs are marked `sample`. Exports leave sample responses and pairs out unless asked for.
 
 ## What each model is sent
 

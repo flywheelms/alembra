@@ -56,12 +56,12 @@ void main() {
     expect(find.byKey(const Key('shared-invite')), findsOneWidget);
   });
 
-  testWidgets('Manage Frontier SaaS adds a model through its provider, RAG-only, and shows it', (tester) async {
+  testWidgets('Manage Frontier Models adds a model through its provider, RAG-only, and shows it', (tester) async {
     await pumpApp(tester);
     await openView(tester, 'Model Inventory');
     await tester.tap(find.byKey(const ValueKey('manage-frontierSaas')));
     await tester.pumpAndSettle();
-    expect(find.text('MANAGE FRONTIER SAAS'), findsOneWidget);
+    expect(find.text('MANAGE FRONTIER MODELS'), findsOneWidget);
     expect(find.byType(CategoryManager), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('frontier-provider')));

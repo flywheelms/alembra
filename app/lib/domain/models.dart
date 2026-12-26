@@ -11,7 +11,7 @@ export 'on_device.dart';
 /// Each category has its own Roster Palette color (docs/BrandGuidelines.md,
 /// section 4).
 enum LlmType {
-  /// Third-party hosted models (Claude, Gemini, GPT) through the user's own
+  /// Third-party hosted models (Claude, Gemini, GPT, Muse) through the user's own
   /// accounts, routed by the Gateway.
   frontierSaas,
 
@@ -31,14 +31,14 @@ enum LlmType {
 
 extension LlmTypeLabel on LlmType {
   String get label => switch (this) {
-    LlmType.frontierSaas => 'Frontier SaaS',
+    LlmType.frontierSaas => 'Frontier Models',
     LlmType.personalKnowledgeCloud => 'Personal Knowledge Cloud',
     LlmType.onDevice => 'On Device Knowledge Cloud',
     LlmType.sharedKnowledgeCloud => 'Shared Knowledge Cloud',
   };
 
   /// Whether this category is a Knowledge Cloud, which can learn from
-  /// Consultations: every category but Frontier SaaS (D35).
+  /// Consultations: every category but Frontier Models (D35).
   bool get isKnowledgeCloud => this != LlmType.frontierSaas;
 }
 
@@ -164,7 +164,7 @@ class RosterModel {
   HealthStatus health;
 
   /// Whether this model is being trained, and how (D36). Only a Knowledge
-  /// Cloud model can be trained; a Frontier SaaS model is always off.
+  /// Cloud model can be trained; a Frontier Model is always off.
   TrainingMode trainingMode;
   BatchSchedule batchSchedule;
 

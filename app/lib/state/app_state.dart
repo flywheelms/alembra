@@ -705,7 +705,7 @@ class AppState extends ChangeNotifier {
   /// Capture never depends on this (D36).
   List<RosterModel> get trainingModels => roster.where((m) => m.isTraining).toList();
 
-  /// Sets whether, and how, [m] is trained. A Frontier SaaS model cannot be trained.
+  /// Sets whether, and how, [m] is trained. A Frontier Model cannot be trained.
   void setTrainingMode(RosterModel m, TrainingMode mode, {BatchSchedule? schedule}) {
     if (!m.llmType.isKnowledgeCloud && mode != TrainingMode.off) return;
     updateModel(m, (x) {

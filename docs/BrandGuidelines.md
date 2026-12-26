@@ -34,7 +34,7 @@ The mark is an **A** formed by three of the model categories (`LLM_type`) in a R
 | :--- | :--- | :--- |
 | Left leg | Team Cobalt | **Shared Knowledge Cloud**: a hosted LLM continually trained on your team's or organization's judgment |
 | Right leg | Local Emerald | **On Device Knowledge Cloud**: open-weight models on your own GPU workstation |
-| Apex | Frontier Coral | **Frontier SaaS**: third-party hosted frontier models |
+| Apex | Frontier Coral | **Frontier Models**: third-party hosted frontier models |
 | Drop | Memory Amber | **Retained memory**: what is distilled from every Refinement you create |
 | Drop, left facet | Memory Amber | Refinements, the supervised fine-tuning (SFT) signal |
 | Drop, right facet | Memory Amber Deep | Preference Pairs (your Refinement against each response), the DPO signal |
@@ -69,14 +69,14 @@ Every model in the Model Inventory has a model category, stored as its `LLM_type
 
 | Category | What it is | Color |
 | :--- | :--- | :--- |
-| **Frontier SaaS** | A third-party provider's hosted model (Claude, Gemini, GPT via LiteLLM, with your own account) | Frontier Coral |
+| **Frontier Models** | A third-party provider's hosted model (Claude, Gemini, GPT, Muse via LiteLLM, with your own account) | Frontier Coral |
 | **Personal Knowledge Cloud** | Your own hosted LLM, continually trained with the knowledge acquired during your Roster Consultations | Personal Violet |
 | **On Device Knowledge Cloud** | Your own GPU workstation (open-weight models through Ollama) | Local Emerald |
 | **Shared Knowledge Cloud** | A hosted LLM shared by your team or organization, continually trained with the knowledge acquired during its members' Roster Consultations | Team Cobalt |
 
 | Token | Name | Hex | Use |
 | :--- | :--- | :--- | :--- |
-| `alembra-frontier` | Frontier Coral | `#DE3F4C` | **Frontier SaaS** models |
+| `alembra-frontier` | Frontier Coral | `#DE3F4C` | **Frontier Models** |
 | `alembra-personal` | Personal Violet | `#7C3AED` | **Personal Knowledge Cloud** models (fills). Not part of the mark |
 | `alembra-local` | Local Emerald | `#1FCB95` | **On Device Knowledge Cloud** models, offline-ready indicators |
 | `alembra-team` | Team Cobalt | `#2F62F0` | **Shared Knowledge Cloud** models (fills) |
@@ -122,7 +122,7 @@ Never let color be the only signal: pair it with an icon, a label, or a shape (a
 * **Wordmark:** `Alembra` in Inter Bold, tracking −0.02em, title case. Always use the outlined SVGs; never retype the wordmark.
 * **In the app:** the Flutter client uses the platform's Material font (Roboto on Linux and the web) to keep downloads small. The outlined wordmark means no font needs to ship with the app.
 * **Product name:** there is one product, `Alembra`, never `ALEMBRA` or `alembra` in prose (lowercase is fine in code, URLs, and package names). The retired edition names AlembraPro, AlembraTeam, and AlembraEnterprise are no longer used.
-* **Model categories** are written in title case: Frontier SaaS, On Device Knowledge Cloud, Personal Knowledge Cloud, Shared Knowledge Cloud.
+* **Model categories** are written in title case: Frontier Models, On Device Knowledge Cloud, Personal Knowledge Cloud, Shared Knowledge Cloud.
 
 ## 6. Clear space and minimum size
 
@@ -145,11 +145,11 @@ Never let color be the only signal: pair it with an icon, a label, or a shape (a
 
 * **The app is dark only**, so these chip colors, which are specified for dark surfaces, always apply. There is no light theme or theme setting.
 * The Flutter theme is generated from **Memory Amber** (`ColorScheme.fromSeed`), so saved Refinements, primary actions (such as **Consult**), and the status bar share the memory color. No model category uses Memory Amber.
-* **Active Roster chips** use the color of the model's category, and always show its icon too (Frontier SaaS: cloud, Personal Knowledge Cloud: person, On Device Knowledge Cloud: computer, Shared Knowledge Cloud: group), so color is never the only signal:
+* **Active Roster chips** use the color of the model's category, and always show its icon too (Frontier Models: cloud, Personal Knowledge Cloud: person, On Device Knowledge Cloud: computer, Shared Knowledge Cloud: group), so color is never the only signal:
 
 | Category | Selected: solid fill | Unselected: outline (dark surfaces) |
 | :--- | :--- | :--- |
-| Frontier SaaS | Fill `#DE3F4C` · text and icon `#FFFFFF` | Border `#DE3F4C` · icon `#DE3F4C` · text `#F8FAFC` |
+| Frontier Models | Fill `#DE3F4C` · text and icon `#FFFFFF` | Border `#DE3F4C` · icon `#DE3F4C` · text `#F8FAFC` |
 | Personal Knowledge Cloud | Fill `#7C3AED` · text and icon `#FFFFFF` | Border `#9B6BFF` · icon `#9B6BFF` · text `#F8FAFC` |
 | On Device Knowledge Cloud | Fill `#1FCB95` · text and icon `#0F172A` (Ink) | Border `#1FCB95` · icon `#1FCB95` · text `#F8FAFC` |
 | Shared Knowledge Cloud | Fill `#2F62F0` · text and icon `#FFFFFF` | Border `#4B7BF5` · icon `#4B7BF5` · text `#F8FAFC` |
@@ -168,7 +168,7 @@ Never let color be the only signal: pair it with an icon, a label, or a shape (a
   | Solid square | Error: cannot be used | Unreachable model, failed response, a Local Device Doctor problem, a failed smoke test, not enough disk for a download |
   | Empty circle | Not running, or skipped | Offline model, a skipped Doctor check |
 
-  * The selected Frontier SaaS label is white on Frontier Coral (4.3:1), slightly below the 4.5:1 that WCAG asks for normal-size text. It passes for icons and large text.
+  * The selected Frontier Model label is white on Frontier Coral (4.3:1), slightly below the 4.5:1 that WCAG asks for normal-size text. It passes for icons and large text.
 * The mark is drawn natively by `AlembraMark` in `app/lib/ui/brand.dart` (same geometry as the SVG, no SVG package needed) and appears on the loading screen.
 * Palette constants live in `AlembraColors` in the same file; keep the mark's colors in step with `build.py`. The `LlmTypeBrand` extension on `LlmType` gives each category's `fillColor`, `selectedForegroundColor`, `outlineColor`, and `icon`.
 
