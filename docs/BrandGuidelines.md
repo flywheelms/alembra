@@ -33,7 +33,7 @@ The mark is an **A** formed by three of the model categories (`LLM_type`) in a R
 | Part | Color | Meaning |
 | :--- | :--- | :--- |
 | Left leg | Team Cobalt | **Shared Knowledge Cloud**: a hosted LLM continually trained on your team's or organization's judgment |
-| Right leg | Local Emerald | **On Device Knowledge Cloud**: open-weight models on your own machine |
+| Right leg | Local Emerald | **On Device Knowledge Cloud**: open-weight models on your own GPU workstation |
 | Apex | Frontier Coral | **Frontier SaaS**: third-party hosted frontier models |
 | Drop | Memory Amber | **Retained memory**: what is distilled from every Refinement you create |
 | Drop, left facet | Memory Amber | Refinements, the supervised fine-tuning (SFT) signal |
@@ -71,7 +71,7 @@ Every model in the Model Inventory has a model category, stored as its `LLM_type
 | :--- | :--- | :--- |
 | **Frontier SaaS** | A third-party provider's hosted model (Claude, Gemini, GPT via LiteLLM, with your own account) | Frontier Coral |
 | **Personal Knowledge Cloud** | Your own hosted LLM, continually trained with the knowledge acquired during your Roster Consultations | Personal Violet |
-| **On Device Knowledge Cloud** | Your own machine (open-weight models through Ollama) | Local Emerald |
+| **On Device Knowledge Cloud** | Your own GPU workstation (open-weight models through Ollama) | Local Emerald |
 | **Shared Knowledge Cloud** | A hosted LLM shared by your team or organization, continually trained with the knowledge acquired during its members' Roster Consultations | Team Cobalt |
 
 | Token | Name | Hex | Use |
