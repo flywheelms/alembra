@@ -29,7 +29,7 @@ There is **one version of Alembra**. Every feature is available to every user; w
 | Category | What it is | Learns from your Consultations? |
 | :--- | :--- | :--- |
 | **Frontier SaaS** | Third-party hosted models (OpenAI, Anthropic, Google, and others) through the user's own accounts. See [FrontierModelInventory.md](FrontierModelInventory.md). | No |
-| **On Device Knowledge Cloud** | LLMs running on the user's own machine through Ollama: trained On Device Knowledge Cloud LLMs and plain open-weight models alike. Works offline and under Offline Lock. | **Yes**: on the user's own machine (where it trains is open, Q42) |
+| **On Device Knowledge Cloud** | LLMs running on the user's own GPU workstation through Ollama: trained On Device Knowledge Cloud LLMs and plain open-weight models alike. Works offline and under Offline Lock. | **Yes**: on the user's own GPU workstation (where it trains is open, Q42) |
 | **Personal Knowledge Cloud** | A hosted LLM belonging to one user, continually trained with the knowledge acquired during that user's Roster Consultations. | **Yes**: from one user |
 | **Shared Knowledge Cloud** | A hosted LLM shared by a team or organization, continually trained with the knowledge acquired during its members' Roster Consultations. | **Yes**: from every member |
 
@@ -54,9 +54,9 @@ A **Knowledge Cloud** is the source-available Alembra backend running in a cloud
 * **In your own cloud account.** The user or organization provides a cloud account with virtual compute, and Alembra deploys the source-available backend into it. **Google Cloud is the first, and possibly only, target.** The data, the dataset, and the trained weights stay in an account the user controls.
 * **Alembra-hosted.** For users who do not want to run a cloud account. What this option includes, and how it is paid for, is still open (Q31).
 
-Training runs on GPU compute in the Knowledge Cloud. **Nobody needs a GPU workstation to benefit from Alembra.** A capable local GPU is only needed for an On Device Knowledge Cloud.
+Training runs on GPU compute in the Knowledge Cloud. **Nobody needs a GPU workstation to benefit from Alembra.** A GPU workstation is only needed for an On Device Knowledge Cloud.
 
-**On Device Knowledge Cloud.** The user's own machine can host a Knowledge Cloud too: LLMs running in Ollama that learn from the user's Roster Consultations, alongside plain open-weight models used as they are (D35). It keeps learning and working with no network at all. **One Roster Consultation can train several Knowledge Clouds at once**, for example a user's On Device Knowledge Cloud and their team's Shared Knowledge Cloud. Where on-device training runs (on the local GPU, or in a cloud Knowledge Cloud and then exported to the device), and how a Consultation chooses which Knowledge Clouds it trains, are open (Q42).
+**On Device Knowledge Cloud.** The user's own GPU workstation can host a Knowledge Cloud too: LLMs running in Ollama that learn from the user's Roster Consultations, alongside plain open-weight models used as they are (D35). It keeps learning and working with no network at all. **One Roster Consultation can train several Knowledge Clouds at once**, for example a user's On Device Knowledge Cloud and their team's Shared Knowledge Cloud. Where on-device training runs (on the local GPU, or in a cloud Knowledge Cloud and then exported to the device), and how a Consultation chooses which Knowledge Clouds it trains, are open (Q42).
 
 ## 5. Core Architectural Pillars
 

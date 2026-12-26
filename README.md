@@ -33,11 +33,11 @@ There is one version of Alembra, with every feature available to everyone. What 
 | Category | What it is | Learns from your Consultations? |
 | :--- | :--- | :--- |
 | **Frontier SaaS** | Third-party hosted models (OpenAI, Anthropic, Google, and others) through your own accounts | No |
-| **On Device Knowledge Cloud** | LLMs on your own machine through Ollama, trained LLMs and plain open-weight models alike; works offline | **Yes**: on your own machine (where it trains is open, Q42) |
+| **On Device Knowledge Cloud** | LLMs running on your own GPU workstation through Ollama, trained LLMs and plain open-weight models alike; works offline | **Yes**: on your own GPU workstation (where it trains is open, Q42) |
 | **Personal Knowledge Cloud** | A hosted LLM of your own, continually trained with the knowledge acquired during your Roster Consultations | **Yes** |
 | **Shared Knowledge Cloud** | A hosted LLM shared by your team or organization, continually trained with the knowledge acquired during its members' Roster Consultations | **Yes** |
 
-A Personal or Shared **Knowledge Cloud** runs in your own cloud account (Google Cloud first) using the source-available Alembra backend, or as an Alembra-hosted option; no GPU workstation is required for them. An On Device Knowledge Cloud runs on your own machine. One Roster Consultation can train more than one Knowledge Cloud. See the [Product Vision](docs/Alembra_ProductVision.md).
+A Personal or Shared **Knowledge Cloud** runs in your own cloud account (Google Cloud first) using the source-available Alembra backend, or as an Alembra-hosted option; no GPU workstation is required for them. An On Device Knowledge Cloud runs on your own GPU workstation. One Roster Consultation can train more than one Knowledge Cloud. See the [Product Vision](docs/Alembra_ProductVision.md).
 
 ## Core Lexicon
 

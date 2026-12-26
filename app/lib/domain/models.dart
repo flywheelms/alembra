@@ -19,7 +19,7 @@ enum LlmType {
   /// trained on their Refinements.
   personalKnowledgeCloud,
 
-  /// LLMs running on the user's own machine (Ollama), in their On Device
+  /// LLMs running on the user's own GPU workstation (Ollama), in their On Device
   /// Knowledge Cloud: trained LLMs that learn from Consultations, and plain
   /// open-weight models used as they are (D35, Q42). Stored as `onDevice`.
   onDevice,

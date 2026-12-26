@@ -16,7 +16,7 @@ Every Model Inventory entry has exactly one category, stored as its `LLM_type`. 
 | Category | `LLM_type` | Definition |
 | :--- | :--- | :--- |
 | **Frontier SaaS** | `frontierSaas` | A third-party provider's hosted model (OpenAI, Anthropic, Google, and others), reached through the Gateway with the user's own account. See [FrontierModelInventory.md](FrontierModelInventory.md). |
-| **On Device Knowledge Cloud** | `onDevice` | LLMs running on the user's own machine through Ollama, **able to learn from the user's Roster Consultations** (D35). It holds both trained On Device Knowledge Cloud LLMs and plain open-weight models used as they are. It works offline and under Offline Lock. Where its training runs is open (Q42). |
+| **On Device Knowledge Cloud** | `onDevice` | LLMs running on the user's own GPU workstation through Ollama, **able to learn from the user's Roster Consultations** (D35). It holds both trained On Device Knowledge Cloud LLMs and plain open-weight models used as they are. It works offline and under Offline Lock. Where its training runs is open (Q42). |
 | **Personal Knowledge Cloud** | `personalKnowledgeCloud` | A hosted LLM belonging to one user and **continually trained with the knowledge acquired during that user's Roster Consultations**. It runs in a Knowledge Cloud. |
 | **Shared Knowledge Cloud** | `sharedKnowledgeCloud` | A hosted LLM shared by a team or organization and **continually trained with the knowledge acquired during its members' Roster Consultations**. It runs in a Knowledge Cloud. Its guardrails are still to be decided (Q35, still open). |
 
