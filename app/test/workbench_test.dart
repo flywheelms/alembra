@@ -608,6 +608,10 @@ void main() {
       expect(find.text('CONSULTATIONS'), findsOneWidget);
       await press(tester, LogicalKeyboardKey.keyD, control: true, shift: true);
       expect(find.text('TRAINING DATA REVIEW'), findsOneWidget);
+      await press(tester, LogicalKeyboardKey.keyT, control: true, shift: true);
+      expect(find.text('CONTINUAL TRAINING'), findsOneWidget);
+      // Ctrl+Shift+K, for the browser, where Chrome keeps Ctrl+Shift+T.
+      await press(tester, LogicalKeyboardKey.keyM, control: true, shift: true);
       await press(tester, LogicalKeyboardKey.keyK, control: true, shift: true);
       expect(find.text('CONTINUAL TRAINING'), findsOneWidget);
       await press(tester, LogicalKeyboardKey.keyA, control: true, shift: true);
@@ -686,7 +690,8 @@ void main() {
     testWidgets('a click in a panel gives it focus, so the vertical-tab keys act there', (tester) async {
       await pumpApp(tester);
       final state = stateOf(tester);
-      // Ctrl+Shift+C leaves focus in Panel 2.
+      // Ctrl+Shift+C from another view leaves focus in Panel 2.
+      await press(tester, LogicalKeyboardKey.keyM, control: true, shift: true);
       await press(tester, LogicalKeyboardKey.keyC, control: true, shift: true);
       // A click on Panel 3's Summary tab moves focus to Panel 3.
       await tester.tap(find.byKey(const ValueKey('section-summary')));
@@ -731,6 +736,35 @@ void main() {
       } finally {
         debugDefaultTargetPlatformOverride = null;
       }
+    });
+
+    testWidgets('pressing the shown view\'s Panel 1 key again toggles Panel 2, like a click', (tester) async {
+      await pumpApp(tester);
+      final state = stateOf(tester);
+      bool panel2Focused() => find
+          .ancestor(
+            of: find.byWidget(FocusManager.instance.primaryFocus!.context!.widget),
+            matching: find.byType(ConversationTree),
+          )
+          .evaluate()
+          .isNotEmpty;
+      expect(state.view, AppView.consultation);
+      expect(state.sidePanelVisible, isTrue);
+      // Consultations is shown: its key hides Panel 2, and focus goes to Panel 3.
+      await press(tester, LogicalKeyboardKey.keyC, control: true, shift: true);
+      expect(state.sidePanelVisible, isFalse);
+      expect(tester.widget<TextField>(find.byKey(const Key('composer'))).focusNode?.hasFocus, isTrue);
+      // Again: Panel 2 is back, with focus.
+      await press(tester, LogicalKeyboardKey.keyC, control: true, shift: true);
+      expect(state.sidePanelVisible, isTrue);
+      expect(panel2Focused(), isTrue);
+      // And again.
+      await press(tester, LogicalKeyboardKey.keyC, control: true, shift: true);
+      expect(state.sidePanelVisible, isFalse);
+      // Another view's key always shows that view with Panel 2.
+      await press(tester, LogicalKeyboardKey.keyM, control: true, shift: true);
+      expect(state.view, AppView.roster);
+      expect(state.sidePanelVisible, isTrue);
     });
 
     testWidgets('vertical tabs show their key on a second line', (tester) async {
@@ -975,7 +1009,7 @@ void main() {
       expect(find.byTooltip('Model Inventory · Release 27.1\nCtrl+Shift+M'), findsOneWidget);
       expect(find.byTooltip('Roster Consultation · Release 27.1\nCtrl+Shift+C'), findsOneWidget);
       expect(find.byTooltip('Dataset · Release 27.1\nCtrl+Shift+D'), findsOneWidget);
-      expect(find.byTooltip('Knowledge Cloud Training · Release 27.2\nCtrl+Shift+K'), findsOneWidget);
+      expect(find.byTooltip('Knowledge Cloud Training · Release 27.2\nCtrl+Shift+T'), findsOneWidget);
       expect(find.byTooltip('Account · Release 27.2\nCtrl+Shift+A'), findsOneWidget);
       // Elsewhere the key follows the text, as in VS Code: the glyph beside
       // the Model Roster label.
