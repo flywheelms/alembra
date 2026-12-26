@@ -44,7 +44,7 @@ List<PreferencePair> preferencePairsFor(Turn t) {
 /// The messages [modelId] is sent for a new [prompt] in [c] (D51, Consultation
 /// K7): one thread that every model shares. Each earlier turn gives its
 /// prompt, then what it carries forward: the user's saved Refinement of that
-/// turn, or, without one, its Summary. A turn with neither (the Summary
+/// turn, or, without one, its Distillation. A turn with neither (the Distillation
 /// failed, or had not finished when the next prompt was sent) gives the
 /// model's own answer instead; one the model did not answer either is left
 /// out.
@@ -58,7 +58,7 @@ List<ChatMessage> chatHistoryFor(Conversation c, String modelId, String prompt) 
 ];
 
 /// What [t] carries forward to the next turn, for [modelId] (D51): its saved
-/// Refinement, else its finished Summary, else the model's own finished
+/// Refinement, else its finished Distillation, else the model's own finished
 /// answer, else nothing.
 String? carriedForward(Turn t, String modelId) {
   if (t.refinement case final r?) return r.text;

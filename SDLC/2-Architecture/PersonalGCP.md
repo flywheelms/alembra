@@ -33,9 +33,9 @@ The Gateway's cost estimate counts this time, because it counts billed instance 
   * **Gemma 3 12B IT** at `Q4_K_M` or `Q8_0` (7–13 GB), which starts faster from zero and leaves more KV-cache room.
 * **Scaling and cold starts:**
   * `--min-instances=0` and `--max-instances=1`: never two instances, so never two bills;
-  * `--concurrency=4`: the user's prompt and the Consultation Model's Summary on one instance;
+  * `--concurrency=4`: the user's prompt and the Distillation Model's Distillation on one instance;
   * `--cpu-boost`: twice the CPU while the container starts, to load the weights faster;
-  * `--timeout=300`: a 5-minute ceiling, so a cold start plus a long Summary never times out.
+  * `--timeout=300`: a 5-minute ceiling, so a cold start plus a long Distillation never times out.
 * **Weights:** the base GGUF and every adapter live in a **regional Cloud Storage bucket** in the same region, mounted read-only with Cloud Run's Cloud Storage volume (`--add-volume ... type=cloud-storage,readonly=true`). Never pull from Hugging Face on a cold start, and never bake 15 GB of weights into the image.
 * **Security:** `--no-allow-unauthenticated`. The Personal Knowledge Cloud's Gateway calls the service with a Google service account's ID token, so nobody else can reach the GPU.
 

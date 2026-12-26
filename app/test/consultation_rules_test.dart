@@ -41,8 +41,8 @@ void main() {
       id: 'c1',
       title: '',
       turns: [
-        summarized(turn('t1', 'First?', [answer('a', 'A says 1'), answer('b', 'B says 1')]), 'Summary 1'),
-        summarized(turn('t2', 'Second?', [answer('a', 'A says 2'), answer('b', 'B says 2')]), 'Summary 2')
+        summarized(turn('t1', 'First?', [answer('a', 'A says 1'), answer('b', 'B says 1')]), 'Distillation 1'),
+        summarized(turn('t2', 'Second?', [answer('a', 'A says 2'), answer('b', 'B says 2')]), 'Distillation 2')
           ..addRefinementVersion('My answer 2', savedAt: DateTime(2026, 12, 23)),
         turn('t3', 'Third?', [answer('a', 'A says 3'), answer('b', 'B failed', status: ResponseStatus.error)])
           ..summary = 'Half a summary'
@@ -50,10 +50,10 @@ void main() {
       ],
     );
 
-    test('each turn carries its Refinement, else its Summary, in one shared thread', () {
+    test('each turn carries its Refinement, else its Distillation, in one shared thread', () {
       expect(chatHistoryFor(c, 'a', 'Next?'), const [
         ChatMessage(ChatRole.user, 'First?'),
-        ChatMessage(ChatRole.assistant, 'Summary 1'),
+        ChatMessage(ChatRole.assistant, 'Distillation 1'),
         ChatMessage(ChatRole.user, 'Second?'),
         ChatMessage(ChatRole.assistant, 'My answer 2'),
         ChatMessage(ChatRole.user, 'Third?'),
@@ -62,26 +62,26 @@ void main() {
       ]);
     });
 
-    test('without a finished Summary or a Refinement, the model\'s own answer stands in', () {
+    test('without a finished Distillation or a Refinement, the model\'s own answer stands in', () {
       expect(carriedForward(c.turns[2], 'a'), 'A says 3');
       // A model that failed the turn, or is new to the consultation, skips it.
       expect(chatHistoryFor(c, 'b', 'Next?').map((m) => m.content), [
         'First?',
-        'Summary 1',
+        'Distillation 1',
         'Second?',
         'My answer 2',
         'Next?',
       ]);
       expect(chatHistoryFor(c, 'new', 'Next?').map((m) => m.content), [
         'First?',
-        'Summary 1',
+        'Distillation 1',
         'Second?',
         'My answer 2',
         'Next?',
       ]);
     });
 
-    test('a Summary still being written is not carried forward', () {
+    test('a Distillation still being written is not carried forward', () {
       final t = turn('t', 'Q', [answer('a', 'A')])
         ..summary = 'Partial'
         ..summaryStatus = ResponseStatus.streaming;

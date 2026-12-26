@@ -231,7 +231,7 @@ class _ConversationTreeState extends State<ConversationTree> {
 }
 
 /// A column of vertical tabs on a panel's right edge (D38): Panel 2's
-/// Active, Pinned and Archived, and Panel 3's Models, Summary and Refinement.
+/// Active, Pinned and Archived, and Panel 3's Models, Distillation and Refinement.
 class _Rail extends StatelessWidget {
   const _Rail({required this.tabs});
 
@@ -485,7 +485,7 @@ class ConsultationDetail extends StatelessWidget {
                   icon: Icons.forum_outlined,
                   message:
                       'Type a prompt below to consult your Active Roster.\n'
-                      'Each model\'s response gets a tab under Models; Summary and Refinement have their own tabs.',
+                      'Each model\'s response gets a tab under Models; Distillation and Refinement have their own tabs.',
                 )
               : _TurnView(turn: turn),
         ),
@@ -542,7 +542,7 @@ class _TurnView extends StatelessWidget {
 }
 
 /// The vertical tabs on the right of the Consultation panel (D38): Models,
-/// Summary and Refinement. They keep the models apart from the Summary and the
+/// Distillation and Refinement. They keep the models apart from the Distillation and the
 /// Refinement. A new prompt opens on Models.
 class _SectionRail extends StatelessWidget {
   const _SectionRail({required this.turn});
@@ -568,7 +568,7 @@ class _SectionRail extends StatelessWidget {
             tooltip: state.keymap.hintBelowAt(
               switch (s) {
                 ConsultationSection.models => 'Each model\'s response, in tabs or Split-Grid View',
-                ConsultationSection.summary => 'The Consultation Model\'s analysis of the responses',
+                ConsultationSection.summary => 'The Distillation Model\'s analysis of the responses',
                 ConsultationSection.refinement =>
                   'Your own answer, refined with your own knowledge and judgment: the only training material',
               },
@@ -621,7 +621,7 @@ class _TabbedResponses extends StatelessWidget {
   }
 }
 
-/// The Summary tab: the Consultation Model's analysis of the responses.
+/// The Distillation tab: the Distillation Model's analysis of the responses.
 class _SummaryBody extends StatelessWidget {
   const _SummaryBody({required this.turn});
 
@@ -632,9 +632,9 @@ class _SummaryBody extends StatelessWidget {
     final theme = Theme.of(context);
     final text = switch (turn.summaryStatus) {
       _ when turn.summary.isNotEmpty => turn.summary,
-      ResponseStatus.waiting => 'The Consultation Model analyzes the responses once they have all arrived.',
+      ResponseStatus.waiting => 'The Distillation Model analyzes the responses once they have all arrived.',
       ResponseStatus.streaming => 'Analyzing…',
-      _ => 'No analysis: the responses were stopped before the Consultation Model ran.',
+      _ => 'No analysis: the responses were stopped before the Distillation Model ran.',
     };
     return Column(
       key: const ValueKey('summary-body'),
@@ -649,11 +649,11 @@ class _SummaryBody extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'Consultation Model: analysis of ${countOf(turn.responses.length, 'response')}',
+                  'Distillation Model: analysis of ${countOf(turn.responses.length, 'response')}',
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              const OpenQuestionBadge('Q38', tooltip: 'Which model is the Consultation Model, and when it runs: Q38'),
+              const OpenQuestionBadge('Q38', tooltip: 'Which model is the Distillation Model, and when it runs: Q38'),
             ],
           ),
         ),
@@ -679,9 +679,9 @@ class _SummaryBody extends StatelessWidget {
 }
 
 /// The Refinement tab: the user's own answer, refined with their own knowledge
-/// and judgment. It can start from the Summary or a response, or from scratch.
+/// and judgment. It can start from the Distillation or a response, or from scratch.
 /// Only a saved Refinement becomes training material; for now it qualifies
-/// unless it is identical to a response or to the Summary (Q37).
+/// unless it is identical to a response or to the Distillation (Q37).
 class _RefinementBody extends StatefulWidget {
   const _RefinementBody({super.key, required this.turn});
 
@@ -753,12 +753,12 @@ class _RefinementBodyState extends State<_RefinementBody> {
                 child: DropdownButton<String>(
                   key: const ValueKey('refinement-source'),
                   value: _source,
-                  hint: const Text('the Summary or a response'),
+                  hint: const Text('the Distillation or a response'),
                   isDense: true,
                   isExpanded: true,
                   underline: const SizedBox(),
                   items: [
-                    if (summaryReady) const DropdownMenuItem(value: summarySource, child: Text('Summary')),
+                    if (summaryReady) const DropdownMenuItem(value: summarySource, child: Text('Distillation')),
                     for (final r in finished)
                       DropdownMenuItem(
                         value: r.modelId,
@@ -779,7 +779,7 @@ class _RefinementBodyState extends State<_RefinementBody> {
               ),
               const OpenQuestionBadge(
                 'Q37',
-                tooltip: 'For now a Refinement qualifies unless it is identical to a response or the Summary: Q37',
+                tooltip: 'For now a Refinement qualifies unless it is identical to a response or the Distillation: Q37',
               ),
             ],
           ),
@@ -796,7 +796,7 @@ class _RefinementBodyState extends State<_RefinementBody> {
               style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
               decoration: const InputDecoration(
                 hintText:
-                    'Your own answer, refined with your own knowledge and judgment: build on the Summary or any response, or write it from scratch.',
+                    'Your own answer, refined with your own knowledge and judgment: build on the Distillation or any response, or write it from scratch.',
                 border: OutlineInputBorder(),
               ),
             ),

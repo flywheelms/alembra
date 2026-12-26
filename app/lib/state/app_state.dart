@@ -18,7 +18,7 @@ import '../version.dart';
 /// The vertical tabs on the right of the Consultation panel (D38).
 enum ConsultationSection {
   models('Models'),
-  summary('Summary'),
+  summary('Distillation'),
   refinement('Refinement');
 
   const ConsultationSection(this.label);
@@ -1810,7 +1810,7 @@ class AppState extends ChangeNotifier {
   }
 
   /// Tab positions in the Consultation panel (D29): a Model tab per response,
-  /// then the Summary tab, then the Refinement tab. The vertical tabs on the
+  /// then the Distillation tab, then the Refinement tab. The vertical tabs on the
   /// right (D38) group them: Models holds the Model tabs.
   int get summaryTabIndex => selectedTurn?.responses.length ?? 0;
 
@@ -2011,7 +2011,7 @@ class AppState extends ChangeNotifier {
   }
 
   /// Shows tab [index] of the Consultation panel: a Model tab, the
-  /// Summary tab ([summaryTabIndex]), or the Refinement tab
+  /// Distillation tab ([summaryTabIndex]), or the Refinement tab
   /// ([refinementTabIndex]).
   void selectResponse(int index) {
     if (selectedTurn == null || index < 0 || index >= _tabCount) return;
@@ -2021,7 +2021,7 @@ class AppState extends ChangeNotifier {
   }
 
   /// Shows the next (+1) or previous (-1) of Panel 3's vertical tabs (Models,
-  /// Summary, Refinement), wrapping around.
+  /// Distillation, Refinement), wrapping around.
   void cycleSection(int delta) {
     if (selectedTurn == null) return;
     const sections = ConsultationSection.values;
@@ -2111,7 +2111,7 @@ class AppState extends ChangeNotifier {
     }
 
     // What each model is sent, before this turn is added (D51): the shared
-    // thread of Refinements and Summaries.
+    // thread of Refinements and Distillations.
     final histories = [for (final m in models) chatHistoryFor(c, m.id, text)];
     const labels = 'ABCDEFGHIJ';
     final turn = Turn(
@@ -2198,7 +2198,7 @@ class AppState extends ChangeNotifier {
     _persist((s) => s.recordSummary(c.id, turn));
   }
 
-  /// Runs the Consultation Model once every response of [turn] has finished or failed.
+  /// Runs the Distillation Model once every response of [turn] has finished or failed.
   void _finishIfAllArrived(Turn turn) {
     if (turn.responses.every((r) => r.status == ResponseStatus.done || r.status == ResponseStatus.error)) {
       _runConsultation(turn);
@@ -2226,10 +2226,10 @@ class AppState extends ChangeNotifier {
     return smaller.last;
   }
 
-  /// Estimated cost per token of a Consultation Model call (Q38: which model it is).
+  /// Estimated cost per token of a Distillation Model call (Q38: which model it is).
   static const consultationCostPerToken = 0.00001;
 
-  /// Runs the Consultation Model over [turn]'s finished responses, once every
+  /// Runs the Distillation Model over [turn]'s finished responses, once every
   /// response has arrived (Q38: automatic or on demand is open).
   void _runConsultation(Turn turn) {
     if (turn.summaryStatus != ResponseStatus.waiting) return;
@@ -2269,7 +2269,7 @@ class AppState extends ChangeNotifier {
           _recordResponse(c, t, r);
         }
       }
-      // Stopping also stops the Consultation Model, or keeps it from starting.
+      // Stopping also stops the Distillation Model, or keeps it from starting.
       if (t.summaryStatus != ResponseStatus.done) {
         t.summaryStatus = ResponseStatus.done;
         _recordSummary(t);
@@ -2293,16 +2293,16 @@ class AppState extends ChangeNotifier {
   }
 
   /// Why [text] cannot be saved as the selected turn's Refinement, or null if
-  /// it can. The Refinement can build on the Summary and on elements of any
+  /// it can. The Refinement can build on the Distillation and on elements of any
   /// response, or reference neither; for now it qualifies unless it is
-  /// identical, ignoring whitespace, to a response or to the Summary (Q37).
+  /// identical, ignoring whitespace, to a response or to the Distillation (Q37).
   String? validateRefinement(String text) {
     final t = selectedTurn;
     if (t == null) return 'Select a turn first.';
     final mine = _normalized(text);
     if (mine.isEmpty) return 'The Refinement is empty.';
     if (t.summary.isNotEmpty && mine == _normalized(t.summary)) {
-      return 'This is the Summary as it is. Refine it with your own knowledge and judgment first.';
+      return 'This is the Distillation as it is. Refine it with your own knowledge and judgment first.';
     }
     for (final r in t.responses) {
       if (r.text.isNotEmpty && mine == _normalized(r.text)) {

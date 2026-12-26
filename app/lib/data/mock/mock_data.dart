@@ -193,7 +193,7 @@ const _responses = <String, String>{
 String mockResponseFor(RosterModel model, String prompt) =>
     _responses[model.id] ?? 'This is a mock response from ${model.name}.';
 
-/// The mock Consultation Model's analysis of [responses], keyed by blind label.
+/// The mock Distillation Model's analysis of [responses], keyed by blind label.
 /// It names responses only by label, so it is safe in Blind Mode.
 String mockSummaryFor(String prompt, Map<String, String> responses) {
   if (responses.isEmpty) return 'No responses to analyze yet.';
@@ -205,7 +205,7 @@ String mockSummaryFor(String prompt, Map<String, String> responses) {
   int words(String t) => t.trim().isEmpty ? 0 : t.trim().split(RegExp(r'\s+')).length;
   final strongest = responses.entries.reduce((a, b) => words(b.value) > words(a.value) ? b : a).key;
   return [
-    'Summary of ${responses.length} responses.',
+    'Distillation of ${responses.length} responses.',
     'Agreement: the responses broadly agree on the approach; they differ in detail and emphasis.',
     for (final e in responses.entries) 'Response ${e.key} (${words(e.value)} words): ${firstSentence(e.value)}',
     'Strongest elements: Response $strongest gives the most complete answer. Build on these elements, or write '
