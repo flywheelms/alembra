@@ -1,8 +1,8 @@
 # Alembra for Linux (early access)
 
-Alembra is a **Knowledge Development Environment**: what an IDE is to code, Alembra is to knowledge. It asks several AI models the same question, side by side. Your Consultation Model summarizes the best elements of their answers, and you refine that Summary with your own knowledge and judgment into refined knowledge, better than any model's answer. Your refinements continually train the models you choose to train in your own Knowledge Cloud.
+Alembra is a **Knowledge Development Environment**: what an IDE is to code, Alembra is to knowledge. It asks several AI models the same question, side by side. Your Distillation Model distills the best elements of their answers, and you refine that Distillation with your own knowledge and judgment into refined knowledge, better than any model's answer. Your refinements continually train the models you choose to train in your own Knowledge Cloud.
 
-This is **early access**, not ready for daily use yet. You sign in with Google, and your consultations are saved in your own Google Drive, kept in step across your devices. Your [Ollama](https://ollama.com) models answer for real through the Local Model Gateway; Frontier Models, Knowledge Clouds and the Summary still answer with sample text.
+This is **early access**, not ready for daily use yet. You sign in with Google, and your consultations are saved in your own Google Drive, kept in step across your devices. Your [Ollama](https://ollama.com) models answer for real through the Local Model Gateway; Frontier Models, Knowledge Clouds and the Distillation still answer with sample text.
 
 ## What you need
 
@@ -57,7 +57,7 @@ If Alembra opens on **Initial Setup** instead, this download was built without A
 
 1. **Consultations** (the speech-bubble glyph in the bar on the left, or **Ctrl+Shift+C**) opens first. Type a question in the composer at the bottom and choose **Consult**: each model in the Active Roster answers in its own tab. Your On Device models answer for real; the others answer with sample text.
 2. Each consultation is saved in your Google Drive as you go. Pin or archive it with the buttons on its row in Panel 2, and switch between **Active**, **Pinned** and **Archived** with the tabs on that panel's right edge. Sign in on another computer, or at [alembra.org/app](https://alembra.org/app/), to see the same consultations there.
-3. Open the **Summary** and **Refinement** tabs on the right edge of the answers. The Summary is still sample text, and the Refinement editor is an early version.
+3. Open the **Distillation** and **Refinement** tabs on the right edge of the answers. The Distillation is still sample text, and the Refinement editor is an early version.
 4. Open the **Model Inventory** (the top glyph, or **Ctrl+Shift+M**): your models, the Roster column that decides which ones appear above the composer, and each model's details.
 5. Open the **command palette** with **F1** or **Ctrl+Shift+P** and run any command by name. **Settings** is the gear at the bottom left (**Ctrl+Shift+S**), and **Settings > Keyboard Shortcuts** lists every key. Hover over a glyph in the bar on the left to see its key.
 

@@ -15,7 +15,7 @@ class HttpGatewayClient implements GatewayClient {
   /// The Local Model Gateway, which serves On Device models.
   final HttpOnDeviceService localModelGateway;
 
-  /// Answers for every other category, and the Summary until C7.
+  /// Answers for every other category, and the Distillation until C7.
   final GatewayClient fallback;
 
   /// Whether [model] is answered by the Local Model Gateway: an On Device

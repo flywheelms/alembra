@@ -364,8 +364,8 @@ class Turn {
   final DateTime createdAt;
   final List<ModelResponse> responses;
 
-  /// The Consultation Model's analysis of the responses, shown in the
-  /// Summary tab. Model output: never training material.
+  /// The Distillation Model's analysis of the responses, shown in the
+  /// Distillation tab. Model output: never training material.
   String summary = '';
   ResponseStatus summaryStatus = ResponseStatus.waiting;
 
@@ -374,7 +374,7 @@ class Turn {
   String? summaryModelId;
   String? summaryTemplateVersion;
 
-  /// A response arrived or was retried after the Summary ran.
+  /// A response arrived or was retried after the Distillation ran.
   bool summaryOutOfDate = false;
 
   /// Every saved version of the user's Refinement, oldest first. Only the
@@ -401,10 +401,10 @@ class Turn {
 }
 
 /// The user's own answer to a turn, refined with their own knowledge and
-/// judgment. It can build on the Summary and on elements of any response, or
+/// judgment. It can build on the Distillation and on elements of any response, or
 /// reference neither. One per turn; only a saved Refinement is training
 /// material, and for now it qualifies unless it is identical to a response or
-/// to the Summary (Q37).
+/// to the Distillation (Q37).
 class Refinement {
   Refinement({required this.text, required this.savedAt, this.version = 1, List<Contribution>? contributions})
     : contributions = contributions ?? [];
@@ -415,7 +415,7 @@ class Refinement {
   /// 1 for the first saved version, then 2, 3...
   final int version;
 
-  /// What the user added to this version from the responses and the Summary
+  /// What the user added to this version from the responses and the Distillation
   /// (the Contribution Record, Consultation K6).
   final List<Contribution> contributions;
 }
@@ -424,7 +424,7 @@ class Refinement {
 enum ContributionSource { response, summary }
 
 /// One element the user added to their Refinement from a response or the
-/// Summary: an entry in the Contribution Record (D31, Consultation K6).
+/// Distillation: an entry in the Contribution Record (D31, Consultation K6).
 class Contribution {
   const Contribution({
     required this.id,
@@ -443,10 +443,10 @@ class Contribution {
   final String id;
   final ContributionSource source;
 
-  /// The response's model, or the model that wrote the Summary.
+  /// The response's model, or the model that wrote the Distillation.
   final String? modelId;
 
-  /// The response's blind label; null for the Summary.
+  /// The response's blind label; null for the Distillation.
   final String? blindLabel;
 
   /// The highlighted text, and where it was in its source.
@@ -489,7 +489,7 @@ class Conversation {
   final List<Turn> turns;
   final DateTime createdAt;
 
-  /// The last time a turn, a response, the Summary or a Refinement changed.
+  /// The last time a turn, a response, the Distillation or a Refinement changed.
   DateTime updatedAt;
 
   /// When it was opened in the Active tab; null when closed (Consultation K8).

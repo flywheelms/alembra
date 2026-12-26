@@ -235,7 +235,7 @@ void main() {
       }
     });
 
-    test('a consultation, its responses, Summary and Refinement are stored as they happen', () async {
+    test('a consultation, its responses, Distillation and Refinement are stored as they happen', () async {
       final (state, _) = await start();
       final store = state.services.knowledgeCloud;
       state.newConversation();

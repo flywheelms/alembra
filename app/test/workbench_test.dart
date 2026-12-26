@@ -162,7 +162,7 @@ void main() {
     expect(find.byKey(ValueKey('grid-cell-$turnResponses')), findsNothing);
   });
 
-  testWidgets('vertical tabs on the right: Models, then Summary, then Refinement (D38)', (tester) async {
+  testWidgets('vertical tabs on the right: Models, then Distillation, then Refinement (D38)', (tester) async {
     await pumpApp(tester);
     final models = tester.getTopLeft(find.byKey(const ValueKey('section-models')));
     final summary = tester.getTopLeft(find.byKey(const ValueKey('section-summary')));
@@ -375,7 +375,7 @@ void main() {
     expect(find.byKey(const ValueKey('refinement-body')), findsNothing);
   });
 
-  testWidgets('a Refinement becomes training material once it is saved, and can start from the Summary', (
+  testWidgets('a Refinement becomes training material once it is saved, and can start from the Distillation', (
     tester,
   ) async {
     await pumpApp(tester);
@@ -390,15 +390,15 @@ void main() {
     expect(save().onPressed, isNull);
     expect(find.textContaining('The Refinement is empty'), findsOneWidget);
 
-    // Copying in the Summary as it is cannot be saved: it must be refined first.
+    // Copying in the Distillation as it is cannot be saved: it must be refined first.
     await tester.tap(find.byKey(const ValueKey('refinement-source')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Summary').last);
+    await tester.tap(find.text('Distillation').last);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('refinement-start-from')));
     await tester.pump();
     expect(save().onPressed, isNull);
-    expect(find.textContaining('Summary as it is'), findsOneWidget);
+    expect(find.textContaining('Distillation as it is'), findsOneWidget);
 
     await tester.enterText(find.byKey(const ValueKey('refinement-editor')), 'My own, better answer.');
     await tester.pump();
@@ -410,7 +410,7 @@ void main() {
     expect(find.textContaining('Saved: training material'), findsOneWidget);
   });
 
-  testWidgets('Split-Grid View shows only the models; choosing it from Summary returns to Models', (tester) async {
+  testWidgets('Split-Grid View shows only the models; choosing it from Distillation returns to Models', (tester) async {
     await pumpApp(tester);
     await tester.tap(find.byKey(const ValueKey('section-summary')));
     await tester.pumpAndSettle();
@@ -667,7 +667,7 @@ void main() {
       await press(tester, LogicalKeyboardKey.pageUp, control: true);
       expect(state.collaborationTab, CollaborationTab.pinned);
       expect(state.section, ConsultationSection.models);
-      // Panel 3 once it has focus: Models, Summary, Refinement.
+      // Panel 3 once it has focus: Models, Distillation, Refinement.
       await press(tester, LogicalKeyboardKey.digit3, control: true);
       await press(tester, LogicalKeyboardKey.pageDown, control: true);
       expect(state.section, ConsultationSection.summary);
@@ -703,7 +703,7 @@ void main() {
       // Ctrl+Shift+C from another view leaves focus in Panel 2.
       await press(tester, LogicalKeyboardKey.keyM, control: true, shift: true);
       await press(tester, LogicalKeyboardKey.keyC, control: true, shift: true);
-      // A click on Panel 3's Summary tab moves focus to Panel 3.
+      // A click on Panel 3's Distillation tab moves focus to Panel 3.
       await tester.tap(find.byKey(const ValueKey('section-summary')));
       await tester.pumpAndSettle();
       await press(tester, LogicalKeyboardKey.pageDown, control: true);
@@ -780,7 +780,7 @@ void main() {
     testWidgets('vertical tabs show their key on a second line', (tester) async {
       await pumpApp(tester);
       expect(find.byTooltip('The consultations you pinned\nCtrl+Alt+2'), findsOneWidget);
-      expect(find.byTooltip('The Consultation Model\'s analysis of the responses\nCtrl+Alt+2'), findsOneWidget);
+      expect(find.byTooltip('The Distillation Model\'s analysis of the responses\nCtrl+Alt+2'), findsOneWidget);
     });
 
     testWidgets('on Windows, AltGr (Ctrl with the right Alt) still types instead of switching tabs', (tester) async {

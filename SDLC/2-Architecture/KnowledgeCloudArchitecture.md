@@ -12,10 +12,10 @@
 
 Every **Roster Consultation** follows the same human-in-the-loop flywheel:
 1. One prompt fans out in parallel across the user's **Active Roster** (any mix of **Frontier Models**, **On Device Knowledge Cloud**, **Personal Knowledge Cloud**, and **Shared Knowledge Cloud** models).
-2. A purpose-built **Consultation Model** (typically the user's own Knowledge Cloud LLM, seeing only blind labels `A, B, C...`) analyzes the responses and writes a **Summary** of their strongest elements.
-3. The **Human in the Loop (HITL)** highlights elements from any response or the Summary and edits them in place into a **Refinement** containing **Refined Knowledge**—along with a detailed **Contribution Record**.
+2. A purpose-built **Distillation Model** (typically the user's own Knowledge Cloud LLM, seeing only blind labels `A, B, C...`) analyzes the responses and writes a **Distillation** of their strongest elements.
+3. The **Human in the Loop (HITL)** highlights elements from any response or the Distillation and edits them in place into a **Refinement** containing **Refined Knowledge**—along with a detailed **Contribution Record**.
 4. **Capture is always on and decoupled from training (D36).** Every consultation, Refinement version, Contribution Record, and derived `(prompt, chosen, rejected)` **Preference Pair** is stored in the user's own **Google Drive** (the durable **Preference Store**), with a complete offline-capable local copy on every device.
-5. **Continual Training** distills approved Refinements via **QLoRA SFT + DPO** (Unsloth) through an automated **Eval Gate** into the user's chosen Knowledge Cloud model(s)—on a **GPU workstation**, in **Google Cloud Platform (GCP)**, or both simultaneously (D35).
+5. **Continual Training** learns from approved Refinements via **QLoRA SFT + DPO** (Unsloth) through an automated **Eval Gate** into the user's chosen Knowledge Cloud model(s)—on a **GPU workstation**, in **Google Cloud Platform (GCP)**, or both simultaneously (D35).
 
 ### 1.1 One Alembra, Three Trainable Knowledge Cloud Topologies
 
@@ -112,7 +112,7 @@ flowchart TB
 | **Google OAuth (Desktop PKCE + Web GIS + BYO Setup)** | **Implemented (GCP org setup pending)** | `app/lib/data/auth/` (`desktop_google_auth.dart`, `web_google_auth.dart`, `configurable_auth.dart`, `google_client_checker.dart`), `tools/drive_spike.py` |
 | **Google Drive Preference Store, HLC & CRDT Sync** | **Implemented (Compaction & locks pending)** | `app/lib/data/drive/` (`drive_client.dart`, `drive_root.dart`), `app/lib/data/sync/` (`hlc.dart`, `sync_record.dart`, `fold.dart`, `local_store.dart`, `drive_knowledge_cloud.dart`) |
 | **Configuration Store (Model Inventory & App Settings)** | **Mocked locally (Drive migration planned)** | `app/lib/data/firestore_schema.dart`, `mock_firestore.dart` persisted via `SharedPreferencesWithCache`; planned migration to Drive `config.set` records |
-| **Consultation Summary Endpoint & Highlighting/Refinement UX** | **In Progress (C5–C15)** | Domain & JSON capture complete (`consultation.dart`, `consultation_json.dart`); `POST /consultation/summary`, Refinement diff/contributions UI pending |
+| **Consultation Distillation Endpoint & Highlighting/Refinement UX** | **In Progress (C5–C15)** | Domain & JSON capture complete (`consultation.dart`, `consultation_json.dart`); `POST /consultation/distillation`, Refinement diff/contributions UI pending |
 | **Workstation Local Training & `llama-server` Multi-LoRA** | **Planned (TR1–TR9)** | Specified in `ModelTraining_TaskList.md`; UI currently backed by `MockTrainingService` |
 | **Model Analytics (`AnalyticsService` & Contribution Rate)** | **Planned (AN1–AN9)** | Specified in `ModelAnalytics_TaskList.md`; status bar cost currently mocked |
 | **Cloud Gateway (`--cloud`, port 4000) & Frontier Model Routing** | **Stubbed (`GET /healthz` only)** | `gateway/alembra_gateway/app.py`; client falls back to `MockGatewayClient` for non-`onDevice` models |
@@ -348,7 +348,7 @@ flowchart TB
         SecretStore["OS Keyring Secret Store (HF Token - Fallback 0600 File)"]
         Doctor["Hardware Profiler & Local Device Doctor (nvidia-smi / rocm-smi / sysctl)"]
         ModelMgr["Model Manager & Smoke Validator (validate, load/unload, 30s sync)"]
-        ChatRouter["Chat & Summary Router (SSE: token, thinking, usage, error)"]
+        ChatRouter["Chat & Distillation Router (SSE: token, thinking, usage, error)"]
         TrainOrch["Training Orchestrator & Scheduler (Planned TR4-TR8: Continuous / Batch)"]
         AnalyticsEng["Local Analytics Engine (Planned AN1: Open Boundary with Sembast)"]
 
@@ -419,7 +419,7 @@ The Local Model Gateway is the same Python/FastAPI codebase as the future Cloud 
 | **Ollama Lifecycle** | `POST /api/v1/device/ollama/start`, `POST /api/v1/device/ollama/update` (SSE), `GET /api/v1/device/ollama/public-key` | Never executes silent commands; Ollama update verifies SHA-256 against `sha256sum.txt` + GitHub digest and uses `pkexec` (Linux) / `ditto` (macOS) / `OllamaSetup.exe` (Windows) with rollback. |
 | **Model Lifecycle & Inference** | `GET /api/v1/device/models`, `POST /api/v1/device/models/pull` (SSE), `GET /api/v1/device/ps`, `POST .../load`, `POST .../unload`, `POST .../validate`, `POST .../chat` (SSE), `DELETE /api/v1/device/models/{name}` | Streaming `/chat` emits `token`, `thinking` (isolated from answer text), `usage`, and classified `error` events; caps at 8,192 tokens, 300 s first-token timeout, and detects 13 leaked chat-template markers. Closing the SSE stream cancels Ollama generation. |
 | **Hugging Face Proxy** | `GET /api/v1/hf/recommended`, `GET /api/v1/hf/search`, `GET /api/v1/hf/models/{owner}/{repo}/files` | GGUF-only search (10 min cache), quant/split-part parsing (blocking split GGUFs incompatible with Ollama), and curated `recommended.json` (6 h refresh from `alembra.org`, version-compared with bundled fallback). Blocked (`403`) under Offline Lock. |
-| **Planned Workstation APIs** | `POST /consultation/summary` (C7), `POST /training/jobs` + SSE (TR4), `GET /lora-adapters` / `llama-server` routing (TR5), `/knowledge-cloud/analytics` (AN1) | Defined in Consultation, ModelTraining, and ModelAnalytics task lists. |
+| **Planned Workstation APIs** | `POST /consultation/distillation` (C7), `POST /training/jobs` + SSE (TR4), `GET /lora-adapters` / `llama-server` routing (TR5), `/knowledge-cloud/analytics` (AN1) | Defined in Consultation, ModelTraining, and ModelAnalytics task lists. |
 
 ### 4.3 Dual Local Inference Runtimes: Ollama & `llama-server`
 
@@ -576,7 +576,7 @@ flowchart TB
             CloudEval -->|"Optional Export"| GGUFExport
         end
 
-        CloudGW -->|"Knowledge Cloud LLM + Summary"| VLLM
+        CloudGW -->|"Knowledge Cloud LLM + Distillation"| VLLM
         CloudGW -->|"RAG Retrieval + Citations"| VectorDB
         CloudGW -->|"Training Status & Triggers"| UnslothJob
         CloudGW -->|"Stewardship & Analytics APIs"| AggStore
@@ -632,11 +632,11 @@ sequenceDiagram
     LGW-->>User: SSE tokens, thinking, usage (tok/s, latency)
     CGW-->>User: SSE tokens, usage, citations (if RAG enabled)
 
-    Note over User,CGW: All finished responses trigger blind Summary (labels A, B, C only)
-    User->>CGW: POST /consultation/summary (or LGW for On Device Consultation Model)
-    CGW-->>User: Summary tab (Agree, Differ, Likely Errors, Strongest Elements, Draft)
+    Note over User,CGW: All finished responses trigger blind Distillation (labels A, B, C only)
+    User->>CGW: POST /consultation/distillation (or LGW for On Device Distillation Model)
+    CGW-->>User: Distillation tab (Agree, Differ, Likely Errors, Strongest Elements, Draft)
 
-    User->>User: Highlight spans across Models & Summary -> edit Refinement tab
+    User->>User: Highlight spans across Models & Distillation -> edit Refinement tab
     User->>Drive: Save refinement.saved (SFT + derived DPO Preference Pairs + Contribution Record)
 
     par Decoupled Continual Training (D35, D36)
@@ -649,14 +649,14 @@ sequenceDiagram
 
 ## 6. Cross-Cutting Architecture: Context, Analytics & Security
 
-### 6.1 Multi-Turn Context Carry-Forward (`chatHistoryFor`) & Blind Consultation Model
+### 6.1 Multi-Turn Context Carry-Forward (`chatHistoryFor`) & Blind Distillation Model
 
 * **Unified Multi-Turn Thread (D51 / K7):** Implemented in `app/lib/domain/consultation.dart` (`chatHistoryFor`). On every follow-up turn, every model in the Active Roster—even one newly toggled on—receives the same prior conversation thread:
   1. Each prior turn's `prompt`, followed by:
   2. The turn's saved **Refinement** (`turn.refinement.text`), or if none exists,
-  3. The turn's finished **Summary** (`turn.summary`), or if neither exists,
+  3. The turn's finished **Distillation** (`turn.summary`), or if neither exists,
   4. That model's own finished response (omitted for models that did not answer that turn).
-* **Blind Consultation Model (K5 / C7):** The Consultation Model prompt template (versioned inside the Gateway) strips all model and provider names, passing only blind labels (`A`, `B`, `C`…) and producing fixed sections (*Where they agree*, *Where they differ*, *Likely errors*, *Strongest elements*, *Draft*). It never becomes training material on its own and never enters DPO pairs.
+* **Blind Distillation Model (K5 / C7):** The Distillation Model prompt template (versioned inside the Gateway) strips all model and provider names, passing only blind labels (`A`, `B`, `C`…) and producing fixed sections (*Where they agree*, *Where they differ*, *Likely errors*, *Strongest elements*, *Draft*). It never becomes training material on its own and never enters DPO pairs.
 
 ### 6.2 Model Analytics Architecture (`ModelAnalytics_TaskList.md` — Planned AN1–AN9)
 
@@ -664,7 +664,7 @@ sequenceDiagram
 * **North Star Metric (M2):** Because no response is ranked best (D46), the North Star is **Contribution Rate**—the share of surviving text in saved Refinements originating from each model (computed from the **Contribution Record**), plus **Your own share** (human-authored text), comparing Knowledge Cloud LLMs against Frontier Models on blind consultations.
 * **Capabilities:**
   * **Cost Meter (M3 / Q12):** Per-turn, per-consultation, session/day/month spend, pre-send estimates, and optional budget warnings (On Device models report time and GPU-seconds at `$0`).
-  * **Task-Type Labeling (M5):** The Consultation Model classifies each turn (`code`, `writing`, `analysis`, `research`, `other`) in the same call that produces the Summary.
+  * **Task-Type Labeling (M5):** The Distillation Model classifies each turn (`code`, `writing`, `analysis`, `research`, `other`) in the same call that produces the Distillation.
   * **Roster Suggestions (M6 / P4):** Recommends cost- and contribution-optimal Active Rosters per task type (never auto-applied without user click).
 
 ### 6.3 Security, Secrets & Data Governance Matrix

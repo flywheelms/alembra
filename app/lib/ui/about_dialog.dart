@@ -28,7 +28,7 @@ String shareUrl(String ref) => '$websiteUrl/?ref=$ref';
 
 /// The message people share. Short enough for SMS, and it carries the link.
 String shareMessage(String ref) =>
-    "I'm trying Alembra, a Knowledge Development Environment: several AI models answer, my model summarizes the best "
+    "I'm trying Alembra, a Knowledge Development Environment: several AI models answer, my model distills the best "
     'of them, and I refine that into knowledge that trains my own AI model. Free and source-available: ${shareUrl(ref)}';
 
 /// Share links for each channel.
@@ -147,13 +147,13 @@ class _AboutAlembraDialogState extends State<AboutAlembraDialog> {
                       title: 'Consult multiple models at once',
                       body:
                           'Ask Frontier Models, On Device Knowledge Cloud, and Knowledge Cloud models the same question, and let the '
-                          'Consultation Model compare their answers.',
+                          'Distillation Model compare their answers.',
                     ),
                     const _Feature(
                       icon: Icons.star_outline,
                       title: 'Your refinements become training data',
                       body:
-                          'Build on the Summary and the answers, or start from scratch, and refine them with your own '
+                          'Build on the Distillation and the answers, or start from scratch, and refine them with your own '
                           'knowledge and judgment. Only your Refinements are training material.',
                     ),
                     const _Feature(

@@ -70,7 +70,7 @@ void main() {
     state.stopStreaming();
   });
 
-  test('the Consultation Model analyzes the responses once they have all arrived', () async {
+  test('the Distillation Model analyzes the responses once they have all arrived', () async {
     final state = await loadedState();
     state.newConversation();
     state.sendPrompt('Compare these');
@@ -85,7 +85,7 @@ void main() {
     }
   });
 
-  test('tabs: a Model tab per response, then Summary, then Refinement', () async {
+  test('tabs: a Model tab per response, then Distillation, then Refinement', () async {
     final state = await loadedState();
     final n = state.selectedTurn!.responses.length;
     expect(state.summaryTabIndex, n);
@@ -123,10 +123,10 @@ void main() {
     expect(turnPairs(), isEmpty);
 
     // A Refinement can be written from scratch, but not be empty, a response
-    // as it is, or the Summary as it is.
+    // as it is, or the Distillation as it is.
     expect(state.saveRefinement('   '), contains('empty'));
     expect(state.saveRefinement(' ${turn.responses[1].text}  '), contains('response as it is'));
-    if (turn.summary.isNotEmpty) expect(state.saveRefinement(turn.summary), contains('Summary as it is'));
+    if (turn.summary.isNotEmpty) expect(state.saveRefinement(turn.summary), contains('Distillation as it is'));
     expect(state.saveRefinement('My own answer.'), isNull);
 
     // The Refinement is the chosen side against every finished response.
@@ -204,7 +204,7 @@ void main() {
     expect(state.responseLabel(r), 'Response ${r.blindLabel}');
   });
 
-  test('cycleSection moves through Models, Summary and Refinement, wrapping around', () async {
+  test('cycleSection moves through Models, Distillation and Refinement, wrapping around', () async {
     final state = await loadedState();
     final n = state.selectedTurn!.responses.length;
     state.selectResponse(1);

@@ -30,9 +30,9 @@ abstract interface class GatewayClient {
   /// material.
   bool isSample(RosterModel model);
 
-  /// Streams the Consultation Model's analysis of a turn's [responses], keyed by
+  /// Streams the Distillation Model's analysis of a turn's [responses], keyed by
   /// blind label (A, B, C...) so the analysis never reveals which model wrote
-  /// which response. Which model is the Consultation Model is open (Q38).
+  /// which response. Which model is the Distillation Model is open (Q38).
   Stream<String> streamConsultation(String prompt, Map<String, String> responses);
 
   /// Checks that the model's provider is reachable.
@@ -215,7 +215,7 @@ abstract interface class RosterRepository {
 }
 
 /// The user's Knowledge Cloud and its Preference Store: every consultation,
-/// turn, response, Summary, Refinement version, Contribution Record and
+/// turn, response, Distillation, Refinement version, Contribution Record and
 /// Preference Pair, kept for the long term (Consultation K4). The On Device
 /// Knowledge Cloud's Local Model Gateway implements it first (Consultation
 /// C3); a Personal Knowledge Cloud's Gateway implements the same contract
@@ -281,7 +281,7 @@ abstract interface class KnowledgeCloudService {
   /// Records [response]'s final state: text, tokens, latency, failure.
   Future<void> recordResponse(String consultationId, String turnId, ModelResponse response);
 
-  /// Records the turn's Summary: its text, state, model and template version.
+  /// Records the turn's Distillation: its text, state, model and template version.
   Future<void> recordSummary(String consultationId, Turn turn);
 
   /// Saves [refinement] as the turn's newest version, with its Contribution

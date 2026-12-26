@@ -95,7 +95,7 @@ void main() {
     await databaseFactoryMemory.deleteDatabase('Chrome on Linux/account-acct');
   });
 
-  /// One consultation with a turn, two answers, a Summary and a Refinement.
+  /// One consultation with a turn, two answers, a Distillation and a Refinement.
   Future<void> consult(Device d, String id) async {
     final s = d.service;
     await s.createConsultation(newConsultation(id));

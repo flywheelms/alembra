@@ -193,7 +193,7 @@ enum AppShortcut {
     action: 'Next vertical tab',
     description:
         'Show the next vertical tab of the panel with focus, wrapping around: Active, Pinned and Archived in Panel 2, '
-        'Models, Summary and Refinement in Panel 3.',
+        'Models, Distillation and Refinement in Panel 3.',
     defaultKeys: ['ctrl+pagedown'],
     command: 'workbench.action.nextEditor',
     vsCodeAction: 'Open Next Editor',

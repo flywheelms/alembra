@@ -2,7 +2,7 @@
 
 The **Preference Store** keeps every Roster Consultation for the long term, in the user's Knowledge Cloud. For each consultation it holds:
 * every turn, and every response with its provenance;
-* the Summary;
+* the Distillation;
 * every Refinement version, with its Contribution Record;
 * the Preference Pairs derived from them.
 
@@ -37,8 +37,8 @@ These rules apply to every implementation:
 
 A follow-up prompt sends every model the same thread (D51, Consultation K7; `chatHistoryFor` in [`app/lib/domain/consultation.dart`](../app/lib/domain/consultation.dart)):
 * each earlier turn's prompt;
-* then what that turn carries forward: the user's saved Refinement or, without one, its finished Summary;
-* a turn with neither (the Summary failed, or had not finished when the next prompt was sent) gives the model's own answer, and is left out for a model that did not answer it.
+* then what that turn carries forward: the user's saved Refinement or, without one, its finished Distillation;
+* a turn with neither (the Distillation failed, or had not finished when the next prompt was sent) gives the model's own answer, and is left out for a model that did not answer it.
 
 So a model new to a consultation sees the same thread as the others. The model's own settings (system prompt, temperature, context window, `keep_alive`) are applied by the Gateway that serves it. Cancelling the response stream stops the answer.
 
@@ -56,7 +56,7 @@ Defined in [`app/lib/data/consultation_json.dart`](../app/lib/data/consultation_
 | `schemaVersion` | integer | `1` |
 | `id` | string | Client-generated |
 | `title` | string | The description the user gave it, or the first prompt's opening words; may be empty |
-| `createdAt`, `updatedAt` | string | `updatedAt` changes with every turn, response, Summary and Refinement |
+| `createdAt`, `updatedAt` | string | `updatedAt` changes with every turn, response, Distillation and Refinement |
 | `activeSince` | string or null | When it was opened in the Active tab; null when closed |
 | `pinnedOrder` | integer or null | Its place in the Pinned tab; null when not pinned |
 | `archivedAt` | string or null | When it was archived; null when not |
@@ -70,14 +70,14 @@ Defined in [`app/lib/data/consultation_json.dart`](../app/lib/data/consultation_
 | `schemaVersion` | integer | `1` |
 | `id`, `prompt`, `createdAt` | string | |
 | `responses` | array of responses | In the Active Roster order when the prompt was sent |
-| `summary` | object | `text`, `status` (`waiting`, `streaming`, `done`, `error`), `modelId` (the Consultation Model), `templateVersion` (the prompt template it was given), `outOfDate` (a response arrived or was retried after it ran) |
+| `summary` | object | `text`, `status` (`waiting`, `streaming`, `done`, `error`), `modelId` (the Distillation Model), `templateVersion` (the prompt template it was given), `outOfDate` (a response arrived or was retried after it ran) |
 | `refinementVersions` | array of Refinements | Oldest first; only the latest is training material |
 
 ### Response
 
 | Field | Type | Notes |
 | :--- | :--- | :--- |
-| `modelId`, `blindLabel` | string | The Model Inventory id, and the A, B, C… label used in Blind Mode and by the Summary |
+| `modelId`, `blindLabel` | string | The Model Inventory id, and the A, B, C… label used in Blind Mode and by the Distillation |
 | `text`, `status` | string | `status`: `waiting`, `streaming`, `done` or `error` |
 | `tokens` | integer | The model's own count when it reports one, otherwise the number of streamed pieces |
 | `latencyMs` | integer or null | Time to the first token, measured by the client from when the prompt was sent, so it includes loading the model |
