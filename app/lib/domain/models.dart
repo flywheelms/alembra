@@ -3,6 +3,8 @@
 /// Vocabulary follows docs/CoreLexicon.md.
 library;
 
+import 'distillation.dart';
+export 'distillation.dart';
 import 'on_device.dart';
 
 export 'on_device.dart';
@@ -379,6 +381,11 @@ class Turn {
   /// Why the Distillation failed, while [summaryStatus] is an error. Not stored.
   String? summaryError;
 
+  /// The Distillation Configuration version picked for this turn, until it
+  /// runs; null is *Latest* (D69). Not stored: the turn stores the version it
+  /// used, [summaryTemplateVersion].
+  String? requestedTemplateVersion;
+
   /// A response arrived or was retried after the Distillation ran.
   bool summaryOutOfDate = false;
 
@@ -640,52 +647,6 @@ class StewardItem {
   StewardDecision decision;
 }
 
-/// How a turn is distilled, whichever model distills it (D67). Any healthy
-/// model in the Model Inventory can be the Distillation Model: the user picks
-/// it for each turn in the Distillation tab, and these settings, edited on the
-/// Distillation Model settings page of the Model Inventory, apply to it.
-class DistillationSettings {
-  DistillationSettings({
-    this.instructions = defaultInstructions,
-    this.temperature = defaultTemperature,
-    this.version = 1,
-  });
-
-  /// The instructions sent with every Distillation: the versioned prompt
-  /// template that makes any model a Distillation Model.
-  static const defaultInstructions =
-      'You are the Distillation Model in Alembra. Several models answered the same prompt. Each response is labeled '
-      'only by a letter (A, B, C...), so you never know which model wrote it: never guess.\n\n'
-      'Compare and analyze the responses, then distill the best elements of each. Write Markdown with these '
-      'sections, citing responses by their letter:\n'
-      '## Where they agree\n'
-      '## Where they differ\n'
-      '## Likely errors\n'
-      '## Strongest elements\n'
-      '## Draft\n'
-      'The Draft merges the strongest elements into one answer for the user to refine. Never name a best response.';
-
-  static const defaultTemperature = 0.3;
-
-  String instructions;
-  double temperature;
-
-  /// Goes up by one each time [instructions] or [temperature] change. Each
-  /// turn records the version its Distillation was made with.
-  int version;
-
-  /// The version as a turn records it, such as `v3`.
-  String get versionLabel => 'v$version';
-
-  DistillationSettings copy() =>
-      DistillationSettings(instructions: instructions, temperature: temperature, version: version);
-
-  /// The message a Distillation Model is sent: the prompt, then each response
-  /// under its blind label only.
-  static String request(String prompt, Map<String, String> responses) =>
-      ['Prompt:\n$prompt', for (final e in responses.entries) 'Response ${e.key}:\n${e.value}'].join('\n\n');
-}
-
 /// App-wide configuration (stored in Firestore in the real app).
 class AppConfig {
   AppConfig({
@@ -698,8 +659,8 @@ class AppConfig {
     this.localModelGatewayUrl = defaultLocalModelGatewayUrl,
     this.cloudBudget,
     this.distillationModelId,
-    DistillationSettings? distillation,
-  }) : distillation = distillation ?? DistillationSettings();
+    DistillationConfiguration? distillation,
+  }) : distillation = distillation ?? DistillationConfiguration();
 
   static const defaultVoiceInputSeconds = 10;
 
@@ -734,12 +695,13 @@ class AppConfig {
   /// shown against it, in red once it is exceeded. Null means no budget.
   double? cloudBudget;
 
-  /// The model last picked in the Distillation tab: new turns are distilled
-  /// by it while it is healthy (D67). Each turn records its own.
+  /// The last model used to distil a turn in any consultation: new turns are
+  /// distilled by it while it is healthy (D69). Each turn records its own.
   String? distillationModelId;
 
-  /// How turns are distilled, whichever model distills them (D67).
-  DistillationSettings distillation;
+  /// The Distillation Configuration: every saved version, and the unsaved
+  /// draft (D69, D70).
+  DistillationConfiguration distillation;
 
   AppConfig copy() => AppConfig(
     isDataSteward: isDataSteward,

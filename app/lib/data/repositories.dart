@@ -30,16 +30,12 @@ abstract interface class GatewayClient {
   /// material.
   bool isSample(RosterModel model);
 
-  /// Streams [model]'s Distillation of a turn's [responses], keyed by blind
-  /// label (A, B, C...) so it never reveals which model wrote which response.
-  /// Any model can be the Distillation Model; [settings] apply to whichever
-  /// one it is (D67). A failure is a [CompletionException].
-  Stream<String> streamDistillation(
-    RosterModel model,
-    DistillationSettings settings,
-    String prompt,
-    Map<String, String> responses,
-  );
+  /// Streams [model]'s Turn Distillation (D68) for [request], assembled by
+  /// the client from the Distillation Configuration (D70). The responses are
+  /// keyed by blind label (A, B, C...), so it never reveals which model wrote
+  /// which response. Any model can be the Distillation Model (D67). A failure
+  /// is a [CompletionException].
+  Stream<String> streamDistillation(RosterModel model, DistillationRequest request);
 
   /// Checks that the model's provider is reachable.
   Future<HealthStatus> checkHealth(RosterModel model);

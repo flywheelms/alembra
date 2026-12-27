@@ -180,7 +180,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('section-summary')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('summary-body')), findsOneWidget);
-    expect(find.textContaining('Strongest elements: Response'), findsOneWidget);
+    expect(find.byKey(const Key('distilled-response')), findsOneWidget);
+    expect(find.byKey(const Key('distillation-audit')), findsOneWidget);
     expect(find.byKey(const ValueKey('response-done')), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('section-models')));
@@ -580,11 +581,14 @@ void main() {
       await tester.tap(find.byKey(const Key('open-shortcuts')));
       await tester.pumpAndSettle();
       final dialog = find.byKey(const Key('shortcuts-dialog'));
-      for (final s in AppShortcut.values) {
+      // In the order the list shows them: by category.
+      for (final s in [for (final c in ShortcutCategory.values) ...AppShortcut.values.where((s) => s.category == c)]) {
         await tester.scrollUntilVisible(
           find.descendant(of: dialog, matching: find.text(s.description)),
           100,
-          scrollable: find.descendant(of: dialog, matching: find.byType(Scrollable)).last,
+          scrollable: find
+              .descendant(of: find.byKey(const Key('shortcuts-list')), matching: find.byType(Scrollable))
+              .first,
         );
         expect(find.descendant(of: dialog, matching: find.text(s.action)), findsOneWidget);
       }

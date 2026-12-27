@@ -122,11 +122,7 @@ Map<String, Object?> appConfigToDoc(AppConfig c) => {
   'localModelGatewayUrl': c.localModelGatewayUrl,
   'cloudBudget': c.cloudBudget,
   'distillationModelId': c.distillationModelId,
-  'distillation': {
-    'instructions': c.distillation.instructions,
-    'temperature': c.distillation.temperature,
-    'version': c.distillation.version,
-  },
+  'distillation': c.distillation.toJson(),
 };
 
 AppConfig appConfigFromDoc(Map<String, Object?> d) => AppConfig(
@@ -145,15 +141,8 @@ AppConfig appConfigFromDoc(Map<String, Object?> d) => AppConfig(
       d['localModelGatewayUrl'] as String? ?? d['deviceGatewayUrl'] as String? ?? AppConfig.defaultLocalModelGatewayUrl,
   // Missing in documents written before the cloud budget, and when none is set.
   cloudBudget: (d['cloudBudget'] as num?)?.toDouble(),
-  // Both missing in documents written before the Distillation Model could be
-  // any model (D67).
+  // Missing in documents written before D67; the Distillation settings saved
+  // before D70 are read as version N.0.
   distillationModelId: d['distillationModelId'] as String?,
-  distillation: switch (d['distillation']) {
-    final Map<Object?, Object?> m => DistillationSettings(
-      instructions: m['instructions'] as String? ?? DistillationSettings.defaultInstructions,
-      temperature: (m['temperature'] as num?)?.toDouble() ?? DistillationSettings.defaultTemperature,
-      version: m['version'] as int? ?? 1,
-    ),
-    _ => null,
-  },
+  distillation: DistillationConfiguration.fromJson(d['distillation'] as Map?),
 );

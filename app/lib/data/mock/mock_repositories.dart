@@ -61,13 +61,8 @@ class MockGatewayClient implements GatewayClient {
   }
 
   @override
-  Stream<String> streamDistillation(
-    RosterModel model,
-    DistillationSettings settings,
-    String prompt,
-    Map<String, String> responses,
-  ) async* {
-    final words = mockSummaryFor(prompt, responses).split(' ');
+  Stream<String> streamDistillation(RosterModel model, DistillationRequest request) async* {
+    final words = mockSummaryFor(request.prompt, request.responses).split(' ');
     await Future<void>.delayed(tokenInterval * 3);
     for (var i = 0; i < words.length; i++) {
       yield i == 0 ? words[i] : ' ${words[i]}';

@@ -136,6 +136,7 @@ class _KeyboardShortcutsDialogState extends State<KeyboardShortcutsDialog> {
             const Divider(height: 1),
             Expanded(
               child: ListView(
+                key: const Key('shortcuts-list'),
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 children: [
                   for (final category in ShortcutCategory.values)

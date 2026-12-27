@@ -75,7 +75,7 @@ A view's glyph appears only once that view ships, and only when the user's confi
 
 The details of each page are open (Q41).
 
-**Distillation Configuration (D67, D70):** any model can be the Distillation Model, so how a turn is distilled is set once and applies to whichever model distills the turn. The configuration has its own Panel 1 view (see *Distillation Configuration view* below). *Today's build still shows a simpler page here, in Panel 3 of the Model Inventory, with the instructions, the temperature and a whole-number version; the view replaces it.*
+**Distillation Configuration (D67, D70):** any model can be the Distillation Model, so how a turn is distilled is set once and applies to whichever model distills the turn. The configuration has its own Panel 1 view (see *Distillation Configuration view* below), which replaced the Model Inventory's earlier settings page; the Model Inventory header's Distillation glyph opens it.
 
 **Local Device Doctor:** checks that this machine can run On Device Knowledge Cloud models, in Panel 3 of the Roster view. It opens from the On Device management page, from the empty On Device section, from the GPU memory status dialog, and from the command palette (`Model Inventory: Run Local Device Doctor`), and runs every check when it opens.
 
@@ -88,7 +88,7 @@ The details of each page are open (Q41).
   * **Set token** (or **Change token**): the token is validated with Hugging Face and kept only by the Local Model Gateway (D45). **Create a token** opens a short guide: open Hugging Face in the browser (its new-token page, with Read chosen) and sign in, create a Read token named *Alembra*, copy it, then **Set token**, which closes the guide and opens the token dialog. Then **Copy public key** with a link to Hugging Face's SSH keys.
 * In this preview, a **Simulate** button (a flask) switches between the web and desktop versions and makes each check report any result, so every state can be reviewed.
 
-**Distillation Configuration view (D70):** the Distillation Configuration is complex and will be reviewed and improved often, so it has its own view, laid out like VS Code's Explorer and editor. It opens from its Panel 1 glyph (proposed key `Ctrl+Shift+L`), from the Model Inventory header, from the Distillation glyph in a turn's Distillation tab (at the version that turn used), and from the command palette. The full design is in the [configuration specification](../SDLC/1-ProductManagement/DistillationModelConfigurationDialog.md#10-the-distillation-configuration-view-d70).
+**Distillation Configuration view (D70):** the Distillation Configuration is complex and will be reviewed and improved often, so it has its own view, laid out like VS Code's Explorer and editor. It opens from its Panel 1 glyph, directly below Consultation (`Ctrl+Shift+G`), from the Model Inventory header, from the Distillation glyph in a turn's Distillation tab (at the version that turn used), and from the command palette. The full design is in the [configuration specification](../SDLC/1-ProductManagement/DistillationModelConfigurationDialog.md#10-the-distillation-configuration-view-d70).
 
 * **Panel 2:** a header with **Save** (`Ctrl+S`) and **Discard**; the **version block** (the version shown, such as *2.3 · Latest · saved 26 Dec*; a **Version** drop-down of every saved version, where an older one opens read-only with **Restore this version**; **Compare…**; **Raise major version**; unsaved-changes count); then **a row for each section**, grouped as **Profile & Scope** (C1), **Prompt Specification** (C2–C8) and **Runtime & Safeguards** (C9). Each row shows *Default*, *Customized* or *Changed since …*, a dot for unsaved changes, and ▲ for a problem its check found. Below them: **Assembled prompt**, and the proposed **Try on a turn** (Q47).
 * **Panel 3:** the selected section's editor: its purpose (collapsed), a Markdown editor or controls, **Reset section to default** and **Compare with…**.
@@ -252,7 +252,8 @@ Settings > Keyboard Shortcuts (or `Ctrl+K Ctrl+S`) shows the current list in the
 | `Ctrl+Shift+M`, `Ctrl+Shift+X` | Show Model Inventory | Show Extensions (`Ctrl+Shift+X`) |
 | `Ctrl+Shift+C`, `Ctrl+Shift+O`, `Ctrl+Shift+E` | Show Consultation (Chrome keeps `Ctrl+Shift+C` for its DevTools; `O` is the second letter of c**O**nsultation) | Show Explorer (`Ctrl+Shift+E`) |
 | `Ctrl+Shift+D` | Show Dataset | *(Alembra)* |
-| `Ctrl+Shift+L` *(proposed, Q47)* | Show Distillation Configuration (`D` is Dataset's; `L` is in distil**L**ation) | *(Alembra)* |
+| `Ctrl+Shift+G` | Show Distillation Configuration (`D` is Dataset's, and `Ctrl+Shift+L` is VS Code's Select All Occurrences; like Source Control, the view saves and compares versions) | Show Source Control |
+| `Ctrl+S` | Save the Distillation Configuration as a new version (in that view only) | Save |
 | `Ctrl+Shift+T`, `Ctrl+Shift+R` | Show Knowledge Cloud Training (Chrome keeps `Ctrl+Shift+T` to reopen a closed tab; `R` is the second letter of t**R**aining) | *(Alembra)* |
 | `Ctrl+Shift+A` | Show Account (Chrome may keep it for its tab search) | *(Alembra)* |
 | `Ctrl+N` | New conversation | New Untitled Text File |

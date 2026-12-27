@@ -236,6 +236,10 @@ class ChatRequest(BaseModel):
     contextWindow: int | None = None
     #: Ollama `keep_alive`, as for [LoadRequest].
     keepAlive: str | None = None
+    #: Nucleus sampling, and a lower limit on the answer's length, such as a
+    #: Distillation Configuration's (D70). Older clients send neither.
+    topP: float | None = None
+    maxTokens: int | None = None
 
 
 def _sse(event: str, data: dict) -> bytes:
@@ -398,6 +402,8 @@ def _device_router(device: Device) -> APIRouter:
             temperature=body.temperature,
             context_window=body.contextWindow,
             keep_alive=body.keepAlive,
+            top_p=body.topP,
+            max_tokens=body.maxTokens,
         )
 
         async def events() -> AsyncIterator[bytes]:

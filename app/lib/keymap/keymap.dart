@@ -79,6 +79,15 @@ enum AppShortcut {
     command: 'workbench.action.openGlobalKeybindings',
     vsCodeAction: 'Keyboard Shortcuts',
   ),
+  saveDistillation(
+    category: ShortcutCategory.general,
+    action: 'Save Distillation Configuration',
+    description: 'In the Distillation Configuration, save your changes as a new version.',
+    defaultKeys: ['ctrl+s'],
+    command: 'workbench.action.files.save',
+    vsCodeAction: 'Save',
+    browserMayCapture: true,
+  ),
   toggleSidePanel(
     category: ShortcutCategory.views,
     action: 'Show or hide Panel 2',
@@ -117,6 +126,17 @@ enum AppShortcut {
     // Chrome keeps Ctrl+Shift+C for its DevTools; Ctrl+Shift+O still works.
     browserMayCapture: true,
     browserKeeps: ['ctrl+shift+c'],
+  ),
+  showDistillation(
+    category: ShortcutCategory.views,
+    action: 'Show Distillation Configuration',
+    description: 'Open the Distillation Configuration: its versions and its sections.',
+    // G as in Source Control: versions you save and compare. Ctrl+Shift+L is
+    // VS Code's Select All Occurrences, so it is not used.
+    defaultKeys: ['ctrl+shift+g'],
+    command: 'workbench.view.scm',
+    vsCodeAction: 'Show Source Control',
+    browserMayCapture: true,
   ),
   showRoster(
     category: ShortcutCategory.views,

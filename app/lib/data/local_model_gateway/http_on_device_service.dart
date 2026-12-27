@@ -214,6 +214,8 @@ class HttpOnDeviceService implements OnDeviceService, LocalModelGatewayEndpoint 
     double? temperature,
     int? contextWindow,
     String? keepAlive,
+    double? topP,
+    int? maxTokens,
   }) {
     var finished = false;
     return _sse<CompletionEvent>(
@@ -226,6 +228,9 @@ class HttpOnDeviceService implements OnDeviceService, LocalModelGatewayEndpoint 
         'temperature': ?temperature,
         'contextWindow': ?contextWindow,
         'keepAlive': ?keepAlive,
+        // Older Local Model Gateways ignore these (D70).
+        'topP': ?topP,
+        'maxTokens': ?maxTokens,
       },
       onEvent: (event, body, out) {
         switch (event) {

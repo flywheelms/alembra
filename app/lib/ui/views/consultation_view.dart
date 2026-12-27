@@ -14,6 +14,7 @@ import '../workbench.dart';
 import '../consultation_sharing.dart';
 import '../widgets/common.dart';
 import '../widgets/consultation_import_icon.dart';
+import '../widgets/distillation_icon.dart';
 import '../widgets/refinement_icon.dart';
 import 'add_on_device_model.dart' show showAddOnDeviceModel;
 
@@ -577,7 +578,7 @@ class _SectionRail extends StatelessWidget {
             key: ValueKey('section-${s.name}'),
             icon: switch (s) {
               ConsultationSection.models => const Icon(Icons.hub_outlined, size: 18),
-              ConsultationSection.summary => const Icon(Icons.insights_outlined, size: 18),
+              ConsultationSection.summary => const DistillationIcon(size: 18),
               // The logo's drop, in Memory Amber: filled once a Refinement is saved.
               ConsultationSection.refinement => RefinementIcon(size: 18, saved: turn.refinement != null),
             },
@@ -637,9 +638,10 @@ class _TabbedResponses extends StatelessWidget {
   }
 }
 
-/// The Distillation tab: the Distillation Model's analysis of the responses.
-/// Its header picks the turn's Distillation Model from every healthy model in
-/// the Model Inventory (D67).
+/// The Distillation tab: the Turn Distillation (D68). Its header picks the
+/// turn's Distillation Model from every healthy model in the Model Inventory
+/// (D67) and the configuration version, *Latest* first (D69). The Distilled
+/// Response comes first; how it was distilled (O1–O5) folds away below it.
 class _SummaryBody extends StatelessWidget {
   const _SummaryBody({required this.turn});
 
@@ -647,14 +649,19 @@ class _SummaryBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final state = AppScope.of(context);
     final theme = Theme.of(context);
+    final done = turn.summary.isNotEmpty;
+    final parts = done ? TurnDistillationParts.parse(turn.summary) : null;
     final text = switch (turn.summaryStatus) {
-      _ when turn.summary.isNotEmpty => turn.summary,
+      _ when parts != null => parts.distilledResponse,
       ResponseStatus.waiting => 'The Distillation Model analyzes the responses once they have all arrived.',
       ResponseStatus.streaming => 'Analyzing…',
       ResponseStatus.error => turn.summaryError ?? 'The Distillation Model could not distill this turn.',
       _ => 'No analysis: the responses were stopped before the Distillation Model ran.',
     };
+    final body = theme.textTheme.bodyMedium?.copyWith(height: 1.5);
+    final used = turn.summaryTemplateVersion;
     return Column(
       key: const ValueKey('summary-body'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -664,31 +671,35 @@ class _SummaryBody extends StatelessWidget {
           color: theme.colorScheme.surfaceContainerLow,
           child: Row(
             children: [
-              // The Distillation glyph opens the settings, as in the Model
-              // Inventory's header.
+              // The Distillation glyph opens the configuration this turn used.
               IconButton(
                 key: const Key('open-distillation-settings'),
-                tooltip: 'Distillation Model settings',
+                tooltip: 'Distillation Configuration',
                 visualDensity: VisualDensity.compact,
                 iconSize: 16,
-                icon: const Icon(Icons.insights_outlined),
-                onPressed: AppScope.of(context).openDistillationSettings,
+                icon: const DistillationIcon(size: 16),
+                onPressed: () => state.openDistillationConfiguration(version: _versionLabel(used)),
               ),
               Text('Distillation Model', style: theme.textTheme.labelMedium),
               const SizedBox(width: 8),
-              Flexible(child: DistillationModelPicker(turn: turn)),
+              Flexible(flex: 3, child: DistillationModelPicker(turn: turn)),
+              const SizedBox(width: 12),
+              Text('Version', style: theme.textTheme.labelMedium),
               const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  [
-                    countOf(turn.responses.length, 'response'),
-                    // Sample Distillations record no settings version.
-                    if (turn.summaryTemplateVersion case final v? when RegExp(r'^v\d+$').hasMatch(v)) 'settings $v',
-                  ].join(' · '),
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelSmall,
+              Flexible(flex: 2, child: DistillationVersionPicker(turn: turn)),
+              const SizedBox(width: 8),
+              if (isSelfJudge(turn))
+                const Tooltip(
+                  message:
+                      'The Distillation Model also answered this turn: it judges its own response among the others',
+                  child: Chip(
+                    key: Key('self-judge-badge'),
+                    label: Text('Self-Judge'),
+                    visualDensity: VisualDensity.compact,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
                 ),
-              ),
+              const Spacer(),
               const OpenQuestionBadge('Q38', tooltip: 'When the Distillation Model runs: Q38'),
             ],
           ),
@@ -696,7 +707,27 @@ class _SummaryBody extends StatelessWidget {
         Expanded(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(16),
-            child: SelectableText(text, style: theme.textTheme.bodyMedium?.copyWith(height: 1.5)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SelectableText(text, key: const Key('distilled-response'), style: body),
+                if (parts != null && parts.audit.isNotEmpty)
+                  Theme(
+                    data: theme.copyWith(dividerColor: Colors.transparent),
+                    child: ExpansionTile(
+                      key: const Key('distillation-audit'),
+                      tilePadding: EdgeInsets.zero,
+                      title: Text('How this was distilled', style: theme.textTheme.titleSmall),
+                      subtitle: Text(
+                        'The claims, agreements, conflicts and gaps the Distillation Model found',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [SelectableText(parts.audit, style: body)],
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
         Container(
@@ -710,6 +741,57 @@ class _SummaryBody extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// A recorded configuration version as a label: `N.N`, or the legacy `vN`
+/// read as `N.0`. Null for anything else, such as a sample's.
+String? _versionLabel(String? v) => switch (v) {
+  final v? when RegExp(r'^\d+\.\d+$').hasMatch(v) => v,
+  final v? when RegExp(r'^v\d+$').hasMatch(v) => '${v.substring(1)}.0',
+  _ => null,
+};
+
+/// Picks the configuration version that distills a turn: *Latest*, or any
+/// saved version (D69). The turn records the version it actually used.
+class DistillationVersionPicker extends StatelessWidget {
+  const DistillationVersionPicker({super.key, required this.turn});
+
+  final Turn turn;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final theme = Theme.of(context);
+    final config = state.config.distillation;
+    final picked = state.distillationVersionPickedFor(turn);
+    final value = picked != null && config.version(picked) != null ? picked : null;
+    return Tooltip(
+      message: value == null
+          ? 'The latest configuration version (${config.latest.label})'
+          : 'An older configuration version: the latest is ${config.latest.label}',
+      child: DropdownButton<String?>(
+        key: const Key('distillation-version-dropdown'),
+        value: value,
+        isDense: true,
+        isExpanded: true,
+        underline: const SizedBox.shrink(),
+        style: theme.textTheme.bodyMedium,
+        items: [
+          DropdownMenuItem(
+            value: null,
+            child: Text('Latest (${config.latest.label})', overflow: TextOverflow.ellipsis),
+          ),
+          for (final v in config.versions.reversed.skip(1))
+            DropdownMenuItem(
+              key: ValueKey('distillation-version-option-${v.label}'),
+              value: v.label,
+              child: Text('${v.label} · older', overflow: TextOverflow.ellipsis),
+            ),
+        ],
+        onChanged: (label) => state.setDistillationVersion(turn, label),
+      ),
     );
   }
 }
@@ -746,6 +828,7 @@ class DistillationModelPicker extends StatelessWidget {
         key: const Key('distillation-model-picker'),
         value: current,
         isDense: true,
+        isExpanded: true,
         underline: const SizedBox.shrink(),
         style: theme.textTheme.bodyMedium,
         hint: const Text('None healthy'),
@@ -796,7 +879,9 @@ class _RefinementBodyState extends State<_RefinementBody> {
   /// The text "Start from" would copy, or null when [_source] has none yet.
   String? _sourceText(Turn t) {
     if (_source == summarySource) {
-      return t.summaryStatus == ResponseStatus.done && t.summary.isNotEmpty ? t.summary : null;
+      return t.summaryStatus == ResponseStatus.done && t.summary.isNotEmpty
+          ? TurnDistillationParts.parse(t.summary).distilledResponse
+          : null;
     }
     final r = t.responses.where((r) => r.modelId == _source && r.status == ResponseStatus.done).firstOrNull;
     return r?.text;

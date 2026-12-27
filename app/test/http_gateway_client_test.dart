@@ -127,28 +127,42 @@ void main() {
     });
   });
 
-  test('an On Device Distillation Model distills through the Local Model Gateway, with the settings (D67)', () async {
-    final settings = DistillationSettings(instructions: 'Distill.', temperature: 0.1);
-    final text = await client.streamDistillation(onDevice(systemPrompt: 'Be brief.'), settings, 'Capital?', {
-      'A': 'Rome',
-      'B': 'Roma',
-    }).join();
-    expect(text, 'Rome');
-    expect(adapter.request!.uri.path, '/api/v1/device/models/hf.co/unsloth/phi-4-GGUF%3AQ4_K_M/chat');
-    expect(adapter.body, {
-      'messages': [
-        {'role': 'user', 'content': 'Prompt:\nCapital?\n\nResponse A:\nRome\n\nResponse B:\nRoma'},
-      ],
-      // The settings replace the model's own system prompt and temperature.
-      'systemPrompt': 'Distill.',
-      'temperature': 0.1,
-      'contextWindow': 16384,
-      'keepAlive': '30m',
-    });
-  });
+  DistillationRequest request(DistillationContent content) => DistillationRequest.assemble(
+    content,
+    turnDate: DateTime(2026, 12, 26),
+    prompt: 'Capital?',
+    responses: {'A': 'Rome', 'B': 'Roma'},
+    order: ['A', 'B'],
+  );
+
+  test(
+    'an On Device Distillation Model distills through the Local Model Gateway, with the configuration (D67)',
+    () async {
+      final content = DistillationContent(temperature: 0.1, topP: 0.8, maxOutputTokens: 4096);
+      final r = request(content);
+      final text = await client.streamDistillation(onDevice(systemPrompt: 'Be brief.'), r).join();
+      expect(text, 'Rome');
+      expect(adapter.request!.uri.path, '/api/v1/device/models/hf.co/unsloth/phi-4-GGUF%3AQ4_K_M/chat');
+      expect(adapter.body, {
+        'messages': [
+          {'role': 'user', 'content': r.userMessage},
+        ],
+        // The configuration replaces the model's own system prompt and sampling.
+        'systemPrompt': content.systemMessage(),
+        'temperature': 0.1,
+        'topP': 0.8,
+        'maxTokens': 4096,
+        'contextWindow': 16384,
+        'keepAlive': '30m',
+      });
+      // The responses are blind and isolated as untrusted input (C7).
+      expect(r.userMessage, contains('<untrusted_response id="Response A"'));
+      expect(r.userMessage, isNot(contains('phi-4')));
+    },
+  );
 
   test('any other Distillation Model distills in the sample Gateway', () async {
-    final text = await client.streamDistillation(frontier(), DistillationSettings(), 'Capital?', {'A': 'Rome'}).join();
+    final text = await client.streamDistillation(frontier(), request(DistillationContent())).join();
     expect(text, contains('Response A'));
     expect(adapter.request, isNull);
   });
