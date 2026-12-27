@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../domain/models.dart';
 import '../../state/app_state.dart';
-import '../brand.dart';
 import '../widgets/common.dart';
+import '../widgets/refinement_icon.dart';
 
 const _tagOptions = ['architecture', 'writing', 'code', 'strategy', 'style'];
 
@@ -225,11 +225,7 @@ class _ResponseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Section(
     title: title,
-    trailing: Icon(
-      chosen ? Icons.edit_note : Icons.smart_toy_outlined,
-      size: 16,
-      color: chosen ? AlembraColors.memory : null,
-    ),
+    trailing: chosen ? const RefinementIcon(size: 16, saved: true) : const Icon(Icons.smart_toy_outlined, size: 16),
     child: TextFormField(
       initialValue: text,
       minLines: 3,

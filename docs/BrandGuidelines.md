@@ -169,6 +169,7 @@ Never let color be the only signal: pair it with an icon, a label, or a shape (a
   | Empty circle | Not running, or skipped | Offline model, a skipped Doctor check |
 
   * The selected Frontier Model label is white on Frontier Coral (4.3:1), slightly below the 4.5:1 that WCAG asks for normal-size text. It passes for icons and large text.
+* **The Refinement drop.** The Refinement's glyph is the logo's drop, drawn by `RefinementIcon` (`app/lib/ui/widgets/refinement_icon.dart`) on Material's 24-unit grid with 2-unit strokes, like the outlined icons beside it. It is always Memory Amber, the color of retained memory, because the Refinement is the value the app exists to create. Its state is also shown by shape, so color is never the only signal: an **outline divided down the middle** (where the logo's two facets meet) until a Refinement is saved, then **filled** with the two facets, Memory Amber (Refinements, the SFT signal) and Memory Amber Deep (Preference Pairs, the DPO signal). It appears on the Refinement vertical tab, on refined turns in Panel 2, at the head of the Refinement tab, and on the chosen side of a Preference Pair in the Dataset view.
 * The mark is drawn natively by `AlembraMark` in `app/lib/ui/brand.dart` (same geometry as the SVG, no SVG package needed) and appears on the loading screen.
 * Palette constants live in `AlembraColors` in the same file; keep the mark's colors in step with `build.py`. The `LlmTypeBrand` extension on `LlmType` gives each category's `fillColor`, `selectedForegroundColor`, `outlineColor`, and `icon`.
 
