@@ -86,6 +86,7 @@ When a superior open-weight model is released, neither individuals nor teams sta
 * **Source-Available (BSL 1.1):** Zero license-gating: every feature is free for individuals, organizations, and commercially hosted Knowledge Clouds. The whole backend can be deployed into an account the user or organization owns. Only a commercial competing user interface or white-labeled client needs a Commercial License (see [LicenseConsiderations.md](LicenseConsiderations.md)).
 * **Your Data in Your Accounts:** In a self-run Knowledge Cloud, prompts, Preference Pairs, memory, and weights stay in the user's own cloud account, and On Device Knowledge Cloud models keep working with no network at all. The Alembra-hosted option trades some of that control for convenience, and says so plainly.
 * **BYOM Governance:** Explicit per-model controls govern which outputs feed RAG archiving versus Continual Training.
+* **Tight Data Control When Needed:** Deleting a consultation with its data removes it from Google Drive and erases it from every device's local copy (D73). Two Account settings, both off by default, tighten that for sensitive research or regulated data: **Skip the Trash when deleting** (D72) and **Erase this device's copy when signing out** (D74). The limits deletion cannot reach are documented in [GoogleDrive.md](GoogleDrive.md#deleting-sensitive-data).
 
 ## 6. Shared Knowledge Clouds for Teams and Organizations
 A Shared Knowledge Cloud turns Alembra into an organizational intelligence platform:
@@ -108,7 +109,7 @@ A Shared Knowledge Cloud turns Alembra into an organizational intelligence platf
 | **Researchers and analysts** | Researchers, journalists, policy and market analysts, due-diligence teams | Shared blind spots, and the dissenting answer lost | Agreement strength, flags on agreement that may be a shared blind spot, the root causes of disagreement, the minority view kept; each turn records its Distillation Model and configuration version (D67, D69) |
 | **Model trainers and AI builders** | Fine-tuning practitioners, applied AI teams, builders of domain models | Scarce preference data, detached from real prompts | Refinements from real consultations and their Preference Pairs, exported as JSONL for SFT and DPO. Model output, answers or Distillations, is never training material (D47) |
 | **Organizations with hard-won expertise** | Engineering organizations, advisory firms, boutique practices, R&D departments | Institutional knowledge that evaporates | A Shared Knowledge Cloud in the organization's own cloud (27.4) |
-| **Privacy-conscious teams** | Healthcare, legal, finance and others careful about where data goes | Sensitive context sent to one cloud API | On Device Knowledge Cloud models beside Frontier Models, per-model training switches, Offline Lock. Alembra makes no compliance claims; Frontier providers' terms apply |
+| **Privacy-conscious teams** | Healthcare, legal, finance and others careful about where data goes | Sensitive context sent to one cloud API | On Device Knowledge Cloud models beside Frontier Models, per-model training switches, Offline Lock, deletion that reaches Drive and every device, and optional settings to skip Drive's Trash and erase a device's copy at sign-out (D72 to D74). Alembra makes no compliance claims; Frontier providers' terms apply |
 | **Engineering leaders avoiding lock-in** | CTOs, VPs of Engineering, technical leads | One vendor, model drift, leaderboards that don't reflect their work | Side-by-side comparison on real prompts; refined knowledge kept as data, so switching models loses nothing (Re-hydration, 27.3) |
 | **Independent experts** | Solo consultants, technical authors, advisors, fractional executives | Generic AI pulling their thinking toward the average | A Personal Knowledge Cloud trained on their own refinements (27.2) |
 
@@ -122,6 +123,7 @@ No GPU is required; On Device Knowledge Cloud models are an option for those who
 * **Institutional memory:** *Your best judgment shouldn't vanish when the chat tab closes.*
 * **No lock-in:** *Keep the knowledge, swap the models.*
 * **Audit first:** *Don't average five guesses. Audit the roster, expose the errors, refine the answer.*
+* **Tight control:** *Delete means deleted: from your Drive and every device.* Name its limits alongside it.
 * **From use to asset:** *Every consultation you refine can make your next model smarter.* Only refined answers train, never a Distillation alone (D47).
 
 Avoid claims the product cannot back: the Distilled Response is a starting point for the user's Refinement, not an authoritative answer; Alembra holds no compliance certifications; model switching keeps the user's data but retraining takes time.

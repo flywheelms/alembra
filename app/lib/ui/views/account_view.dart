@@ -62,7 +62,10 @@ class AccountDetail extends StatelessWidget {
           child: DetailBody(
             children: [
               const _GoogleAccountSection(),
-              if (state.account != null && state.services.driveRoot != null) const _GoogleDriveSection(),
+              if (state.account != null && state.services.driveRoot != null) ...[
+                const _GoogleDriveSection(),
+                const _DataProtectionSection(),
+              ],
               Section(
                 title: 'Personal Knowledge Cloud',
                 trailing: const OpenQuestionBadge('Q31', tooltip: 'What the Alembra-hosted option is: Q31'),
@@ -229,6 +232,80 @@ class _GoogleAccountSection extends StatelessWidget {
   }
 }
 
+/// Settings that tighten how the user's data is handled, each off by
+/// default and each saying what it means in either position (D72, D74).
+class _DataProtectionSection extends StatelessWidget {
+  const _DataProtectionSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final config = state.config;
+    return Section(
+      title: 'Data protection',
+      child: Column(
+        key: const Key('data-protection'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Each setting is off by default. Turn them on for data that must be tightly controlled.'),
+          const SizedBox(height: 4),
+          _Setting(
+            key: const Key('skip-trash-on-delete'),
+            explanationKey: const Key('skip-trash-explanation'),
+            value: config.skipTrashOnDelete,
+            onChanged: state.setSkipTrashOnDelete,
+            title: 'Skip the Trash when deleting',
+            explanation: config.skipTrashOnDelete
+                ? 'A consultation you delete with its data is deleted from Google Drive at once. '
+                      'It cannot be recovered from the Trash.'
+                : 'A consultation you delete with its data goes to Google Drive\'s Trash, '
+                      'where it can be recovered for 30 days.',
+          ),
+          _Setting(
+            key: const Key('wipe-on-sign-out'),
+            explanationKey: const Key('wipe-on-sign-out-explanation'),
+            value: config.wipeLocalCopyOnSignOut,
+            onChanged: state.setWipeLocalCopyOnSignOut,
+            title: "Erase this device's copy when signing out",
+            explanation: config.wipeLocalCopyOnSignOut
+                ? "Signing out erases this device's copy of your consultations. "
+                      'Signing in again downloads them from Google Drive.'
+                : 'This device keeps its copy of your consultations after you sign out, '
+                      'so signing in again opens them at once.',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Setting extends StatelessWidget {
+  const _Setting({
+    super.key,
+    required this.explanationKey,
+    required this.value,
+    required this.onChanged,
+    required this.title,
+    required this.explanation,
+  });
+
+  final Key explanationKey;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  final String title;
+  final String explanation;
+
+  @override
+  Widget build(BuildContext context) => SwitchListTile(
+    contentPadding: EdgeInsets.zero,
+    dense: true,
+    value: value,
+    onChanged: onChanged,
+    title: Text(title),
+    subtitle: Text(explanation, key: explanationKey),
+  );
+}
+
 /// Asks before signing out, and warns when changes have not reached Drive.
 Future<void> confirmSignOut(BuildContext context) async {
   final state = AppScope.of(context);
@@ -238,10 +315,16 @@ Future<void> confirmSignOut(BuildContext context) async {
     builder: (context) => AlertDialog(
       title: const Text('Sign out of Google?'),
       content: Text(
-        pending == 0
-            ? 'Alembra will ask you to sign in again before you can use it.'
-            : '$pending ${pending == 1 ? 'change has' : 'changes have'} not been saved to Google Drive yet, '
-                  'and will be lost if you sign out now.',
+        [
+          if (pending == 0)
+            'Alembra will ask you to sign in again before you can use it.'
+          else
+            '$pending ${pending == 1 ? 'change has' : 'changes have'} not been saved to Google Drive yet, '
+                'and will be lost if you sign out now.',
+          if (state.config.wipeLocalCopyOnSignOut)
+            "This device's copy of your consultations will be erased. Signing in again downloads them from Google Drive.",
+        ].join('\n\n'),
+        key: const Key('sign-out-message'),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
@@ -299,23 +382,6 @@ class _GoogleDriveSection extends StatelessWidget {
             const SizedBox(height: 8),
             InfoRow('Folder', folder.name),
           ],
-          const SizedBox(height: 8),
-          SwitchListTile(
-            key: const Key('skip-trash-on-delete'),
-            contentPadding: EdgeInsets.zero,
-            dense: true,
-            value: state.config.skipTrashOnDelete,
-            onChanged: state.setSkipTrashOnDelete,
-            title: const Text('Skip the Trash when deleting'),
-            subtitle: Text(
-              state.config.skipTrashOnDelete
-                  ? 'A consultation you delete with its data is deleted from Google Drive at once. '
-                        'It cannot be recovered from the Trash.'
-                  : 'A consultation you delete with its data goes to Google Drive\'s Trash, '
-                        'where it can be recovered for 30 days.',
-              key: const Key('skip-trash-explanation'),
-            ),
-          ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,

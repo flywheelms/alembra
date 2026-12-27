@@ -24,9 +24,13 @@ import 'sync_record.dart';
 /// Opens the local copy named for one Google account.
 typedef OpenLocalStore = Future<LocalStore> Function(String name);
 
+/// Erases the local copy named for one Google account.
+typedef DeleteLocalStore = Future<void> Function(String name);
+
 class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
   DriveKnowledgeCloudService({
     required this.openStore,
+    required this.deleteStore,
     required this.deviceName,
     required this.fallback,
     this.pollInterval = const Duration(seconds: 15),
@@ -36,6 +40,7 @@ class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
        _random = random ?? Random.secure();
 
   final OpenLocalStore openStore;
+  final DeleteLocalStore deleteStore;
 
   /// This device's name in records, such as `Chrome on Linux`.
   final String deviceName;
@@ -104,6 +109,15 @@ class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
     _state = fold(_records);
     await _eraseDeleted(); // In case the app stopped before it could.
     _status.value = SyncStatus(pending: await store.pendingCount());
+  }
+
+  /// Closes the local copy and erases it from the device (signing out with
+  /// **Erase this device's copy when signing out**, D74). Changes still in
+  /// the outbox are lost; it can be rebuilt from Drive by signing in again.
+  Future<void> wipe() async {
+    final account = _account;
+    await close();
+    if (account != null) await deleteStore('account-$account');
   }
 
   /// Closes the local copy (signing out). It stays on the device.

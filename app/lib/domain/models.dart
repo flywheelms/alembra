@@ -669,6 +669,7 @@ class AppConfig {
     this.cloudBudget,
     this.distillationModelId,
     this.skipTrashOnDelete = false,
+    this.wipeLocalCopyOnSignOut = false,
     DistillationConfiguration? distillation,
   }) : distillation = distillation ?? DistillationConfiguration();
 
@@ -714,6 +715,10 @@ class AppConfig {
   /// Trash, where it can be recovered for 30 days.
   bool skipTrashOnDelete;
 
+  /// Signing out erases this device's local copy of the Preference Store
+  /// (D74). Off by default: it stays, so signing back in opens it at once.
+  bool wipeLocalCopyOnSignOut;
+
   /// The Distillation Configuration: every saved version, and the unsaved
   /// draft (D69, D70).
   DistillationConfiguration distillation;
@@ -729,6 +734,7 @@ class AppConfig {
     cloudBudget: cloudBudget,
     distillationModelId: distillationModelId,
     skipTrashOnDelete: skipTrashOnDelete,
+    wipeLocalCopyOnSignOut: wipeLocalCopyOnSignOut,
     distillation: distillation.copy(),
   );
 }

@@ -25,6 +25,7 @@ This document covers signing in, what is stored where, how it is laid out in Dri
 | **G6** | **The public preview** at alembra.org/preview (alembra.org/app until it became the real app) keeps working without sign-in. It shows sample data, saves nothing, and says so in a banner. | Decided 2026-12-24 |
 | **G7** | **Device settings and secrets stay on the device** (see [What is stored where](#what-is-stored-where)). | Decided 2026-12-24 |
 | **G9** | **Deleting with the data erases every device's local copy** (D73), for research data that must be tightly controlled. Its records, including Preference Pair reviews and changes still waiting to upload, are erased from the deleting device at once and from each other device when it next syncs; only the tombstone, which holds no content, is kept. The local database is then compacted, so the deleted text is not left in the file. See [Deleting sensitive data](#deleting-sensitive-data). | Decided 2026-12-27 |
+| **G10** | **Signing out can erase the device's local copy** (D74). **Erase this device's copy when signing out**, in the Account view's **Data protection** section, is off by default. When on, signing out deletes the account's local database (the file on desktop, the IndexedDB database on the web); signing in again downloads it from Drive. The sign-out dialog says so, and warns as before about changes not yet uploaded, which would be lost. | Decided 2026-12-27 |
 | **G8** | **Deleting with the data uses Drive's Trash** (D72). Once its tombstone is uploaded, a consultation's folder goes to the Trash, where the user can recover it for 30 days. **Skip the Trash when deleting**, in the Account view's Google Drive section, is off by default; when on, the folder is deleted for good at once. The tombstone records the choice, so it holds even if the upload waits in the outbox. | Decided 2026-12-27 |
 
 ---
@@ -67,7 +68,7 @@ This document covers signing in, what is stored where, how it is laid out in Dri
 | Where | What |
 | :--- | :--- |
 | **Drive** (the only lasting copy) | Consultations, turns, responses with provenance, Distillations, Refinement versions, Contribution Records, Preference Pair reviews, what Model Analytics records, the Model Inventory, and the settings that follow the user: keyboard shortcuts, Blind Mode, Distillation Model, Training Modes |
-| **The device's local copy** | Everything in Drive, plus the outbox and the changes-feed position. It can always be rebuilt from Drive |
+| **The device's local copy** | Everything in Drive, plus the outbox and the changes-feed position. It can always be rebuilt from Drive. It stays after signing out, unless **Erase this device's copy when signing out** is on (D74) |
 | **The device only** (never synced) | The Gateway and Local Model Gateway URLs, Offline Lock, zoom, window and panel sizes, per-turn view state (Consultation K9), which Panel 2 tab is shown, and the device's own name and replica id |
 | **Never stored by the client** | Provider API keys and the Hugging Face token: they stay in the Gateway (D7, D45). The Google refresh token is kept only in the desktop's credential store |
 
@@ -237,7 +238,7 @@ The Drive code is the same Dart on both platforms (the `googleapis` package over
 
 What it cannot reach, which a data-handling policy should cover:
 
-* **A device that never syncs again** keeps its copy until it does: one that is signed out, switched off or lost. Signing out leaves the local copy on the device.
+* **A device that never syncs again** keeps its copy until it does: one that is signed out, switched off or lost. Signing out leaves the local copy on the device, unless **Erase this device's copy when signing out** is on (D74), which closes this gap for devices that are signed out.
 * **Files already exported** (Dataset or consultation exports) are outside Alembra.
 * **Frontier Model providers** keep prompts and responses under their own terms. The Local Model Gateway logs no prompts or responses; Ollama keeps none unless its debug logging (`OLLAMA_DEBUG`) is on.
 * **The browser's own storage:** on the web, IndexedDB deletes the records, but the browser decides when the space on disk is reused.

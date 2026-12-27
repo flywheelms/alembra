@@ -92,6 +92,7 @@ Future<void> main() async {
             ? MockKnowledgeCloudService()
             : DriveKnowledgeCloudService(
                 openStore: openLocalStore,
+                deleteStore: deleteLocalStore,
                 deviceName: _deviceName(),
                 fallback: MockKnowledgeCloudService(),
               ),

@@ -32,6 +32,7 @@ class Device {
   Device(this.drive, this.name, {Duration skew = Duration.zero, int seed = 1}) : link = DeviceLink(drive) {
     service = DriveKnowledgeCloudService(
       openStore: (account) => LocalStore.open(databaseFactoryMemory, '$name/$account'),
+      deleteStore: (account) => databaseFactoryMemory.deleteDatabase('$name/$account'),
       deviceName: name,
       fallback: MockKnowledgeCloudService(seeded: false),
       pollInterval: const Duration(hours: 1),
@@ -217,6 +218,21 @@ void main() {
       a.offline = false;
       await a.service.sync();
       expect(drive.contents('record').map((r) => r['kind']), ['consultation.deleted']);
+    });
+
+    test("wiping erases this device's local copy; signing in again rebuilds it from Drive", () async {
+      await a.start();
+      await consult(a, 'c1');
+      await a.service.sync();
+      await a.service.wipe();
+      expect(a.service.isOpen, isFalse);
+      final left = await LocalStore.open(databaseFactoryMemory, '${a.name}/account-acct');
+      expect(await left.records(), isEmpty);
+      expect(await left.meta<String>('pageToken'), isNull);
+      await left.close();
+
+      await a.start();
+      expect((await a.consultation('c1')).turns.single.refinement!.text, 'Eleven dollars.');
     });
 
     test("each consultation's Blind Mode reaches the other device, and only that consultation's", () async {
@@ -525,6 +541,7 @@ void main() {
   test('the sync status starts idle before an account is open', () {
     final s = DriveKnowledgeCloudService(
       openStore: (_) => throw StateError('not opened'),
+      deleteStore: (_) async {},
       deviceName: 'x',
       fallback: MockKnowledgeCloudService(seeded: false),
     );

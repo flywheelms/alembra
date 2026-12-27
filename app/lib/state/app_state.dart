@@ -345,6 +345,10 @@ class AppState extends ChangeNotifier {
   Future<void> signOut() async {
     await services.auth.signOut();
     account = null;
+    // With the setting on, this device's copy is erased, not just closed (D74).
+    if (services.knowledgeCloud case final DriveKnowledgeCloudService store when config.wipeLocalCopyOnSignOut) {
+      await store.wipe();
+    }
     await _openKnowledgeFor(null);
     signInError = null;
     driveStatus = DriveStatus.notConnected;
@@ -2014,6 +2018,11 @@ class AppState extends ChangeNotifier {
     if (_stored.remove(id)) _persist((s) => s.delete(id, skipTrash: skipTrash));
     notifyListeners();
   }
+
+  /// Whether signing out erases this device's local copy (D74).
+  Future<void> setWipeLocalCopyOnSignOut(bool value) => value == config.wipeLocalCopyOnSignOut
+      ? Future.value()
+      : saveConfig(config.copy()..wipeLocalCopyOnSignOut = value);
 
   /// Whether a consultation deleted with its data skips Google Drive's Trash
   /// (D72).
