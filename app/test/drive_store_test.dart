@@ -130,6 +130,25 @@ void main() {
       expect(await b.snapshot(), await a.snapshot());
     });
 
+    test('a consultation removed from the lists on one device is removed on another, its data kept', () async {
+      await a.start();
+      await consult(a, 'c1');
+      await a.service.setPinned('c1', true);
+      await a.service.remove('c1');
+      await a.service.sync();
+
+      await b.start();
+      for (final tab in ConsultationTab.values) {
+        expect((await b.service.listConsultations(tab: tab)).items.map((h) => h.id), isNot(contains('c1')));
+      }
+      final c = await b.consultation('c1');
+      expect(c.isRemoved, isTrue);
+      expect(c.pinnedOrder, isNull);
+      expect(c.turns.single.refinement!.text, 'Eleven dollars.');
+      expect((await b.service.listPairs()).map((p) => p.id), unorderedEquals(['c1-t1~a', 'c1-t1~b']));
+      expect(await b.snapshot(), await a.snapshot());
+    });
+
     test("each consultation's Blind Mode reaches the other device, and only that consultation's", () async {
       await a.start();
       await a.service.createConsultation(newConsultation('c1')..blindMode = true);

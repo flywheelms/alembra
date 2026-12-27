@@ -37,7 +37,7 @@ List<SearchHit> searchConsultations(Iterable<Conversation> all, String query, {b
   if (q.isEmpty) return const [];
   final hits = <SearchHit>[];
   for (final c in all) {
-    if (c.isArchived && !includeArchived) continue;
+    if ((c.isArchived && !includeArchived) || c.isRemoved) continue;
     for (final t in c.turns) {
       final texts = [t.prompt, ...t.responses.map((r) => r.text), ?t.refinement?.text];
       final match = texts.where((x) => x.toLowerCase().contains(q)).firstOrNull;

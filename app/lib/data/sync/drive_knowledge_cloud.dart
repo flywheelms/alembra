@@ -460,9 +460,20 @@ class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
   }
 
   @override
+  Future<void> remove(String id) async {
+    if (!isOpen) return fallback.remove(id);
+    final c = _consultation(id);
+    await _write(id, [
+      if (c.removedAt == null) _set('removedAt', _now()),
+      if (c.activeSince != null) _set('activeSince', null),
+      if (c.pinnedOrder != null) _set('pinnedOrder', null),
+    ]);
+  }
+
+  @override
   Future<void> delete(String id) async {
     if (!isOpen) return fallback.delete(id);
-    if (!_consultation(id).isArchived) throw StateError('Only an archived consultation can be deleted.');
+    _consultation(id);
     await _write(id, [(RecordKind.consultationDeleted, {})]);
   }
 

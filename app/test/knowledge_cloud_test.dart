@@ -84,7 +84,7 @@ void main() {
       expect((await store.loadConsultation('a'))!.turns.single.id, 't1');
     });
 
-    test('only an archived consultation can be deleted, and its pairs go with it', () async {
+    test('any consultation can be deleted, and its pairs go with it', () async {
       await create('a');
       await store.appendTurn(
         'a',
@@ -99,11 +99,37 @@ void main() {
       );
       await store.saveRefinement('a', 't1', Refinement(text: 'Mine', savedAt: DateTime.now()));
       expect(await store.listPairs(), hasLength(1));
-      expect(() => store.delete('a'), throwsStateError);
-      await store.archive('a');
       await store.delete('a');
       expect(await store.loadConsultation('a'), isNull);
       expect(await store.listPairs(), isEmpty);
+    });
+
+    test('a consultation removed from the lists keeps its data', () async {
+      await create('a');
+      await store.appendTurn(
+        'a',
+        Turn(id: 't1', prompt: 'Unique question', createdAt: DateTime.now(), responses: [waiting('m', 'A')]),
+      );
+      await store.recordResponse(
+        'a',
+        't1',
+        waiting('m', 'A')
+          ..text = 'Answer'
+          ..status = ResponseStatus.done,
+      );
+      await store.saveRefinement('a', 't1', Refinement(text: 'Mine', savedAt: DateTime.now()));
+      await store.setPinned('a', true);
+      await store.remove('a');
+      for (final tab in ConsultationTab.values) {
+        expect((await store.listConsultations(tab: tab)).items.map((h) => h.id), isNot(contains('a')));
+      }
+      expect(await store.search('Unique question'), isEmpty);
+      // Its data stays: the consultation, its Refinement and its pair.
+      final kept = (await store.loadConsultation('a'))!;
+      expect(kept.isRemoved, isTrue);
+      expect(kept.pinnedOrder, isNull);
+      expect(kept.turns.single.refinement?.text, 'Mine');
+      expect(await store.listPairs(), hasLength(1));
     });
 
     test('the store derives Preference Pairs itself (D47)', () async {

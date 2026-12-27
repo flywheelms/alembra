@@ -43,26 +43,12 @@ class _ConversationTreeState extends State<ConversationTree> {
   };
 
   Future<void> _confirmDelete(AppState state, Conversation c) async {
-    final turns = c.turns.length;
-    final yes = await showDialog<bool>(
+    final withData = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Delete “${c.displayTitle}”?'),
-        content: Text(
-          'This deletes the consultation, its $turns ${turns == 1 ? 'turn' : 'turns'}, its Refinements and its '
-          'Preference Pairs, on every device. It cannot be undone.',
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(
-            key: const Key('confirm-delete-consultation'),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+      builder: (context) => _DeleteConsultationDialog(consultation: c),
     );
-    if (yes ?? false) state.deleteConsultation(c.id);
+    if (withData == null) return;
+    withData ? state.deleteConsultation(c.id) : state.removeConsultation(c.id);
   }
 
   Widget _action(String key, String tooltip, IconData icon, VoidCallback onPressed) => IconButton(
@@ -159,6 +145,14 @@ class _ConversationTreeState extends State<ConversationTree> {
                                           () => state.togglePin(c.id),
                                         )
                                       : _action('unpin-${c.id}', 'Unpin', Icons.push_pin, () => state.togglePin(c.id)),
+                                // Right of the pin; archived ones have it after Restore.
+                                if (!c.isArchived)
+                                  _action(
+                                    'delete-${c.id}',
+                                    'Delete',
+                                    Icons.delete_outline,
+                                    () => _confirmDelete(state, c),
+                                  ),
                                 if (state.canPinOrArchive(c))
                                   _action(
                                     'archive-${c.id}',
@@ -175,7 +169,7 @@ class _ConversationTreeState extends State<ConversationTree> {
                                   ),
                                   _action(
                                     'delete-${c.id}',
-                                    'Delete permanently',
+                                    'Delete',
                                     Icons.delete_outline,
                                     () => _confirmDelete(state, c),
                                   ),
@@ -1696,6 +1690,79 @@ class _VoiceButton extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Confirms deleting a consultation (Panel 2's delete icon): from Alembra's
+/// lists, keeping its data, or with its data when the box is checked. Pops
+/// with true for "with its data", false for "lists only", null to cancel.
+class _DeleteConsultationDialog extends StatefulWidget {
+  const _DeleteConsultationDialog({required this.consultation});
+
+  final Conversation consultation;
+
+  @override
+  State<_DeleteConsultationDialog> createState() => _DeleteConsultationDialogState();
+}
+
+class _DeleteConsultationDialogState extends State<_DeleteConsultationDialog> {
+  bool _withData = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final c = widget.consultation;
+    final turns = countOf(c.turns.length, 'turn');
+    final refined = c.turns.where((t) => t.refinement != null).length;
+    return AlertDialog(
+      key: const Key('delete-consultation-dialog'),
+      title: Text('Delete “${c.displayTitle}”?'),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              c.turns.isEmpty
+                  ? 'It has no turns yet, so there is nothing to keep.'
+                  : 'It leaves every list in Alembra, on every device. Its data ($turns'
+                        '${refined == 0 ? '' : ', ${countOf(refined, 'Refinement')} and their Preference Pairs'}) is kept '
+                        'in your Preference Store and still counts as training data.',
+            ),
+            if (c.turns.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              CheckboxListTile(
+                key: const Key('delete-consultation-data'),
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: _withData,
+                onChanged: (v) => setState(() => _withData = v ?? false),
+                title: const Text('Also delete its data'),
+                subtitle: Text(
+                  'Its $turns, Refinements and Preference Pairs, on every device. This cannot be undone.',
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        FilledButton(
+          key: const Key('confirm-delete-consultation'),
+          style: _withData
+              ? FilledButton.styleFrom(
+                  backgroundColor: theme.colorScheme.error,
+                  foregroundColor: theme.colorScheme.onError,
+                )
+              : null,
+          onPressed: () => Navigator.pop(context, _withData),
+          child: Text(_withData ? 'Delete with its data' : 'Delete'),
+        ),
+      ],
     );
   }
 }

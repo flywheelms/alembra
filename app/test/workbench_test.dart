@@ -214,10 +214,12 @@ void main() {
       final c = appStateOf(tester).conversations.first;
       final row = find.byKey(ValueKey('consultation-row-${c.id}'));
       expect(find.descendant(of: row, matching: find.text('${c.turns.length}')), findsNothing);
-      // Active shows pin and archive; delete only once archived.
-      expect(find.byKey(ValueKey('pin-${c.id}')), findsOneWidget);
-      expect(find.byKey(ValueKey('archive-${c.id}')), findsOneWidget);
-      expect(find.byKey(ValueKey('delete-${c.id}')), findsNothing);
+      // Active shows pin, then delete, then archive.
+      final pin = tester.getCenter(find.byKey(ValueKey('pin-${c.id}')));
+      final delete = tester.getCenter(find.byKey(ValueKey('delete-${c.id}')));
+      final archive = tester.getCenter(find.byKey(ValueKey('archive-${c.id}')));
+      expect(delete.dx, greaterThan(pin.dx));
+      expect(archive.dx, greaterThan(delete.dx));
     });
 
     testWidgets('counts are singular for one: one response, one model', (tester) async {
@@ -269,7 +271,8 @@ void main() {
       expect(find.byKey(ValueKey('consultation-row-${c.id}')), findsOneWidget);
       expect(find.byKey(ValueKey('pin-${c.id}')), findsNothing);
       expect(find.byKey(ValueKey('archive-${c.id}')), findsNothing);
-      expect(find.byKey(ValueKey('delete-${c.id}')), findsNothing);
+      // It can be deleted: there is nothing to keep.
+      expect(find.byKey(ValueKey('delete-${c.id}')), findsOneWidget);
       // Nor through the state, from a shortcut or the command palette later.
       state.togglePin(c.id);
       state.archiveConsultation(c.id);
@@ -345,11 +348,35 @@ void main() {
       await tester.tap(find.byKey(ValueKey('delete-${c.id}')));
       await tester.pumpAndSettle();
       expect(find.textContaining('cannot be undone'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('delete-consultation-data')));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete with its data'), findsOneWidget);
       await tester.tap(find.byKey(const Key('confirm-delete-consultation')));
       await tester.pumpAndSettle();
       expect(state.conversations.any((x) => x.id == c.id), isFalse);
       expect(state.pairs.any((p) => turnIds.contains(p.turnId)), isFalse);
       expect(await state.services.knowledgeCloud.loadConsultation(c.id), isNull);
+    });
+
+    testWidgets('deleting from the lists keeps the data, after a confirmation', (tester) async {
+      await pumpApp(tester);
+      final state = appStateOf(tester);
+      final c = state.conversations.firstWhere((c) => c.turns.any((t) => t.refinement != null));
+      final turnIds = {for (final t in c.turns) t.id};
+      final pairsBefore = state.pairs.where((p) => turnIds.contains(p.turnId)).length;
+      expect(pairsBefore, greaterThan(0));
+      await tester.tap(find.byKey(ValueKey('delete-${c.id}')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('delete-consultation-dialog')), findsOneWidget);
+      expect(find.textContaining('still counts as training data'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('confirm-delete-consultation')));
+      await tester.pumpAndSettle();
+      // Gone from every list, here and after a reload; its data and pairs stay.
+      expect(inPanel2(find.byKey(ValueKey('consultation-row-${c.id}'))), findsNothing);
+      expect(state.conversations.any((x) => x.id == c.id), isFalse);
+      expect(state.pairs.where((p) => turnIds.contains(p.turnId)), hasLength(pairsBefore));
+      final kept = await state.services.knowledgeCloud.loadConsultation(c.id);
+      expect(kept!.isRemoved, isTrue);
     });
 
     testWidgets('a new conversation shows the Active tab', (tester) async {

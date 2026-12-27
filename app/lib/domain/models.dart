@@ -489,6 +489,7 @@ class Conversation {
     this.activeSince,
     this.pinnedOrder,
     this.archivedAt,
+    this.removedAt,
     this.blindMode = false,
   }) : createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? createdAt ?? DateTime.now();
@@ -520,6 +521,14 @@ class Conversation {
   DateTime? archivedAt;
 
   bool get isArchived => archivedAt != null;
+
+  /// When it was deleted from Alembra's lists while its data was kept; null
+  /// when not. It is then shown nowhere (no tab, search, quick open or recent
+  /// list), but its turns, Refinements and Preference Pairs stay in the
+  /// Preference Store, count as training data and are exported.
+  DateTime? removedAt;
+
+  bool get isRemoved => removedAt != null;
 
   /// What lists show: [title], or "New consultation" while it has none.
   String get displayTitle => title.trim().isEmpty ? newConversationTitle : title;

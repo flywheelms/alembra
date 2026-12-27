@@ -165,9 +165,15 @@ class MockKnowledgeCloudService implements KnowledgeCloudService, SampleData {
   Future<void> restore(String id) async => _update(id, (c) => c.archivedAt = null);
 
   @override
+  Future<void> remove(String id) async => _update(id, (c) {
+    c.removedAt ??= DateTime.now();
+    c.activeSince = null;
+    c.pinnedOrder = null;
+  });
+
+  @override
   Future<void> delete(String id) async {
     final c = _load(id);
-    if (!c.isArchived) throw StateError('Only an archived consultation can be deleted.');
     for (final t in c.turns) {
       _pairsOf(t.id).toList().forEach(_pairs.remove);
     }

@@ -1970,20 +1970,46 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Deletes an archived consultation, its Refinements and its Preference
-  /// Pairs, for good.
+  /// Deletes it from Alembra's lists on every device, keeping its data: it is
+  /// shown nowhere, but its turns, Refinements and Preference Pairs stay in
+  /// the Preference Store and count as training data. A consultation with no
+  /// turn yet, never stored, is simply dropped.
+  void removeConsultation(String id) {
+    final c = _conversation(id);
+    if (c == null || c.isRemoved) return;
+    // Gone from every list here at once, as after a reload, which no longer
+    // reads it. Its Preference Pairs stay in the Dataset.
+    conversations.remove(c);
+    if (_stored.remove(id)) {
+      c
+        ..removedAt = DateTime.now()
+        ..activeSince = null
+        ..pinnedOrder = null;
+      _persist((s) => s.remove(id));
+    }
+    recentConversationIds.remove(id);
+    _deselect(id);
+    notifyListeners();
+  }
+
+  void _deselect(String id) {
+    if (selectedConversationId != id) return;
+    selectedConversationId = null;
+    selectedTurnId = null;
+  }
+
+  /// Deletes it with its data, for good: its turns, Refinements and
+  /// Preference Pairs, on every device.
   void deleteConsultation(String id) {
     final c = _conversation(id);
-    if (c == null || !c.isArchived) return;
+    if (c == null) return;
     conversations.remove(c);
     final turnIds = {for (final t in c.turns) t.id};
     pairs.removeWhere((p) => turnIds.contains(p.turnId));
     if (!pairs.any((p) => p.id == selectedPairId)) selectedPairId = pairs.firstOrNull?.id;
-    if (selectedConversationId == id) {
-      selectedConversationId = null;
-      selectedTurnId = null;
-    }
-    _persist((s) => s.delete(id));
+    recentConversationIds.remove(id);
+    _deselect(id);
+    if (_stored.remove(id)) _persist((s) => s.delete(id));
     notifyListeners();
   }
 
@@ -2965,16 +2991,18 @@ enum CollaborationTab {
   /// The pinned ones, in the order they were pinned.
   pinned('Pinned'),
 
-  /// Archived: read-only until restored; only these can be deleted.
+  /// Archived: read-only until restored.
   archived('Archived');
 
   const CollaborationTab(this.label);
 
   final String label;
 
-  bool lists(Conversation c) => switch (this) {
-    active => !c.isArchived && c.pinnedOrder == null,
-    pinned => !c.isArchived && c.pinnedOrder != null,
-    archived => c.isArchived,
-  };
+  bool lists(Conversation c) =>
+      !c.isRemoved &&
+      switch (this) {
+        active => !c.isArchived && c.pinnedOrder == null,
+        pinned => !c.isArchived && c.pinnedOrder != null,
+        archived => c.isArchived,
+      };
 }

@@ -71,10 +71,12 @@ String? carriedForward(Turn t, String modelId) {
 
 /// Which tabs of Panel 2 a consultation is listed in (Consultation K8).
 extension ConsultationTabs on Conversation {
-  bool isIn(ConsultationTab tab) => switch (tab) {
-    ConsultationTab.active => !isArchived && activeSince != null,
-    ConsultationTab.pinned => !isArchived && pinnedOrder != null,
-    ConsultationTab.history => !isArchived,
-    ConsultationTab.archived => isArchived,
-  };
+  bool isIn(ConsultationTab tab) =>
+      !isRemoved &&
+      switch (tab) {
+        ConsultationTab.active => !isArchived && activeSince != null,
+        ConsultationTab.pinned => !isArchived && pinnedOrder != null,
+        ConsultationTab.history => !isArchived,
+        ConsultationTab.archived => isArchived,
+      };
 }

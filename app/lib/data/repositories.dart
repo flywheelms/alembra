@@ -272,8 +272,14 @@ abstract interface class KnowledgeCloudService {
 
   Future<void> restore(String id);
 
-  /// Deletes an archived consultation, its Contribution Records and its
-  /// Preference Pairs. Throws a [StateError] for one that is not archived.
+  /// Deletes it from Alembra's lists on every device, keeping its data: it
+  /// leaves Active and Pinned, and is shown nowhere, but its turns,
+  /// Refinements and Preference Pairs stay, count as training data and are
+  /// exported.
+  Future<void> remove(String id);
+
+  /// Deletes it with its data: its turns, Contribution Records, Refinements
+  /// and Preference Pairs, on every device. It cannot be undone.
   Future<void> delete(String id);
 
   /// Adds [turn] to the end of a consultation, with its responses as they

@@ -222,6 +222,7 @@ erDiagram
         string activeSince "nullable"
         int pinnedOrder "nullable"
         string archivedAt "nullable - read-only when set"
+        string removedAt "nullable - out of every list, data kept, D71"
         bool blindMode "Per-consultation D53"
     }
 
