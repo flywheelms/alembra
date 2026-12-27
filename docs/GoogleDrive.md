@@ -67,9 +67,9 @@ This document covers signing in, what is stored where, how it is laid out in Dri
 
 | Where | What |
 | :--- | :--- |
-| **Drive** (the only lasting copy) | Consultations, turns, responses with provenance, Distillations, Refinement versions, Contribution Records, Preference Pair reviews, what Model Analytics records, the Model Inventory, and the settings that follow the user: keyboard shortcuts, Blind Mode, Distillation Model, Training Modes |
+| **Drive** (the only lasting copy) | Consultations, turns, responses with provenance, Distillations, Refinement versions, Contribution Records, Preference Pair reviews, and what Model Analytics records |
 | **The device's local copy** | Everything in Drive, plus the outbox and the changes-feed position. It can always be rebuilt from Drive. It stays after signing out, unless **Erase this device's copy when signing out** is on (D74) |
-| **The device only** (never synced) | The Gateway and Local Model Gateway URLs, Offline Lock, zoom, window and panel sizes, per-turn view state (Consultation K9), which Panel 2 tab is shown, and the device's own name and replica id |
+| **The device only** (never synced) | *For now:* the Model Inventory and every setting, including keyboard shortcuts, the Blind Mode default, the Distillation Model and Configuration, and the Data protection settings, in a stand-in for Firestore kept in shared preferences; the settings that should follow the user move off the device next. *Always:* the Gateway and Local Model Gateway URLs, Offline Lock, zoom, window and panel sizes, per-turn view state (Consultation K9), which Panel 2 tab is shown, and the device's own name and replica id |
 | **Never stored by the client** | Provider API keys and the Hugging Face token: they stay in the Gateway (D7, D45). The Google refresh token is kept only in the desktop's credential store |
 
 On Device models are already tied to a device (D42): the model's record in Drive says which device holds its weights, and other devices show *Not on this device*.
