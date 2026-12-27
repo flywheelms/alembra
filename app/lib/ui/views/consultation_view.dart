@@ -14,6 +14,7 @@ import '../workbench.dart';
 import '../consultation_sharing.dart';
 import '../widgets/common.dart';
 import '../widgets/consultation_import_icon.dart';
+import '../widgets/refinement_icon.dart';
 import 'add_on_device_model.dart' show showAddOnDeviceModel;
 
 // ── Panel 2: Consultations as a conversation tree ──────────────────
@@ -196,7 +197,10 @@ class _ConversationTreeState extends State<ConversationTree> {
                                     ].join(' · '),
                                   ),
                                   trailing: t.refinement != null
-                                      ? const Icon(Icons.edit_note, size: 16, color: AlembraColors.memory)
+                                      ? const Tooltip(
+                                          message: 'Refinement saved',
+                                          child: RefinementIcon(size: 16, saved: true),
+                                        )
                                       : null,
                                   onTap: () => state.selectTurn(c.id, t.id),
                                 ),
@@ -217,7 +221,7 @@ class _ConversationTreeState extends State<ConversationTree> {
             for (final t in CollaborationTab.values)
               _RailTab(
                 key: ValueKey('collaboration-tab-${t.name}'),
-                icon: _icons[t]!,
+                icon: Icon(_icons[t]!, size: 18),
                 label: t.label,
                 tooltip: state.keymap.hintBelowAt(
                   switch (t) {
@@ -270,16 +274,15 @@ class _RailTab extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.busy = false,
-    this.iconColor,
   });
 
-  final IconData icon;
+  /// An [Icon] or a drawn icon, 18 logical pixels square.
+  final Widget icon;
   final String label;
   final String tooltip;
   final bool selected;
   final VoidCallback onTap;
   final bool busy;
-  final Color? iconColor;
 
   @override
   Widget build(BuildContext context) {
@@ -305,7 +308,7 @@ class _RailTab extends StatelessWidget {
               if (busy)
                 const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
               else
-                Icon(icon, size: 18, color: iconColor),
+                icon,
               const SizedBox(height: 8),
               RotatedBox(
                 quarterTurns: 1,
@@ -573,9 +576,10 @@ class _SectionRail extends StatelessWidget {
           _RailTab(
             key: ValueKey('section-${s.name}'),
             icon: switch (s) {
-              ConsultationSection.models => Icons.hub_outlined,
-              ConsultationSection.summary => Icons.insights_outlined,
-              ConsultationSection.refinement => Icons.edit_note,
+              ConsultationSection.models => const Icon(Icons.hub_outlined, size: 18),
+              ConsultationSection.summary => const Icon(Icons.insights_outlined, size: 18),
+              // The logo's drop, in Memory Amber: filled once a Refinement is saved.
+              ConsultationSection.refinement => RefinementIcon(size: 18, saved: turn.refinement != null),
             },
             label: s.label,
             selected: state.section == s,
@@ -594,8 +598,6 @@ class _SectionRail extends StatelessWidget {
               ConsultationSection.summary => turn.summaryStatus == ResponseStatus.streaming,
               ConsultationSection.refinement => false,
             },
-            // Memory Amber: a Refinement is saved.
-            iconColor: s == ConsultationSection.refinement && turn.refinement != null ? Colors.amber.shade600 : null,
             onTap: () => state.selectSection(s),
           ),
       ],
@@ -824,7 +826,7 @@ class _RefinementBodyState extends State<_RefinementBody> {
           color: theme.colorScheme.surfaceContainerLow,
           child: Row(
             children: [
-              const Icon(Icons.edit_note, size: 18),
+              RefinementIcon(size: 18, saved: t.refinement != null),
               const SizedBox(width: 6),
               const Text('Start from'),
               const SizedBox(width: 8),
