@@ -101,6 +101,9 @@ enum DistillationSection {
   bool get isPromptText => group == DistillationGroup.prompt;
 
   String get label => '$number $title';
+
+  /// What the number means, for its tooltip: such as *Configuration section 3 of 9*.
+  String get numberMeaning => 'Configuration section ${index + 1} of ${values.length}';
 }
 
 /// What the model may use as evidence (C5). Only [selfContained] is

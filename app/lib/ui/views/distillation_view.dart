@@ -269,7 +269,11 @@ class _SectionRow extends StatelessWidget {
       selected: !state.assembledPromptOpen && state.distillationSection == section,
       leading: SizedBox(
         width: 26,
-        child: Text(section.number, style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600)),
+        child: Tooltip(
+          key: ValueKey('distillation-number-${section.name}'),
+          message: section.numberMeaning,
+          child: Text(section.number, style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600)),
+        ),
       ),
       title: Text(section.title, maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: Text(status),
@@ -321,6 +325,15 @@ class DistillationDetail extends StatelessWidget {
       children: [
         PanelHeader(
           title: s.label,
+          titleWidget: Tooltip(
+            key: const Key('distillation-editor-number'),
+            message: s.numberMeaning,
+            child: Text(
+              s.label.toUpperCase(),
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelMedium?.copyWith(letterSpacing: 0.8, fontWeight: FontWeight.w600),
+            ),
+          ),
           subtitle: older ? 'Read-only: version ${state.viewedDistillationVersion}' : null,
           actions: [
             if (!older)

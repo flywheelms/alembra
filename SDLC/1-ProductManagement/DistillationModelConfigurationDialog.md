@@ -74,7 +74,7 @@ The configuration has grown to nine sections, a version history and model-tier d
    * **Prompt Specification:** C2 Persona, C3 Task Directive, C4 Epistemic Standards & Evaluation Rubric, C5 Verification & Grounding Policy, C6 Synthesis & Editorial Rules, C7 Input Contract & Context Bindings, C8 Output Contract;
    * **Runtime & Safeguards:** C9 Runtime Parameters & Model-Adaptive Safeguards.
 
-   Each row shows its number and name and a one-line state: *Default* (the same as the built-in preset), *Customized*, or *Changed since 2.1* while comparing. A dot marks unsaved changes, as on a VS Code editor tab. A ▲ marks a problem the section's check found, such as a required O-heading missing from C8; status is monochrome, by shape (D40).
+   Each row shows its number and name and a one-line state. The number's tooltip says what it means, such as *Configuration section 3 of 9*, here and on the Panel 3 heading. The state is *Default* (the same as the built-in preset), *Customized*, or *Changed since 2.1* while comparing. A dot marks unsaved changes, as on a VS Code editor tab. A ▲ marks a problem the section's check found, such as a required O-heading missing from C8; status is monochrome, by shape (D40).
 4. **Two more rows**, below the sections:
    * **Assembled prompt:** the system and user messages as § 1.2 builds them, read-only, for a sample turn;
    * **Try on a turn** *(proposed, Q47; not built yet)*: distills a turn the user picks with the unsaved configuration, beside that turn's recorded Turn Distillation, without changing the turn.
