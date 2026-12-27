@@ -633,7 +633,7 @@ sequenceDiagram
     CGW-->>User: SSE tokens, usage, citations (if RAG enabled)
 
     Note over User,CGW: All finished responses trigger blind Distillation by the turn's picked model (labels A, B, C only)
-    User->>CGW: POST /consultation/distillation with the Distillation Model settings (or LGW chat for an On Device Distillation Model)
+    User->>CGW: POST /consultation/distillation with the Distillation Configuration version (or LGW chat for an On Device Distillation Model)
     CGW-->>User: Distillation tab (Agree, Differ, Likely Errors, Strongest Elements, Draft)
 
     User->>User: Highlight spans across Models & Distillation -> edit Refinement tab
@@ -656,8 +656,8 @@ sequenceDiagram
   2. The turn's saved **Refinement** (`turn.refinement.text`), or if none exists,
   3. The turn's finished **Distillation** (`turn.summary`), or if neither exists,
   4. That model's own finished response (omitted for models that did not answer that turn).
-* **Any model, picked per turn (D67):** The user picks the Distillation Model for each turn from every healthy model in the Model Inventory; the turn records it (`summary.modelId`) and the settings version (`summary.templateVersion`). One set of **Distillation Model settings** (instructions and temperature, versioned, edited on its own page in the Model Inventory) applies to whichever model is picked, in place of that model's own system prompt and temperature.
-* **Blind Distillation Model (K5 / C7):** The Distillation Model settings' instructions strip all model and provider names, passing only blind labels (`A`, `B`, `C`…) and producing fixed sections (*Where they agree*, *Where they differ*, *Likely errors*, *Strongest elements*, *Draft*). It never becomes training material on its own and never enters DPO pairs.
+* **Any model, picked per turn (D67):** The user picks the Distillation Model for each turn from every healthy model in the Model Inventory; the turn records it (`summary.modelId`) and the settings version (`summary.templateVersion`). One **Distillation Configuration** (sections C1–C9, every version kept, edited in its own Panel 1 view; D69, D70) applies to whichever model is picked, in place of that model's own system prompt and temperature.
+* **Blind Distillation Model (K5 / C7):** The Distillation Configuration's instructions strip all model and provider names, passing only blind labels (`A`, `B`, `C`…) and producing fixed sections (*Where they agree*, *Where they differ*, *Likely errors*, *Strongest elements*, *Draft*). It never becomes training material on its own and never enters DPO pairs.
 
 ### 6.2 Model Analytics Architecture (`ModelAnalytics_TaskList.md` — Planned AN1–AN9)
 

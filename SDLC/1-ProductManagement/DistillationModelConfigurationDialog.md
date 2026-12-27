@@ -1,8 +1,8 @@
 # Alembra — Distillation Model Configuration Specification
 
-*Draft 3, 2026-12-26. Epic: **EP-003** (Roster Consultation UX & Parallel Execution). Builds on D67: any healthy model can be the Distillation Model, picked for each turn, with one configuration that applies to whichever model is picked. Introduces the term **Turn Distillation** (D68). Every configuration version is kept, and Panel 3 picks both the model and the version for each turn (D69). Open points: Q47.*
+*Draft 4, 2026-12-26. Epic: **EP-003** (Roster Consultation UX & Parallel Execution). Builds on D67: any healthy model can be the Distillation Model, picked for each turn, with one configuration that applies to whichever model is picked. Introduces the term **Turn Distillation** (D68). Every configuration version is kept, and Panel 3 picks both the model and the version for each turn (D69). The Distillation Configuration has its own view in Panel 1 (D70). Open points: Q47.*
 
-This is the specification for the **Distillation Model configuration**: what the user configures, how Alembra turns it into the prompt sent to the selected Distillation Model, and what the model must return. It is reached from the Model Inventory's Panel 2 header and opens in Panel 3 as a page with three tabs. It is not a modal dialog, though the file name says *Dialog*.
+This is the specification for the **Distillation Configuration**: what the user configures, how Alembra turns it into the prompt sent to the selected Distillation Model, and what the model must return. Because it is complex and will be reviewed and improved often, it has **its own view in Panel 1** (§ 1.0, D70): Panel 2 shows its version and a row for each section, and Panel 3 is the editor for the selected section. It is not a modal dialog, though the file name says *Dialog*.
 
 ---
 
@@ -13,7 +13,7 @@ This is the specification for the **Distillation Model configuration**: what the
 | Built in PR #142 | This specification adds |
 | :--- | :--- |
 | The Distillation Model is picked for each turn from every healthy model in the Model Inventory, and the turn records it. A new turn starts with the model picked last, otherwise the first healthy model, the user's own Knowledge Cloud models first. | Panel 3 picks the **configuration version** too, with **Latest** pre-selected. The default model becomes the **last model used in any consultation**, and out of the box the **first model in the Model Inventory** (§ 1.3, D69). Fallback models and the Self-Judge badge are added (§ C9). |
-| One settings page in Panel 3 holds one instructions text and a temperature. | The instructions are split into the sections C2 to C8, edited on three tabs, with runtime controls in C9. |
+| One settings page in Panel 3 of the Model Inventory holds one instructions text and a temperature. | A **Distillation Configuration view** in Panel 1 (§ 1.0, D70). The instructions are split into the sections C2 to C8, with runtime controls in C9, each a row in Panel 2 and edited in Panel 3. |
 | A whole-number version (`v1`, `v2`…) goes up on every Save and is recorded in each turn as `summary.templateVersion`. Only the latest version is kept. | A `MAJOR.MINOR` version: each Save raises MINOR, and the user can raise MAJOR (§ C1). Existing `vN` versions read as `N.0`. **Every version is kept** (D69). |
 | The default output has the sections *Where they agree*, *Where they differ*, *Likely errors*, *Strongest elements*, *Draft*. | The output contract O1 to O7 (§ C8). **Start from** in the Refinement tab copies **O6 Distilled Response**, where it used to copy *Draft*. |
 | The client builds the prompt and sends it through the Local Model Gateway's chat route (On Device models only). | The prompt is assembled as § 1.2 describes, by the client today and later by `POST /consultation/distillation` on the Gateway. |
@@ -23,7 +23,7 @@ This is the specification for the **Distillation Model configuration**: what the
 * **Turn Distillation** *(new, D68)*: the complete structured Markdown document the Distillation Model writes for **one turn** of a Roster Consultation: scope and caveats, agreements, disagreements, the per-response audit, verification gaps, the **Distilled Response**, and telemetry (O1–O7). It is shown in the Distillation tab. *The Distillation* is the short form. Each turn has at most one current Turn Distillation, and the turn records the model and configuration version that wrote it.
 * **Distilled Response**: the standalone answer at the end of a Turn Distillation (O6), synthesized only after the audit. It is the usual starting point for the user's **Refinement**. Like all model output, it is **never training material** on its own (D47): only the user's saved Refinement is.
 * **Distillation Model**: whichever model the user picks for the turn (D67).
-* **Distillation Model configuration**: what this specification defines. One configuration applies to whichever model is picked.
+* **Distillation Configuration** (formerly *Distillation Model settings*): what this specification defines. One configuration applies to whichever model is picked, and every version of it is kept.
 * **Sections**: this document numbers configuration sections **C1–C9** and output sections **O1–O7**, so the two sets are never confused.
 * **Blind labels**: `Response A`, `Response B`… The labels are the same in the Distillation tab as in the Model tabs.
 * **Blind Mode** applies **only to what the user sees** (D69). It hides model names in the Model tabs and the Distillation tab while the user reviews and refines. It has no effect on the Distillation Model, which is always blind.
@@ -51,11 +51,47 @@ This is the specification for the **Distillation Model configuration**: what the
 
 The user may switch freely between a Frontier Model with a context window of a million tokens and a 12B–24B On Device model. Every section below must work across that range.
 
+### 1.0 The Distillation Configuration view (D70)
+
+The configuration has grown to nine sections, a version history and model-tier defaults, and it will be reviewed and improved often. It therefore gets **its own view in Panel 1**, laid out like the Model Inventory and Roster Consultation views: a list in Panel 2 and an editor in Panel 3. VS Code's Explorer and editor are the model.
+
+**Panel 1.** A **Distillation Configuration** glyph (the Distillation tab's glyph), placed after Roster Consultation, Release 27.1. Its tooltip is *Distillation Configuration · Release 27.1* over its key. The proposed key is `Ctrl+Shift+L` (the L of distil**L**ation), since `Ctrl+Shift+D` is Dataset's (Q47). The view also opens from:
+* the Model Inventory's Panel 2 header (the button that opened the settings page until now);
+* the Distillation glyph in the Distillation tab, which opens it **at the version that turn used**;
+* the command palette: `Distillation Configuration: Show`, and `Distillation Configuration: Open section…`.
+
+**Panel 2: the version and the sections.** From top to bottom:
+
+1. **Header:** *DISTILLATION CONFIGURATION*, with **Save** (`Ctrl+S`) and **Discard**, enabled only while there are unsaved changes.
+2. **Version block:**
+   * the version shown, such as *2.3 · Latest · saved 26 Dec*, and the profile's name;
+   * a **Version** drop-down listing every saved version, newest first. Choosing an older one shows its sections **read-only**, with **Restore this version** (which saves its content as the new latest version);
+   * **Compare…**, which compares the version shown with another, section by section, and marks each changed row;
+   * **Raise major version** (§ C1);
+   * *Unsaved changes in 2 sections*, while there are any.
+3. **A row for each section**, in three groups that replace the earlier page's tabs:
+   * **Profile & Scope:** C1 Profile & Version;
+   * **Prompt Specification:** C2 Persona, C3 Task Directive, C4 Epistemic Standards & Evaluation Rubric, C5 Verification & Grounding Policy, C6 Synthesis & Editorial Rules, C7 Input Contract & Context Bindings, C8 Output Contract;
+   * **Runtime & Safeguards:** C9 Runtime Parameters & Model-Adaptive Safeguards.
+
+   Each row shows its number and name and a one-line state: *Default* (the same as the built-in preset), *Customized*, or *Changed since 2.1* while comparing. A dot marks unsaved changes, as on a VS Code editor tab. A ▲ marks a problem the section's check found, such as a required O-heading missing from C8; status is monochrome, by shape (D40).
+4. **Two more rows**, below the sections:
+   * **Assembled prompt:** the system and user messages as § 1.2 builds them, read-only, for a sample turn;
+   * **Try on a turn** *(proposed, Q47)*: distills a turn the user picks with the unsaved configuration, beside that turn's recorded Turn Distillation, without changing the turn.
+
+**Panel 3: the section editor.** The selected section's editor:
+* its purpose and the failure it prevents, from § 2, collapsed by default;
+* the editor itself: a Markdown editor for the prompt sections (monospace, with the section's check underneath), and controls for C1 and C9;
+* **Reset section to default** (the built-in preset's content for this section only);
+* **Compare with…**, which shows this section beside the same section in another version.
+
+**Saving.** Edits to any number of sections are one draft. **Save** turns the whole draft into **one new version** (§ C1); there is no per-section version. The draft is kept on this device, like an unsaved editor in VS Code, until it is saved or discarded, even if the user leaves the view or closes the app. **Keys:** `Ctrl+2` and `Ctrl+3` focus the panels, as in every view; the arrow keys move between rows; Enter opens a section in Panel 3.
+
 ### 1.1 The sections, and where they are edited
 
-The page header shows the **configuration version** and **when it was last saved** (§ C1).
+Panel 2 shows the **configuration version** and **when it was last saved** (§ 1.0, § C1).
 
-| # | Section | Tab | Purpose |
+| # | Section | Panel 2 group | Purpose |
 | :--- | :--- | :--- | :--- |
 | C1 | **Profile & Version** | Profile & Scope | The configuration's name, its `MAJOR.MINOR` version and preset lineage. Each Turn Distillation records the version it used, so it can be reproduced and compared in Model Analytics. |
 | C2 | **Persona** | Prompt Specification | The analyst's *epistemic stance*, without roleplay. Keeps meta-commentary out of the Distilled Response. |
@@ -112,8 +148,8 @@ Keeping the invariant instructions in the system message lets providers cache th
 ### C1: Profile & Version
 
 * **Purpose:** identifies the configuration, allows reusable presets (such as *Standard*, *Technical / Code Architecture*, *High-Rigor Fact Check*, *Compact Local*), and records the version on every Turn Distillation.
-* **Where:** the page header and the **Profile & Scope** tab. Built-in presets are read-only: **Duplicate to customize** copies one, and the copy can be edited.
-* **Every version is kept (D69).** A Save never overwrites: it adds a new version, and a saved version can never change. **Version history** on the Profile & Scope tab lists every version with its date, shows any version read-only, compares two versions, and **Restore** saves an older version's content as a new latest version. Versions are stored with the configuration in the user's Drive, so a turn's recorded version can always be opened, and so a shared consultation (EP-016) can carry the versions its turns used.
+* **Where:** the version block in Panel 2, and the **C1** row of the **Profile & Scope** group. Built-in presets are read-only: **Duplicate to customize** copies one, and the copy can be edited.
+* **Every version is kept (D69).** A Save never overwrites: it adds a new version, and a saved version can never change. **Version history** (the Version drop-down and **Compare…** in Panel 2, § 1.0) lists every version with its date, shows any version read-only, compares two versions, and **Restore** saves an older version's content as a new latest version. Versions are stored with the configuration in the user's Drive, so a turn's recorded version can always be opened, and so a shared consultation (EP-016) can carry the versions its turns used.
 * **Fields:**
   * `configId`: a slug, such as `distill-standard`;
   * `displayName` and `description`, shown in the preset picker;
@@ -131,7 +167,7 @@ Keeping the invariant instructions in the system message lets providers cache th
 ### C2: Persona
 
 * **Purpose:** sets the **epistemic temperament** of the model acting as Distillation Model: neutral, skeptical, disciplined about evidence and editorially crisp, with no theatrical roleplay and no domain tunnel vision.
-* **Where:** the **Prompt Specification** tab. A short Markdown text area (suggested limit: 150–250 words) with optional archetype chips: *Neutral Analyst*, *Technical Reviewer*, *Executive Editor*.
+* **Where:** a row in the **Prompt Specification** group; edited in Panel 3. A short Markdown text area (suggested limit: 150–250 words) with optional archetype chips: *Neutral Analyst*, *Technical Reviewer*, *Executive Editor*.
 * **Required elements:**
   1. **Role:** a senior independent analyst and principal editor, auditing competing expert drafts.
   2. **Posture:** skeptical of confident assertions, indifferent to brand prestige and length, and never sycophantic.
@@ -146,7 +182,7 @@ Keeping the invariant instructions in the system message lets providers cache th
 ### C3: Task Directive
 
 * **Purpose:** states **what** the model must do and the **exact order of the steps**, sharply enough that both frontier and small local models follow it completely.
-* **Where:** the **Prompt Specification** tab. A Markdown text area, with an optional read-only preview of how it combines with C4–C6.
+* **Where:** a row in the **Prompt Specification** group; edited in Panel 3. A Markdown text area, with an optional read-only preview of how it combines with C4–C6.
 * **Required elements:**
   1. **Mission in one sentence:** analyze the user's prompt together with every response supplied (and any grounding pack) and produce one Turn Distillation.
   2. **Steps, in order:**
@@ -166,7 +202,7 @@ Keeping the invariant instructions in the system message lets providers cache th
 ### C4: Epistemic Standards & Evaluation Rubric
 
 * **Purpose:** turns vague words such as *bias*, *misinformation*, *hallucination*, *strong agreement* and *why they disagree* into **concrete classifications that can be checked**. This is the section with the most leverage.
-* **Where:** the **Prompt Specification** tab. An editable Markdown block, with dropdown defaults for the scales.
+* **Where:** a row in the **Prompt Specification** group; edited in Panel 3. An editable Markdown block, with dropdown defaults for the scales.
 * **Required elements:**
   1. **Error and distortion categories (separate, never lumped together):**
      * **Bias:** a systematic slant, an unstated framing preference, or unfair weight given to one perspective or outcome. Subtypes: *ideological or normative slant*; *vendor, ecosystem or self-preference*; *verbosity or style*; *sycophancy* (accepting a flawed premise in the prompt); *recency or stale knowledge*; *over-cautious refusal or hedging*.
@@ -203,7 +239,7 @@ Keeping the invariant instructions in the system message lets providers cache th
 ### C5: Verification & Grounding Policy
 
 * **Purpose:** defines **what counts as ground truth** for the turn, so the Distillation Model stays honest about what it can actually verify. This matters most when an offline local model is picked.
-* **Where:** the **Prompt Specification** tab. A **Verification mode** selector, with editable Markdown rules below it.
+* **Where:** a row in the **Prompt Specification** group; edited in Panel 3. A **Verification mode** selector, with editable Markdown rules below it.
 * **Required elements:**
   1. **Verification mode.** The user sets the most the model may use; Alembra lowers it to what the turn actually has, and the mode used is recorded in O1 and O7:
      * `Self-Contained` (cross-check only): no search and no documents. The audit uses logic, math, consistency across the responses, fidelity to the prompt, and the model's own knowledge, with explicit uncertainty.
@@ -224,7 +260,7 @@ Keeping the invariant instructions in the system message lets providers cache th
 ### C6: Synthesis & Editorial Rules
 
 * **Purpose:** governs how the **Distilled Response** is written, keeping the *auditor's* rules apart from the *writer's*.
-* **Where:** the **Prompt Specification** tab. A Markdown rules block, with optional compact controls: *Audience*, *Register*, *Length* (`Concise`, `Balanced`, `Comprehensive`), and *Uncertainty markers* (`Clean standalone`, `Inline uncertainty markers`, `Source-cited`).
+* **Where:** a row in the **Prompt Specification** group; edited in Panel 3. A Markdown rules block, with optional compact controls: *Audience*, *Register*, *Length* (`Concise`, `Balanced`, `Comprehensive`), and *Uncertainty markers* (`Clean standalone`, `Inline uncertainty markers`, `Source-cited`).
 * **Required elements:**
   1. **Resolving conflicts:**
      * A verifiable factual error: drop the wrong claim entirely. Never split the difference or hedge a falsehood into parity.
@@ -244,7 +280,7 @@ Keeping the invariant instructions in the system message lets providers cache th
 ### C7: Input Contract & Context Bindings
 
 * **Purpose:** defines exactly what the Distillation Model receives, with defenses against **brand bias**, **position bias**, **prompt injection** and **context overflow**.
-* **Where:** the **Prompt Specification** tab. Mostly toggles and dropdowns, with read-only badges listing the `{{placeholders}}`.
+* **Where:** a row in the **Prompt Specification** group; edited in Panel 3. Mostly toggles and dropdowns, with read-only badges listing the `{{placeholders}}`.
 * **Required elements:**
   1. **Variables:**
      * `{{TURN_DATE}}`: the turn's date and time (ISO 8601);
@@ -277,7 +313,7 @@ Keeping the invariant instructions in the system message lets providers cache th
 ### C8: Output Contract (Markdown Template)
 
 * **Purpose:** defines the **exact structure** of the Turn Distillation, so it is thorough and consistently readable, and so the client can parse it reliably: the Distilled Response shown first, collapsible audit sections, export, and Model Analytics.
-* **Where:** the **Prompt Specification** tab. A monospace Markdown editor with a live check: every required `##` heading is present, and the Distilled Response comes after the audit. A preview shows how it renders.
+* **Where:** a row in the **Prompt Specification** group; edited in Panel 3. A monospace Markdown editor with a live check: every required `##` heading is present, and the Distilled Response comes after the audit. A preview shows how it renders.
 * **Template, in generation order** (the client shows O6 first):
 
 ~~~~markdown
@@ -358,7 +394,7 @@ follow_up_verification_recommended: <true|false>
 ### C9: Runtime Parameters & Model-Adaptive Safeguards
 
 * **Purpose:** keeps the Turn Distillation reliable whichever model is picked: a frontier reasoning model, a 24B local GGUF, or a lean 12B local model.
-* **Where:** the **Runtime & Safeguards** tab. Sliders, toggles and number fields, with **Reset to the recommended values for this tier** (§ 3).
+* **Where:** the row in the **Runtime & Safeguards** group; edited in Panel 3. Sliders, toggles and number fields, with **Reset to the recommended values for this tier** (§ 3).
 * **Controls and defaults:**
   * **Temperature and sampling:** low by default (0.15–0.25, `top_p` 0.9) for faithful extraction and a consistent structure. These replace the picked model's own temperature, as they do today (D67).
   * **Output budget** (`max_output_tokens`): a generous floor, such as 6,144–8,192 tokens for four or five responses, with a warning when the picked model's output limit is lower.
@@ -422,3 +458,8 @@ Personal and Shared Knowledge Cloud models use the column that matches their siz
 * **Default model:** the last model used in any consultation; out of the box, the first model in the Model Inventory (§ 1.3). This replaces D67's *Knowledge Cloud models first*.
 * **Blind Mode is only about the user interface.** The Distillation Model is always blind, whether Blind Mode is on or off (§ 0.2, § 0.3, C7).
 * *Base model* is kept for its existing meaning (Re-Hydration), not used for the Distillation Model.
+
+### Draft 3 → Draft 4
+
+* **Its own view in Panel 1 (D70):** the configuration moves out of the Model Inventory's Panel 3 into a **Distillation Configuration** view. Panel 2 shows the version and a row for each section, grouped as the earlier tabs were; Panel 3 is the editor for the selected section. One Save makes one version of the whole configuration (§ 1.0).
+* **Distillation Configuration** is now the name of what this specification defines (formerly *Distillation Model settings*, then *Distillation Model configuration*).
