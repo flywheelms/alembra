@@ -182,6 +182,43 @@ void main() {
       expect(await b.service.loadConsultation('c1'), isNull);
     });
 
+    test("deleted with its data, it is erased from every device's local copy, leaving only the tombstone", () async {
+      await a.start();
+      await consult(a, 'c1');
+      await consult(a, 'c2');
+      await a.service.updatePair(
+        (await a.service.listPairs()).firstWhere((p) => p.turnId == 'c1-t1')..status = PairStatus.approved,
+      );
+      await a.service.sync();
+      await b.start();
+      expect(await b.service.loadConsultation('c1'), isNotNull);
+
+      await a.service.delete('c1');
+      Future<List<SyncRecord>> held(Device d) async =>
+          (await LocalStore.open(databaseFactoryMemory, '${d.name}/account-acct')).records();
+      bool aboutC1(SyncRecord r) => r.consultationId == 'c1' || '${r.body['pairId']}'.startsWith('c1-');
+      // At once on this device, before any upload.
+      expect((await held(a)).where(aboutC1).map((r) => r.kind), ['consultation.deleted']);
+      await a.service.sync();
+      await b.service.sync();
+      expect((await held(b)).where(aboutC1).map((r) => r.kind), ['consultation.deleted']);
+      expect(await b.service.loadConsultation('c1'), isNull);
+      expect((await b.consultation('c2')).turns.single.refinement!.text, 'Eleven dollars.', reason: 'others stay');
+      expect((await b.service.listPairs()).map((p) => p.turnId).toSet(), {'c2-t1'});
+    });
+
+    test('unsent changes to a consultation deleted with its data leave the outbox, and are never uploaded', () async {
+      await a.start();
+      a.offline = true;
+      await consult(a, 'c1');
+      expect(a.service.syncStatus.value.pending, 7);
+      await a.service.delete('c1');
+      expect(a.service.syncStatus.value.pending, 1, reason: 'only the tombstone waits');
+      a.offline = false;
+      await a.service.sync();
+      expect(drive.contents('record').map((r) => r['kind']), ['consultation.deleted']);
+    });
+
     test("each consultation's Blind Mode reaches the other device, and only that consultation's", () async {
       await a.start();
       await a.service.createConsultation(newConsultation('c1')..blindMode = true);

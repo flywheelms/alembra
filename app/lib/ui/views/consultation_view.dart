@@ -1747,7 +1747,10 @@ class _DeleteConsultationDialogState extends State<_DeleteConsultationDialog> {
                 onChanged: (v) => setState(() => _withData = v ?? false),
                 title: const Text('Also delete its data'),
                 subtitle: Text(
-                  'Its $turns, Refinements and Preference Pairs, on every device. $afterwards',
+                  state.usesDrive
+                      ? 'Its $turns, Refinements and Preference Pairs are erased from this device now, '
+                            'and from your other devices when they next sync. $afterwards'
+                      : 'Its $turns, Refinements and Preference Pairs are erased. $afterwards',
                   style: theme.textTheme.bodySmall,
                 ),
               ),

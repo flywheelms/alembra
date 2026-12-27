@@ -24,6 +24,7 @@ This document covers signing in, what is stored where, how it is laid out in Dri
 | **G5** | **Polling for changes** with Drive's changes feed, every 15 seconds while the app is in front, and at once when it regains focus, comes back online or leaves Offline Lock. Drive's push notifications need a public web server, which Alembra doesn't have. | Decided 2026-12-24 |
 | **G6** | **The public preview** at alembra.org/preview (alembra.org/app until it became the real app) keeps working without sign-in. It shows sample data, saves nothing, and says so in a banner. | Decided 2026-12-24 |
 | **G7** | **Device settings and secrets stay on the device** (see [What is stored where](#what-is-stored-where)). | Decided 2026-12-24 |
+| **G9** | **Deleting with the data erases every device's local copy** (D73), for research data that must be tightly controlled. Its records, including Preference Pair reviews and changes still waiting to upload, are erased from the deleting device at once and from each other device when it next syncs; only the tombstone, which holds no content, is kept. The local database is then compacted, so the deleted text is not left in the file. See [Deleting sensitive data](#deleting-sensitive-data). | Decided 2026-12-27 |
 | **G8** | **Deleting with the data uses Drive's Trash** (D72). Once its tombstone is uploaded, a consultation's folder goes to the Trash, where the user can recover it for 30 days. **Skip the Trash when deleting**, in the Account view's Google Drive section, is off by default; when on, the folder is deleted for good at once. The tombstone records the choice, so it holds even if the upload waits in the outbox. | Decided 2026-12-27 |
 
 ---
@@ -225,10 +226,28 @@ The Drive code is the same Dart on both platforms (the `googleapis` package over
 * **A record from a newer Alembra** (higher `schemaVersion`) is kept but not folded. Its consultation opens read-only with **Update Alembra to see every change**.
 * **Removing Alembra's access** in the Google account stops syncing, and the app asks to sign in again. The `Alembra` folder stays in the user's Drive, because `drive.file` files belong to the user.
 
+## Deleting sensitive data
+
+**Delete with its data** (D71 to D73) is meant to leave no copy that Alembra controls:
+
+* **Google Drive:** the consultation's folder goes to the Trash for 30 days, or is deleted at once with **Skip the Trash when deleting**. Records are never edited, so Drive keeps no older versions of them. The tombstone left in `tombstones/` holds only the consultation's id, the device's name and the time.
+* **This device:** its records are erased from the local copy at once, with any still waiting to upload, so they are never sent. The database is then compacted: on desktop its file is rewritten without them; on the web the database's history is purged.
+* **Other devices:** each erases its copy the next time it syncs, and when it opens. A record that arrives later, from a device that was offline, is dropped and erased.
+* **The app's memory:** the consultation leaves every view and the Dataset at once.
+
+What it cannot reach, which a data-handling policy should cover:
+
+* **A device that never syncs again** keeps its copy until it does: one that is signed out, switched off or lost. Signing out leaves the local copy on the device.
+* **Files already exported** (Dataset or consultation exports) are outside Alembra.
+* **Frontier Model providers** keep prompts and responses under their own terms. The Local Model Gateway logs no prompts or responses; Ollama keeps none unless its debug logging (`OLLAMA_DEBUG`) is on.
+* **The browser's own storage:** on the web, IndexedDB deletes the records, but the browser decides when the space on disk is reused.
+* **Drive's Trash**, while **Skip the Trash when deleting** is off: anyone with access to the Google account can recover the folder for 30 days.
+
 ---
 
 ## Testing
 
+* **The local copy's file:** `test/local_store_test.dart` writes a record to a real desktop database file, erases it, and checks that its text is gone from the file's bytes (without compaction it is not).
 * **CI never calls Google.** A `FakeDrive` implements the small part of the Drive API that Alembra uses: reserving ids, creating with an id, listing by `appProperties`, downloading, moving, trashing and the changes feed. It can simulate failures, delays and duplicate uploads.
 * **Two or three `DriveKnowledgeCloudService` instances over one `FakeDrive`** act as devices, each with its own clock (some deliberately skewed) and its own offline switch. Every row of [When two devices change the same thing](#when-two-devices-change-the-same-thing) is a test.
 * **Property tests** apply the same records in random orders, with duplicates, and require the same state.

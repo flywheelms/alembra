@@ -102,6 +102,7 @@ class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
     _store = store;
     _account = accountId;
     _state = fold(_records);
+    await _eraseDeleted(); // In case the app stopped before it could.
     _status.value = SyncStatus(pending: await store.pendingCount());
   }
 
@@ -349,6 +350,7 @@ class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
     }
     _records.addAll(added);
     _state = fold(_records);
+    await _eraseDeleted();
     _remote.add(null);
   }
 
@@ -371,8 +373,46 @@ class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
     await store.enqueue(records);
     _records.addAll(records);
     _state = fold(_records);
-    _status.value = _status.value.copyWith(pending: _status.value.pending + records.length);
+    final erased = await _eraseDeleted();
+    _status.value = _status.value.copyWith(pending: max(0, _status.value.pending + records.length - erased));
     unawaited(sync());
+  }
+
+  /// Erases from this device everything of a consultation deleted with its
+  /// data, here or on another device: its records, including Preference
+  /// Pair reviews, and any still waiting to be uploaded. Only its tombstone
+  /// is kept, which holds no content, so a record arriving later is dropped
+  /// too (D73). Returns how many outbox entries went with them.
+  Future<int> _eraseDeleted() async {
+    final deleted = _state.deleted;
+    if (deleted.isEmpty) return 0;
+    final turnIds = {
+      for (final r in _records)
+        if (r.kind == RecordKind.turnAppended && deleted.contains(r.consultationId))
+          if ((r.body['turn'] as Map?)?['id'] case final String id) id,
+    };
+    bool doomed(SyncRecord r) {
+      if (r.kind == RecordKind.consultationDeleted) return false;
+      if (deleted.contains(r.consultationId)) return true;
+      if (r.kind != RecordKind.pairReviewed && r.kind != RecordKind.pairDeleted) return false;
+      final pairId = r.body['pairId'];
+      return pairId is String && turnIds.contains(pairId.split('~').first);
+    }
+
+    final ids = {
+      for (final r in _records)
+        if (doomed(r)) r.recordId,
+    };
+    if (ids.isEmpty) return 0;
+    final store = _store!;
+    final before = await store.pendingCount();
+    await store.erase(ids);
+    _records.removeWhere((r) => ids.contains(r.recordId));
+    _state = fold(_records);
+    for (final cid in deleted) {
+      await store.setMeta('folder:consultation:$cid', null);
+    }
+    return before - await store.pendingCount();
   }
 
   (String, Map<String, Object?>) _set(String field, Object? value) => (
