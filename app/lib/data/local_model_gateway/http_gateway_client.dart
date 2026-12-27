@@ -15,7 +15,7 @@ class HttpGatewayClient implements GatewayClient {
   /// The Local Model Gateway, which serves On Device models.
   final HttpOnDeviceService localModelGateway;
 
-  /// Answers for every other category, and the Distillation until C7.
+  /// Answers for every other category, and their Distillations.
   final GatewayClient fallback;
 
   /// Whether [model] is answered by the Local Model Gateway: an On Device
@@ -39,9 +39,28 @@ class HttpGatewayClient implements GatewayClient {
   @override
   bool isSample(RosterModel model) => !servesLocally(model) && fallback.isSample(model);
 
+  /// An On Device model distills through the Local Model Gateway, with the
+  /// Distillation Model settings in place of its own system prompt and
+  /// temperature (D67); any other model still distills in the sample Gateway.
   @override
-  Stream<String> streamConsultation(String prompt, Map<String, String> responses) =>
-      fallback.streamConsultation(prompt, responses);
+  Stream<String> streamDistillation(
+    RosterModel model,
+    DistillationSettings settings,
+    String prompt,
+    Map<String, String> responses,
+  ) => servesLocally(model)
+      ? localModelGateway
+            .chat(
+              model.providerModelId!,
+              [ChatMessage(ChatRole.user, DistillationSettings.request(prompt, responses))],
+              systemPrompt: settings.instructions,
+              temperature: settings.temperature,
+              contextWindow: model.contextWindow,
+              keepAlive: model.keepAlive,
+            )
+            .where((e) => e is CompletionText)
+            .map((e) => (e as CompletionText).text)
+      : fallback.streamDistillation(model, settings, prompt, responses);
 
   @override
   Future<HealthStatus> checkHealth(RosterModel model) => fallback.checkHealth(model);

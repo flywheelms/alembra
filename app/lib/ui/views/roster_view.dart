@@ -7,6 +7,7 @@ import '../connection_health.dart';
 import '../widgets/common.dart';
 import 'add_on_device_model.dart' show FitBadge;
 import 'category_manager.dart';
+import 'distillation_settings.dart';
 import 'downloads.dart';
 import 'local_device_doctor.dart';
 
@@ -21,8 +22,22 @@ class RosterList extends StatelessWidget {
     return Column(
       children: [
         // No add button here: each category is managed from its own header,
-        // because each needs different information (docs/UX_Layout.md).
-        const PanelHeader(title: 'Model Inventory'),
+        // because each needs different information (docs/UX_Layout.md). The
+        // one action, the Distillation tab's glyph, opens the Distillation Model
+        // settings (D67).
+        PanelHeader(
+          title: 'Model Inventory',
+          actions: [
+            IconButton(
+              key: const Key('inventory-distillation-settings'),
+              tooltip: 'Distillation Model settings',
+              visualDensity: VisualDensity.compact,
+              isSelected: state.distillationSettingsOpen,
+              icon: const Icon(Icons.insights_outlined, size: 18),
+              onPressed: state.openDistillationSettings,
+            ),
+          ],
+        ),
         Expanded(
           child: ListView(
             children: [
@@ -247,7 +262,7 @@ class _RosterTile extends StatelessWidget {
     final state = AppScope.of(context);
     return ListTile(
       dense: true,
-      selected: state.managedCategory == null && model.id == state.selectedModelId,
+      selected: state.managedCategory == null && !state.distillationSettingsOpen && model.id == state.selectedModelId,
       // The health dot lines up under the section header's label (12 + 16 icon
       // + 8), level with the model name.
       contentPadding: const EdgeInsetsDirectional.only(start: 36, end: 12),
@@ -868,6 +883,7 @@ class RosterDetail extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     if (state.doctorOpen) return const LocalDeviceDoctor();
+    if (state.distillationSettingsOpen) return const DistillationSettingsPage();
     if (state.managedCategory case final type?) return CategoryManager(key: ValueKey(type), type: type);
     final m = state.selectedModel;
     if (m == null) {

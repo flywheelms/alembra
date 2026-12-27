@@ -328,7 +328,11 @@ class StatusItemDialog extends StatelessWidget {
     return [
       InfoRow('This session', '\$${state.consultationCost.toStringAsFixed(3)}'),
       for (final m in paid) InfoRow(m.name, '\$${m.costPer1kTokens.toStringAsFixed(3)} / 1k tokens'),
-      InfoRow('Distillation Model', '\$${(AppState.consultationCostPerToken * 1000).toStringAsFixed(3)} / 1k tokens'),
+      if (state.distillationModel case final d?)
+        InfoRow(
+          'Distillation Model: ${d.name}',
+          d.costPer1kTokens > 0 ? '\$${d.costPer1kTokens.toStringAsFixed(3)} / 1k tokens' : 'No per-token cost',
+        ),
       const InfoRow('On Device Knowledge Cloud', 'Free'),
       const InfoRow('Personal and Shared Knowledge Clouds', 'Billed by your cloud account; see Cloud cost'),
     ];
