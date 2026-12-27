@@ -20,6 +20,7 @@
 - **Alembra is a Knowledge Distillation & Refinement Environment.** What an IDE is to code, Alembra is to knowledge. Use the phrase where a product category is wanted: the site's title and opening line, the About window, store listings, and the first sentence that describes Alembra anywhere.
 - **Write it out in full first.** After the full name, it may be shortened to **KDRE**, pronounced *cadre* (D65). Never abbreviate it to *KDE*, which is the name of a well-known free-software desktop for Linux (KDE Plasma).
 - **Distillation means the answers, not the models.** In machine learning, *knowledge distillation* is training a smaller model to imitate a larger one. In Alembra, the Distillation Model distills the best elements of several answers and the Human in the Loop refines them. Where a reader might confuse the two, say so.
+- **A Turn Distillation is one turn's Distillation** (D68): the whole document the Distillation Model writes for a turn, ending in the **Distilled Response**. Say *Turn Distillation* where the document is meant as a whole, or to tell it apart from the Distillation tab, the Distillation Model or distillation in general; *the Distillation* is fine once the context is clear. The Distilled Response is never called *the Draft* or *the Summary*.
 
 ### Taglines
 
