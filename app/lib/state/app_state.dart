@@ -2117,17 +2117,20 @@ class AppState extends ChangeNotifier {
     // thread of Refinements and Distillations.
     final histories = [for (final m in models) chatHistoryFor(c, m.id, text)];
     const labels = 'ABCDEFGHIJ';
-    final turn = Turn(
-      id: _uniqueId('t'),
-      prompt: text,
-      createdAt: DateTime.now(),
-      responses: [
-        for (var i = 0; i < models.length; i++)
-          ModelResponse(modelId: models[i].id, blindLabel: labels[i % labels.length])
-            ..provenance = ResponseProvenance.of(models[i])
-            ..sample = services.gateway.isSample(models[i]),
-      ],
-    )..summaryModelId = distillationModel?.id;
+    final turn =
+        Turn(
+            id: _uniqueId('t'),
+            prompt: text,
+            createdAt: DateTime.now(),
+            responses: [
+              for (var i = 0; i < models.length; i++)
+                ModelResponse(modelId: models[i].id, blindLabel: labels[i % labels.length])
+                  ..provenance = ResponseProvenance.of(models[i])
+                  ..sample = services.gateway.isSample(models[i]),
+            ],
+          )
+          ..summaryModelId = distillationModel?.id
+          ..requestedTemplateVersion = nextDistillationVersion;
     final consultation = c..turns.add(turn);
     consultation.updatedAt = turn.createdAt;
     _ensureStored(consultation);
@@ -2260,6 +2263,29 @@ class AppState extends ChangeNotifier {
     if (turn.summaryModelId == modelId && turn.summaryStatus != ResponseStatus.error) return;
     turn.summaryModelId = modelId;
     _distillAgain(turn);
+  }
+
+  /// The configuration version that will distill the next turn, picked above
+  /// the Model Roster: null is *Latest* (D69). Kept for this session.
+  String? get nextDistillationVersion => switch (_nextDistillationVersion) {
+    final v? when config.distillation.version(v) != null && v != config.distillation.latest.label => v,
+    _ => null,
+  };
+  String? _nextDistillationVersion;
+
+  /// Picks the Distillation Model of the next turn, and of the turns after it.
+  void setNextDistillationModel(String modelId) {
+    final model = modelById(modelId);
+    if (model == null || !distillationCandidates.contains(model)) return;
+    _rememberDistillationModel(modelId);
+    notifyListeners();
+  }
+
+  /// Picks the configuration version of the next turn, or *Latest* when null.
+  void setNextDistillationVersion(String? label) {
+    if (label != null && config.distillation.version(label) == null) return;
+    _nextDistillationVersion = label;
+    notifyListeners();
   }
 
   /// The configuration version picked for [turn] in the Distillation tab:

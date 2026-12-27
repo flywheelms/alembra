@@ -430,7 +430,10 @@ void main() {
       find.descendant(of: find.byKey(const Key('alembra-status')), matching: find.text('Alembra')),
       findsOneWidget,
     );
-    expect(find.byIcon(Icons.arrow_drop_down), findsNothing);
+    expect(
+      find.descendant(of: find.byKey(const Key('alembra-status')), matching: find.byIcon(Icons.arrow_drop_down)),
+      findsNothing,
+    );
     expect(alembra.dx, lessThan(gateway.dx));
   });
 

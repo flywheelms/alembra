@@ -203,6 +203,51 @@ void main() {
     expect(TurnDistillationParts.parse('Just an answer.').distilledResponse, 'Just an answer.');
   });
 
+  test('the next turn is distilled by the model and version picked above the Model Roster', () async {
+    final state = await healthyState();
+    state.editDistillation((c) => c.name = 'Brief');
+    await state.saveDistillation();
+    state.setNextDistillationModel('claude');
+    state.setNextDistillationVersion('1.0');
+    expect(state.distillationModel!.id, 'claude');
+    expect(state.nextDistillationVersion, '1.0');
+    state.newConversation();
+    state.sendPrompt('Compare these');
+    final turn = state.selectedTurn!;
+    await waitForStreams(state);
+    expect(turn.summaryModelId, 'claude');
+    expect(turn.summaryTemplateVersion, '1.0');
+    // An unhealthy model cannot be picked; Latest is null.
+    state.setNextDistillationModel('openai-gpt');
+    expect(state.distillationModel!.id, 'claude');
+    state.setNextDistillationVersion(null);
+    expect(state.nextDistillationVersion, isNull);
+  });
+
+  testWidgets('the Distillation Model and Configuration pickers sit on one line above the Model Roster', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    final model = find.byKey(const Key('next-distillation-model-picker'));
+    final version = find.byKey(const Key('next-distillation-version-picker'));
+    final roster = find.byKey(const Key('active-roster-link'));
+    expect(model, findsOneWidget);
+    expect(version, findsOneWidget);
+    expect(tester.getCenter(model).dy, closeTo(tester.getCenter(version).dy, 1));
+    expect(tester.getCenter(model).dy, lessThan(tester.getCenter(roster).dy));
+    await tester.tap(model);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('distillation-option-claude')), findsWidgets);
+    expect(find.byKey(const ValueKey('distillation-option-openai-gpt')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('distillation-option-claude')).last);
+    await tester.pumpAndSettle();
+    expect(AppScope.of(tester.element(model)).distillationModel!.id, 'claude');
+    // Its glyph and label open the Distillation Configuration view.
+    await tester.tap(find.byKey(const Key('next-distillation-link')));
+    await tester.pumpAndSettle();
+    expect(AppScope.of(tester.element(find.byType(Scaffold).first)).view, AppView.distillation);
+  });
+
   testWidgets('Panel 1 shows Distillation Configuration below Consultation', (tester) async {
     await pumpApp(tester);
     Finder inBar(Finder f) => find.descendant(of: find.byType(ActivityBar), matching: f);
