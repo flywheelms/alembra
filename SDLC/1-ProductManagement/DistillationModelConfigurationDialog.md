@@ -1,6 +1,6 @@
 # Alembra — Distillation Model Configuration Specification
 
-*Draft 2, 2026-12-26. Epic: **EP-003** (Roster Consultation UX & Parallel Execution). Builds on D67: any healthy model can be the Distillation Model, picked for each turn, with one configuration that applies to whichever model is picked. Introduces the term **Turn Distillation** (D68). Open points: Q47.*
+*Draft 3, 2026-12-26. Epic: **EP-003** (Roster Consultation UX & Parallel Execution). Builds on D67: any healthy model can be the Distillation Model, picked for each turn, with one configuration that applies to whichever model is picked. Introduces the term **Turn Distillation** (D68). Every configuration version is kept, and Panel 3 picks both the model and the version for each turn (D69). Open points: Q47.*
 
 This is the specification for the **Distillation Model configuration**: what the user configures, how Alembra turns it into the prompt sent to the selected Distillation Model, and what the model must return. It is reached from the Model Inventory's Panel 2 header and opens in Panel 3 as a page with three tabs. It is not a modal dialog, though the file name says *Dialog*.
 
@@ -12,9 +12,9 @@ This is the specification for the **Distillation Model configuration**: what the
 
 | Built in PR #142 | This specification adds |
 | :--- | :--- |
-| The Distillation Model is picked for each turn from every healthy model in the Model Inventory, and the turn records it. | Nothing changes in how the model is picked. Fallback models and the Self-Judge badge are added (§ C9). |
+| The Distillation Model is picked for each turn from every healthy model in the Model Inventory, and the turn records it. A new turn starts with the model picked last, otherwise the first healthy model, the user's own Knowledge Cloud models first. | Panel 3 picks the **configuration version** too, with **Latest** pre-selected. The default model becomes the **last model used in any consultation**, and out of the box the **first model in the Model Inventory** (§ 1.3, D69). Fallback models and the Self-Judge badge are added (§ C9). |
 | One settings page in Panel 3 holds one instructions text and a temperature. | The instructions are split into the sections C2 to C8, edited on three tabs, with runtime controls in C9. |
-| A whole-number version (`v1`, `v2`…) goes up on every Save and is recorded in each turn as `summary.templateVersion`. | A `MAJOR.MINOR` version: each Save raises MINOR, and the user can raise MAJOR (§ C1). Existing `vN` versions read as `N.0`. |
+| A whole-number version (`v1`, `v2`…) goes up on every Save and is recorded in each turn as `summary.templateVersion`. Only the latest version is kept. | A `MAJOR.MINOR` version: each Save raises MINOR, and the user can raise MAJOR (§ C1). Existing `vN` versions read as `N.0`. **Every version is kept** (D69). |
 | The default output has the sections *Where they agree*, *Where they differ*, *Likely errors*, *Strongest elements*, *Draft*. | The output contract O1 to O7 (§ C8). **Start from** in the Refinement tab copies **O6 Distilled Response**, where it used to copy *Draft*. |
 | The client builds the prompt and sends it through the Local Model Gateway's chat route (On Device models only). | The prompt is assembled as § 1.2 describes, by the client today and later by `POST /consultation/distillation` on the Gateway. |
 
@@ -26,13 +26,15 @@ This is the specification for the **Distillation Model configuration**: what the
 * **Distillation Model configuration**: what this specification defines. One configuration applies to whichever model is picked.
 * **Sections**: this document numbers configuration sections **C1–C9** and output sections **O1–O7**, so the two sets are never confused.
 * **Blind labels**: `Response A`, `Response B`… The labels are the same in the Distillation tab as in the Model tabs.
+* **Blind Mode** applies **only to what the user sees** (D69). It hides model names in the Model tabs and the Distillation tab while the user reviews and refines. It has no effect on the Distillation Model, which is always blind.
+* *Base model* is not used for the Distillation Model: in Alembra, a base model is the open-weight model a Knowledge Cloud model is trained from (Re-Hydration).
 
 ### 0.3 Design principles
 
 1. **Auditable criteria, not absolute promises.** No single model, least of all one that may be a 12B model on the user's own machine, can *eliminate* bias, misinformation or hallucination using its frozen weights. The objective is stated in terms that can be checked, so the model never invents certainty to sound authoritative.
 2. **Generation order is not display order.** The model writes the audit, agreements and disagreements first, and the Distilled Response last: it critiques before it synthesizes. The client then *shows* the Distilled Response first, with the audit in collapsible sections below. This improves the synthesis and keeps the reading experience crisp.
 3. **Claims are judged, never responses (D46).** The Turn Distillation assesses claims, findings and positions. It never ranks the responses or names a best one, and it never gives a response an overall grade.
-4. **Always blind (K5).** The Distillation Model sees blind labels only, in every configuration. Blinding is not a setting.
+4. **The Distillation Model is always blind (K5, D69).** It sees blind labels only, in every configuration and whether Blind Mode is on or off. Blinding the Distillation Model is not a setting; Blind Mode is a setting of the user interface only.
 
 ### 0.4 Distillation objective statement
 
@@ -86,6 +88,19 @@ The page header shows the **configuration version** and **when it was last saved
   └── temperature, top_p, max output tokens, reasoning effort or budget, timeout, retry
 ```
 
+### 1.3 Picking the model and the configuration version for each turn (D69)
+
+The Distillation tab's header in Consultation Panel 3 has **two drop-downs**:
+
+1. **Distillation Model:** every model in the Model Inventory whose health is a solid circle (healthy); only On Device models under Offline Lock (D67).
+   * **Default for a new turn:** the **last model used in any consultation**, while it is healthy.
+   * **Out of the box**, before any model has been used: the **first model in the Model Inventory**, in its order on screen. If that model is not healthy, the first healthy one after it.
+2. **Configuration version:** **Latest**, pre-selected, then every saved version, newest first, such as *2.3 · 26 Dec*.
+   * **Latest** means the newest version at the moment the turn is distilled. The turn records the **actual version** used (`2.3`, never `latest`), so the history stays exact.
+   * A version older than the latest shows a small *older version* note, so a turn distilled with it is not mistaken for current.
+
+Picking another model or another version for a turn that has already been distilled distills it again with that model and version (D67). Each turn records both choices as part of the consultation's history.
+
 Keeping the invariant instructions in the system message lets providers cache the prompt, and helps small local models keep to the structure.
 
 **Who assembles it.** Today the client assembles the prompt and sends it to an On Device model through the Local Model Gateway's chat route. Once `POST /consultation/distillation` exists (Consultation C7), the client sends the configuration and the blind-labeled responses, and the Gateway assembles the prompt, so a Personal Knowledge Cloud distills the same way. The client never sends the Distillation Model any model or provider name.
@@ -98,6 +113,7 @@ Keeping the invariant instructions in the system message lets providers cache th
 
 * **Purpose:** identifies the configuration, allows reusable presets (such as *Standard*, *Technical / Code Architecture*, *High-Rigor Fact Check*, *Compact Local*), and records the version on every Turn Distillation.
 * **Where:** the page header and the **Profile & Scope** tab. Built-in presets are read-only: **Duplicate to customize** copies one, and the copy can be edited.
+* **Every version is kept (D69).** A Save never overwrites: it adds a new version, and a saved version can never change. **Version history** on the Profile & Scope tab lists every version with its date, shows any version read-only, compares two versions, and **Restore** saves an older version's content as a new latest version. Versions are stored with the configuration in the user's Drive, so a turn's recorded version can always be opened, and so a shared consultation (EP-016) can carry the versions its turns used.
 * **Fields:**
   * `configId`: a slug, such as `distill-standard`;
   * `displayName` and `description`, shown in the preset picker;
@@ -105,7 +121,7 @@ Keeping the invariant instructions in the system message lets providers cache th
   * `configVersion`: `MAJOR.MINOR`. Every Save raises MINOR (`1.3` → `1.4`). **Raise major version** sets the next MAJOR with MINOR at 0 (`1.4` → `2.0`). It is always the next number, never chosen freely.
   * `updatedAt`, `isBuiltIn`;
   * `parentPresetId`: the preset it was copied from.
-* **Recorded in each turn:** the configuration's `configId` and `configVersion` (`summary.templateVersion`, which already exists), and the model that ran it (`summary.modelId`).
+* **Recorded in each turn:** the configuration's `configId` and the actual `configVersion` used (`summary.templateVersion`, which already exists; never `latest`), and the model that ran it (`summary.modelId`).
 * **Failure prevented:** two Turn Distillations that look comparable but were made with different instructions, and analytics that mix results made under different rubrics.
 
 > **Scope (Q47).** Draft 1 proposed scopes (`global_default`, `workspace`, `consultation_override`, `model_specific`) and a target model tier. D67 decided on **one configuration for whichever model is picked**. Draft 2 keeps that rule: there is one active profile, and only the runtime parameters adapt to the model's tier (§ 3). Per-consultation or per-model profiles are left open in Q47.
@@ -240,7 +256,7 @@ Keeping the invariant instructions in the system message lets providers cache th
   2. **Blind labels (always on, not a setting; K5):**
      * Model and provider names never reach the Distillation Model. Each response keeps the blind label it has in the Model tabs.
      * **Presentation order is shuffled** with a seed recorded in the turn, so the model does not favor the first or last response. The labels do not change: Response B is still Response B.
-     * The client maps labels back to model names in the Distillation tab **only when Blind Mode is off**.
+     * **Blind Mode does not change what the Distillation Model receives** (D69). Blind Mode is only about the user interface: the client maps labels back to model names in the Distillation tab **only when Blind Mode is off**.
      * If a response names itself ("As Claude…"), the model ignores the claim and judges only the content.
      * Only finished responses are included. A failed response is left out, and O1 says how many failed.
   3. **Isolation against prompt injection (always on):** every input is wrapped in unambiguous delimiters, and the system message carries one sentence about them:
@@ -398,3 +414,11 @@ Personal and Shared Knowledge Cloud models use the column that matches their siz
   * no tools under Offline Lock;
   * fallbacks recorded in the turn;
   * the term **Turn Distillation** (D68).
+
+### Draft 2 → Draft 3
+
+* **Every configuration version is kept** and can be viewed, compared and restored; a Save never overwrites (§ C1, D69).
+* **Panel 3 picks the configuration version as well as the model,** with **Latest** pre-selected; the turn records the actual version (§ 1.3).
+* **Default model:** the last model used in any consultation; out of the box, the first model in the Model Inventory (§ 1.3). This replaces D67's *Knowledge Cloud models first*.
+* **Blind Mode is only about the user interface.** The Distillation Model is always blind, whether Blind Mode is on or off (§ 0.2, § 0.3, C7).
+* *Base model* is kept for its existing meaning (Re-Hydration), not used for the Distillation Model.
