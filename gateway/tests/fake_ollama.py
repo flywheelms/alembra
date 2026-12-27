@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from typing import Any
 
@@ -64,6 +65,10 @@ class FakeOllama:
         self.capabilities: dict[str, list[str]] = {}
         self.chat_lines: list[dict[str, Any]] = []
         self.chat_bodies: list[dict[str, Any]] = []
+        #: Files Ollama has, by digest, and the models created from them.
+        self.blobs: dict[str, bytes] = {}
+        self.created: list[dict[str, Any]] = []
+        self.create_error: str | None = None
 
     def client(self) -> OllamaClient:
         return OllamaClient("http://ollama.test", transport=httpx.MockTransport(self.handle))
@@ -71,8 +76,18 @@ class FakeOllama:
     def handle(self, request: httpx.Request) -> httpx.Response:
         if self.down:
             raise httpx.ConnectError("Connection refused", request=request)
-        body = json.loads(request.content) if request.content else None
         path = request.url.path
+        if path.startswith("/api/blobs/"):
+            digest = path.removeprefix("/api/blobs/")
+            self.requests.append((request.method, path, None))
+            if request.method == "HEAD":
+                return httpx.Response(200 if digest in self.blobs else 404)
+            data = request.read()
+            if "sha256:" + hashlib.sha256(data).hexdigest() != digest:
+                return httpx.Response(400, json={"error": "digest mismatch"})
+            self.blobs[digest] = data
+            return httpx.Response(201)
+        body = json.loads(request.content) if request.content else None
         self.requests.append((request.method, path, body))
         if path == "/api/version":
             return httpx.Response(200, json={"version": self.version})
@@ -120,6 +135,20 @@ class FakeOllama:
             if body.get("keep_alive") == 0:
                 self._unloading[body["model"]] = self.unload_lag
             return httpx.Response(200, json={"model": body["model"], "done": True})
+        if path == "/api/create":
+            self.created.append(body)
+            if self.create_error:
+                return httpx.Response(200, json={"error": self.create_error})
+            missing = [d for d in body.get("files", {}).values() if d not in self.blobs]
+            if missing:
+                return httpx.Response(400, json={"error": f"missing blob {missing[0]}"})
+            self.models[body["model"]] = {
+                "size": sum(len(self.blobs[d]) for d in body["files"].values()),
+                "modified_at": "2026-12-27T12:00:00Z",
+                "details": {"family": "mistral3", "parameter_size": "24B", "quantization_level": "Q4_K_M"},
+                "model_info": {},
+            }
+            return httpx.Response(200, json={"status": "success"})
         if path == "/api/pull":
             lines = self.pull_lines
             if body["model"].startswith("missing"):

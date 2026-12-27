@@ -91,6 +91,8 @@ class StatusItemDialog extends StatelessWidget {
     'gpu' => _gpu(context, state),
     'downloads' => [
       for (final job in state.pulls.values) DownloadTile(job: job, padding: const EdgeInsets.only(bottom: 8)),
+      for (final failure in state.failedPulls.values)
+        FailedDownloadTile(failure: failure, padding: const EdgeInsets.only(bottom: 8)),
     ],
     'training' => _training(context, state),
     'unreachable' => _unreachable(context, state),

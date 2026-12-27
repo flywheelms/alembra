@@ -55,6 +55,65 @@ class DownloadTile extends StatelessWidget {
   }
 }
 
+/// A download that did not finish: its name, why, **Try again** and
+/// **Dismiss**. Shown wherever downloads in progress are.
+class FailedDownloadTile extends StatelessWidget {
+  const FailedDownloadTile({super.key, required this.failure, this.padding = EdgeInsets.zero});
+
+  final FailedPull failure;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final theme = Theme.of(context);
+    final label = failure.label;
+    return Padding(
+      key: ValueKey('failed-download-$label'),
+      padding: padding,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Status by shape (D40): a solid square is an error.
+          const Padding(padding: EdgeInsets.only(top: 3), child: CheckShape(CheckStatus.fail, size: 14)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('Could not download $label', overflow: TextOverflow.ellipsis),
+                const SizedBox(height: 2),
+                SelectableText(
+                  failure.message,
+                  key: ValueKey('failed-download-message-$label'),
+                  style: theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    TextButton(
+                      key: ValueKey('retry-download-$label'),
+                      onPressed: () => state.retryPull(label),
+                      child: const Text('Try again'),
+                    ),
+                    TextButton(
+                      key: ValueKey('dismiss-download-$label'),
+                      onPressed: () => state.dismissFailedPull(label),
+                      child: const Text('Dismiss'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Asks before cancelling [job], saying that Ollama keeps what it has
 /// downloaded and resumes from there the next time, also after a restart
 /// (confirmed in step B1 with Ollama 0.32.1).

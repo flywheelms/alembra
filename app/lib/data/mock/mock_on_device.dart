@@ -624,6 +624,10 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
   /// download and resumes it on the next pull, also after a restart (step B1).
   final Map<String, int> partialDownloads = {};
 
+  /// When set, a download stops with this error after its first progress
+  /// report, as Ollama's own failures arrive (for tests and review).
+  String? failPullsWith;
+
   @override
   Stream<PullProgress> pull(String providerModelId) async* {
     _requireRunning();
@@ -640,6 +644,7 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
       // Kept before each report, so cancelling leaves it for the next pull.
       partialDownloads[providerModelId] = done;
       yield PullProgress(phase: PullPhase.downloading, completedBytes: done, totalBytes: total);
+      if (failPullsWith case final message?) throw LocalModelGatewayException(message);
       await _tick();
     }
     partialDownloads.remove(providerModelId);

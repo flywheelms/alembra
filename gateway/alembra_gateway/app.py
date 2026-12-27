@@ -22,6 +22,7 @@ from .device import config_dir, device_id, device_name
 from .doctor import CHECK_IDS, Doctor, DoctorContext, public_key_path
 from .hardware import hardware_profile
 from .hf import HfNotFound, HfUnavailable, HuggingFace
+from .hf_registry import HfPullCompleter, pull_with_completion
 from .hf_token import HfToken, TokenCheckFailed
 from .offline import OfflineLocked, OfflineLockTransport
 from .ollama import OllamaClient, OllamaError, OllamaUnavailable
@@ -349,7 +350,9 @@ def _device_router(device: Device) -> APIRouter:
         then `error` if it fails). Closing the stream cancels the pull."""
         if device.state.offline_lock:
             return JSONResponse({"detail": "Offline Lock is on, so nothing can be downloaded."}, status_code=403)  # type: ignore[return-value]
-        progress = ollama.pull(body.model)
+        # Finishes a Hugging Face pull that Ollama gives up on (ollama/ollama#20912).
+        completer = HfPullCompleter(ollama, device.http, auth=device.hf_token.authorization)
+        progress = pull_with_completion(ollama.pull(body.model), body.model, completer)
         # Held until the manifest is read: no such model is then a 404.
         early = await _hold_until(progress, lambda p: p["phase"] != "starting")
         token = id(progress)

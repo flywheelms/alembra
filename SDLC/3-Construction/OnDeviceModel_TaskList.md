@@ -159,7 +159,9 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 - [x] Progress keeps the Panel 2 tile and adds MB/s, ETA and **Cancel**. Cancelling stops the download; Ollama keeps the partial download and resumes it on the next pull, even after a restart (confirmed in B1 and stated in the cancel confirmation).
 - [x] A status bar item, **Downloading 1 model · 42%**, while a pull runs, so the user can keep consulting.
 - [x] When the pull finishes: register the model with its real metadata, run the smoke test (A9), then offer **Add to the Model Roster** and **Add to the Active Roster**.
-- [x] Tests: default quantization, disk pre-flight, cancel, registration with metadata, the post-install offer.
+- [x] **A download that fails is never silent:** it stays in the list (Panel 2, the On Device management page and the status bar's details) as *Could not download …*, with a ■, Ollama's reason in plain words, **Try again** and **Dismiss**. Trying again goes on from what Ollama kept. Found on a real device: Ollama 0.40.25 and 0.40.26 fail some Hugging Face pulls with `http: no Location header in response` after the main file has downloaded, when Hugging Face serves a small file (such as `system`) without a redirect ([ollama/ollama#20912](https://github.com/ollama/ollama/issues/20912)).
+- [x] **The Local Model Gateway finishes those pulls itself:** on that error, for an `hf.co` model, it reads the manifest from Hugging Face's registry, fetches each file Ollama lacks, checks it against its SHA-256 digest, hands it to Ollama and creates the model under the pulled name, so the download simply finishes. If that fails too, the error gives both reasons. Gateway tests with a fake registry (relative redirects, a vision projector, a tampered file, Ollama refusing to create); verified on a real device with Mistral Small 3.2 24B.
+- [x] Tests: default quantization, disk pre-flight, cancel, registration with metadata, the post-install offer. A failed download, tried again and dismissed.
 - [x] Docs: HuggingFace_Integration.md (pre-flight, editable name, progress and cancel, the post-install offer).
 
 ### A6. Import models already in Ollama
