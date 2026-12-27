@@ -131,6 +131,9 @@
 
     /* Products */
     .product h3 { font-size: 22px; }
+    .audience .who { font-size: 14px; font-weight: 600; color: var(--muted); margin: -4px 0 12px; }
+    .audience .card p + p { margin-top: 10px; }
+    .audience .card.fit { border-top: 3px solid var(--memory); }
     .product .who { font-size: 14px; font-weight: 600; color: var(--muted); margin: 0 0 14px; }
     .product ul { margin: 14px 0 0; padding-left: 20px; color: var(--muted); font-size: 15px; }
     .product.first { border-color: var(--memory); }
@@ -205,6 +208,7 @@
       </a>
       <nav class="main" aria-label="Main">
         <a href="#download">Download</a>
+        <a href="#who">Who it's for</a>
         <a href="#refine">Refinement</a>
         <a href="#how">How it works</a>
         <a href="#models">Models</a>
@@ -299,6 +303,59 @@
           <div class="card">
             <h3>What you learn evaporates</h3>
             <p>When a better model ships, or a colleague leaves, the judgment built up in thousands of prompts is gone. You start again from zero.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Who it's for -->
+    <section class="alt audience" id="who">
+      <div class="wrap">
+        <p class="eyebrow">Who it's for</p>
+        <h2>One model gives you an answer. A roster gives you perspective.</h2>
+        <p class="lede">Every AI lab trains on different data, aligns its models differently and inherits different blind spots. Alembra is for people whose accuracy, judgment and hard-won knowledge are too valuable to rent from one vendor: it turns a roster's perspective into refined knowledge you own.</p>
+        <div class="grid g4">
+          <div class="card">
+            <h3>High-stakes professionals</h3>
+            <p class="who">Executives, attorneys, clinicians, financial analysts, architects, principal engineers, consultants</p>
+            <p>One confident model doesn't tell you when it's guessing, citing stale rules or echoing your assumptions. Ask several at once, and the Turn Distillation checks each answer for bias, misinformation and made-up facts <i>before</i> it writes the Distilled Response. You spend your time deciding, not cross-checking five browser tabs.</p>
+          </div>
+          <div class="card">
+            <h3>Researchers and analysts</h3>
+            <p class="who">Researchers, journalists, policy and market analysts, due-diligence teams</p>
+            <p>Agreement isn't truth: models trained on the same web can repeat the same outdated claim, and the one dissenting answer may hold the nuance that matters. The Turn Distillation shows where the answers agree and how strongly, flags agreement that may be a shared blind spot, explains why they disagree, and keeps the minority view. Each turn records which model distilled it and with which configuration version.</p>
+          </div>
+          <div class="card">
+            <h3>Model trainers and AI builders</h3>
+            <p class="who">Fine-tuning practitioners, applied AI teams, builders of domain models</p>
+            <p>Good preference data is slow to curate and drifts away from what people really ask. Every Refinement you write from a real consultation becomes training data, with a Preference Pair against each model's answer, exported as standard JSONL for SFT and DPO; a record of what each answer contributed to it is planned. Model output alone, answers or Distillations, is never training material.</p>
+          </div>
+          <div class="card">
+            <h3>Organizations with hard-won expertise</h3>
+            <p class="who">Engineering organizations, advisory firms, boutique practices, R&amp;D departments</p>
+            <p>Your sharpest knowledge lives in senior people's heads and in chats that evaporate. A Shared Knowledge Cloud gathers your team's refinements into a model hosted in your own cloud, so your standards, frameworks and edge cases stay when tools change or people move on.</p>
+            <p><span class="tag">27.4</span></p>
+          </div>
+          <div class="card">
+            <h3>Privacy-conscious teams</h3>
+            <p class="who">Healthcare, legal, finance and other teams careful about where their data goes</p>
+            <p>Mix Frontier Models with On Device Knowledge Cloud models that never leave your machine, in one workspace. Choose for each model whether its answers may train, and use Offline Lock to block every cloud model when the work calls for it. Prompts sent to a Frontier Model still go to that provider under its terms; Alembra makes no compliance claims for you.</p>
+          </div>
+          <div class="card">
+            <h3>Engineering leaders avoiding lock-in</h3>
+            <p class="who">CTOs, VPs of Engineering, technical leads</p>
+            <p>Models shift every quarter, prices change and favorite models regress on niche work; leaderboards say little about <i>your</i> work. Compare frontier and open-weight models side by side on your real prompts, and switch providers without losing what you have refined, because it is kept as data, not baked into one model.</p>
+          </div>
+          <div class="card">
+            <h3>Independent experts</h3>
+            <p class="who">Solo consultants, technical authors, advisors, fractional executives</p>
+            <p>Your value is your taste, method and pattern recognition, and generic AI pulls your thinking toward the internet average. A Personal Knowledge Cloud learns from your own refinements, your terms and your standards, so you stop repeating them in every prompt.</p>
+            <p><span class="tag">27.2</span></p>
+          </div>
+          <div class="card fit">
+            <h3>Built for, and not</h3>
+            <p><b>Built for</b> people and teams whose decisions carry consequences, who weigh competing perspectives for a living, care where their data goes, and want their use of AI to build something that lasts.</p>
+            <p><b>Not built for</b> quick one-off questions where any single answer is good enough.</p>
           </div>
         </div>
       </div>
@@ -498,7 +555,7 @@
           <div><dt>Active Roster</dt><dd>The models in your Model Roster switched on to receive your next prompt.</dd></div>
           <div><dt>Roster Consultation</dt><dd>Sending one prompt to your Active Roster, comparing the answers, reviewing the Distillation, and writing your Refinement.</dd></div>
           <div><dt>Distillation Model</dt><dd>The model that compares and analyzes the answers from your Active Roster and writes the Distillation. Any of your models can be the Distillation Model: you pick it for each turn, and the consultation remembers which model distilled each one. One you train in your Knowledge Cloud is ideal, so each Distillation starts closer to what you would write.</dd></div>
-          <div><dt>Turn Distillation</dt><dd>What your Distillation Model writes for one turn: where the answers agree and how strongly, where they disagree and why, a check of each answer for bias, misinformation and made-up facts, and a <b>Distilled Response</b> that brings together the best of them, ready for you to refine.</dd></div>
+          <div><dt>Turn Distillation</dt><dd>What your Distillation Model writes for one turn: where the answers agree and how strongly, where they disagree and why, agreement that may be a blind spot the models share, a check of each answer for bias, misinformation and made-up facts, and a <b>Distilled Response</b> that brings together the best of them, ready for you to refine.</dd></div>
           <div><dt>Distillation tab</dt><dd>A tab where your Distillation Model compares and analyzes the answers from your Active Roster, and distills the best elements of each: the usual starting point for your Refinement.</dd></div>
           <div><dt>Refinement</dt><dd>Your own answer, refined with your own knowledge and judgment. It usually refines the Distillation, and can draw on elements of any answer, or reference neither. Only refined answers train your models.</dd></div>
           <div><dt>Refined knowledge</dt><dd>What a Refinement holds: knowledge you create from the models' answers with your experience and wisdom, better than any model's answer. Discovering and creating it is what Alembra is for.</dd></div>
@@ -536,6 +593,14 @@
         <details>
           <summary>How is this different from a regular chat app?</summary>
           <p>A chat app gives you one model's answer and forgets what you did with it, or keeps it inside one vendor's service. Alembra asks several models at once, distills the best of their answers, and keeps what you refine from them: refined knowledge, as training data you own. It then uses it to continually improve a model of your own, hosted in your own Knowledge Cloud. Over time, the goal is that your own model wins more often than the frontier models on your real work.</p>
+        </details>
+        <details>
+          <summary>If most of the models agree, is the answer right?</summary>
+          <p>Not necessarily. Models trained on much of the same web can repeat the same outdated or wrong claim, and the one answer that disagrees may be the one that matters. The Turn Distillation reports how strongly the answers agree, flags agreement that may be a shared blind spot, explains why answers disagree (stale information, different assumptions, or a real trade-off), and keeps the minority view instead of averaging it away. You still decide what is right in your Refinement.</p>
+        </details>
+        <details>
+          <summary>Who is Alembra for?</summary>
+          <p>People and teams whose decisions carry consequences: professionals checking high-stakes answers, researchers and analysts weighing competing views, AI builders who want training data from real work, organizations keeping their expertise, privacy-conscious teams, engineering leaders avoiding lock-in, and independent experts. See <a href="#who">who it's for</a>. It isn't built for quick questions where any single answer will do.</p>
         </details>
         <details>
           <summary>Why would I refine the Distillation?</summary>
