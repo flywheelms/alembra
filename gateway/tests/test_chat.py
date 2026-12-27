@@ -106,6 +106,16 @@ def test_no_system_prompt_and_no_settings():
     assert "keep_alive" not in body
 
 
+def test_top_p_and_a_lower_length_limit_are_sent():
+    body = ollama_body([{"role": "user", "content": "Hi"}], top_p=0.9, max_tokens=4096)
+    assert body["options"] == {"num_predict": 4096, "top_p": 0.9}
+
+
+def test_a_length_limit_never_rises_above_the_maximum():
+    body = ollama_body([{"role": "user", "content": "Hi"}], max_tokens=MAX_TOKENS * 4)
+    assert body["options"]["num_predict"] == MAX_TOKENS
+
+
 def test_a_system_message_already_in_the_conversation_is_kept():
     body = ollama_body(
         [{"role": "system", "content": "Own"}, {"role": "user", "content": "Hi"}], system_prompt="Model's"
@@ -161,6 +171,16 @@ def test_an_answer_that_never_stops_is_a_template_failure(ollama):
     events = collect(ollama)
     assert [e["event"] for e in events] == ["token", "token", "usage", "error"]
     assert events[-1] == {"event": "error", "failure": "template", "message": LENGTH_ERROR}
+
+
+def test_an_answer_cut_off_by_a_chosen_limit_says_so(ollama):
+    ollama.chat_lines = answer("a long", " distillation", done_reason="length")
+    events = collect(ollama, body={"messages": [], "options": {"num_predict": 4096}})
+    assert events[-1] == {
+        "event": "error",
+        "failure": "other",
+        "message": "The answer reached its limit of 4096 tokens before it finished.",
+    }
 
 
 @pytest.mark.parametrize(
@@ -248,6 +268,8 @@ def test_the_chat_route_streams_server_sent_events(ollama, tmp_path):
                 "temperature": 0.2,
                 "contextWindow": 8192,
                 "keepAlive": "30m",
+                "topP": 0.9,
+                "maxTokens": 4096,
             },
         )
         assert r.status_code == 200
@@ -259,7 +281,7 @@ def test_the_chat_route_streams_server_sent_events(ollama, tmp_path):
     assert sent["model"] == PHI
     assert sent["stream"] is True
     assert sent["messages"][0] == {"role": "system", "content": "Be brief."}
-    assert sent["options"] == {"num_predict": MAX_TOKENS, "temperature": 0.2, "num_ctx": 8192}
+    assert sent["options"] == {"num_predict": 4096, "temperature": 0.2, "num_ctx": 8192, "top_p": 0.9}
     assert sent["keep_alive"] == "30m"
 
 

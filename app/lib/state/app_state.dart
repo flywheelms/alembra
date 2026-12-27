@@ -26,12 +26,13 @@ enum ConsultationSection {
   final String label;
 }
 
-enum AppView { roster, consultation, dataset, training, memory, stewardship, account }
+enum AppView { roster, consultation, distillation, dataset, training, memory, stewardship, account }
 
 extension AppViewInfo on AppView {
   String get label => switch (this) {
     AppView.roster => 'Model Inventory',
     AppView.consultation => 'Roster Consultation',
+    AppView.distillation => 'Distillation Configuration',
     AppView.dataset => 'Dataset',
     AppView.training => 'Knowledge Cloud Training',
     AppView.memory => 'Long-Term Memory',
@@ -41,7 +42,7 @@ extension AppViewInfo on AppView {
 
   /// Planned release (docs/UX_Layout.md, Panel 1 table).
   String get release => switch (this) {
-    AppView.roster || AppView.consultation || AppView.dataset => '27.1',
+    AppView.roster || AppView.consultation || AppView.distillation || AppView.dataset => '27.1',
     AppView.training || AppView.account => '27.2',
     AppView.memory => '27.3',
     AppView.stewardship => '27.4',
@@ -366,10 +367,6 @@ class AppState extends ChangeNotifier {
   List<RosterModel> roster = [];
   String? selectedModelId;
 
-  /// Panel 3 of the Model Inventory view shows the Distillation Model settings
-  /// page, opened from Panel 2's header (D67).
-  bool distillationSettingsOpen = false;
-
   /// The model category whose management page Panel 3 shows in the Model
   /// Inventory view, in place of a model's details. Null shows the selected model.
   LlmType? managedCategory;
@@ -521,7 +518,6 @@ class AppState extends ChangeNotifier {
     offlineLock = false;
     deviceBlocker = null;
     doctorOpen = false;
-    distillationSettingsOpen = false;
     doctorFocus = null;
     doctorChecks = [];
     for (final sub in _pullSubscriptions.values) {
@@ -597,6 +593,8 @@ class AppState extends ChangeNotifier {
   List<AppView> get visibleViews => [
     AppView.roster,
     AppView.consultation,
+    // Below Roster Consultation, whose turns it distills (D70).
+    AppView.distillation,
     AppView.dataset,
     AppView.training,
     // Long-Term Memory returns when its implementation begins (27.3).
@@ -737,7 +735,6 @@ class AppState extends ChangeNotifier {
     selectedModelId = id;
     managedCategory = null;
     doctorOpen = false;
-    distillationSettingsOpen = false;
     notifyListeners();
   }
 
@@ -747,7 +744,6 @@ class AppState extends ChangeNotifier {
     view = AppView.roster;
     managedCategory = type;
     doctorOpen = false;
-    distillationSettingsOpen = false;
     notifyListeners();
     if (type == LlmType.onDevice) unawaited(checkDeviceReadiness());
   }
@@ -757,21 +753,10 @@ class AppState extends ChangeNotifier {
   void openDoctor({String? focus}) {
     view = AppView.roster;
     managedCategory = null;
-    distillationSettingsOpen = false;
     doctorOpen = true;
     doctorFocus = focus;
     notifyListeners();
     unawaited(runDoctor());
-  }
-
-  /// Opens the Distillation Model settings page in Panel 3 of the Model
-  /// Inventory view: how turns are distilled, whichever model distills them.
-  void openDistillationSettings() {
-    view = AppView.roster;
-    managedCategory = null;
-    doctorOpen = false;
-    distillationSettingsOpen = true;
-    notifyListeners();
   }
 
   /// Whether [m] is an On Device model whose weights are on another machine
@@ -1323,7 +1308,6 @@ class AppState extends ChangeNotifier {
       selectedModelId = m.id;
       managedCategory = null;
       doctorOpen = false;
-      distillationSettingsOpen = false;
     }
     notifyListeners();
     unawaited(checkHealth(m));
@@ -1776,7 +1760,6 @@ class AppState extends ChangeNotifier {
       selectedModelId = copy.id;
       managedCategory = null;
       doctorOpen = false;
-      distillationSettingsOpen = false;
       notifyListeners();
       unawaited(checkHealth(copy));
     });
@@ -2246,26 +2229,24 @@ class AppState extends ChangeNotifier {
     return smaller.last;
   }
 
-  // ── Distillation Model (D67) ─────────────────────────────────────────────
+  // ── Distillation Model (D67, D69) ────────────────────────────────────────
 
   /// The models that can distill a turn now: every model in the Model
   /// Inventory whose health is a solid circle (healthy), less those Offline
-  /// Lock blocks. Any model can be the Distillation Model.
-  List<RosterModel> get distillationCandidates =>
-      roster.where((m) => m.health == HealthStatus.healthy && !blockedByOfflineLock(m)).toList();
+  /// Lock blocks, in the Model Inventory's order on screen. Any model can be
+  /// the Distillation Model.
+  List<RosterModel> get distillationCandidates => [
+    for (final type in LlmType.values)
+      ...roster.where((m) => m.llmType == type && m.health == HealthStatus.healthy && !blockedByOfflineLock(m)),
+  ];
 
-  /// The model that will distill the next turn: the one last picked in the
-  /// Distillation tab while it is healthy, otherwise the first healthy model,
-  /// the user's own Knowledge Cloud models first. Null when none is healthy.
+  /// The model that will distill the next turn (D69): the last model used to
+  /// distil a turn in any consultation, while it is healthy; out of the box,
+  /// or when that one is not healthy, the first healthy model in the Model
+  /// Inventory. Null when none is healthy.
   RosterModel? get distillationModel {
     final candidates = distillationCandidates;
-    final picked = candidates.where((m) => m.id == config.distillationModelId).firstOrNull;
-    if (picked != null) return picked;
-    const preference = [LlmType.personalKnowledgeCloud, LlmType.onDevice, LlmType.sharedKnowledgeCloud];
-    for (final type in preference) {
-      if (candidates.where((m) => m.llmType == type).firstOrNull case final m?) return m;
-    }
-    return candidates.firstOrNull;
+    return candidates.where((m) => m.id == config.distillationModelId).firstOrNull ?? candidates.firstOrNull;
   }
 
   /// Picks [modelId] as the Distillation Model of [turn], and of the turns
@@ -2275,16 +2256,41 @@ class AppState extends ChangeNotifier {
   void setDistillationModel(Turn turn, String modelId) {
     final model = modelById(modelId);
     if (model == null || !distillationCandidates.contains(model)) return;
-    if (config.distillationModelId != modelId) {
-      unawaited(saveConfig(config.copy()..distillationModelId = modelId));
-    }
+    _rememberDistillationModel(modelId);
     if (turn.summaryModelId == modelId && turn.summaryStatus != ResponseStatus.error) return;
     turn.summaryModelId = modelId;
+    _distillAgain(turn);
+  }
+
+  /// The configuration version picked for [turn] in the Distillation tab:
+  /// null is *Latest* (D69).
+  String? distillationVersionPickedFor(Turn turn) {
+    if (turn.requestedTemplateVersion case final v?) return v;
+    final used = turn.summaryTemplateVersion;
+    return used == null || used == config.distillation.latest.label ? null : used;
+  }
+
+  /// Picks the configuration version [label] for [turn], or *Latest* when
+  /// null. A turn already distilled with another version is distilled again.
+  void setDistillationVersion(Turn turn, String? label) {
+    if (label != null && config.distillation.version(label) == null) return;
+    if (label == distillationVersionPickedFor(turn)) return;
+    turn.requestedTemplateVersion = label;
+    _distillAgain(turn);
+  }
+
+  void _rememberDistillationModel(String modelId) {
+    if (config.distillationModelId != modelId) unawaited(saveConfig(config.copy()..distillationModelId = modelId));
+  }
+
+  /// Distills [turn] again, with its picked model and version: now if its
+  /// responses have all arrived, otherwise when they have.
+  void _distillAgain(Turn turn) {
     if (turn.summaryStatus == ResponseStatus.waiting) {
       notifyListeners();
       return;
     }
-    _distillations.remove(turn.id)?.cancel();
+    _cancelDistillation(turn.id);
     turn
       ..summary = ''
       ..summaryError = null
@@ -2294,52 +2300,136 @@ class AppState extends ChangeNotifier {
     _finishIfAllArrived(turn);
   }
 
-  /// Saves how turns are distilled. A change takes a new version, which the
-  /// next Distillation records.
-  Future<void> saveDistillationSettings({required String instructions, required double temperature}) {
-    final current = config.distillation;
-    final text = instructions.trim().isEmpty ? DistillationSettings.defaultInstructions : instructions.trim();
-    if (text == current.instructions && temperature == current.temperature) return Future.value();
-    return saveConfig(
-      config.copy()
-        ..distillation = DistillationSettings(
-          instructions: text,
-          temperature: temperature,
-          version: current.version + 1,
-        ),
+  /// Each turn's running Distillation and its timeout, by turn id.
+  final Map<String, StreamSubscription<String>> _distillations = {};
+  final Map<String, Timer> _distillationTimers = {};
+
+  void _cancelDistillation(String turnId) {
+    _distillations.remove(turnId)?.cancel();
+    _distillationTimers.remove(turnId)?.cancel();
+  }
+
+  /// What the earlier turns of [turn]'s consultation carry forward to the
+  /// Distillation Model (D51): each prompt, then its Refinement, otherwise its
+  /// Distilled Response.
+  List<(String, String)> _priorTurnsOf(Turn turn) {
+    final c = _conversationOf(turn);
+    if (c == null) return const [];
+    return [
+      for (final t in c.turns.takeWhile((t) => t != turn))
+        if (t.refinement?.text ??
+                (t.summaryStatus == ResponseStatus.done
+                    ? TurnDistillationParts.parse(t.summary).distilledResponse
+                    : null)
+            case final answer? when answer.trim().isNotEmpty)
+          (t.prompt, answer),
+    ];
+  }
+
+  /// The request [content] makes for [turn] (§ 1.2 of the specification):
+  /// finished responses only, in an order shuffled by the turn's id, so the
+  /// same turn is always presented the same way. With [budget] characters,
+  /// each response is cut to its share, with a banner (C7).
+  DistillationRequest _distillationRequest(Turn turn, DistillationContent content, {int? budget}) {
+    final done = {
+      for (final r in turn.responses)
+        if (r.status == ResponseStatus.done && r.text.isNotEmpty) r.blindLabel: r.text,
+    };
+    final share = budget == null || done.isEmpty ? null : budget ~/ done.length;
+    final responses = {
+      for (final e in done.entries)
+        e.key: share != null && e.value.length > share
+            ? '${e.value.substring(0, share)}\n[TRUNCATED: originally ${e.value.length} characters]'
+            : e.value,
+    };
+    final order = done.keys.toList()..shuffle(Random(turn.id.hashCode));
+    return DistillationRequest.assemble(
+      content,
+      turnDate: turn.createdAt,
+      prompt: turn.prompt,
+      responses: responses,
+      priorTurns: _priorTurnsOf(turn),
+      order: order,
+      failed: turn.responses.where((r) => r.status == ResponseStatus.error).length,
     );
   }
 
-  /// Each turn's running Distillation, by turn id.
-  final Map<String, StreamSubscription<String>> _distillations = {};
+  /// The request the Distillation Configuration view's *Assembled prompt*
+  /// shows: the selected turn's, or a sample turn's.
+  DistillationRequest assembledDistillationPrompt(DistillationContent content) {
+    final turn =
+        selectedTurn ??
+        Turn(
+          id: 'sample',
+          prompt: 'How should I structure the data layer of a Flutter app that must run on desktop and web?',
+          createdAt: DateTime(2026, 12, 26, 9),
+          responses: [
+            for (final (l, t) in [
+              ('A', 'Use repository interfaces with a mock for tests.'),
+              ('B', 'Separate domain, data and UI layers.'),
+            ])
+              ModelResponse(modelId: l, blindLabel: l)
+                ..text = t
+                ..status = ResponseStatus.done,
+          ],
+        );
+    return _distillationRequest(turn, content);
+  }
 
   /// Runs [turn]'s Distillation Model over its finished responses, once every
-  /// response has finished or failed (Q38: when it runs is still open). The
-  /// turn records the model and the settings version it used.
+  /// response has finished or failed (Q38: when it runs is still open), with
+  /// the picked configuration version, *Latest* by default. The turn records
+  /// the model and the version it used.
   void _runConsultation(Turn turn) {
     if (turn.summaryStatus != ResponseStatus.waiting) return;
     final picked = turn.summaryModelId == null ? null : modelById(turn.summaryModelId!);
     final model = picked != null && distillationCandidates.contains(picked) ? picked : distillationModel;
-    if (model == null) {
+    void fail(String why) {
       turn
         ..summaryStatus = ResponseStatus.error
-        ..summaryError = 'No model in the Model Inventory is healthy, so none can distill this turn.';
+        ..summaryError = why;
       notifyListeners();
-      return;
     }
-    final settings = config.distillation;
+
+    if (model == null) return fail('No model in the Model Inventory is healthy, so none can distill this turn.');
+    final configuration = config.distillation;
+    final version =
+        (turn.requestedTemplateVersion == null ? null : configuration.version(turn.requestedTemplateVersion!)) ??
+        configuration.latest;
+    final content = version.content;
+    var request = _distillationRequest(turn, content);
+    // What fits: the model's context window less the output budget (C7).
+    final room = model.contextWindow - content.maxOutputTokens;
+    if (request.estimatedInputTokens > room) {
+      if (content.overflow == OverflowPolicy.truncateWithBanner && room > 0) {
+        final fixed = _distillationRequest(turn, content, budget: 0).estimatedInputTokens;
+        request = _distillationRequest(turn, content, budget: ((room - fixed) * 4).clamp(0, 1 << 30).toInt());
+      } else {
+        return fail(
+          'The responses (about ${request.estimatedInputTokens} tokens) and the output budget '
+          '(${content.maxOutputTokens}) do not fit ${model.name}\'s context window (${model.contextWindow}). Pick a '
+          'model with a larger context window, or lower the output budget (C9) or choose Truncate with a banner (C7) '
+          'in the Distillation Configuration.',
+        );
+      }
+    }
+    _rememberDistillationModel(model.id);
     turn
       ..summaryModelId = model.id
-      ..summaryTemplateVersion = settings.versionLabel
+      ..summaryTemplateVersion = version.label
+      ..requestedTemplateVersion = null
       ..summaryError = null
       ..summaryStatus = ResponseStatus.streaming;
-    final inputs = {
-      for (final r in turn.responses)
-        if (r.status == ResponseStatus.done && r.text.isNotEmpty) r.blindLabel: r.text,
-    };
     late final StreamSubscription<String> sub;
+    void finish() {
+      if (_distillations[turn.id] == sub) {
+        _distillations.remove(turn.id);
+        _distillationTimers.remove(turn.id)?.cancel();
+      }
+    }
+
     sub = services.gateway
-        .streamDistillation(model, settings, turn.prompt, inputs)
+        .streamDistillation(model, request)
         .listen(
           (token) {
             turn.summary += token;
@@ -2347,14 +2437,11 @@ class AppState extends ChangeNotifier {
             notifyListeners();
           },
           onError: (Object e) {
-            if (_distillations[turn.id] == sub) _distillations.remove(turn.id);
-            turn
-              ..summaryStatus = ResponseStatus.error
-              ..summaryError = '${model.name} could not distill this turn: $e';
-            notifyListeners();
+            finish();
+            fail('${model.name} could not distill this turn: $e');
           },
           onDone: () {
-            if (_distillations[turn.id] == sub) _distillations.remove(turn.id);
+            finish();
             turn.summaryStatus = ResponseStatus.done;
             _recordSummary(turn);
             notifyListeners();
@@ -2362,6 +2449,147 @@ class AppState extends ChangeNotifier {
           cancelOnError: true,
         );
     _distillations[turn.id] = sub;
+    _distillationTimers[turn.id] = Timer(Duration(seconds: content.timeoutSeconds), () {
+      if (_distillations[turn.id] != sub) return;
+      _cancelDistillation(turn.id);
+      fail('${model.name} did not finish the Distillation within ${content.timeoutSeconds} seconds (C9).');
+    });
+  }
+
+  // ── Distillation Configuration view (D70) ────────────────────────────────
+
+  /// The section Panel 3 edits.
+  DistillationSection distillationSection = DistillationSection.persona;
+
+  /// Panel 3 shows the assembled prompt in place of a section.
+  bool assembledPromptOpen = false;
+
+  /// The saved version shown read-only, or null for the latest with its draft.
+  String? viewedDistillationVersion;
+
+  /// The version the sections are compared with, or null.
+  String? comparedDistillationVersion;
+
+  DistillationConfiguration get distillationConfig => config.distillation;
+
+  /// An older version is shown, read-only.
+  bool get viewingOlderDistillation =>
+      viewedDistillationVersion != null && viewedDistillationVersion != distillationConfig.latest.label;
+
+  /// What the view shows: an older version, or the draft, or the latest.
+  DistillationContent get distillationShown {
+    final c = distillationConfig;
+    if (viewingOlderDistillation) return c.version(viewedDistillationVersion!)!.content;
+    return c.draft ?? c.latest.content;
+  }
+
+  DistillationContent? get comparedDistillation =>
+      comparedDistillationVersion == null ? null : distillationConfig.version(comparedDistillationVersion!)?.content;
+
+  /// The sections with unsaved changes.
+  Set<DistillationSection> get unsavedDistillationSections {
+    final draft = distillationConfig.draft;
+    if (draft == null) return const {};
+    return {
+      for (final s in DistillationSection.values)
+        if (!draft.sameSection(distillationConfig.latest.content, s)) s,
+    };
+  }
+
+  /// Opens the Distillation Configuration view, at [version] when given
+  /// (such as the version a turn used) and at [section].
+  void openDistillationConfiguration({String? version, DistillationSection? section}) {
+    view = AppView.distillation;
+    sidePanelVisible = true;
+    viewedDistillationVersion = version != null && distillationConfig.version(version) != null ? version : null;
+    if (section != null) {
+      distillationSection = section;
+      assembledPromptOpen = false;
+    }
+    notifyListeners();
+  }
+
+  void selectDistillationSection(DistillationSection s) {
+    distillationSection = s;
+    assembledPromptOpen = false;
+    notifyListeners();
+  }
+
+  void openAssembledPrompt() {
+    assembledPromptOpen = true;
+    notifyListeners();
+  }
+
+  /// Shows saved version [label] (read-only unless it is the latest), or the
+  /// latest when null.
+  void viewDistillationVersion(String? label) {
+    viewedDistillationVersion = label;
+    notifyListeners();
+  }
+
+  void compareDistillationWith(String? label) {
+    comparedDistillationVersion = label;
+    notifyListeners();
+  }
+
+  /// Edits the draft. Nothing changes while an older version is shown.
+  void editDistillation(void Function(DistillationContent c) change) {
+    if (viewingOlderDistillation) return;
+    final c = distillationConfig;
+    final draft = (c.draft ?? c.latest.content).copy();
+    change(draft);
+    c.draft = draft.sameAs(c.latest.content) ? null : draft;
+    notifyListeners();
+    _saveDistillationDraftSoon();
+  }
+
+  Timer? _draftSave;
+
+  /// The draft is kept on this device until it is saved or discarded (D70).
+  void _saveDistillationDraftSoon() {
+    _draftSave?.cancel();
+    _draftSave = Timer(const Duration(milliseconds: 400), () => unawaited(services.config.save(config)));
+  }
+
+  /// Why the draft cannot be saved now, or null.
+  String? get distillationSaveProblem {
+    final shown = distillationShown;
+    for (final s in DistillationSection.values) {
+      if (shown.problemIn(s) case final p?) return '${s.number}: $p';
+    }
+    return null;
+  }
+
+  /// Saves the draft as a new version: the next minor, or with [major] the
+  /// next major (D69). With [major], the latest is saved again even without
+  /// changes. Returns an error, or null.
+  Future<String?> saveDistillation({bool major = false}) async {
+    final c = distillationConfig;
+    if (c.draft == null && !major) return 'Nothing to save.';
+    if (distillationSaveProblem case final p?) return p;
+    c.save(c.draft ?? c.latest.content, major: major);
+    viewedDistillationVersion = null;
+    _draftSave?.cancel();
+    await services.config.save(config);
+    notifyListeners();
+    return null;
+  }
+
+  void discardDistillationDraft() {
+    distillationConfig.draft = null;
+    _draftSave?.cancel();
+    unawaited(services.config.save(config));
+    notifyListeners();
+  }
+
+  /// Saves an older version's content as the new latest version.
+  Future<void> restoreDistillationVersion(String label) async {
+    final v = distillationConfig.version(label);
+    if (v == null) return;
+    distillationConfig.save(v.content);
+    viewedDistillationVersion = null;
+    await services.config.save(config);
+    notifyListeners();
   }
 
   void stopStreaming() {
@@ -2369,10 +2597,9 @@ class AppState extends ChangeNotifier {
       s.cancel();
     }
     _streams.clear();
-    for (final s in _distillations.values) {
-      s.cancel();
+    for (final id in [..._distillations.keys]) {
+      _cancelDistillation(id);
     }
-    _distillations.clear();
     final t = selectedTurn;
     final c = selectedConversation;
     if (t != null && c != null) {
@@ -2414,7 +2641,9 @@ class AppState extends ChangeNotifier {
     if (t == null) return 'Select a turn first.';
     final mine = _normalized(text);
     if (mine.isEmpty) return 'The Refinement is empty.';
-    if (t.summary.isNotEmpty && mine == _normalized(t.summary)) {
+    if (t.summary.isNotEmpty &&
+        (mine == _normalized(t.summary) ||
+            mine == _normalized(TurnDistillationParts.parse(t.summary).distilledResponse))) {
       return 'This is the Distillation as it is. Refine it with your own knowledge and judgment first.';
     }
     for (final r in t.responses) {
@@ -2653,6 +2882,10 @@ class AppState extends ChangeNotifier {
     for (final s in [..._streams, ..._distillations.values]) {
       s.cancel();
     }
+    for (final t in _distillationTimers.values) {
+      t.cancel();
+    }
+    _draftSave?.cancel();
     _trainSub?.cancel();
     _remoteChanges?.cancel();
     _lifecycle?.dispose();

@@ -78,14 +78,21 @@ def ollama_body(
     temperature: float | None = None,
     context_window: int | None = None,
     keep_alive: str | None = None,
+    top_p: float | None = None,
+    max_tokens: int | None = None,
 ) -> dict[str, Any]:
-    """The `/api/chat` body for the model's settings and the conversation."""
+    """The `/api/chat` body for the model's settings and the conversation.
+    [max_tokens] lowers the answer's length limit below [MAX_TOKENS], such as
+    for a Distillation; it never raises it."""
     sent = list(messages)
     if system_prompt and system_prompt.strip() and not any(m.get("role") == "system" for m in sent):
         sent.insert(0, {"role": "system", "content": system_prompt})
-    options: dict[str, Any] = {"num_predict": MAX_TOKENS}
+    limit = min(max_tokens, MAX_TOKENS) if max_tokens and max_tokens > 0 else MAX_TOKENS
+    options: dict[str, Any] = {"num_predict": limit}
     if temperature is not None:
         options["temperature"] = temperature
+    if top_p is not None:
+        options["top_p"] = top_p
     if context_window:
         options["num_ctx"] = context_window
     body: dict[str, Any] = {"messages": sent, "options": options}
@@ -161,7 +168,13 @@ async def chat_events(
                     stats = usage(chunk)
                     yield {"event": "usage", **stats}
                     if stats["doneReason"] == "length":
-                        yield _error("template", LENGTH_ERROR)
+                        limit = (body.get("options") or {}).get("num_predict", MAX_TOKENS)
+                        if limit < MAX_TOKENS:
+                            # A limit the client chose: the answer is cut off,
+                            # not running past its end.
+                            yield _error("other", f"The answer reached its limit of {limit} tokens before it finished.")
+                        else:
+                            yield _error("template", LENGTH_ERROR)
                     return
                 chunk = await anext(iterator, None)
     except OllamaUnavailable:

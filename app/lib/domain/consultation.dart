@@ -62,7 +62,9 @@ List<ChatMessage> chatHistoryFor(Conversation c, String modelId, String prompt) 
 /// answer, else nothing.
 String? carriedForward(Turn t, String modelId) {
   if (t.refinement case final r?) return r.text;
-  if (t.summaryStatus == ResponseStatus.done && t.summary.trim().isNotEmpty) return t.summary;
+  if (t.summaryStatus == ResponseStatus.done && t.summary.trim().isNotEmpty) {
+    return TurnDistillationParts.parse(t.summary).distilledResponse;
+  }
   final own = t.responses.where((r) => r.modelId == modelId && r.status == ResponseStatus.done).firstOrNull;
   return own == null || own.text.isEmpty ? null : own.text;
 }

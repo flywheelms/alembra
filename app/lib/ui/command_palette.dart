@@ -88,7 +88,7 @@ String _labelFor(AppShortcut s) => switch (s.category) {
 List<_Command> _allCommands(AppState state, String q, ShortcutRunner? run) {
   return [
     for (final v in [...state.visibleViews, AppView.account])
-      if (v != AppView.consultation && v != AppView.roster)
+      if (v != AppView.consultation && v != AppView.roster && v != AppView.distillation)
         _Command('View: Show ${v.label}', (_, s) {
           if (s.view != v) s.setView(v);
         }),
@@ -99,7 +99,12 @@ List<_Command> _allCommands(AppState state, String q, ShortcutRunner? run) {
     for (final t in LlmType.values)
       _Command('Model Inventory: Manage ${t.label} models', (_, s) => s.manageCategory(t)),
     _Command('Model Inventory: Run Local Device Doctor', (_, s) => s.openDoctor()),
-    _Command('Model Inventory: Distillation Model settings', (_, s) => s.openDistillationSettings()),
+    for (final d in DistillationSection.values)
+      _Command('Distillation Configuration: Open ${d.label}', (_, s) => s.openDistillationConfiguration(section: d)),
+    _Command('Distillation Configuration: Show assembled prompt', (_, s) {
+      s.openDistillationConfiguration();
+      s.openAssembledPrompt();
+    }),
     _Command('Consultation: Share', (ctx, _) => showShareConsultation(ctx)),
     _Command('Consultation: Import', (ctx, _) => showImportConsultation(ctx)),
     _Command('Toggle Blind Mode', (_, s) => s.toggleBlindMode()),

@@ -14,6 +14,7 @@ import 'status_bar.dart';
 import 'views/account_view.dart';
 import 'views/consultation_view.dart';
 import 'views/dataset_view.dart';
+import 'views/distillation_view.dart';
 import 'views/local_device_doctor.dart';
 import 'views/memory_view.dart';
 import 'views/roster_view.dart';
@@ -42,6 +43,7 @@ class _WorkbenchState extends State<Workbench> {
   static (Widget, Widget) _panelsFor(AppView v) => switch (v) {
     AppView.roster => (const RosterList(), const RosterDetail()),
     AppView.consultation => (const ConversationTree(), const ConsultationDetail()),
+    AppView.distillation => (const DistillationList(), const DistillationDetail()),
     AppView.dataset => (const PairList(), const PairDetail()),
     AppView.training => (const CheckpointList(), const TrainingDetail()),
     AppView.memory => (const MemorySourceList(), const MemoryDetail()),
@@ -97,6 +99,10 @@ class _WorkbenchState extends State<Workbench> {
       AppShortcut.focusSidePanel => (_) => _focusSidePanel(state),
       AppShortcut.focusDetail => (_) => _focusDetail(state),
       AppShortcut.showConsultation => (_) => _show(state, AppView.consultation),
+      AppShortcut.showDistillation => (_) => _show(state, AppView.distillation),
+      AppShortcut.saveDistillation => (_) {
+        if (state.view == AppView.distillation) saveDistillation(context);
+      },
       AppShortcut.showRoster => (_) => _show(state, AppView.roster),
       AppShortcut.showDataset => (_) => _show(state, AppView.dataset),
       AppShortcut.showTraining => (_) => _show(state, AppView.training),

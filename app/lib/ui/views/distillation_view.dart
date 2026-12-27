@@ -1,0 +1,815 @@
+import 'package:flutter/material.dart';
+
+import '../../domain/models.dart';
+import '../../keymap/keymap.dart';
+import '../../state/app_state.dart';
+import '../widgets/common.dart';
+
+/// The Distillation Configuration view (D70; the specification's § 1.0):
+/// Panel 2 shows the configuration's version and a row for each section,
+/// Panel 3 edits the selected section.
+
+const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+String _day(DateTime t) => '${t.day} ${_months[t.month - 1]}';
+
+// ── Panel 2: the version and the sections ──────────────────────────────────
+
+class DistillationList extends StatelessWidget {
+  const DistillationList({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final unsaved = state.unsavedDistillationSections;
+    return Column(
+      children: [
+        PanelHeader(
+          title: 'Distillation Configuration',
+          actions: [
+            IconButton(
+              key: const Key('distillation-discard'),
+              tooltip: 'Discard unsaved changes',
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.undo, size: 18),
+              onPressed: unsaved.isEmpty ? null : state.discardDistillationDraft,
+            ),
+            IconButton(
+              key: const Key('distillation-save'),
+              tooltip: state.keymap.hintBelow('Save as a new version', AppShortcut.saveDistillation),
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.save_outlined, size: 18),
+              onPressed: unsaved.isEmpty ? null : () => saveDistillation(context),
+            ),
+          ],
+        ),
+        Expanded(
+          child: ListView(
+            children: [
+              const _VersionBlock(),
+              for (final group in DistillationGroup.values) ...[
+                _GroupHeader(group.label),
+                for (final s in DistillationSection.values.where((s) => s.group == group))
+                  _SectionRow(section: s, unsaved: unsaved.contains(s)),
+              ],
+              const Divider(height: 16),
+              ListTile(
+                key: const Key('distillation-row-assembled'),
+                dense: true,
+                selected: state.assembledPromptOpen,
+                leading: const Icon(Icons.receipt_long_outlined, size: 18),
+                title: const Text('Assembled prompt'),
+                subtitle: const Text('What the model is sent, for the selected turn'),
+                onTap: state.openAssembledPrompt,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Saves the draft as a new version, or says why it cannot be saved.
+Future<void> saveDistillation(BuildContext context, {bool major = false}) async {
+  final state = AppScope.of(context);
+  final error = await state.saveDistillation(major: major);
+  if (!context.mounted) return;
+  showMockSnack(context, error ?? 'Saved version ${state.distillationConfig.latest.label}.');
+}
+
+class _VersionBlock extends StatelessWidget {
+  const _VersionBlock();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final theme = Theme.of(context);
+    final config = state.distillationConfig;
+    final latest = config.latest;
+    final older = state.viewingOlderDistillation;
+    final shown = older ? config.version(state.viewedDistillationVersion!)! : latest;
+    final unsaved = state.unsavedDistillationSections.length;
+    final problem = state.distillationSaveProblem;
+    final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        border: Border.all(color: theme.dividerColor),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            ['Version ${shown.label}', if (!older) 'Latest', 'saved ${_day(shown.savedAt)}'].join(' · '),
+            key: const Key('distillation-version-label'),
+            style: theme.textTheme.titleSmall,
+          ),
+          Text(shown.content.name, style: muted),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Text('Version', style: muted),
+              const SizedBox(width: 8),
+              Expanded(
+                child: DropdownButton<String?>(
+                  key: const Key('distillation-version-picker'),
+                  isExpanded: true,
+                  isDense: true,
+                  value: older ? shown.label : null,
+                  items: [
+                    DropdownMenuItem(value: null, child: Text('Latest (${latest.label})')),
+                    for (final v in config.versions.reversed.skip(1))
+                      DropdownMenuItem(
+                        key: ValueKey('distillation-version-${v.label}'),
+                        value: v.label,
+                        child: Text('${v.label} · ${_day(v.savedAt)}'),
+                      ),
+                  ],
+                  onChanged: state.viewDistillationVersion,
+                ),
+              ),
+            ],
+          ),
+          Row(
+            children: [
+              Text('Compare', style: muted),
+              const SizedBox(width: 8),
+              Expanded(
+                child: DropdownButton<String?>(
+                  key: const Key('distillation-compare'),
+                  isExpanded: true,
+                  isDense: true,
+                  value: state.comparedDistillationVersion,
+                  hint: const Text('With another version…'),
+                  items: [
+                    const DropdownMenuItem(value: null, child: Text('Not comparing')),
+                    for (final v in config.versions.reversed)
+                      if (v.label != shown.label || (!older && config.draft != null))
+                        DropdownMenuItem(value: v.label, child: Text('${v.label} · ${_day(v.savedAt)}')),
+                  ],
+                  onChanged: state.compareDistillationWith,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          if (older)
+            FilledButton.tonalIcon(
+              key: const Key('distillation-restore'),
+              onPressed: () => state.restoreDistillationVersion(shown.label),
+              icon: const Icon(Icons.restore, size: 16),
+              label: Text('Restore ${shown.label} as ${latest.major}.${latest.minor + 1}'),
+            )
+          else
+            TextButton.icon(
+              key: const Key('distillation-raise-major'),
+              onPressed: () => _raiseMajor(context),
+              icon: const Icon(Icons.upgrade, size: 16),
+              label: Text('Raise major version (${latest.major + 1}.0)'),
+            ),
+          if (older)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text('Read-only: saved versions never change.', style: muted),
+            ),
+          if (!older && unsaved > 0)
+            Text(
+              'Unsaved changes in ${countOf(unsaved, 'section')}',
+              key: const Key('distillation-unsaved'),
+              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.primary),
+            ),
+          if (!older && problem != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(padding: EdgeInsets.only(top: 2), child: SolidTriangle(size: 12)),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text(problem, style: theme.textTheme.bodySmall)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _raiseMajor(BuildContext context) async {
+    final state = AppScope.of(context);
+    final next = '${state.distillationConfig.latest.major + 1}.0';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Save as version $next?'),
+        content: Text(
+          state.unsavedDistillationSections.isEmpty
+              ? 'The latest version is saved again as $next, to mark a new generation of the configuration.'
+              : 'Your unsaved changes are saved as $next, to mark a new generation of the configuration.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(
+            key: const Key('distillation-raise-major-confirm'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text('Save $next'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && context.mounted) await saveDistillation(context, major: true);
+  }
+}
+
+class _GroupHeader extends StatelessWidget {
+  const _GroupHeader(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
+      child: Text(
+        label.toUpperCase(),
+        style: theme.textTheme.labelSmall?.copyWith(letterSpacing: 0.8, color: theme.colorScheme.onSurfaceVariant),
+      ),
+    );
+  }
+}
+
+class _SectionRow extends StatelessWidget {
+  const _SectionRow({required this.section, required this.unsaved});
+
+  final DistillationSection section;
+  final bool unsaved;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final theme = Theme.of(context);
+    final shown = state.distillationShown;
+    final compared = state.comparedDistillation;
+    final String status;
+    if (compared != null) {
+      status = shown.sameSection(compared, section)
+          ? 'Same as ${state.comparedDistillationVersion}'
+          : 'Changed since ${state.comparedDistillationVersion}';
+    } else {
+      status = shown.sameSection(DistillationContent(), section) ? 'Default' : 'Customized';
+    }
+    final problem = shown.problemIn(section);
+    return ListTile(
+      key: ValueKey('distillation-row-${section.name}'),
+      dense: true,
+      selected: !state.assembledPromptOpen && state.distillationSection == section,
+      leading: SizedBox(
+        width: 26,
+        child: Text(section.number, style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600)),
+      ),
+      title: Text(section.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+      subtitle: Text(status),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (problem != null)
+            Tooltip(
+              message: problem,
+              child: SolidTriangle(key: ValueKey('distillation-problem-${section.name}'), size: 12),
+            ),
+          if (unsaved)
+            Padding(
+              padding: const EdgeInsets.only(left: 6),
+              child: Tooltip(
+                message: 'Unsaved changes',
+                child: Icon(
+                  Icons.circle,
+                  key: ValueKey('distillation-unsaved-${section.name}'),
+                  size: 8,
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+            ),
+        ],
+      ),
+      onTap: () => state.selectDistillationSection(section),
+    );
+  }
+}
+
+// ── Panel 3: the section editor ────────────────────────────────────────────
+
+class DistillationDetail extends StatelessWidget {
+  const DistillationDetail({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    if (state.assembledPromptOpen) return const _AssembledPrompt();
+    final s = state.distillationSection;
+    final older = state.viewingOlderDistillation;
+    final shown = state.distillationShown;
+    final theme = Theme.of(context);
+    final compared = state.comparedDistillation;
+    final problem = shown.problemIn(s);
+    return Column(
+      key: ValueKey('distillation-editor-${s.name}'),
+      children: [
+        PanelHeader(
+          title: s.label,
+          subtitle: older ? 'Read-only: version ${state.viewedDistillationVersion}' : null,
+          actions: [
+            if (!older)
+              TextButton(
+                key: const Key('distillation-reset-section'),
+                onPressed: shown.sameSection(DistillationContent(), s)
+                    ? null
+                    : () => state.editDistillation((c) => c.resetSection(s)),
+                child: const Text('Reset section to default'),
+              ),
+          ],
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Theme(
+                data: theme.copyWith(dividerColor: Colors.transparent),
+                child: ExpansionTile(
+                  key: const Key('distillation-purpose'),
+                  tilePadding: EdgeInsets.zero,
+                  title: Text('Purpose', style: theme.textTheme.titleSmall),
+                  expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(s.purpose),
+                    const SizedBox(height: 6),
+                    Text('Prevents: ${s.prevents}', style: theme.textTheme.bodySmall),
+                    const SizedBox(height: 8),
+                  ],
+                ),
+              ),
+              if (problem != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(
+                    children: [
+                      const SolidTriangle(size: 12),
+                      const SizedBox(width: 6),
+                      Expanded(child: Text(problem)),
+                    ],
+                  ),
+                ),
+              switch (s) {
+                DistillationSection.profile => _ProfileEditor(content: shown, readOnly: older),
+                DistillationSection.runtime => _RuntimeEditor(content: shown, readOnly: older),
+                _ => _PromptSectionEditor(
+                  key: ValueKey('${s.name}-${state.viewedDistillationVersion ?? 'draft'}'),
+                  section: s,
+                  content: shown,
+                  compared: compared,
+                  comparedLabel: state.comparedDistillationVersion,
+                  readOnly: older,
+                ),
+              },
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PromptSectionEditor extends StatefulWidget {
+  const _PromptSectionEditor({
+    super.key,
+    required this.section,
+    required this.content,
+    required this.readOnly,
+    this.compared,
+    this.comparedLabel,
+  });
+
+  final DistillationSection section;
+  final DistillationContent content;
+  final DistillationContent? compared;
+  final String? comparedLabel;
+  final bool readOnly;
+
+  @override
+  State<_PromptSectionEditor> createState() => _PromptSectionEditorState();
+}
+
+class _PromptSectionEditorState extends State<_PromptSectionEditor> {
+  late final TextEditingController _text = TextEditingController(text: _source);
+
+  String get _source => widget.content.texts[widget.section] ?? '';
+
+  @override
+  void didUpdateWidget(_PromptSectionEditor old) {
+    super.didUpdateWidget(old);
+    // A reset or a discard changes the text from outside the editor.
+    if (_source != _text.text) _text.value = TextEditingValue(text: _source);
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final theme = Theme.of(context);
+    final s = widget.section;
+    final mono = theme.textTheme.bodyMedium?.copyWith(fontFamily: 'monospace', height: 1.45);
+    final editor = TextField(
+      key: const Key('distillation-section-text'),
+      controller: _text,
+      readOnly: widget.readOnly,
+      minLines: 16,
+      maxLines: null,
+      style: mono,
+      decoration: InputDecoration(
+        border: const OutlineInputBorder(),
+        isDense: true,
+        labelText: widget.readOnly ? 'Markdown (read-only)' : 'Markdown',
+      ),
+      onChanged: (v) => state.editDistillation((c) => c.texts[s] = v),
+    );
+    final compared = widget.compared;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (s == DistillationSection.verification) ...[
+          _EnumPicker<VerificationMode>(
+            key: const Key('distillation-verification-mode'),
+            label: 'Verification mode',
+            value: widget.content.verificationMode,
+            values: VerificationMode.values,
+            labelOf: (m) => m.label,
+            enabledOf: (m) => m.available,
+            note: 'Grounding and tools come with Long-Term Memory and the cloud Gateway; never under Offline Lock.',
+            onChanged: widget.readOnly ? null : (m) => state.editDistillation((c) => c.verificationMode = m),
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (s == DistillationSection.inputContract) ...[
+          _EnumPicker<OverflowPolicy>(
+            key: const Key('distillation-overflow'),
+            label: 'When the input is too long for the model',
+            value: widget.content.overflow,
+            values: OverflowPolicy.values,
+            labelOf: (o) => o.label,
+            enabledOf: (o) => o.available,
+            note: 'Blind labels and isolation of the responses are always on.',
+            onChanged: widget.readOnly ? null : (o) => state.editDistillation((c) => c.overflow = o),
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (compared == null)
+          editor
+        else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Version ${widget.comparedLabel}', style: theme.textTheme.labelMedium),
+                    const SizedBox(height: 6),
+                    Container(
+                      key: const Key('distillation-compared-text'),
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: theme.dividerColor),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: SelectableText(compared.texts[s] ?? '', style: mono),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.readOnly ? 'Version ${state.viewedDistillationVersion}' : 'This version',
+                      style: theme.textTheme.labelMedium,
+                    ),
+                    const SizedBox(height: 6),
+                    editor,
+                  ],
+                ),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+class _EnumPicker<T> extends StatelessWidget {
+  const _EnumPicker({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.values,
+    required this.labelOf,
+    required this.enabledOf,
+    required this.onChanged,
+    this.note,
+  });
+
+  final String label;
+  final T value;
+  final List<T> values;
+  final String Function(T) labelOf;
+  final bool Function(T) enabledOf;
+  final ValueChanged<T>? onChanged;
+  final String? note;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: theme.textTheme.labelLarge),
+        DropdownButton<T>(
+          value: value,
+          isDense: true,
+          items: [
+            for (final v in values)
+              DropdownMenuItem(
+                value: v,
+                enabled: enabledOf(v),
+                child: Text(enabledOf(v) ? labelOf(v) : '${labelOf(v)} (planned)'),
+              ),
+          ],
+          onChanged: onChanged == null ? null : (v) => v == null ? null : onChanged!(v),
+        ),
+        if (note != null) Text(note!, style: theme.textTheme.bodySmall),
+      ],
+    );
+  }
+}
+
+class _ProfileEditor extends StatelessWidget {
+  const _ProfileEditor({required this.content, required this.readOnly});
+
+  final DistillationContent content;
+  final bool readOnly;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final config = state.distillationConfig;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SyncedField(
+          key: ValueKey('distillation-name-${state.viewedDistillationVersion}'),
+          fieldKey: const Key('distillation-name'),
+          label: 'Name',
+          text: content.name,
+          readOnly: readOnly,
+          onChanged: (v) => state.editDistillation((c) => c.name = v),
+        ),
+        const SizedBox(height: 12),
+        _SyncedField(
+          key: ValueKey('distillation-description-${state.viewedDistillationVersion}'),
+          fieldKey: const Key('distillation-description'),
+          label: 'Description',
+          text: content.description,
+          readOnly: readOnly,
+          maxLines: 3,
+          onChanged: (v) => state.editDistillation((c) => c.description = v),
+        ),
+        const SizedBox(height: 16),
+        InfoRow('Latest version', '${config.latest.label}, saved ${_day(config.latest.savedAt)}'),
+        InfoRow('Saved versions', '${config.versions.length}: every version is kept, and never changes'),
+        const InfoRow('Versioning', 'Each Save raises the minor number; Raise major version starts the next major'),
+        const InfoRow('Applies to', 'Whichever model distills a turn; each turn records the version it used'),
+      ],
+    );
+  }
+}
+
+class _SyncedField extends StatefulWidget {
+  const _SyncedField({
+    super.key,
+    required this.fieldKey,
+    required this.label,
+    required this.text,
+    required this.readOnly,
+    required this.onChanged,
+    this.maxLines = 1,
+  });
+
+  final Key fieldKey;
+  final String label;
+  final String text;
+  final bool readOnly;
+  final int maxLines;
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<_SyncedField> createState() => _SyncedFieldState();
+}
+
+class _SyncedFieldState extends State<_SyncedField> {
+  late final TextEditingController _c = TextEditingController(text: widget.text);
+
+  @override
+  void didUpdateWidget(_SyncedField old) {
+    super.didUpdateWidget(old);
+    if (widget.text != _c.text) _c.value = TextEditingValue(text: widget.text);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    key: widget.fieldKey,
+    controller: _c,
+    readOnly: widget.readOnly,
+    maxLines: widget.maxLines,
+    decoration: InputDecoration(labelText: widget.label, border: const OutlineInputBorder(), isDense: true),
+    onChanged: widget.onChanged,
+  );
+}
+
+class _RuntimeEditor extends StatelessWidget {
+  const _RuntimeEditor({required this.content, required this.readOnly});
+
+  final DistillationContent content;
+  final bool readOnly;
+
+  static const _budgets = [2048, 3072, 4096, 6144, 8192];
+  static const _timeouts = [30, 60, 120, 180, 300, 600];
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final theme = Theme.of(context);
+    void edit(void Function(DistillationContent c) f) => readOnly ? null : state.editDistillation(f);
+    Widget slider(
+      String label,
+      double value,
+      double min,
+      double max,
+      int divisions,
+      String key,
+      void Function(double) set,
+    ) => Row(
+      children: [
+        SizedBox(width: 150, child: Text(label)),
+        Expanded(
+          child: Slider(
+            key: Key(key),
+            value: value.clamp(min, max),
+            min: min,
+            max: max,
+            divisions: divisions,
+            label: value.toStringAsFixed(2),
+            onChanged: readOnly ? null : (v) => edit((c) => set((v * 100).round() / 100)),
+          ),
+        ),
+        SizedBox(width: 40, child: Text(value.toStringAsFixed(2), textAlign: TextAlign.end)),
+      ],
+    );
+    Widget choice<T>(
+      String label,
+      T value,
+      List<T> values,
+      String Function(T) show,
+      String key,
+      void Function(T) set,
+    ) => Row(
+      children: [
+        SizedBox(width: 150, child: Text(label)),
+        DropdownButton<T>(
+          key: Key(key),
+          value: value,
+          isDense: true,
+          items: [for (final v in values) DropdownMenuItem(value: v, child: Text(show(v)))],
+          onChanged: readOnly ? null : (v) => v == null ? null : edit((c) => set(v)),
+        ),
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Applied to every Distillation', style: theme.textTheme.titleSmall),
+        const SizedBox(height: 4),
+        slider('Temperature', content.temperature, 0, 1, 20, 'distillation-temperature', (v) {
+          state.editDistillation((c) => c.temperature = v);
+        }),
+        slider('Top P', content.topP, 0.1, 1, 18, 'distillation-top-p', (v) {
+          state.editDistillation((c) => c.topP = v);
+        }),
+        choice(
+          'Output budget',
+          _budgets.contains(content.maxOutputTokens) ? content.maxOutputTokens : 6144,
+          _budgets,
+          (v) => '$v tokens',
+          'distillation-budget',
+          (v) => state.editDistillation((c) => c.maxOutputTokens = v),
+        ),
+        choice(
+          'Timeout',
+          _timeouts.contains(content.timeoutSeconds) ? content.timeoutSeconds : 180,
+          _timeouts,
+          (v) => v < 120 ? '$v seconds' : '${v ~/ 60} minutes',
+          'distillation-timeout',
+          (v) => state.editDistillation((c) => c.timeoutSeconds = v),
+        ),
+        const SizedBox(height: 16),
+        Text('Planned', style: theme.textTheme.titleSmall),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            const SizedBox(width: 150, child: Text('Reasoning')),
+            DropdownButton<ReasoningPolicy>(
+              value: content.reasoning,
+              isDense: true,
+              items: [for (final r in ReasoningPolicy.values) DropdownMenuItem(value: r, child: Text(r.label))],
+              onChanged: null,
+            ),
+          ],
+        ),
+        const SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text('Two-pass mode'),
+          subtitle: Text('Audit first, then synthesize in a second call: recommended for 12B models'),
+          value: false,
+          onChanged: null,
+        ),
+        const SizedBox(height: 12),
+        Text('Recommended by model tier', style: theme.textTheme.titleSmall),
+        const SizedBox(height: 4),
+        const InfoRow('Frontier Models', 'Temperature 0.15, output budget 8192 tokens'),
+        const InfoRow('~24B on device', 'Temperature 0.15, output budget 4096–6144 tokens'),
+        const InfoRow('~12B on device', 'Temperature 0.10–0.15, output budget 3072–4096 tokens; two passes'),
+        const SizedBox(height: 8),
+        Text(
+          'Self-Judge: when the Distillation Model also answered the turn, the Distillation tab shows a Self-Judge '
+          'badge.',
+          style: theme.textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+}
+
+class _AssembledPrompt extends StatelessWidget {
+  const _AssembledPrompt();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final theme = Theme.of(context);
+    final request = state.assembledDistillationPrompt(state.distillationShown);
+    final mono = theme.textTheme.bodySmall?.copyWith(fontFamily: 'monospace', height: 1.45);
+    Widget block(String title, String text, String key) => Section(
+      title: title,
+      child: SelectableText(text, key: Key(key), style: mono),
+    );
+    return Column(
+      key: const Key('distillation-assembled'),
+      children: [
+        PanelHeader(
+          title: 'Assembled prompt',
+          subtitle: state.selectedTurn == null ? 'A sample turn' : 'The selected turn',
+        ),
+        Expanded(
+          child: DetailBody(
+            children: [
+              Text(
+                'Temperature ${request.temperature.toStringAsFixed(2)} · top P ${request.topP.toStringAsFixed(2)} · '
+                'output budget ${request.maxOutputTokens} tokens · about ${request.estimatedInputTokens} input tokens',
+                style: theme.textTheme.bodySmall,
+              ),
+              const SizedBox(height: 12),
+              block('System message', request.systemMessage, 'distillation-system-message'),
+              block('User message', request.userMessage, 'distillation-user-message'),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

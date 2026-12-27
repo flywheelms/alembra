@@ -55,7 +55,7 @@ The user may switch freely between a Frontier Model with a context window of a m
 
 The configuration has grown to nine sections, a version history and model-tier defaults, and it will be reviewed and improved often. It therefore gets **its own view in Panel 1**, laid out like the Model Inventory and Roster Consultation views: a list in Panel 2 and an editor in Panel 3. VS Code's Explorer and editor are the model.
 
-**Panel 1.** A **Distillation Configuration** glyph (the Distillation tab's glyph), placed after Roster Consultation, Release 27.1. Its tooltip is *Distillation Configuration · Release 27.1* over its key. The proposed key is `Ctrl+Shift+L` (the L of distil**L**ation), since `Ctrl+Shift+D` is Dataset's (Q47). The view also opens from:
+**Panel 1.** A **Distillation Configuration** glyph (the Distillation tab's glyph), placed directly below Roster Consultation, Release 27.1. Its tooltip is *Distillation Configuration · Release 27.1* over its key, `Ctrl+Shift+G`: VS Code's Show Source Control, a view that also saves and compares versions. `Ctrl+Shift+D` is Dataset's, and `Ctrl+Shift+L` is VS Code's Select All Occurrences, which Alembra never gives another meaning. The view also opens from:
 * the Model Inventory's Panel 2 header (the button that opened the settings page until now);
 * the Distillation glyph in the Distillation tab, which opens it **at the version that turn used**;
 * the command palette: `Distillation Configuration: Show`, and `Distillation Configuration: Open section…`.
@@ -77,7 +77,7 @@ The configuration has grown to nine sections, a version history and model-tier d
    Each row shows its number and name and a one-line state: *Default* (the same as the built-in preset), *Customized*, or *Changed since 2.1* while comparing. A dot marks unsaved changes, as on a VS Code editor tab. A ▲ marks a problem the section's check found, such as a required O-heading missing from C8; status is monochrome, by shape (D40).
 4. **Two more rows**, below the sections:
    * **Assembled prompt:** the system and user messages as § 1.2 builds them, read-only, for a sample turn;
-   * **Try on a turn** *(proposed, Q47)*: distills a turn the user picks with the unsaved configuration, beside that turn's recorded Turn Distillation, without changing the turn.
+   * **Try on a turn** *(proposed, Q47; not built yet)*: distills a turn the user picks with the unsaved configuration, beside that turn's recorded Turn Distillation, without changing the turn.
 
 **Panel 3: the section editor.** The selected section's editor:
 * its purpose and the failure it prevents, from § 2, collapsed by default;

@@ -1,10 +1,13 @@
 // Any model can be the Distillation Model (D67): picked for each turn from
 // the healthy models in the Model Inventory, recorded in the turn, with one
-// settings page that applies to whichever model it is.
+// Distillation Configuration, every version kept (D69), edited in its own
+// view (D70).
 
 import 'package:alembra/data/firestore_schema.dart';
+import 'package:alembra/data/mock/mock_data.dart';
 import 'package:alembra/domain/models.dart';
 import 'package:alembra/state/app_state.dart';
+import 'package:alembra/ui/activity_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -41,14 +44,14 @@ void main() {
     expect(state.distillationModel!.llmType, LlmType.onDevice);
   });
 
-  test('each turn records the model that distilled it, and the settings version', () async {
+  test('each turn records the model that distilled it, and the configuration version', () async {
     final state = await healthyState();
     state.newConversation();
     state.sendPrompt('First question');
     final first = state.selectedTurn!;
     await waitForStreams(state);
     expect(first.summaryModelId, state.distillationModel!.id);
-    expect(first.summaryTemplateVersion, 'v1');
+    expect(first.summaryTemplateVersion, '1.0');
 
     // Picking Claude for the next turn: it distills that turn, and the first keeps its own.
     final before = first.summaryModelId;
@@ -91,56 +94,181 @@ void main() {
     expect(state.config.distillationModelId, isNull);
   });
 
-  test('saving changed settings takes a new version; saving the same ones does not', () async {
+  test('out of the box, the first healthy model in the Model Inventory distills (D69)', () async {
     final state = await healthyState();
-    expect(state.config.distillation.version, 1);
-    await state.saveDistillationSettings(instructions: 'Distill briefly.', temperature: 0.5);
-    expect(state.config.distillation.version, 2);
-    expect(state.config.distillation.instructions, 'Distill briefly.');
-    await state.saveDistillationSettings(instructions: 'Distill briefly.', temperature: 0.5);
-    expect(state.config.distillation.version, 2);
-    // Blank instructions mean the defaults.
-    await state.saveDistillationSettings(instructions: '  ', temperature: 0.5);
-    expect(state.config.distillation.instructions, DistillationSettings.defaultInstructions);
+    expect(state.config.distillationModelId, isNull);
+    expect(state.distillationModel, state.distillationCandidates.first);
   });
 
-  test('the settings and the picked model are saved with the app config', () {
-    final config = AppConfig(
-      distillationModelId: 'claude',
-      distillation: DistillationSettings(instructions: 'Distill.', temperature: 0.2, version: 4),
-    );
+  test('each Save keeps a new minor version; Raise major starts the next major (D69)', () async {
+    final state = await healthyState();
+    expect(state.distillationConfig.latest.label, '1.0');
+    expect(await state.saveDistillation(), isNotNull, reason: 'nothing to save');
+
+    state.editDistillation((c) => c.texts[DistillationSection.persona] = 'You distill briefly.');
+    expect(state.unsavedDistillationSections, {DistillationSection.persona});
+    expect(await state.saveDistillation(), isNull);
+    expect(state.distillationConfig.latest.label, '1.1');
+    expect(state.unsavedDistillationSections, isEmpty);
+
+    state.editDistillation((c) => c.temperature = 0.4);
+    expect(await state.saveDistillation(major: true), isNull);
+    expect(state.distillationConfig.versions.map((v) => v.label), ['1.0', '1.1', '2.0']);
+    // Every version is kept as it was saved.
+    expect(state.distillationConfig.version('1.0')!.content.temperature, 0.2);
+    expect(state.distillationConfig.version('1.1')!.content.texts[DistillationSection.persona], 'You distill briefly.');
+  });
+
+  test('an edit back to the latest version leaves no draft; Discard forgets one', () async {
+    final state = await healthyState();
+    final before = state.distillationConfig.latest.content.temperature;
+    state.editDistillation((c) => c.temperature = 0.7);
+    expect(state.distillationConfig.draft, isNotNull);
+    state.editDistillation((c) => c.temperature = before);
+    expect(state.distillationConfig.draft, isNull);
+    state.editDistillation((c) => c.name = 'Brief');
+    state.discardDistillationDraft();
+    expect(state.unsavedDistillationSections, isEmpty);
+    expect(state.distillationShown.name, 'Standard');
+  });
+
+  test('a section that cannot work blocks Save', () async {
+    final state = await healthyState();
+    state.editDistillation((c) => c.texts[DistillationSection.outputContract] = 'Answer in one line.');
+    expect(state.distillationSaveProblem, isNotNull);
+    expect(await state.saveDistillation(), isNotNull);
+    expect(state.distillationConfig.latest.label, '1.0');
+  });
+
+  test('restoring an older version saves it as the next version', () async {
+    final state = await healthyState();
+    state.editDistillation((c) => c.name = 'Brief');
+    await state.saveDistillation();
+    state.restoreDistillationVersion('1.0');
+    expect(state.distillationConfig.latest.label, '1.2');
+    expect(state.distillationConfig.latest.content.name, 'Standard');
+  });
+
+  test('a turn can be distilled with an older version, and records it', () async {
+    final state = await healthyState();
+    state.editDistillation((c) => c.name = 'Brief');
+    await state.saveDistillation();
+    state.newConversation();
+    state.sendPrompt('Compare these');
+    final turn = state.selectedTurn!;
+    await waitForStreams(state);
+    expect(turn.summaryTemplateVersion, '1.1');
+    expect(state.distillationVersionPickedFor(turn), isNull);
+    state.setDistillationVersion(turn, '1.0');
+    await waitForStreams(state);
+    expect(turn.summaryTemplateVersion, '1.0');
+    expect(state.distillationVersionPickedFor(turn), '1.0');
+  });
+
+  test('the configuration, its versions and its draft are saved with the app config', () {
+    final distillation = DistillationConfiguration()
+      ..save(DistillationContent(name: 'Brief', temperature: 0.3), at: DateTime(2026, 12, 27));
+    distillation.draft = DistillationContent(name: 'Draft');
+    final config = AppConfig(distillationModelId: 'claude', distillation: distillation);
     final back = appConfigFromDoc(appConfigToDoc(config));
     expect(back.distillationModelId, 'claude');
-    expect(
-      (back.distillation.instructions, back.distillation.temperature, back.distillation.version),
-      ('Distill.', 0.2, 4),
-    );
+    expect(back.distillation.versions.map((v) => v.label), ['1.0', '1.1']);
+    expect(back.distillation.latest.content.name, 'Brief');
+    expect(back.distillation.latest.content.temperature, 0.3);
+    expect(back.distillation.latest.content.sameAs(distillation.latest.content), isTrue);
+    expect(back.distillation.draft!.name, 'Draft');
     // A config saved before D67 gets the defaults.
     final old = appConfigToDoc(AppConfig())
       ..remove('distillation')
       ..remove('distillationModelId');
     final defaults = appConfigFromDoc(old);
     expect(defaults.distillationModelId, isNull);
-    expect(defaults.distillation.instructions, DistillationSettings.defaultInstructions);
+    expect(defaults.distillation.latest.label, '1.0');
   });
 
-  testWidgets('the Model Inventory header opens the Distillation Model settings in Panel 3', (tester) async {
+  test('settings saved before D69 become a version of the configuration', () {
+    final legacy = DistillationConfiguration.fromJson({'instructions': 'Distill.', 'temperature': 0.1, 'version': 4});
+    expect(legacy.versions.single.label, '4.0');
+    expect(legacy.latest.content.temperature, 0.1);
+    expect(legacy.latest.content.texts[DistillationSection.taskDirective], 'Distill.');
+  });
+
+  test('a Turn Distillation splits into the Distilled Response, its audit and telemetry', () {
+    final text = mockSummaryFor('Capital?', {'A': 'Rome', 'B': 'Roma'});
+    final parts = TurnDistillationParts.parse(text);
+    expect(parts.distilledResponse, isNotEmpty);
+    expect(parts.distilledResponse, isNot(contains('<!-- O')));
+    expect(parts.audit, contains('Response A'));
+    // Text without anchors is all Distilled Response.
+    expect(TurnDistillationParts.parse('Just an answer.').distilledResponse, 'Just an answer.');
+  });
+
+  testWidgets('Panel 1 shows Distillation Configuration below Consultation', (tester) async {
+    await pumpApp(tester);
+    Finder inBar(Finder f) => find.descendant(of: find.byType(ActivityBar), matching: f);
+    final consultation = tester.getCenter(inBar(find.byIcon(Icons.forum_outlined)));
+    final distillation = tester.getCenter(inBar(find.byKey(const ValueKey('distillation-icon'))));
+    expect(distillation.dx, consultation.dx);
+    expect(distillation.dy, greaterThan(consultation.dy));
+  });
+
+  testWidgets('the view lists every section, and Panel 3 edits the selected one', (tester) async {
     await pumpApp(tester);
     await openView(tester, 'Model Inventory');
     await tester.tap(find.byKey(const Key('inventory-distillation-settings')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('distillation-settings')), findsOneWidget);
-    expect(find.text('Any model can distill'), findsOneWidget);
+    final state = AppScope.of(tester.element(find.byType(Scaffold).first));
+    expect(state.view, AppView.distillation);
+    for (final s in DistillationSection.values) {
+      expect(find.byKey(ValueKey('distillation-row-${s.name}')), findsOneWidget);
+    }
+    expect(find.byKey(const Key('distillation-row-assembled')), findsOneWidget);
+    expect(find.byKey(const Key('distillation-version-label')), findsOneWidget);
+    expect(find.textContaining('Version 1.0 · Latest'), findsOneWidget);
 
     // Save is enabled only by a change.
-    FilledButton save() => tester.widget<FilledButton>(find.byKey(const Key('distillation-save')));
+    IconButton save() => tester.widget<IconButton>(find.byKey(const Key('distillation-save')));
     expect(save().onPressed, isNull);
-    await tester.enterText(find.byKey(const Key('distillation-instructions')), 'Distill in one paragraph.');
-    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('distillation-row-taskDirective')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('distillation-editor-taskDirective')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('distillation-section-text')), 'Distill in one paragraph.');
+    await tester.pump(const Duration(milliseconds: 500));
     expect(save().onPressed, isNotNull);
+    expect(find.byKey(const ValueKey('distillation-unsaved-taskDirective')), findsOneWidget);
     await tester.tap(find.byKey(const Key('distillation-save')));
     await tester.pumpAndSettle();
-    expect(find.text('Version 2'), findsOneWidget);
+    expect(find.textContaining('Version 1.1 · Latest'), findsOneWidget);
+    expect(
+      state.distillationConfig.latest.content.texts[DistillationSection.taskDirective],
+      'Distill in one paragraph.',
+    );
+
+    // Reset brings the default back, as an unsaved change.
+    await tester.tap(find.byKey(const Key('distillation-reset-section')));
+    await tester.pumpAndSettle();
+    expect(state.unsavedDistillationSections, {DistillationSection.taskDirective});
+
+    // The assembled prompt shows what the model is sent.
+    await tester.tap(find.byKey(const Key('distillation-row-assembled')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('distillation-system-message')), findsOneWidget);
+  });
+
+  testWidgets('the runtime section edits the sampling, and an older version is read-only', (tester) async {
+    await pumpApp(tester);
+    final state = AppScope.of(tester.element(find.byType(Scaffold).first));
+    state.openDistillationConfiguration(section: DistillationSection.runtime);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('distillation-temperature')), findsOneWidget);
+    expect(find.byKey(const Key('distillation-budget')), findsOneWidget);
+    state.editDistillation((c) => c.temperature = 0.5);
+    await state.saveDistillation();
+    state.openDistillationConfiguration(version: '1.0', section: DistillationSection.persona);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Read-only'), findsWidgets);
+    expect(find.byKey(const Key('distillation-restore')), findsOneWidget);
+    expect(tester.widget<TextField>(find.byKey(const Key('distillation-section-text'))).readOnly, isTrue);
   });
 
   testWidgets('the Distillation tab picks the Distillation Model from the healthy models', (tester) async {
@@ -153,5 +281,9 @@ void main() {
     expect(find.byKey(const ValueKey('distillation-option-claude')), findsWidgets);
     expect(find.byKey(const ValueKey('distillation-option-openai-gpt')), findsNothing);
     expect(find.byKey(const ValueKey('distillation-option-llama-8b')), findsNothing);
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('distillation-version-dropdown')), findsOneWidget);
+    expect(find.byKey(const Key('distilled-response')), findsOneWidget);
   });
 }

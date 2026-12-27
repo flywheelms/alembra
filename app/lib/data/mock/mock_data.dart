@@ -193,8 +193,9 @@ const _responses = <String, String>{
 String mockResponseFor(RosterModel model, String prompt) =>
     _responses[model.id] ?? 'This is a mock response from ${model.name}.';
 
-/// The mock Distillation Model's analysis of [responses], keyed by blind label.
-/// It names responses only by label, so it is safe in Blind Mode.
+/// The mock Distillation Model's Turn Distillation of [responses], keyed by
+/// blind label, in the Output Contract's sections (O1–O7, D68). It names
+/// responses only by label, so it is safe in Blind Mode.
 String mockSummaryFor(String prompt, Map<String, String> responses) {
   if (responses.isEmpty) return 'No responses to analyze yet.';
   String firstSentence(String t) {
@@ -203,13 +204,36 @@ String mockSummaryFor(String prompt, Map<String, String> responses) {
   }
 
   int words(String t) => t.trim().isEmpty ? 0 : t.trim().split(RegExp(r'\s+')).length;
-  final strongest = responses.entries.reduce((a, b) => words(b.value) > words(a.value) ? b : a).key;
+  final labels = responses.keys.toList();
+  final n = labels.length;
+  final longest = responses.entries.reduce((a, b) => words(b.value) > words(a.value) ? b : a).key;
   return [
-    'Distillation of ${responses.length} responses.',
-    'Agreement: the responses broadly agree on the approach; they differ in detail and emphasis.',
-    for (final e in responses.entries) 'Response ${e.key} (${words(e.value)} words): ${firstSentence(e.value)}',
-    'Strongest elements: Response $strongest gives the most complete answer. Build on these elements, or write '
-        'your own answer, in the Refinement tab: only your Refinement becomes training material.',
+    '<!-- O1 -->\n## Scope and Caveats',
+    '- **What the prompt asks:** ${prompt.length > 120 ? '${prompt.substring(0, 120)}…' : prompt}\n'
+        '- **Responses audited:** $n (${labels.map((l) => 'Response $l').join(', ')}); 0 failed\n'
+        '- **Verification mode:** Self-Contained\n'
+        '- **Material caveats:** Sample Distillation: the sample Gateway does not read the responses closely.',
+    '<!-- O2 -->\n## Agreements',
+    '| # | Claim or recommendation | Responses aligned | Strength | Correlated blind spot risk | Notes |\n'
+        '| :--- | :--- | :--- | :--- | :--- | :--- |\n'
+        '| A1 | The broad approach | ${labels.join(', ')} ($n/$n) | ${n == 1 ? 'Unanimous' : 'Strong'} | Medium | '
+        'They differ in detail and emphasis. |',
+    '<!-- O3 -->\n## Disagreements',
+    'No material disagreements.',
+    '<!-- O4 -->\n## Audit of Each Response',
+    for (final e in responses.entries)
+      '### Response ${e.key}\n'
+          '- **Bias:** None found\n- **Misinformation:** None found\n- **Hallucination:** None found\n'
+          '- **Other issues:** None found\n'
+          '- **Contributions carried into the Distilled Response:** ${firstSentence(e.value)} (${words(e.value)} words)',
+    '<!-- O5 -->\n## Verification Gaps',
+    'None.',
+    '<!-- O6 -->\n## Distilled Response',
+    '${firstSentence(responses[longest]!)} Build on these elements, or write your own answer, in the Refinement tab: '
+        'only your Refinement becomes training material.',
+    '<!-- O7 -->\n## Telemetry',
+    '```yaml\nschema_version: "1.0"\nverification_mode: self_contained\nresponses_audited: $n\nresponses_failed: 0\n'
+        'overall_confidence: medium\n```',
   ].join('\n\n');
 }
 
@@ -287,7 +311,7 @@ List<Conversation> mockConversations() {
       t.summary = mockSummaryFor(t.prompt, {for (final r in t.responses) r.blindLabel: r.text});
       t.summaryStatus = ResponseStatus.done;
       t.summaryModelId = 'alembra-personal';
-      t.summaryTemplateVersion = 'sample';
+      t.summaryTemplateVersion = '1.0';
       if (_refinements[t.id] case final text?) {
         t.addRefinementVersion(text, savedAt: t.createdAt.add(const Duration(minutes: 4)));
       }
