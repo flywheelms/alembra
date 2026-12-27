@@ -321,6 +321,10 @@ class _PullOnDeviceModel extends StatelessWidget {
             ],
           ),
           for (final job in state.pulls.values) ...[const SizedBox(height: 12), DownloadTile(job: job)],
+          for (final failure in state.failedPulls.values) ...[
+            const SizedBox(height: 12),
+            FailedDownloadTile(failure: failure),
+          ],
           const SizedBox(height: 12),
           _GpuMemory(lines: state.gpuMemoryLines),
         ],

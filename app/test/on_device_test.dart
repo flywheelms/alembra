@@ -175,6 +175,65 @@ void main() {
       expect(m.keepAlive, '5m');
     });
 
+    test('a download that fails stays in the list with why, until it is tried again or dismissed', () async {
+      final services = fastServices();
+      final mock = services.onDevice as MockOnDeviceService;
+      final state = AppState(services);
+      await state.load();
+      mock.failPullsWith = 'http: no Location header in response';
+      state.pullModel('hf.co/unsloth/Some-Model-GGUF:Q4_K_M', name: 'Some Model');
+      while (state.pulls.isNotEmpty) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      final failure = state.failedPulls['Some Model']!;
+      expect(failure.providerModelId, 'hf.co/unsloth/Some-Model-GGUF:Q4_K_M');
+      expect(failure.message, contains('ollama/ollama#20912'));
+      expect(state.roster.where((m) => m.name == 'Some Model'), isEmpty);
+
+      // Trying again, once Ollama is fixed, finishes it and adds the model.
+      mock.failPullsWith = null;
+      state.retryPull('Some Model');
+      expect(state.failedPulls, isEmpty);
+      while (state.pulls.isNotEmpty) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      expect(state.roster.where((m) => m.name == 'Some Model'), hasLength(1));
+
+      // When the Local Model Gateway could not finish it either, both reasons show.
+      expect(
+        explainPullFailure(
+          'http: no Location header in response (finishing it from Hugging Face failed too: '
+          'Hugging Face answered 401.)',
+        ),
+        allOf(contains('ollama/ollama#20912'), contains('could not finish it either: Hugging Face answered 401.')),
+      );
+
+      // Another failure, dismissed.
+      mock.failPullsWith = 'pull model manifest: file does not exist';
+      state.pullModel('gemma3:4b');
+      while (state.pulls.isNotEmpty) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      expect(state.failedPulls['gemma3:4b']!.message, 'pull model manifest: file does not exist');
+      state.dismissFailedPull('gemma3:4b');
+      expect(state.failedPulls, isEmpty);
+    });
+
+    testWidgets('a failed download shows why, with Try again and Dismiss', (tester) async {
+      await pumpApp(tester);
+      final state = appStateOf(tester);
+      (state.services.onDevice as MockOnDeviceService).failPullsWith = 'http: no Location header in response';
+      state.pullModel('gemma3:4b');
+      await tester.pumpAndSettle();
+      await openView(tester, 'Model Inventory');
+      expect(find.byKey(const ValueKey('failed-download-gemma3:4b')), findsOneWidget);
+      expect(find.textContaining('ollama/ollama#20912'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('dismiss-download-gemma3:4b')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('failed-download-gemma3:4b')), findsNothing);
+    });
+
     test('Offline Lock is passed on to the Local Model Gateway', () async {
       final services = fastServices();
       final state = AppState(services);

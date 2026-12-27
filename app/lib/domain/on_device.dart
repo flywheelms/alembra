@@ -489,6 +489,32 @@ double diskNeededGb(int sizeBytes) => sizeBytes * 1.1 / _gb;
 bool enoughDiskFor(int sizeBytes, HardwareProfile hw) => diskNeededGb(sizeBytes) <= hw.diskFreeGb;
 
 /// A download running now, as Panel 2 and the status bar show it (step A5).
+/// A download that did not finish: kept in the list with why, until it is
+/// tried again or dismissed, so a failure is never silent.
+class FailedPull {
+  const FailedPull({required this.label, required this.providerModelId, required this.message});
+
+  final String label;
+  final String providerModelId;
+
+  /// Why, in plain words ([explainPullFailure]).
+  final String message;
+}
+
+/// Explains a download failure reported by the Local Model Gateway or Ollama.
+String explainPullFailure(Object error) {
+  final raw = '$error'.trim();
+  if (raw.contains('no Location header in response')) {
+    // The Local Model Gateway finishes such pulls itself; this is when it could not.
+    final gateway = RegExp(r'finishing it from Hugging Face failed too: (.*)\)$').firstMatch(raw)?.group(1);
+    return 'Ollama could not finish: Hugging Face served one of the model\'s small files in a way this Ollama '
+        'release does not handle (a known Ollama problem, ollama/ollama#20912)'
+        '${gateway == null ? '' : ', and the Local Model Gateway could not finish it either: $gateway'}. What was '
+        'downloaded is kept, so trying again only fetches the rest.';
+  }
+  return raw.isEmpty ? 'The download did not finish.' : raw;
+}
+
 class PullJob {
   PullJob({required this.label, required this.providerModelId});
 

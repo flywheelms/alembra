@@ -213,6 +213,29 @@ class OllamaClient:
         except httpx.TransportError as e:
             raise OllamaUnavailable(str(e)) from e
 
+    async def has_blob(self, digest: str) -> bool:
+        """`HEAD /api/blobs/{digest}`: whether Ollama already has this file."""
+        try:
+            r = await self._http.head(f"/api/blobs/{digest}")
+        except httpx.TransportError as e:
+            raise OllamaUnavailable(str(e)) from e
+        return r.status_code == 200
+
+    async def push_blob(self, digest: str, content: AsyncIterator[bytes] | bytes) -> None:
+        """`POST /api/blobs/{digest}`: gives Ollama a file, which it checks
+        against [digest]."""
+        await self._request("POST", f"/api/blobs/{digest}", content=content)
+
+    async def create(self, body: dict[str, Any]) -> None:
+        """`POST /api/create`, not streamed: creates a model from files Ollama has."""
+        r = await self._request("POST", "/api/create", json={**body, "stream": False})
+        try:
+            error = r.json().get("error")
+        except ValueError:
+            error = None
+        if error:
+            raise OllamaError(error)
+
     async def delete(self, name: str) -> None:
         await self._request("DELETE", "/api/delete", json={"model": name})
 

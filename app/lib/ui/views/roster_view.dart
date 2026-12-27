@@ -57,8 +57,14 @@ class RosterList extends StatelessWidget {
                       job: job,
                       padding: const EdgeInsetsDirectional.only(start: 36, end: 4, top: 4, bottom: 4),
                     ),
+                if (type == LlmType.onDevice)
+                  for (final failure in state.failedPulls.values)
+                    FailedDownloadTile(
+                      failure: failure,
+                      padding: const EdgeInsetsDirectional.only(start: 36, end: 4, top: 4, bottom: 4),
+                    ),
                 if (!state.roster.any((m) => m.llmType == type) &&
-                    !(type == LlmType.onDevice && state.pulls.isNotEmpty)) ...[
+                    !(type == LlmType.onDevice && (state.pulls.isNotEmpty || state.failedPulls.isNotEmpty))) ...[
                   _EmptyCategoryTile(type),
                   if (type == LlmType.onDevice) const _EmptyDoctorTile(),
                 ],

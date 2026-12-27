@@ -11,7 +11,7 @@ The Python backend the Flutter client talks to (FastAPI). It runs in two modes f
 | :--- | :--- |
 | `GET /api/v1/device` | Version, interface level (`api`, see below), and this machine's id and name |
 | `GET /api/v1/device/models` | Every model in Ollama, with its size, quantization, parameter size, family and KV cache per token |
-| `POST /api/v1/device/models/pull` | `{"model": "…"}`. Progress as server-sent events (`progress`, then `error` if it fails); closing the stream cancels the pull, and Ollama resumes it next time. A model that does not exist is a 404 |
+| `POST /api/v1/device/models/pull` | `{"model": "…"}`. Progress as server-sent events (`progress`, then `error` if it fails); closing the stream cancels the pull, and Ollama resumes it next time. A model that does not exist is a 404. When Ollama stops an `hf.co` pull with `http: no Location header in response` (ollama/ollama#20912), the Gateway finishes it from Hugging Face's registry: missing files are downloaded, checked against their SHA-256 digests, given to Ollama and the model created under the pulled name |
 | `DELETE /api/v1/device/models/{name}` | Deletes the weights |
 | `GET /api/v1/device/ps` | Models in memory, with GPU memory and when each unloads if idle (none when kept loaded) |
 | `POST /api/v1/device/models/{name}/load` | Optional `{"keepAlive": "5m"}` (`30m`, `-1` to keep it loaded, `0`) |

@@ -525,6 +525,8 @@ class AppState extends ChangeNotifier {
     }
     _pullSubscriptions.clear();
     pulls.clear();
+    failedPulls.clear();
+    _pullRetries.clear();
     installOffers.clear();
     smokeTests.clear();
     smokeTesting.clear();
@@ -1719,6 +1721,24 @@ class AppState extends ChangeNotifier {
     _pull(m.name, id, (_) {});
   }
 
+  /// Downloads that did not finish, by label, with why.
+  final Map<String, FailedPull> failedPulls = {};
+  final Map<String, void Function()> _pullRetries = {};
+
+  /// Tries the failed download [label] again; Ollama goes on from what it has.
+  void retryPull(String label) {
+    final retry = _pullRetries.remove(label);
+    failedPulls.remove(label);
+    notifyListeners();
+    retry?.call();
+  }
+
+  /// Forgets the failed download [label].
+  void dismissFailedPull(String label) {
+    _pullRetries.remove(label);
+    if (failedPulls.remove(label) != null) notifyListeners();
+  }
+
   /// Stops the download shown as [label]. Ollama keeps what it has and goes on
   /// from there the next time the same model is pulled.
   Future<void> cancelPull(String label) async {
@@ -1768,6 +1788,8 @@ class AppState extends ChangeNotifier {
   /// Pulls [providerModelId], showing progress under [label], then calls
   /// [onDone] with what Ollama reports about it.
   void _pull(String label, String providerModelId, void Function(InstalledModel? installed) onDone) {
+    failedPulls.remove(label);
+    _pullRetries.remove(label);
     final job = PullJob(label: label, providerModelId: providerModelId);
     pulls[label] = job;
     notifyListeners();
@@ -1783,8 +1805,16 @@ class AppState extends ChangeNotifier {
             job.report(p, DateTime.now());
             notifyListeners();
           },
-          onError: (Object _) {
+          onError: (Object e) {
+            if (!identical(pulls[label], job)) return;
+            unawaited(_pullSubscriptions[label]?.cancel());
             finish();
+            failedPulls[label] = FailedPull(
+              label: label,
+              providerModelId: providerModelId,
+              message: explainPullFailure(e),
+            );
+            _pullRetries[label] = () => _pull(label, providerModelId, onDone);
             notifyListeners();
           },
           onDone: () async {
