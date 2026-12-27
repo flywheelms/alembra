@@ -345,6 +345,10 @@ class AppState extends ChangeNotifier {
   Future<void> signOut() async {
     await services.auth.signOut();
     account = null;
+    // With the setting on, this device's copy is erased, not just closed (D74).
+    if (services.knowledgeCloud case final DriveKnowledgeCloudService store when config.wipeLocalCopyOnSignOut) {
+      await store.wipe();
+    }
     await _openKnowledgeFor(null);
     signInError = null;
     driveStatus = DriveStatus.notConnected;
@@ -1970,22 +1974,63 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Deletes an archived consultation, its Refinements and its Preference
-  /// Pairs, for good.
+  /// Deletes it from Alembra's lists on every device, keeping its data: it is
+  /// shown nowhere, but its turns, Refinements and Preference Pairs stay in
+  /// the Preference Store and count as training data. A consultation with no
+  /// turn yet, never stored, is simply dropped.
+  void removeConsultation(String id) {
+    final c = _conversation(id);
+    if (c == null || c.isRemoved) return;
+    // Gone from every list here at once, as after a reload, which no longer
+    // reads it. Its Preference Pairs stay in the Dataset.
+    conversations.remove(c);
+    if (_stored.remove(id)) {
+      c
+        ..removedAt = DateTime.now()
+        ..activeSince = null
+        ..pinnedOrder = null;
+      _persist((s) => s.remove(id));
+    }
+    recentConversationIds.remove(id);
+    _deselect(id);
+    notifyListeners();
+  }
+
+  void _deselect(String id) {
+    if (selectedConversationId != id) return;
+    selectedConversationId = null;
+    selectedTurnId = null;
+  }
+
+  /// Deletes it with its data: its turns, Refinements and Preference Pairs,
+  /// on every device. In Google Drive its folder goes to the Trash for 30
+  /// days, or is deleted for good with [AppConfig.skipTrashOnDelete] (D72).
   void deleteConsultation(String id) {
     final c = _conversation(id);
-    if (c == null || !c.isArchived) return;
+    if (c == null) return;
     conversations.remove(c);
     final turnIds = {for (final t in c.turns) t.id};
     pairs.removeWhere((p) => turnIds.contains(p.turnId));
     if (!pairs.any((p) => p.id == selectedPairId)) selectedPairId = pairs.firstOrNull?.id;
-    if (selectedConversationId == id) {
-      selectedConversationId = null;
-      selectedTurnId = null;
-    }
-    _persist((s) => s.delete(id));
+    recentConversationIds.remove(id);
+    _deselect(id);
+    final skipTrash = config.skipTrashOnDelete;
+    if (_stored.remove(id)) _persist((s) => s.delete(id, skipTrash: skipTrash));
     notifyListeners();
   }
+
+  /// Whether signing out erases this device's local copy (D74).
+  Future<void> setWipeLocalCopyOnSignOut(bool value) => value == config.wipeLocalCopyOnSignOut
+      ? Future.value()
+      : saveConfig(config.copy()..wipeLocalCopyOnSignOut = value);
+
+  /// Whether a consultation deleted with its data skips Google Drive's Trash
+  /// (D72).
+  Future<void> setSkipTrashOnDelete(bool value) =>
+      value == config.skipTrashOnDelete ? Future.value() : saveConfig(config.copy()..skipTrashOnDelete = value);
+
+  /// Consultations are kept in the user's Google Drive (D50).
+  bool get usesDrive => account != null && services.driveRoot != null;
 
   /// The last write to the Knowledge Cloud that failed, for the status bar.
   String? knowledgeCloudError;
@@ -2965,16 +3010,18 @@ enum CollaborationTab {
   /// The pinned ones, in the order they were pinned.
   pinned('Pinned'),
 
-  /// Archived: read-only until restored; only these can be deleted.
+  /// Archived: read-only until restored.
   archived('Archived');
 
   const CollaborationTab(this.label);
 
   final String label;
 
-  bool lists(Conversation c) => switch (this) {
-    active => !c.isArchived && c.pinnedOrder == null,
-    pinned => !c.isArchived && c.pinnedOrder != null,
-    archived => c.isArchived,
-  };
+  bool lists(Conversation c) =>
+      !c.isRemoved &&
+      switch (this) {
+        active => !c.isArchived && c.pinnedOrder == null,
+        pinned => !c.isArchived && c.pinnedOrder != null,
+        archived => c.isArchived,
+      };
 }

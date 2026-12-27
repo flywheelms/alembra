@@ -122,6 +122,8 @@ Map<String, Object?> appConfigToDoc(AppConfig c) => {
   'localModelGatewayUrl': c.localModelGatewayUrl,
   'cloudBudget': c.cloudBudget,
   'distillationModelId': c.distillationModelId,
+  'skipTrashOnDelete': c.skipTrashOnDelete,
+  'wipeLocalCopyOnSignOut': c.wipeLocalCopyOnSignOut,
   'distillation': c.distillation.toJson(),
 };
 
@@ -144,5 +146,9 @@ AppConfig appConfigFromDoc(Map<String, Object?> d) => AppConfig(
   // Missing in documents written before D67; the Distillation settings saved
   // before D70 are read as version N.0.
   distillationModelId: d['distillationModelId'] as String?,
+  // Missing in documents written before D72.
+  skipTrashOnDelete: d['skipTrashOnDelete'] as bool? ?? false,
+  // Missing in documents written before D74.
+  wipeLocalCopyOnSignOut: d['wipeLocalCopyOnSignOut'] as bool? ?? false,
   distillation: DistillationConfiguration.fromJson(d['distillation'] as Map?),
 );

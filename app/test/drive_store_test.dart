@@ -32,6 +32,7 @@ class Device {
   Device(this.drive, this.name, {Duration skew = Duration.zero, int seed = 1}) : link = DeviceLink(drive) {
     service = DriveKnowledgeCloudService(
       openStore: (account) => LocalStore.open(databaseFactoryMemory, '$name/$account'),
+      deleteStore: (account) => databaseFactoryMemory.deleteDatabase('$name/$account'),
       deviceName: name,
       fallback: MockKnowledgeCloudService(seeded: false),
       pollInterval: const Duration(hours: 1),
@@ -128,6 +129,110 @@ void main() {
       expect(c.turns.single.refinement!.text, 'Eleven dollars.');
       expect((await b.service.listPairs()).map((p) => p.id), unorderedEquals(['c1-t1~a', 'c1-t1~b']));
       expect(await b.snapshot(), await a.snapshot());
+    });
+
+    test('a consultation removed from the lists on one device is removed on another, its data kept', () async {
+      await a.start();
+      await consult(a, 'c1');
+      await a.service.setPinned('c1', true);
+      await a.service.remove('c1');
+      await a.service.sync();
+
+      await b.start();
+      for (final tab in ConsultationTab.values) {
+        expect((await b.service.listConsultations(tab: tab)).items.map((h) => h.id), isNot(contains('c1')));
+      }
+      final c = await b.consultation('c1');
+      expect(c.isRemoved, isTrue);
+      expect(c.pinnedOrder, isNull);
+      expect(c.turns.single.refinement!.text, 'Eleven dollars.');
+      expect((await b.service.listPairs()).map((p) => p.id), unorderedEquals(['c1-t1~a', 'c1-t1~b']));
+      expect(await b.snapshot(), await a.snapshot());
+    });
+
+    test("a consultation deleted with its data goes to Drive's Trash, and its tombstone stays", () async {
+      await a.start();
+      await consult(a, 'c1');
+      await a.service.sync();
+      final folder = drive.live.singleWhere((f) => f.appProperties['folder'] == 'consultation:c1');
+      await a.service.delete('c1');
+      await a.service.sync();
+      expect(folder.trashed, isTrue, reason: 'recoverable from the Trash for 30 days');
+      expect(folder.deleted, isFalse);
+      expect(
+        drive.live.where((f) => f.appProperties['consultationId'] == 'c1' && f.parents.contains(folder.id)),
+        isEmpty,
+      );
+      expect(drive.contents('record').where((r) => r['kind'] == 'consultation.deleted'), hasLength(1));
+
+      await b.start();
+      expect(await b.service.loadConsultation('c1'), isNull);
+    });
+
+    test('with Skip the Trash, a consultation deleted with its data is deleted from Drive at once', () async {
+      await a.start();
+      await consult(a, 'c1');
+      await a.service.sync();
+      final folder = drive.live.singleWhere((f) => f.appProperties['folder'] == 'consultation:c1');
+      await a.service.delete('c1', skipTrash: true);
+      await a.service.sync();
+      expect(folder.deleted, isTrue);
+      expect(drive.contents('record').single['kind'], 'consultation.deleted');
+
+      await b.start();
+      expect(await b.service.loadConsultation('c1'), isNull);
+    });
+
+    test("deleted with its data, it is erased from every device's local copy, leaving only the tombstone", () async {
+      await a.start();
+      await consult(a, 'c1');
+      await consult(a, 'c2');
+      await a.service.updatePair(
+        (await a.service.listPairs()).firstWhere((p) => p.turnId == 'c1-t1')..status = PairStatus.approved,
+      );
+      await a.service.sync();
+      await b.start();
+      expect(await b.service.loadConsultation('c1'), isNotNull);
+
+      await a.service.delete('c1');
+      Future<List<SyncRecord>> held(Device d) async =>
+          (await LocalStore.open(databaseFactoryMemory, '${d.name}/account-acct')).records();
+      bool aboutC1(SyncRecord r) => r.consultationId == 'c1' || '${r.body['pairId']}'.startsWith('c1-');
+      // At once on this device, before any upload.
+      expect((await held(a)).where(aboutC1).map((r) => r.kind), ['consultation.deleted']);
+      await a.service.sync();
+      await b.service.sync();
+      expect((await held(b)).where(aboutC1).map((r) => r.kind), ['consultation.deleted']);
+      expect(await b.service.loadConsultation('c1'), isNull);
+      expect((await b.consultation('c2')).turns.single.refinement!.text, 'Eleven dollars.', reason: 'others stay');
+      expect((await b.service.listPairs()).map((p) => p.turnId).toSet(), {'c2-t1'});
+    });
+
+    test('unsent changes to a consultation deleted with its data leave the outbox, and are never uploaded', () async {
+      await a.start();
+      a.offline = true;
+      await consult(a, 'c1');
+      expect(a.service.syncStatus.value.pending, 7);
+      await a.service.delete('c1');
+      expect(a.service.syncStatus.value.pending, 1, reason: 'only the tombstone waits');
+      a.offline = false;
+      await a.service.sync();
+      expect(drive.contents('record').map((r) => r['kind']), ['consultation.deleted']);
+    });
+
+    test("wiping erases this device's local copy; signing in again rebuilds it from Drive", () async {
+      await a.start();
+      await consult(a, 'c1');
+      await a.service.sync();
+      await a.service.wipe();
+      expect(a.service.isOpen, isFalse);
+      final left = await LocalStore.open(databaseFactoryMemory, '${a.name}/account-acct');
+      expect(await left.records(), isEmpty);
+      expect(await left.meta<String>('pageToken'), isNull);
+      await left.close();
+
+      await a.start();
+      expect((await a.consultation('c1')).turns.single.refinement!.text, 'Eleven dollars.');
     });
 
     test("each consultation's Blind Mode reaches the other device, and only that consultation's", () async {
@@ -337,6 +442,22 @@ void main() {
       expect(drive.live.any((f) => f.appProperties['folder'] == 'tombstones'), isTrue);
     });
 
+    test('deleted at once on one device while another holds changes to it: they are dropped, not sent', () async {
+      await bothStartWith('c1');
+      b.offline = true;
+      await a.service.delete('c1', skipTrash: true);
+      await a.service.sync();
+      await b.service.renameConsultation('c1', 'Late change');
+      await exchange();
+      expect(await b.service.loadConsultation('c1'), isNull);
+      expect(b.service.syncStatus.value.pending, 0);
+      expect(b.service.syncStatus.value.error, isNull);
+      expect(drive.live.where((f) => f.appProperties['folder'] == 'consultation:c1'), isEmpty);
+      expect(drive.contents('record').where((r) => r['consultationId'] == 'c1').map((r) => r['kind']), [
+        'consultation.deleted',
+      ]);
+    });
+
     test('two devices review the same Preference Pair: the latest review wins', () async {
       await a.start();
       await b.start();
@@ -420,6 +541,7 @@ void main() {
   test('the sync status starts idle before an account is open', () {
     final s = DriveKnowledgeCloudService(
       openStore: (_) => throw StateError('not opened'),
+      deleteStore: (_) async {},
       deviceName: 'x',
       fallback: MockKnowledgeCloudService(seeded: false),
     );

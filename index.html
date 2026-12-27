@@ -237,7 +237,7 @@
               Star on GitHub
             </a>
           </div>
-          <p class="note">Free and source-available (BSL 1.1) for individuals, teams, and hosted <em>Knowledge Clouds</em>. You sign in with your Google account; saving your consultations in your own Google Drive, kept in step across your devices, comes next. Today your <a href="https://ollama.com">Ollama</a> models answer for real, through the <a href="https://alembra.org/local-model-gateway/">Local Model Gateway</a>; Frontier Models and Knowledge Clouds still answer with sample text. Just looking? <a href="https://alembra.org/preview/">Try the preview</a> on sample data, without signing in.</p>
+          <p class="note">Free and source-available (BSL 1.1) for individuals, teams, and hosted <em>Knowledge Clouds</em>. You sign in with your Google account, and your consultations are saved in your own Google Drive, kept in step across your devices. Your <a href="https://ollama.com">Ollama</a> models answer for real, through the <a href="https://alembra.org/local-model-gateway/">Local Model Gateway</a>; Frontier Models and Knowledge Clouds still answer with sample text. Just looking? <a href="https://alembra.org/preview/">Try the preview</a> on sample data, without signing in.</p>
         </div>
         <div class="art">
           <img src="assets/branding/alembra-mark.svg" alt="" width="360" height="360">
@@ -339,7 +339,7 @@
           <div class="card">
             <h3>Privacy-conscious teams</h3>
             <p class="who">Healthcare, legal, finance and other teams careful about where their data goes</p>
-            <p>Mix Frontier Models with On Device Knowledge Cloud models that never leave your machine, in one workspace. Choose for each model whether its answers may train, and use Offline Lock to block every cloud model when the work calls for it. Prompts sent to a Frontier Model still go to that provider under its terms; Alembra makes no compliance claims for you.</p>
+            <p>Mix Frontier Models with On Device Knowledge Cloud models that never leave your machine, in one workspace. Choose for each model whether its answers may train, and use Offline Lock to block every cloud model when the work calls for it. Turn on the Account view's data protection settings to delete for good and leave no copy behind when you sign out. Prompts sent to a Frontier Model still go to that provider under its terms; Alembra makes no compliance claims for you.</p>
           </div>
           <div class="card">
             <h3>Engineering leaders avoiding lock-in</h3>
@@ -522,6 +522,9 @@
           <div class="card"><h3>Cloud models see what you send them</h3><p>Prompts sent to a Frontier Model go to that provider under its terms. On Device Knowledge Cloud models never leave your machine, and Offline Lock blocks every cloud model.</p></div>
           <div class="card"><h3>You decide what trains</h3><p>Per-model switches control whether a model's answers are only remembered or may also be used for training.</p></div>
           <div class="card"><h3>Your Google Drive, not ours</h3><p>You sign in with Google. Your consultations are kept in a folder Alembra creates in your own Google Drive, with a copy on each device so it works offline; Alembra can't see your other files, and there is no Alembra server. See the <a href="privacy.html">privacy policy</a>.</p></div>
+          <div class="card"><h3>Delete means deleted</h3><p>Delete a consultation with its data and it leaves your Google Drive and is erased from every device's copy, including changes not yet uploaded. The local database is then compacted, so the text isn't left behind on disk.</p></div>
+          <div class="card"><h3>Tighten it when the data demands it</h3><p>For sensitive research, client or regulated data, two settings in the Account view tighten control: <b>Skip the Trash when deleting</b> removes deleted data from Drive at once, and <b>Erase this device's copy when signing out</b> leaves nothing behind on a shared or travelling machine. Both are off by default.</p></div>
+          <div class="card"><h3>Clear about the limits</h3><p>Deletion can't reach a device that never syncs again, files you've exported, or what a Frontier Model provider keeps under its terms. The <a href="https://github.com/flywheelms/alembra/blob/main/docs/GoogleDrive.md#deleting-sensitive-data">documentation</a> lists every limit, so your data-handling policy can cover them.</p></div>
         </div>
       </div>
     </section>
@@ -531,9 +534,9 @@
       <div class="wrap">
         <p class="eyebrow">Roadmap</p>
         <h2>Where Alembra is today.</h2>
-        <p class="lede">Releases are numbered year.release; 27.1 is the first release of 2027. Today's early access build signs in with Google and runs your Ollama models for real; the rest of the interface still uses sample data, so you can try the design and tell us what you think.</p>
+        <p class="lede">Releases are numbered year.release; 27.1 is the first release of 2027. Today's early access build signs in with Google, saves your consultations in your own Google Drive, kept in step across your devices, and runs your Ollama models for real; the rest of the interface still uses sample data, so you can try the design and tell us what you think.</p>
         <div class="timeline">
-          <div class="card rel"><div><span class="num">0.2</span><span class="now">Available now</span></div><div><h3>Early access</h3><p>Sign in with Google, in your browser or as a desktop app for Linux, Windows or macOS. Your Ollama models answer Roster Consultations for real; the rest of the planned layout (roster, dataset review, training and memory screens) uses sample data. Command palette and keyboard shortcuts.</p></div></div>
+          <div class="card rel"><div><span class="num">0.2</span><span class="now">Available now</span></div><div><h3>Early access</h3><p>Sign in with Google, in your browser or as a desktop app for Linux, Windows or macOS. Your consultations are saved in your own Google Drive and kept in step across your devices. Your Ollama models answer Roster Consultations for real; the rest of the planned layout (roster, dataset review, training and memory screens) uses sample data. Command palette and keyboard shortcuts.</p></div></div>
           <div class="card rel"><div><span class="num">27.1</span></div><div><h3>Consult and capture</h3><p>Configure Frontier Models and On Device Knowledge Cloud models, run real Roster Consultations, refine Distillations, and review and export your training data.</p></div></div>
           <div class="card rel"><div><span class="num">27.2</span></div><div><h3><em>Personal Knowledge Cloud</em></h3><p>Your own hosted model in your Google Cloud account, continually trained on your refinements, with a regression test before promotion and rollback.</p></div></div>
           <div class="card rel"><div><span class="num">27.3</span></div><div><h3>Long-term memory and re-hydration</h3><p>Import your Claude and Gemini history, memory search with citations, and one-click moves to new base models.</p></div></div>
@@ -580,7 +583,7 @@
         </details>
         <details>
           <summary>Can I use it today?</summary>
-          <p>You can try it. The early access build signs in with Google, and your Ollama models answer for real through the Local Model Gateway; other models still answer with sample text. <a href="https://alembra.org/app/">Open it in your browser</a>, or <a href="#download">download the desktop app</a> for Linux, Windows or macOS. To look around without signing in, <a href="https://alembra.org/preview/">try the preview</a> on sample data. The first working release, 27.1, works with Frontier Models and On Device Knowledge Cloud models.</p>
+          <p>You can try it. The early access build signs in with Google and saves your consultations in your own Google Drive, and your Ollama models answer for real through the Local Model Gateway; other models still answer with sample text. <a href="https://alembra.org/app/">Open it in your browser</a>, or <a href="#download">download the desktop app</a> for Linux, Windows or macOS. To look around without signing in, <a href="https://alembra.org/preview/">try the preview</a> on sample data. The first working release, 27.1, works with Frontier Models and On Device Knowledge Cloud models.</p>
         </details>
         <details>
           <summary>Do I need a GPU?</summary>
@@ -601,6 +604,10 @@
         <details>
           <summary>Who is Alembra for?</summary>
           <p>People and teams whose decisions carry consequences: professionals checking high-stakes answers, researchers and analysts weighing competing views, AI builders who want training data from real work, organizations keeping their expertise, privacy-conscious teams, engineering leaders avoiding lock-in, and independent experts. See <a href="#who">who it's for</a>. It isn't built for quick questions where any single answer will do.</p>
+        </details>
+        <details>
+          <summary>Can I use Alembra for sensitive research or regulated data?</summary>
+          <p>Alembra gives you the controls; your policy decides how to use them. Use On Device Knowledge Cloud models, which never send your data off your machine, and Offline Lock to block every cloud model. Your consultations are kept only in your own Google Drive and on your devices, never on an Alembra server. Deleting a consultation with its data removes it from Drive and erases it from every device, and two settings in the Account view, both off by default, tighten that further: skip Drive's Trash when deleting, and erase a device's copy when signing out. Alembra holds no compliance certifications, and what you send a Frontier Model is governed by that provider's terms. The <a href="https://github.com/flywheelms/alembra/blob/main/docs/GoogleDrive.md#deleting-sensitive-data">documentation</a> lists what deletion can't reach.</p>
         </details>
         <details>
           <summary>Why would I refine the Distillation?</summary>

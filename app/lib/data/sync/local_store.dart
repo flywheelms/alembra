@@ -89,6 +89,23 @@ class LocalStore {
     }
   });
 
+  /// Erases [recordIds] from this device, with any of them still waiting in
+  /// the outbox, then compacts the database so their content is not left
+  /// behind: on desktop the file is rewritten without them, and on the web
+  /// the database's history is purged (D73).
+  Future<void> erase(Set<String> recordIds) async {
+    if (recordIds.isEmpty) return;
+    await _db.transaction((tx) async {
+      for (final id in recordIds) {
+        await _records.record(id).delete(tx);
+      }
+      for (final e in await _outbox.find(tx)) {
+        if (recordIds.contains(e.value['recordId'])) await _outbox.record(e.key).delete(tx);
+      }
+    });
+    await _db.compact();
+  }
+
   Future<T?> meta<T>(String key) async => await _meta.record(key).get(_db) as T?;
 
   Future<void> setMeta(String key, Object? value) async =>

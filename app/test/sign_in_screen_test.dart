@@ -301,6 +301,55 @@ void main() {
       expect(drive.roots(), hasLength(1));
     });
 
+    testWidgets('Skip the Trash is off by default, and each setting says what it means', (tester) async {
+      final drive = FakeDrive();
+      final auth = FakeAuth(remembered: ada);
+      await pumpApp(tester, fastServices(auth: auth, driveRoot: driveRootOn(drive, auth)));
+      await settleDrive(tester);
+      await showAccount(tester);
+      final state = appState(tester);
+      String explanation() => tester.widget<Text>(find.byKey(const Key('skip-trash-explanation'))).data!;
+      expect(state.config.skipTrashOnDelete, isFalse);
+      expect(explanation(), contains('can be recovered for 30 days'));
+
+      await tester.tap(find.byKey(const Key('skip-trash-on-delete')));
+      await tester.pumpAndSettle();
+      expect(state.config.skipTrashOnDelete, isTrue);
+      expect((await state.services.config.load()).skipTrashOnDelete, isTrue, reason: 'saved');
+      expect(explanation(), contains('cannot be recovered from the Trash'));
+    });
+
+    testWidgets("Erase this device's copy is off by default, says what it means, and the sign-out dialog warns", (
+      tester,
+    ) async {
+      final drive = FakeDrive();
+      final auth = FakeAuth(remembered: ada);
+      await pumpApp(tester, fastServices(auth: auth, driveRoot: driveRootOn(drive, auth)));
+      await settleDrive(tester);
+      await showAccount(tester);
+      final state = appState(tester);
+      String explanation() => tester.widget<Text>(find.byKey(const Key('wipe-on-sign-out-explanation'))).data!;
+      expect(state.config.wipeLocalCopyOnSignOut, isFalse);
+      expect(explanation(), contains('keeps its copy'));
+
+      await tester.ensureVisible(find.byKey(const Key('wipe-on-sign-out')));
+      await tester.tap(find.byKey(const Key('wipe-on-sign-out')));
+      await tester.pumpAndSettle();
+      expect(state.config.wipeLocalCopyOnSignOut, isTrue);
+      expect((await state.services.config.load()).wipeLocalCopyOnSignOut, isTrue, reason: 'saved');
+      expect(explanation(), contains("erases this device's copy"));
+
+      // Back to the top of the Account view, where Sign out is.
+      await tester.drag(find.byKey(const Key('data-protection')), const Offset(0, 2000));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('sign-out')));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Text>(find.byKey(const Key('sign-out-message'))).data,
+        contains("This device's copy of your consultations will be erased"),
+      );
+    });
+
     testWidgets('on the web after a reload, Allow access asks Google from a click', (tester) async {
       final drive = FakeDrive();
       final auth = FakeAuth(remembered: ada)..token = null;

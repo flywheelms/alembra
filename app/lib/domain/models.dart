@@ -489,6 +489,7 @@ class Conversation {
     this.activeSince,
     this.pinnedOrder,
     this.archivedAt,
+    this.removedAt,
     this.blindMode = false,
   }) : createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? createdAt ?? DateTime.now();
@@ -520,6 +521,14 @@ class Conversation {
   DateTime? archivedAt;
 
   bool get isArchived => archivedAt != null;
+
+  /// When it was deleted from Alembra's lists while its data was kept; null
+  /// when not. It is then shown nowhere (no tab, search, quick open or recent
+  /// list), but its turns, Refinements and Preference Pairs stay in the
+  /// Preference Store, count as training data and are exported.
+  DateTime? removedAt;
+
+  bool get isRemoved => removedAt != null;
 
   /// What lists show: [title], or "New consultation" while it has none.
   String get displayTitle => title.trim().isEmpty ? newConversationTitle : title;
@@ -659,6 +668,8 @@ class AppConfig {
     this.localModelGatewayUrl = defaultLocalModelGatewayUrl,
     this.cloudBudget,
     this.distillationModelId,
+    this.skipTrashOnDelete = false,
+    this.wipeLocalCopyOnSignOut = false,
     DistillationConfiguration? distillation,
   }) : distillation = distillation ?? DistillationConfiguration();
 
@@ -699,6 +710,15 @@ class AppConfig {
   /// distilled by it while it is healthy (D69). Each turn records its own.
   String? distillationModelId;
 
+  /// A consultation deleted with its data skips Google Drive's Trash and is
+  /// deleted for good at once (D72). Off by default: its folder goes to the
+  /// Trash, where it can be recovered for 30 days.
+  bool skipTrashOnDelete;
+
+  /// Signing out erases this device's local copy of the Preference Store
+  /// (D74). Off by default: it stays, so signing back in opens it at once.
+  bool wipeLocalCopyOnSignOut;
+
   /// The Distillation Configuration: every saved version, and the unsaved
   /// draft (D69, D70).
   DistillationConfiguration distillation;
@@ -713,6 +733,8 @@ class AppConfig {
     localModelGatewayUrl: localModelGatewayUrl,
     cloudBudget: cloudBudget,
     distillationModelId: distillationModelId,
+    skipTrashOnDelete: skipTrashOnDelete,
+    wipeLocalCopyOnSignOut: wipeLocalCopyOnSignOut,
     distillation: distillation.copy(),
   );
 }

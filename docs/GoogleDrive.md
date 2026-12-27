@@ -24,6 +24,9 @@ This document covers signing in, what is stored where, how it is laid out in Dri
 | **G5** | **Polling for changes** with Drive's changes feed, every 15 seconds while the app is in front, and at once when it regains focus, comes back online or leaves Offline Lock. Drive's push notifications need a public web server, which Alembra doesn't have. | Decided 2026-12-24 |
 | **G6** | **The public preview** at alembra.org/preview (alembra.org/app until it became the real app) keeps working without sign-in. It shows sample data, saves nothing, and says so in a banner. | Decided 2026-12-24 |
 | **G7** | **Device settings and secrets stay on the device** (see [What is stored where](#what-is-stored-where)). | Decided 2026-12-24 |
+| **G9** | **Deleting with the data erases every device's local copy** (D73), for research data that must be tightly controlled. Its records, including Preference Pair reviews and changes still waiting to upload, are erased from the deleting device at once and from each other device when it next syncs; only the tombstone, which holds no content, is kept. The local database is then compacted, so the deleted text is not left in the file. See [Deleting sensitive data](#deleting-sensitive-data). | Decided 2026-12-27 |
+| **G10** | **Signing out can erase the device's local copy** (D74). **Erase this device's copy when signing out**, in the Account view's **Data protection** section, is off by default. When on, signing out deletes the account's local database (the file on desktop, the IndexedDB database on the web); signing in again downloads it from Drive. The sign-out dialog says so, and warns as before about changes not yet uploaded, which would be lost. | Decided 2026-12-27 |
+| **G8** | **Deleting with the data uses Drive's Trash** (D72). Once its tombstone is uploaded, a consultation's folder goes to the Trash, where the user can recover it for 30 days. **Skip the Trash when deleting**, in the Account view's Google Drive section, is off by default; when on, the folder is deleted for good at once. The tombstone records the choice, so it holds even if the upload waits in the outbox. | Decided 2026-12-27 |
 
 ---
 
@@ -64,9 +67,9 @@ This document covers signing in, what is stored where, how it is laid out in Dri
 
 | Where | What |
 | :--- | :--- |
-| **Drive** (the only lasting copy) | Consultations, turns, responses with provenance, Distillations, Refinement versions, Contribution Records, Preference Pair reviews, what Model Analytics records, the Model Inventory, and the settings that follow the user: keyboard shortcuts, Blind Mode, Distillation Model, Training Modes |
-| **The device's local copy** | Everything in Drive, plus the outbox and the changes-feed position. It can always be rebuilt from Drive |
-| **The device only** (never synced) | The Gateway and Local Model Gateway URLs, Offline Lock, zoom, window and panel sizes, per-turn view state (Consultation K9), which Panel 2 tab is shown, and the device's own name and replica id |
+| **Drive** (the only lasting copy) | Consultations, turns, responses with provenance, Distillations, Refinement versions, Contribution Records, Preference Pair reviews, and what Model Analytics records |
+| **The device's local copy** | Everything in Drive, plus the outbox and the changes-feed position. It can always be rebuilt from Drive. It stays after signing out, unless **Erase this device's copy when signing out** is on (D74) |
+| **The device only** (never synced) | *For now:* the Model Inventory and every setting, including keyboard shortcuts, the Blind Mode default, the Distillation Model and Configuration, and the Data protection settings, in a stand-in for Firestore kept in shared preferences; the settings that should follow the user move off the device next. *Always:* the Gateway and Local Model Gateway URLs, Offline Lock, zoom, window and panel sizes, per-turn view state (Consultation K9), which Panel 2 tab is shown, and the device's own name and replica id |
 | **Never stored by the client** | Provider API keys and the Hugging Face token: they stay in the Gateway (D7, D45). The Google refresh token is kept only in the desktop's credential store |
 
 On Device models are already tied to a device (D42): the model's record in Drive says which device holds its weights, and other devices show *Not on this device*.
@@ -121,7 +124,7 @@ Every change is one record, written once and never edited.
 | Kind | Body | Merge rule |
 | :--- | :--- | :--- |
 | `consultation.created` | id, created at | Kept once |
-| `consultation.set` | one field: `title`, `activeSince`, `pinnedOrder`, `archivedAt` or `blindMode` | Latest record wins, per field |
+| `consultation.set` | one field: `title`, `activeSince`, `pinnedOrder`, `archivedAt`, `removedAt` (D71) or `blindMode` | Latest record wins, per field |
 | `turn.appended` | the turn: prompt, Active Roster, sent at, and the turn it followed | All kept, in HLC order |
 | `response.recorded` | turn, model, attempt, final state, text, tokens, timings, provenance, `sample` | All kept; per turn and model, the latest attempt is shown |
 | `summary.recorded` | turn, model, template version, text | All kept; the latest is shown |
@@ -153,7 +156,7 @@ Each device folds the records it holds into the C1 domain objects, and every dev
 
 ### Writing
 
-1. A change is applied to the local copy at once, and its record goes into the **outbox**, on disk or in IndexedDB.
+1. A change is applied to the local copy at once, and its record goes into the **outbox**, on disk or in IndexedDB. Each sync reads the changes feed first, then uploads the outbox, so a change to a consultation deleted on another device is dropped rather than sent (D72).
 2. The outbox uploads records in order. Each record's Drive file id is reserved in advance with `files.generateIds` and kept in the outbox. If an upload is sent again after a timeout, Drive refuses the duplicate id, and that counts as success. So **a record can never be stored twice**, and the fold removes duplicates anyway.
 3. Upload failures are retried with exponential backoff: no network, Offline Lock, an expired token, rate limits or server errors. The **Knowledge Cloud** status item shows how many changes are waiting.
 4. A streaming response is written once, when it ends. If the app stops mid-stream, only the unfinished response is lost.
@@ -190,7 +193,7 @@ A consultation with many record files is slower to read on a new device. Once a 
 | **A remote version arrives while the user is typing** | The draft being typed is never replaced. A banner offers **Compare** with the newer saved version. |
 | **Both rename, pin, reorder or close** | The latest change wins, per field. Pins use fractional order keys, so two reorders merge into one order without moving unrelated pins. |
 | **Archived on one device while another, offline, continues it** | Nothing is lost. The offline device's turns are kept. The consultation stays archived and shows *1 turn added on Linux desktop after it was archived*. |
-| **Deleted permanently on one device while another holds unsent changes to it** | The tombstone wins: the deleting device writes it, then puts the folder in Drive's Trash, where it can be recovered for 30 days. The other device finds the tombstone, drops those changes and says how many, with **Keep as a new consultation**. |
+| **Deleted permanently on one device while another holds unsent changes to it** | The tombstone wins: the deleting device uploads it to `tombstones/`, then puts the consultation's folder in Drive's Trash, where it can be recovered for 30 days, or deletes it for good when **Skip the Trash when deleting** is on (D72). The tombstone stays, so every device drops the consultation. The other device reads the changes feed before it uploads, finds the tombstone and drops those changes instead of sending them; if its upload still finds the folder gone, it reads the feed and drops them then. *Planned:* say how many were dropped, with **Keep as a new consultation**. |
 | **Restored on one device, archived on the other** | The latest change wins. |
 | **Two devices review the same Preference Pair** | The latest review wins. |
 | **A response is still streaming on another device** | The turn shows *Answering on Linux desktop*. If that device stops before the response ends, the response shows as unfinished, and **Retry** works from any device. |
@@ -224,10 +227,28 @@ The Drive code is the same Dart on both platforms (the `googleapis` package over
 * **A record from a newer Alembra** (higher `schemaVersion`) is kept but not folded. Its consultation opens read-only with **Update Alembra to see every change**.
 * **Removing Alembra's access** in the Google account stops syncing, and the app asks to sign in again. The `Alembra` folder stays in the user's Drive, because `drive.file` files belong to the user.
 
+## Deleting sensitive data
+
+**Delete with its data** (D71 to D73) is meant to leave no copy that Alembra controls:
+
+* **Google Drive:** the consultation's folder goes to the Trash for 30 days, or is deleted at once with **Skip the Trash when deleting**. Records are never edited, so Drive keeps no older versions of them. The tombstone left in `tombstones/` holds only the consultation's id, the device's name and the time.
+* **This device:** its records are erased from the local copy at once, with any still waiting to upload, so they are never sent. The database is then compacted: on desktop its file is rewritten without them; on the web the database's history is purged.
+* **Other devices:** each erases its copy the next time it syncs, and when it opens. A record that arrives later, from a device that was offline, is dropped and erased.
+* **The app's memory:** the consultation leaves every view and the Dataset at once.
+
+What it cannot reach, which a data-handling policy should cover:
+
+* **A device that never syncs again** keeps its copy until it does: one that is signed out, switched off or lost. Signing out leaves the local copy on the device, unless **Erase this device's copy when signing out** is on (D74), which closes this gap for devices that are signed out.
+* **Files already exported** (Dataset or consultation exports) are outside Alembra.
+* **Frontier Model providers** keep prompts and responses under their own terms. The Local Model Gateway logs no prompts or responses; Ollama keeps none unless its debug logging (`OLLAMA_DEBUG`) is on.
+* **The browser's own storage:** on the web, IndexedDB deletes the records, but the browser decides when the space on disk is reused.
+* **Drive's Trash**, while **Skip the Trash when deleting** is off: anyone with access to the Google account can recover the folder for 30 days.
+
 ---
 
 ## Testing
 
+* **The local copy's file:** `test/local_store_test.dart` writes a record to a real desktop database file, erases it, and checks that its text is gone from the file's bytes (without compaction it is not).
 * **CI never calls Google.** A `FakeDrive` implements the small part of the Drive API that Alembra uses: reserving ids, creating with an id, listing by `appProperties`, downloading, moving, trashing and the changes feed. It can simulate failures, delays and duplicate uploads.
 * **Two or three `DriveKnowledgeCloudService` instances over one `FakeDrive`** act as devices, each with its own clock (some deliberately skewed) and its own offline switch. Every row of [When two devices change the same thing](#when-two-devices-change-the-same-thing) is a test.
 * **Property tests** apply the same records in random orders, with duplicates, and require the same state.
@@ -261,4 +282,3 @@ The Drive code is the same Dart on both platforms (the `googleapis` package over
 * **Shared Knowledge Clouds:** a team's data could live in a Shared Drive. Whose Drive holds it, and how roles map to Drive permissions, is part of Q35.
 * **The remote model catalog (Q27):** without Firestore, a static JSON file published on alembra.org with each release, like the recommended Hugging Face models.
 * **The changes-feed interval:** is 15 seconds in front, and none in the background, right? Is a faster interval needed while another device is streaming?
-* **Retention in Drive's Trash:** is 30 days of recovery after **Delete permanently** acceptable, or should Alembra empty it at once?

@@ -24,9 +24,13 @@ import 'sync_record.dart';
 /// Opens the local copy named for one Google account.
 typedef OpenLocalStore = Future<LocalStore> Function(String name);
 
+/// Erases the local copy named for one Google account.
+typedef DeleteLocalStore = Future<void> Function(String name);
+
 class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
   DriveKnowledgeCloudService({
     required this.openStore,
+    required this.deleteStore,
     required this.deviceName,
     required this.fallback,
     this.pollInterval = const Duration(seconds: 15),
@@ -36,6 +40,7 @@ class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
        _random = random ?? Random.secure();
 
   final OpenLocalStore openStore;
+  final DeleteLocalStore deleteStore;
 
   /// This device's name in records, such as `Chrome on Linux`.
   final String deviceName;
@@ -102,7 +107,17 @@ class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
     _store = store;
     _account = accountId;
     _state = fold(_records);
+    await _eraseDeleted(); // In case the app stopped before it could.
     _status.value = SyncStatus(pending: await store.pendingCount());
+  }
+
+  /// Closes the local copy and erases it from the device (signing out with
+  /// **Erase this device's copy when signing out**, D74). Changes still in
+  /// the outbox are lost; it can be rebuilt from Drive by signing in again.
+  Future<void> wipe() async {
+    final account = _account;
+    await close();
+    if (account != null) await deleteStore('account-$account');
   }
 
   /// Closes the local copy (signing out). It stays on the device.
@@ -144,7 +159,9 @@ class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
     if (!value) unawaited(sync());
   }
 
-  /// Uploads the outbox, then reads the changes feed. Called on a timer,
+  /// Reads the changes feed, then uploads the outbox: reading first, a
+  /// change to a consultation deleted on another device is dropped rather
+  /// than sent into a new folder (D72). Called on a timer,
   /// after every change, on focus and when Offline Lock is lifted. Calls
   /// made while one runs make it run once more.
   Future<void> sync() {
@@ -162,8 +179,8 @@ class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
       if (drive == null || root == null || store == null || _status.value.paused) return;
       _status.value = _status.value.copyWith(syncing: true);
       try {
-        await _push(drive, root, store);
         await _pull(drive, store);
+        await _push(drive, root, store);
         _status.value = _status.value.copyWith(
           syncing: false,
           lastSynced: _now(),
@@ -197,27 +214,47 @@ class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
       final fileId = e.fileId;
       if (fileId == null) break; // More than 1000 waiting: the rest go next time.
       final record = await store.record(e.recordId);
-      if (record != null) {
+      if (record != null && !_orphaned(record)) {
         try {
-          await drive.createJson(
-            record.fileName,
-            record.toJson(),
-            parent: await _folderFor(drive, root, store, record),
-            id: fileId,
-            appProperties: {
-              _bodyKey: _recordKind,
-              'recordId': record.recordId,
-              'schemaVersion': '${record.schemaVersion}',
-              'consultationId': ?record.consultationId,
-            },
-          );
+          await _upload(drive, root, store, record, fileId);
         } on DriveFailure catch (f) {
-          // Sent again after a timeout: Drive already has it.
-          if (!f.alreadyExists) rethrow;
+          final cid = record.consultationId;
+          if (f.status != 404 || cid == null) rethrow;
+          // Its folder is gone: deleted on another device. Learn of the
+          // tombstone, then send it into a new folder only if it is not deleted.
+          await store.setMeta('folder:consultation:$cid', null);
+          await _pull(drive, store);
+          if (!_orphaned(record)) await _upload(drive, root, store, record, fileId);
         }
+        if (record.kind == RecordKind.consultationDeleted) await _discardFolder(drive, store, record);
       }
       await store.uploaded(e.key, fileId, e.recordId);
       _status.value = _status.value.copyWith(pending: max(0, _status.value.pending - 1));
+    }
+  }
+
+  /// A change to a consultation deleted since: it is never shown, so it is
+  /// not sent.
+  bool _orphaned(SyncRecord r) =>
+      r.kind != RecordKind.consultationDeleted && r.consultationId != null && _state.deleted.contains(r.consultationId);
+
+  Future<void> _upload(DriveClient drive, String root, LocalStore store, SyncRecord record, String fileId) async {
+    try {
+      await drive.createJson(
+        record.fileName,
+        record.toJson(),
+        parent: await _folderFor(drive, root, store, record),
+        id: fileId,
+        appProperties: {
+          _bodyKey: _recordKind,
+          'recordId': record.recordId,
+          'schemaVersion': '${record.schemaVersion}',
+          'consultationId': ?record.consultationId,
+        },
+      );
+    } on DriveFailure catch (f) {
+      // Sent again after a timeout: Drive already has it.
+      if (!f.alreadyExists) rethrow;
     }
   }
 
@@ -228,6 +265,26 @@ class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
     if (cid == null) return _folder(drive, store, 'config', 'config', root);
     final parent = await _folder(drive, store, 'consultations', 'consultations', root);
     return _folder(drive, store, 'consultation:$cid', cid, parent);
+  }
+
+  /// Once its tombstone is in Drive, a deleted consultation's folder goes to
+  /// Drive's Trash, where it can be recovered for 30 days, or is deleted for
+  /// good when the tombstone says to skip the Trash (D72). Two devices may
+  /// each have made one; every one goes. The tombstone stays, so other
+  /// devices drop the consultation too.
+  Future<void> _discardFolder(DriveClient drive, LocalStore store, SyncRecord tombstone) async {
+    final cid = tombstone.consultationId;
+    if (cid == null) return;
+    final key = 'consultation:$cid';
+    final skipTrash = tombstone.body['skipTrash'] == true;
+    for (final folder in await drive.list("appProperties has { key='folder' and value='$key' }")) {
+      try {
+        await (skipTrash ? drive.delete(folder.id) : drive.trash(folder.id));
+      } on DriveFailure {
+        // Already gone: another device or the user removed it.
+      }
+    }
+    await store.setMeta('folder:$key', null);
   }
 
   /// A folder found by its `folder` tag, or created. Two devices creating
@@ -307,6 +364,7 @@ class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
     }
     _records.addAll(added);
     _state = fold(_records);
+    await _eraseDeleted();
     _remote.add(null);
   }
 
@@ -329,8 +387,46 @@ class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
     await store.enqueue(records);
     _records.addAll(records);
     _state = fold(_records);
-    _status.value = _status.value.copyWith(pending: _status.value.pending + records.length);
+    final erased = await _eraseDeleted();
+    _status.value = _status.value.copyWith(pending: max(0, _status.value.pending + records.length - erased));
     unawaited(sync());
+  }
+
+  /// Erases from this device everything of a consultation deleted with its
+  /// data, here or on another device: its records, including Preference
+  /// Pair reviews, and any still waiting to be uploaded. Only its tombstone
+  /// is kept, which holds no content, so a record arriving later is dropped
+  /// too (D73). Returns how many outbox entries went with them.
+  Future<int> _eraseDeleted() async {
+    final deleted = _state.deleted;
+    if (deleted.isEmpty) return 0;
+    final turnIds = {
+      for (final r in _records)
+        if (r.kind == RecordKind.turnAppended && deleted.contains(r.consultationId))
+          if ((r.body['turn'] as Map?)?['id'] case final String id) id,
+    };
+    bool doomed(SyncRecord r) {
+      if (r.kind == RecordKind.consultationDeleted) return false;
+      if (deleted.contains(r.consultationId)) return true;
+      if (r.kind != RecordKind.pairReviewed && r.kind != RecordKind.pairDeleted) return false;
+      final pairId = r.body['pairId'];
+      return pairId is String && turnIds.contains(pairId.split('~').first);
+    }
+
+    final ids = {
+      for (final r in _records)
+        if (doomed(r)) r.recordId,
+    };
+    if (ids.isEmpty) return 0;
+    final store = _store!;
+    final before = await store.pendingCount();
+    await store.erase(ids);
+    _records.removeWhere((r) => ids.contains(r.recordId));
+    _state = fold(_records);
+    for (final cid in deleted) {
+      await store.setMeta('folder:consultation:$cid', null);
+    }
+    return before - await store.pendingCount();
   }
 
   (String, Map<String, Object?>) _set(String field, Object? value) => (
@@ -460,10 +556,23 @@ class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
   }
 
   @override
-  Future<void> delete(String id) async {
-    if (!isOpen) return fallback.delete(id);
-    if (!_consultation(id).isArchived) throw StateError('Only an archived consultation can be deleted.');
-    await _write(id, [(RecordKind.consultationDeleted, {})]);
+  Future<void> remove(String id) async {
+    if (!isOpen) return fallback.remove(id);
+    final c = _consultation(id);
+    await _write(id, [
+      if (c.removedAt == null) _set('removedAt', _now()),
+      if (c.activeSince != null) _set('activeSince', null),
+      if (c.pinnedOrder != null) _set('pinnedOrder', null),
+    ]);
+  }
+
+  @override
+  Future<void> delete(String id, {bool skipTrash = false}) async {
+    if (!isOpen) return fallback.delete(id, skipTrash: skipTrash);
+    _consultation(id);
+    await _write(id, [
+      (RecordKind.consultationDeleted, {if (skipTrash) 'skipTrash': true}),
+    ]);
   }
 
   @override

@@ -21,6 +21,7 @@ import 'test_helpers.dart';
 
 DriveKnowledgeCloudService store(String device, int seed) => DriveKnowledgeCloudService(
   openStore: (account) => LocalStore.open(databaseFactoryMemory, '$device/$account'),
+  deleteStore: (account) => databaseFactoryMemory.deleteDatabase('$device/$account'),
   deviceName: device,
   fallback: MockKnowledgeCloudService(),
   pollInterval: const Duration(days: 1),
@@ -98,4 +99,39 @@ void main() {
     },
     timeout: const Timeout(Duration(seconds: 60)),
   );
+
+  for (final wipe in [false, true]) {
+    testWidgets(
+      wipe
+          ? "with Erase this device's copy on, signing out erases the local copy"
+          : 'by default, signing out keeps the local copy',
+      (tester) async {
+        final drive = FakeDrive();
+        drive.add(name: 'Alembra', id: 'root', appProperties: {'alembraRoot': '1'});
+        final here = store('This device', 1);
+        final path = 'This device/account-${ada.id}';
+        addTearDown(() => databaseFactoryMemory.deleteDatabase(path));
+        await tester.runAsync(() async {
+          await here.openFor(ada.id);
+          await here.createConsultation(Conversation(id: 'c1', title: '', turns: []));
+          await here.renameConsultation('c1', 'Confidential');
+        });
+        final signIn = FakeAuth(remembered: ada)..token = 'ya29.good';
+        await pumpApp(tester, fastServices(auth: signIn, driveRoot: driveRootOn(drive, signIn), knowledgeCloud: here));
+        final state = appState(tester);
+        expect(state.config.wipeLocalCopyOnSignOut, isFalse);
+        if (wipe) await tester.runAsync(() => state.setWipeLocalCopyOnSignOut(true));
+        await tester.runAsync(state.signOut);
+        await tester.pumpAndSettle();
+        final left = await tester.runAsync(() async {
+          final s = await LocalStore.open(databaseFactoryMemory, path);
+          final records = await s.records();
+          await s.close();
+          return records;
+        });
+        expect(left, wipe ? isEmpty : isNotEmpty);
+      },
+      timeout: const Timeout(Duration(seconds: 60)),
+    );
+  }
 }
