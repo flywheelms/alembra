@@ -279,8 +279,10 @@ abstract interface class KnowledgeCloudService {
   Future<void> remove(String id);
 
   /// Deletes it with its data: its turns, Contribution Records, Refinements
-  /// and Preference Pairs, on every device. It cannot be undone.
-  Future<void> delete(String id);
+  /// and Preference Pairs, on every device. It cannot be undone in Alembra.
+  /// In Google Drive its folder goes to the Trash, where it can be recovered
+  /// for 30 days, or with [skipTrash] is deleted for good at once (D72).
+  Future<void> delete(String id, {bool skipTrash = false});
 
   /// Adds [turn] to the end of a consultation, with its responses as they
   /// are when the prompt is sent.

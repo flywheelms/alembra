@@ -18,7 +18,7 @@ The client reaches the Preference Store only through `KnowledgeCloudService` ([`
 | :--- | :--- |
 | The Knowledge Cloud | `info`: kind (On Device, Personal or Shared), device, where the store lives, storage used, and counts of consultations, turns, Refinements and pairs |
 | Lists | `listConsultations`: one page of a Panel 2 tab (Active, Pinned, History or Archived; Consultation K8), with a cursor for the next page. `loadConsultation`: a whole consultation with its turns |
-| A consultation | `createConsultation` (only once a consultation is described or sent a prompt), `renameConsultation`, `setActive`, `setPinned`, `reorderPins`, `archive`, `restore`, `remove` (from the lists, keeping its data; D71), `delete` (with its data) |
+| A consultation | `createConsultation` (only once a consultation is described or sent a prompt), `renameConsultation`, `setActive`, `setPinned`, `reorderPins`, `archive`, `restore`, `remove` (from the lists, keeping its data; D71), `delete` (with its data; its Drive folder goes to the Trash for 30 days, or with `skipTrash` is deleted at once, D72) |
 | A turn | `appendTurn` (when the prompt is sent), `recordResponse` (when a response ends), `recordSummary`, `saveRefinement` (a new version with its Contribution Record), `deleteRefinement` |
 | Finding and exporting | `search` (prompts, responses and Refinements; archived ones when asked), `exportConsultations` (JSONL, one consultation per line) |
 | Preference Pairs | `listPairs`, `updatePair` (review status and tags), `deletePair`, `exportPairs` (training JSONL) |

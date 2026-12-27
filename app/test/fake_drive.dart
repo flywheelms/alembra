@@ -154,9 +154,11 @@ class FakeDrive implements HttpClientAdapter {
           },
         );
       case ('DELETE', _) when path.startsWith('/drive/v3/files/'):
-        final file = files[path.split('/').last]!;
-        file.deleted = true;
-        changeLog.add(file.id);
+        // As in Drive, a folder's files go with it.
+        for (final f in _withDescendants(files[path.split('/').last]!)) {
+          f.deleted = true;
+          changeLog.add(f.id);
+        }
         return ResponseBody.fromString('', 204);
       case ('GET', '/drive/v3/files'):
         beforeList?.call();
@@ -169,6 +171,12 @@ class FakeDrive implements HttpClientAdapter {
         final parts = text.split(RegExp(r'--alembra-[0-9a-f]+(--)?\r?\n?')).where((p) => p.trim().isNotEmpty).toList();
         final metadata = jsonDecode(parts[0].split('\r\n\r\n')[1].trim()) as Map<String, dynamic>;
         final content = parts[1].split('\r\n\r\n')[1].trim();
+        final parents = [...?(metadata['parents'] as List?)?.cast<String>()];
+        if (parents.any((p) => files[p]?.deleted ?? false)) {
+          return _json({
+            'error': {'code': 404},
+          }, 404);
+        }
         if (metadata['id'] case final String id when files.containsKey(id)) {
           return _json({
             'error': {
@@ -183,7 +191,12 @@ class FakeDrive implements HttpClientAdapter {
       case ('PATCH', _) when path.startsWith('/drive/v3/files/'):
         final file = files[path.split('/').last]!;
         final body = raw.isEmpty ? <String, dynamic>{} : jsonDecode(utf8.decode(raw)) as Map<String, dynamic>;
-        if (body['trashed'] == true) file.trashed = true;
+        if (body['trashed'] == true) {
+          for (final f in _withDescendants(file)) {
+            f.trashed = true;
+            if (f != file) changeLog.add(f.id);
+          }
+        }
         if (q['addParents'] case final to?) {
           file.parents = [...file.parents.where((p) => p != q['removeParents']), to];
         }
@@ -194,6 +207,11 @@ class FakeDrive implements HttpClientAdapter {
       'error': {'code': 404},
     }, 404);
   }
+
+  List<FakeFile> _withDescendants(FakeFile file) => [
+    file,
+    for (final child in files.values.where((f) => f.parents.contains(file.id)).toList()) ..._withDescendants(child),
+  ];
 
   FakeFile _create(Map<String, dynamic> body, String? content) {
     final id = body['id'] as String?;

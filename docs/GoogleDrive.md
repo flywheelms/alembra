@@ -24,6 +24,7 @@ This document covers signing in, what is stored where, how it is laid out in Dri
 | **G5** | **Polling for changes** with Drive's changes feed, every 15 seconds while the app is in front, and at once when it regains focus, comes back online or leaves Offline Lock. Drive's push notifications need a public web server, which Alembra doesn't have. | Decided 2026-12-24 |
 | **G6** | **The public preview** at alembra.org/preview (alembra.org/app until it became the real app) keeps working without sign-in. It shows sample data, saves nothing, and says so in a banner. | Decided 2026-12-24 |
 | **G7** | **Device settings and secrets stay on the device** (see [What is stored where](#what-is-stored-where)). | Decided 2026-12-24 |
+| **G8** | **Deleting with the data uses Drive's Trash** (D72). Once its tombstone is uploaded, a consultation's folder goes to the Trash, where the user can recover it for 30 days. **Skip the Trash when deleting**, in the Account view's Google Drive section, is off by default; when on, the folder is deleted for good at once. The tombstone records the choice, so it holds even if the upload waits in the outbox. | Decided 2026-12-27 |
 
 ---
 
@@ -153,7 +154,7 @@ Each device folds the records it holds into the C1 domain objects, and every dev
 
 ### Writing
 
-1. A change is applied to the local copy at once, and its record goes into the **outbox**, on disk or in IndexedDB.
+1. A change is applied to the local copy at once, and its record goes into the **outbox**, on disk or in IndexedDB. Each sync reads the changes feed first, then uploads the outbox, so a change to a consultation deleted on another device is dropped rather than sent (D72).
 2. The outbox uploads records in order. Each record's Drive file id is reserved in advance with `files.generateIds` and kept in the outbox. If an upload is sent again after a timeout, Drive refuses the duplicate id, and that counts as success. So **a record can never be stored twice**, and the fold removes duplicates anyway.
 3. Upload failures are retried with exponential backoff: no network, Offline Lock, an expired token, rate limits or server errors. The **Knowledge Cloud** status item shows how many changes are waiting.
 4. A streaming response is written once, when it ends. If the app stops mid-stream, only the unfinished response is lost.
@@ -190,7 +191,7 @@ A consultation with many record files is slower to read on a new device. Once a 
 | **A remote version arrives while the user is typing** | The draft being typed is never replaced. A banner offers **Compare** with the newer saved version. |
 | **Both rename, pin, reorder or close** | The latest change wins, per field. Pins use fractional order keys, so two reorders merge into one order without moving unrelated pins. |
 | **Archived on one device while another, offline, continues it** | Nothing is lost. The offline device's turns are kept. The consultation stays archived and shows *1 turn added on Linux desktop after it was archived*. |
-| **Deleted permanently on one device while another holds unsent changes to it** | The tombstone wins: the deleting device writes it, then puts the folder in Drive's Trash, where it can be recovered for 30 days. The other device finds the tombstone, drops those changes and says how many, with **Keep as a new consultation**. |
+| **Deleted permanently on one device while another holds unsent changes to it** | The tombstone wins: the deleting device uploads it to `tombstones/`, then puts the consultation's folder in Drive's Trash, where it can be recovered for 30 days, or deletes it for good when **Skip the Trash when deleting** is on (D72). The tombstone stays, so every device drops the consultation. The other device reads the changes feed before it uploads, finds the tombstone and drops those changes instead of sending them; if its upload still finds the folder gone, it reads the feed and drops them then. *Planned:* say how many were dropped, with **Keep as a new consultation**. |
 | **Restored on one device, archived on the other** | The latest change wins. |
 | **Two devices review the same Preference Pair** | The latest review wins. |
 | **A response is still streaming on another device** | The turn shows *Answering on Linux desktop*. If that device stops before the response ends, the response shows as unfinished, and **Retry** works from any device. |
@@ -261,4 +262,3 @@ The Drive code is the same Dart on both platforms (the `googleapis` package over
 * **Shared Knowledge Clouds:** a team's data could live in a Shared Drive. Whose Drive holds it, and how roles map to Drive permissions, is part of Q35.
 * **The remote model catalog (Q27):** without Firestore, a static JSON file published on alembra.org with each release, like the recommended Hugging Face models.
 * **The changes-feed interval:** is 15 seconds in front, and none in the background, right? Is a faster interval needed while another device is streaming?
-* **Retention in Drive's Trash:** is 30 days of recovery after **Delete permanently** acceptable, or should Alembra empty it at once?

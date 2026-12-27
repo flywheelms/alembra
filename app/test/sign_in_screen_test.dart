@@ -301,6 +301,24 @@ void main() {
       expect(drive.roots(), hasLength(1));
     });
 
+    testWidgets('Skip the Trash is off by default, and each setting says what it means', (tester) async {
+      final drive = FakeDrive();
+      final auth = FakeAuth(remembered: ada);
+      await pumpApp(tester, fastServices(auth: auth, driveRoot: driveRootOn(drive, auth)));
+      await settleDrive(tester);
+      await showAccount(tester);
+      final state = appState(tester);
+      String explanation() => tester.widget<Text>(find.byKey(const Key('skip-trash-explanation'))).data!;
+      expect(state.config.skipTrashOnDelete, isFalse);
+      expect(explanation(), contains('can be recovered for 30 days'));
+
+      await tester.tap(find.byKey(const Key('skip-trash-on-delete')));
+      await tester.pumpAndSettle();
+      expect(state.config.skipTrashOnDelete, isTrue);
+      expect((await state.services.config.load()).skipTrashOnDelete, isTrue, reason: 'saved');
+      expect(explanation(), contains('cannot be recovered from the Trash'));
+    });
+
     testWidgets('on the web after a reload, Allow access asks Google from a click', (tester) async {
       final drive = FakeDrive();
       final auth = FakeAuth(remembered: ada)..token = null;

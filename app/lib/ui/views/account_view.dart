@@ -300,6 +300,23 @@ class _GoogleDriveSection extends StatelessWidget {
             InfoRow('Folder', folder.name),
           ],
           const SizedBox(height: 8),
+          SwitchListTile(
+            key: const Key('skip-trash-on-delete'),
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            value: state.config.skipTrashOnDelete,
+            onChanged: state.setSkipTrashOnDelete,
+            title: const Text('Skip the Trash when deleting'),
+            subtitle: Text(
+              state.config.skipTrashOnDelete
+                  ? 'A consultation you delete with its data is deleted from Google Drive at once. '
+                        'It cannot be recovered from the Trash.'
+                  : 'A consultation you delete with its data goes to Google Drive\'s Trash, '
+                        'where it can be recovered for 30 days.',
+              key: const Key('skip-trash-explanation'),
+            ),
+          ),
+          const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             children: [

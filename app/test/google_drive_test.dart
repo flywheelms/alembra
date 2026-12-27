@@ -158,9 +158,12 @@ void main() {
       expect(folder.id, theirs.id);
       expect(drive.roots().single.id, theirs.id);
       expect(drive.childrenOf(theirs.id).map((f) => f.name), ['devices']);
-      final lost = drive.files.values.singleWhere((f) => f.trashed);
-      expect(lost.appProperties, {'alembraRoot': '1'});
-      expect(drive.childrenOf(lost.id).map((f) => f.name), ['alembra.json'], reason: 'its manifest stays behind');
+      final lost = drive.files.values.singleWhere((f) => f.trashed && f.appProperties['alembraRoot'] == '1');
+      expect(
+        drive.files.values.where((f) => f.parents.contains(lost.id)).map((f) => (f.name, f.trashed)),
+        [('alembra.json', true)],
+        reason: 'its manifest stays behind, in the Trash with it',
+      );
     });
 
     test('of two existing folders the older is used, with the smaller id on a tie', () async {

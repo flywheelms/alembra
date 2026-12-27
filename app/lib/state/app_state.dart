@@ -1998,8 +1998,9 @@ class AppState extends ChangeNotifier {
     selectedTurnId = null;
   }
 
-  /// Deletes it with its data, for good: its turns, Refinements and
-  /// Preference Pairs, on every device.
+  /// Deletes it with its data: its turns, Refinements and Preference Pairs,
+  /// on every device. In Google Drive its folder goes to the Trash for 30
+  /// days, or is deleted for good with [AppConfig.skipTrashOnDelete] (D72).
   void deleteConsultation(String id) {
     final c = _conversation(id);
     if (c == null) return;
@@ -2009,9 +2010,18 @@ class AppState extends ChangeNotifier {
     if (!pairs.any((p) => p.id == selectedPairId)) selectedPairId = pairs.firstOrNull?.id;
     recentConversationIds.remove(id);
     _deselect(id);
-    if (_stored.remove(id)) _persist((s) => s.delete(id));
+    final skipTrash = config.skipTrashOnDelete;
+    if (_stored.remove(id)) _persist((s) => s.delete(id, skipTrash: skipTrash));
     notifyListeners();
   }
+
+  /// Whether a consultation deleted with its data skips Google Drive's Trash
+  /// (D72).
+  Future<void> setSkipTrashOnDelete(bool value) =>
+      value == config.skipTrashOnDelete ? Future.value() : saveConfig(config.copy()..skipTrashOnDelete = value);
+
+  /// Consultations are kept in the user's Google Drive (D50).
+  bool get usesDrive => account != null && services.driveRoot != null;
 
   /// The last write to the Knowledge Cloud that failed, for the status bar.
   String? knowledgeCloudError;

@@ -1712,8 +1712,14 @@ class _DeleteConsultationDialogState extends State<_DeleteConsultationDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final state = AppScope.of(context);
     final c = widget.consultation;
     final turns = countOf(c.turns.length, 'turn');
+    final afterwards = !state.usesDrive
+        ? 'This cannot be undone.'
+        : state.config.skipTrashOnDelete
+        ? 'It is deleted from Google Drive at once, skipping the Trash, and cannot be recovered.'
+        : 'Its folder goes to Google Drive\'s Trash, where it can be recovered for 30 days.';
     final refined = c.turns.where((t) => t.refinement != null).length;
     return AlertDialog(
       key: const Key('delete-consultation-dialog'),
@@ -1741,7 +1747,7 @@ class _DeleteConsultationDialogState extends State<_DeleteConsultationDialog> {
                 onChanged: (v) => setState(() => _withData = v ?? false),
                 title: const Text('Also delete its data'),
                 subtitle: Text(
-                  'Its $turns, Refinements and Preference Pairs, on every device. This cannot be undone.',
+                  'Its $turns, Refinements and Preference Pairs, on every device. $afterwards',
                   style: theme.textTheme.bodySmall,
                 ),
               ),

@@ -149,6 +149,39 @@ void main() {
       expect(await b.snapshot(), await a.snapshot());
     });
 
+    test("a consultation deleted with its data goes to Drive's Trash, and its tombstone stays", () async {
+      await a.start();
+      await consult(a, 'c1');
+      await a.service.sync();
+      final folder = drive.live.singleWhere((f) => f.appProperties['folder'] == 'consultation:c1');
+      await a.service.delete('c1');
+      await a.service.sync();
+      expect(folder.trashed, isTrue, reason: 'recoverable from the Trash for 30 days');
+      expect(folder.deleted, isFalse);
+      expect(
+        drive.live.where((f) => f.appProperties['consultationId'] == 'c1' && f.parents.contains(folder.id)),
+        isEmpty,
+      );
+      expect(drive.contents('record').where((r) => r['kind'] == 'consultation.deleted'), hasLength(1));
+
+      await b.start();
+      expect(await b.service.loadConsultation('c1'), isNull);
+    });
+
+    test('with Skip the Trash, a consultation deleted with its data is deleted from Drive at once', () async {
+      await a.start();
+      await consult(a, 'c1');
+      await a.service.sync();
+      final folder = drive.live.singleWhere((f) => f.appProperties['folder'] == 'consultation:c1');
+      await a.service.delete('c1', skipTrash: true);
+      await a.service.sync();
+      expect(folder.deleted, isTrue);
+      expect(drive.contents('record').single['kind'], 'consultation.deleted');
+
+      await b.start();
+      expect(await b.service.loadConsultation('c1'), isNull);
+    });
+
     test("each consultation's Blind Mode reaches the other device, and only that consultation's", () async {
       await a.start();
       await a.service.createConsultation(newConsultation('c1')..blindMode = true);
@@ -354,6 +387,22 @@ void main() {
       expect(await a.service.loadConsultation('c1'), isNull);
       expect(await b.service.loadConsultation('c1'), isNull);
       expect(drive.live.any((f) => f.appProperties['folder'] == 'tombstones'), isTrue);
+    });
+
+    test('deleted at once on one device while another holds changes to it: they are dropped, not sent', () async {
+      await bothStartWith('c1');
+      b.offline = true;
+      await a.service.delete('c1', skipTrash: true);
+      await a.service.sync();
+      await b.service.renameConsultation('c1', 'Late change');
+      await exchange();
+      expect(await b.service.loadConsultation('c1'), isNull);
+      expect(b.service.syncStatus.value.pending, 0);
+      expect(b.service.syncStatus.value.error, isNull);
+      expect(drive.live.where((f) => f.appProperties['folder'] == 'consultation:c1'), isEmpty);
+      expect(drive.contents('record').where((r) => r['consultationId'] == 'c1').map((r) => r['kind']), [
+        'consultation.deleted',
+      ]);
     });
 
     test('two devices review the same Preference Pair: the latest review wins', () async {

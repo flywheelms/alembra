@@ -163,6 +163,7 @@ Every mutation creates an immutable `SyncRecord` JSON file keyed by a **Hybrid L
   * Web: IndexedDB `'alembra-account-<googleSub>'` (with `navigator.storage.persist()` requested)
   * Stores: `records` (all folded records), `outbox` (FIFO queue with pre-reserved Drive `fileId`), `meta` (`replica`, `pageToken`, cached Drive folder IDs), and `files` (Drive `fileId` deduplication map).
 * **Idempotent Upload (`_push`):** Reserves Drive file IDs in advance via `files.generateIds` (batches up to 1,000) and stores them on outbox entries before uploading. On timeout/retry, HTTP `409 alreadyExists` is treated as success—guaranteeing exact-once file creation.
+* **Deletes with the data (D72):** after a `consultation.deleted` tombstone uploads, `_discardFolder` trashes every `consultation:<id>` folder (`files.update trashed=true`, recoverable for 30 days), or deletes it (`files.delete`) when the tombstone body has `skipTrash: true` (`AppConfig.skipTrashOnDelete`). Records of a tombstoned consultation are dropped from the outbox, not uploaded; an upload answered 404 (its folder deleted elsewhere) clears the cached folder id, pulls, and uploads only if no tombstone arrived.
 * **Incremental Pull (`_pull`):** First sync saves `changes.getStartPageToken` *before* listing and downloading all `kind='record'` / `kind='bundle'` files so concurrent writes are never missed. Subsequent syncs poll `changes.list(pageToken)` every 15 seconds while foregrounded, on local writes, on app resume, and when Offline Lock is lifted.
 * **Deterministic Fold (`fold.dart`):** Deduplicates records by `recordId`, sorts ascending by HLC, applies tombstone dominance (`consultation.deleted` suppresses all prior/concurrent records for that consultation), merges grow-only sets (`turn.appended`, `refinement.saved`) and per-field LWW attributes (`consultation.set`, `response.recorded`, `summary.recorded`, `pair.reviewed`), preserves unknown future `schemaVersion` records without folding, and recomputes derived values (`updatedAt`, `summaryOutOfDate`, Refinement version numbers, and `preferencePairsFor`).
 
@@ -179,7 +180,7 @@ sequenceDiagram
     DevA->>StoreA: Atomic tx: put(records) + enqueue(outbox)
     DevA->>DevA: Optimistic UI update + fold()
 
-    Note over DevA,Drive: Single-flight Push Loop (retried with backoff on 429/5xx/offline)
+    Note over DevA,Drive: Single-flight sync: pull (changes feed) first, then push (retried with backoff on 429/5xx/offline)
     DevA->>Drive: files.generateIds(count)
     Drive-->>DevA: Reserved fileIds[]
     DevA->>StoreA: Save fileId on outbox entry

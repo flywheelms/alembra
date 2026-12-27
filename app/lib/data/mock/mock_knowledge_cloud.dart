@@ -172,7 +172,7 @@ class MockKnowledgeCloudService implements KnowledgeCloudService, SampleData {
   });
 
   @override
-  Future<void> delete(String id) async {
+  Future<void> delete(String id, {bool skipTrash = false}) async {
     final c = _load(id);
     for (final t in c.turns) {
       _pairsOf(t.id).toList().forEach(_pairs.remove);

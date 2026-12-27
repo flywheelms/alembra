@@ -668,6 +668,7 @@ class AppConfig {
     this.localModelGatewayUrl = defaultLocalModelGatewayUrl,
     this.cloudBudget,
     this.distillationModelId,
+    this.skipTrashOnDelete = false,
     DistillationConfiguration? distillation,
   }) : distillation = distillation ?? DistillationConfiguration();
 
@@ -708,6 +709,11 @@ class AppConfig {
   /// distilled by it while it is healthy (D69). Each turn records its own.
   String? distillationModelId;
 
+  /// A consultation deleted with its data skips Google Drive's Trash and is
+  /// deleted for good at once (D72). Off by default: its folder goes to the
+  /// Trash, where it can be recovered for 30 days.
+  bool skipTrashOnDelete;
+
   /// The Distillation Configuration: every saved version, and the unsaved
   /// draft (D69, D70).
   DistillationConfiguration distillation;
@@ -722,6 +728,7 @@ class AppConfig {
     localModelGatewayUrl: localModelGatewayUrl,
     cloudBudget: cloudBudget,
     distillationModelId: distillationModelId,
+    skipTrashOnDelete: skipTrashOnDelete,
     distillation: distillation.copy(),
   );
 }
