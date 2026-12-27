@@ -263,40 +263,46 @@ class _SectionRow extends StatelessWidget {
       status = shown.sameSection(DistillationContent(), section) ? 'Default' : 'Customized';
     }
     final problem = shown.problemIn(section);
-    return ListTile(
-      key: ValueKey('distillation-row-${section.name}'),
-      dense: true,
-      selected: !state.assembledPromptOpen && state.distillationSection == section,
-      leading: SizedBox(
-        width: 26,
-        child: Text(section.number, style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600)),
-      ),
-      title: Text(section.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-      subtitle: Text(status),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (problem != null)
-            Tooltip(
-              message: problem,
-              child: SolidTriangle(key: ValueKey('distillation-problem-${section.name}'), size: 12),
-            ),
-          if (unsaved)
-            Padding(
-              padding: const EdgeInsets.only(left: 6),
-              child: Tooltip(
-                message: 'Unsaved changes',
-                child: Icon(
-                  Icons.circle,
-                  key: ValueKey('distillation-unsaved-${section.name}'),
-                  size: 8,
-                  color: theme.colorScheme.primary,
+    // The whole row says what its number means.
+    return Tooltip(
+      key: ValueKey('distillation-number-${section.name}'),
+      message: section.numberMeaning,
+      waitDuration: const Duration(milliseconds: 400),
+      child: ListTile(
+        key: ValueKey('distillation-row-${section.name}'),
+        dense: true,
+        selected: !state.assembledPromptOpen && state.distillationSection == section,
+        leading: SizedBox(
+          width: 26,
+          child: Text(section.number, style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600)),
+        ),
+        title: Text(section.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+        subtitle: Text(status),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (problem != null)
+              Tooltip(
+                message: problem,
+                child: SolidTriangle(key: ValueKey('distillation-problem-${section.name}'), size: 12),
+              ),
+            if (unsaved)
+              Padding(
+                padding: const EdgeInsets.only(left: 6),
+                child: Tooltip(
+                  message: 'Unsaved changes',
+                  child: Icon(
+                    Icons.circle,
+                    key: ValueKey('distillation-unsaved-${section.name}'),
+                    size: 8,
+                    color: theme.colorScheme.primary,
+                  ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
+        onTap: () => state.selectDistillationSection(section),
       ),
-      onTap: () => state.selectDistillationSection(section),
     );
   }
 }
@@ -321,6 +327,15 @@ class DistillationDetail extends StatelessWidget {
       children: [
         PanelHeader(
           title: s.label,
+          titleWidget: Tooltip(
+            key: const Key('distillation-editor-number'),
+            message: s.numberMeaning,
+            child: Text(
+              s.label.toUpperCase(),
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelMedium?.copyWith(letterSpacing: 0.8, fontWeight: FontWeight.w600),
+            ),
+          ),
           subtitle: older ? 'Read-only: version ${state.viewedDistillationVersion}' : null,
           actions: [
             if (!older)

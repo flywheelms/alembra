@@ -223,6 +223,19 @@ void main() {
       expect(find.byKey(ValueKey('distillation-row-${s.name}')), findsOneWidget);
     }
     expect(find.byKey(const Key('distillation-row-assembled')), findsOneWidget);
+    // Each row says what its number means.
+    expect(
+      tester.widget<Tooltip>(find.byKey(const ValueKey('distillation-number-taskDirective'))).message,
+      'Configuration section 3 of 9',
+    );
+    // The whole row is the tooltip's target, its name and state included.
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('distillation-number-taskDirective')),
+        matching: find.text('Task Directive'),
+      ),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('distillation-version-label')), findsOneWidget);
     expect(find.textContaining('Version 1.0 · Latest'), findsOneWidget);
 
@@ -232,6 +245,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('distillation-row-taskDirective')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('distillation-editor-taskDirective')), findsOneWidget);
+    expect(
+      tester.widget<Tooltip>(find.byKey(const Key('distillation-editor-number'))).message,
+      'Configuration section 3 of 9',
+    );
     await tester.enterText(find.byKey(const Key('distillation-section-text')), 'Distill in one paragraph.');
     await tester.pump(const Duration(milliseconds: 500));
     expect(save().onPressed, isNotNull);
