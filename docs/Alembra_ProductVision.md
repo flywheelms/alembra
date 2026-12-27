@@ -100,8 +100,31 @@ A Shared Knowledge Cloud turns Alembra into an organizational intelligence platf
 3. **Membership:** Who may join, how a member's Consultations contribute (always, or opt-in), and how this relates to the member's Personal Knowledge Cloud.
 
 ## 7. Target Audience
-* **Individuals:** independent professionals, software architects, executives, and researchers who want their everyday AI use to build a model that knows their standards. No GPU required; On Device Knowledge Cloud models are an option for those who have one.
-* **Teams and organizations:** consultancies and companies that want their collective judgment to accumulate in a shared model instead of disappearing.
+**One model gives you an answer. A roster gives you perspective. Alembra turns perspective into refined knowledge you own.** Alembra is for people whose accuracy, judgment and evolving knowledge are too valuable to rent from one vendor. The site's [Who it's for](https://alembra.org/#who) section presents these audiences.
+
+| Audience | Who | The risk today | What Alembra gives them |
+| :--- | :--- | :--- | :--- |
+| **High-stakes professionals** | Executives, attorneys, clinicians, financial analysts, architects, principal engineers, consultants | Confident, polished, wrong answers | Several models at once, and a Turn Distillation that audits each answer before it synthesizes (D68) |
+| **Researchers and analysts** | Researchers, journalists, policy and market analysts, due-diligence teams | Shared blind spots, and the dissenting answer lost | Agreement strength, flags on agreement that may be a shared blind spot, the root causes of disagreement, the minority view kept; each turn records its Distillation Model and configuration version (D67, D69) |
+| **Model trainers and AI builders** | Fine-tuning practitioners, applied AI teams, builders of domain models | Scarce preference data, detached from real prompts | Refinements from real consultations and their Preference Pairs, exported as JSONL for SFT and DPO. Model output, answers or Distillations, is never training material (D47) |
+| **Organizations with hard-won expertise** | Engineering organizations, advisory firms, boutique practices, R&D departments | Institutional knowledge that evaporates | A Shared Knowledge Cloud in the organization's own cloud (27.4) |
+| **Privacy-conscious teams** | Healthcare, legal, finance and others careful about where data goes | Sensitive context sent to one cloud API | On Device Knowledge Cloud models beside Frontier Models, per-model training switches, Offline Lock. Alembra makes no compliance claims; Frontier providers' terms apply |
+| **Engineering leaders avoiding lock-in** | CTOs, VPs of Engineering, technical leads | One vendor, model drift, leaderboards that don't reflect their work | Side-by-side comparison on real prompts; refined knowledge kept as data, so switching models loses nothing (Re-hydration, 27.3) |
+| **Independent experts** | Solo consultants, technical authors, advisors, fractional executives | Generic AI pulling their thinking toward the average | A Personal Knowledge Cloud trained on their own refinements (27.2) |
+
+No GPU is required; On Device Knowledge Cloud models are an option for those who have one.
+
+**Built for** people and teams whose decisions carry consequences, who weigh competing perspectives for a living, care where their data goes, and want their use of AI to build something that lasts. **Not built for** quick one-off questions where any single answer is good enough.
+
+**Messaging themes.** Use these where they fit; each must stay true to the product:
+* **Ownership:** *Stop renting intelligence. Start compounding your own.*
+* **Epistemic rigor:** *Every model has a blind spot. Alembra shows you where, before you act.*
+* **Institutional memory:** *Your best judgment shouldn't vanish when the chat tab closes.*
+* **No lock-in:** *Keep the knowledge, swap the models.*
+* **Audit first:** *Don't average five guesses. Audit the roster, expose the errors, refine the answer.*
+* **From use to asset:** *Every consultation you refine can make your next model smarter.* Only refined answers train, never a Distillation alone (D47).
+
+Avoid claims the product cannot back: the Distilled Response is a starting point for the user's Refinement, not an authoritative answer; Alembra holds no compliance certifications; model switching keeps the user's data but retraining takes time.
 
 Initial supported clients: **Chrome** (web) and **Linux desktop**, both thoroughly tested. Other desktop platforms and browsers are built from the same codebase on a best-effort basis.
 
