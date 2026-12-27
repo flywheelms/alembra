@@ -366,6 +366,10 @@ class AppState extends ChangeNotifier {
   List<RosterModel> roster = [];
   String? selectedModelId;
 
+  /// Panel 3 of the Model Inventory view shows the Distillation Model settings
+  /// page, opened from Panel 2's header (D67).
+  bool distillationSettingsOpen = false;
+
   /// The model category whose management page Panel 3 shows in the Model
   /// Inventory view, in place of a model's details. Null shows the selected model.
   LlmType? managedCategory;
@@ -517,6 +521,7 @@ class AppState extends ChangeNotifier {
     offlineLock = false;
     deviceBlocker = null;
     doctorOpen = false;
+    distillationSettingsOpen = false;
     doctorFocus = null;
     doctorChecks = [];
     for (final sub in _pullSubscriptions.values) {
@@ -732,6 +737,7 @@ class AppState extends ChangeNotifier {
     selectedModelId = id;
     managedCategory = null;
     doctorOpen = false;
+    distillationSettingsOpen = false;
     notifyListeners();
   }
 
@@ -741,6 +747,7 @@ class AppState extends ChangeNotifier {
     view = AppView.roster;
     managedCategory = type;
     doctorOpen = false;
+    distillationSettingsOpen = false;
     notifyListeners();
     if (type == LlmType.onDevice) unawaited(checkDeviceReadiness());
   }
@@ -750,10 +757,21 @@ class AppState extends ChangeNotifier {
   void openDoctor({String? focus}) {
     view = AppView.roster;
     managedCategory = null;
+    distillationSettingsOpen = false;
     doctorOpen = true;
     doctorFocus = focus;
     notifyListeners();
     unawaited(runDoctor());
+  }
+
+  /// Opens the Distillation Model settings page in Panel 3 of the Model
+  /// Inventory view: how turns are distilled, whichever model distills them.
+  void openDistillationSettings() {
+    view = AppView.roster;
+    managedCategory = null;
+    doctorOpen = false;
+    distillationSettingsOpen = true;
+    notifyListeners();
   }
 
   /// Whether [m] is an On Device model whose weights are on another machine
@@ -1305,6 +1323,7 @@ class AppState extends ChangeNotifier {
       selectedModelId = m.id;
       managedCategory = null;
       doctorOpen = false;
+      distillationSettingsOpen = false;
     }
     notifyListeners();
     unawaited(checkHealth(m));
@@ -1757,6 +1776,7 @@ class AppState extends ChangeNotifier {
       selectedModelId = copy.id;
       managedCategory = null;
       doctorOpen = false;
+      distillationSettingsOpen = false;
       notifyListeners();
       unawaited(checkHealth(copy));
     });
@@ -2124,7 +2144,7 @@ class AppState extends ChangeNotifier {
             ..provenance = ResponseProvenance.of(models[i])
             ..sample = services.gateway.isSample(models[i]),
       ],
-    );
+    )..summaryModelId = distillationModel?.id;
     final consultation = c..turns.add(turn);
     consultation.updatedAt = turn.createdAt;
     _ensureStored(consultation);
@@ -2226,33 +2246,122 @@ class AppState extends ChangeNotifier {
     return smaller.last;
   }
 
-  /// Estimated cost per token of a Distillation Model call (Q38: which model it is).
-  static const consultationCostPerToken = 0.00001;
+  // ── Distillation Model (D67) ─────────────────────────────────────────────
 
-  /// Runs the Distillation Model over [turn]'s finished responses, once every
-  /// response has arrived (Q38: automatic or on demand is open).
+  /// The models that can distill a turn now: every model in the Model
+  /// Inventory whose health is a solid circle (healthy), less those Offline
+  /// Lock blocks. Any model can be the Distillation Model.
+  List<RosterModel> get distillationCandidates =>
+      roster.where((m) => m.health == HealthStatus.healthy && !blockedByOfflineLock(m)).toList();
+
+  /// The model that will distill the next turn: the one last picked in the
+  /// Distillation tab while it is healthy, otherwise the first healthy model,
+  /// the user's own Knowledge Cloud models first. Null when none is healthy.
+  RosterModel? get distillationModel {
+    final candidates = distillationCandidates;
+    final picked = candidates.where((m) => m.id == config.distillationModelId).firstOrNull;
+    if (picked != null) return picked;
+    const preference = [LlmType.personalKnowledgeCloud, LlmType.onDevice, LlmType.sharedKnowledgeCloud];
+    for (final type in preference) {
+      if (candidates.where((m) => m.llmType == type).firstOrNull case final m?) return m;
+    }
+    return candidates.firstOrNull;
+  }
+
+  /// Picks [modelId] as the Distillation Model of [turn], and of the turns
+  /// after it. A Distillation already made, or being made, by another model is
+  /// made again by the new one; the turn records which model made it, so the
+  /// choice is part of the consultation's history.
+  void setDistillationModel(Turn turn, String modelId) {
+    final model = modelById(modelId);
+    if (model == null || !distillationCandidates.contains(model)) return;
+    if (config.distillationModelId != modelId) {
+      unawaited(saveConfig(config.copy()..distillationModelId = modelId));
+    }
+    if (turn.summaryModelId == modelId && turn.summaryStatus != ResponseStatus.error) return;
+    turn.summaryModelId = modelId;
+    if (turn.summaryStatus == ResponseStatus.waiting) {
+      notifyListeners();
+      return;
+    }
+    _distillations.remove(turn.id)?.cancel();
+    turn
+      ..summary = ''
+      ..summaryError = null
+      ..summaryOutOfDate = false
+      ..summaryStatus = ResponseStatus.waiting;
+    notifyListeners();
+    _finishIfAllArrived(turn);
+  }
+
+  /// Saves how turns are distilled. A change takes a new version, which the
+  /// next Distillation records.
+  Future<void> saveDistillationSettings({required String instructions, required double temperature}) {
+    final current = config.distillation;
+    final text = instructions.trim().isEmpty ? DistillationSettings.defaultInstructions : instructions.trim();
+    if (text == current.instructions && temperature == current.temperature) return Future.value();
+    return saveConfig(
+      config.copy()
+        ..distillation = DistillationSettings(
+          instructions: text,
+          temperature: temperature,
+          version: current.version + 1,
+        ),
+    );
+  }
+
+  /// Each turn's running Distillation, by turn id.
+  final Map<String, StreamSubscription<String>> _distillations = {};
+
+  /// Runs [turn]'s Distillation Model over its finished responses, once every
+  /// response has finished or failed (Q38: when it runs is still open). The
+  /// turn records the model and the settings version it used.
   void _runConsultation(Turn turn) {
     if (turn.summaryStatus != ResponseStatus.waiting) return;
-    turn.summaryStatus = ResponseStatus.streaming;
+    final picked = turn.summaryModelId == null ? null : modelById(turn.summaryModelId!);
+    final model = picked != null && distillationCandidates.contains(picked) ? picked : distillationModel;
+    if (model == null) {
+      turn
+        ..summaryStatus = ResponseStatus.error
+        ..summaryError = 'No model in the Model Inventory is healthy, so none can distill this turn.';
+      notifyListeners();
+      return;
+    }
+    final settings = config.distillation;
+    turn
+      ..summaryModelId = model.id
+      ..summaryTemplateVersion = settings.versionLabel
+      ..summaryError = null
+      ..summaryStatus = ResponseStatus.streaming;
     final inputs = {
       for (final r in turn.responses)
         if (r.status == ResponseStatus.done && r.text.isNotEmpty) r.blindLabel: r.text,
     };
-    final sub = services.gateway
-        .streamConsultation(turn.prompt, inputs)
+    late final StreamSubscription<String> sub;
+    sub = services.gateway
+        .streamDistillation(model, settings, turn.prompt, inputs)
         .listen(
           (token) {
             turn.summary += token;
-            consultationCost += consultationCostPerToken;
+            consultationCost += model.costPer1kTokens / 1000;
+            notifyListeners();
+          },
+          onError: (Object e) {
+            if (_distillations[turn.id] == sub) _distillations.remove(turn.id);
+            turn
+              ..summaryStatus = ResponseStatus.error
+              ..summaryError = '${model.name} could not distill this turn: $e';
             notifyListeners();
           },
           onDone: () {
+            if (_distillations[turn.id] == sub) _distillations.remove(turn.id);
             turn.summaryStatus = ResponseStatus.done;
             _recordSummary(turn);
             notifyListeners();
           },
+          cancelOnError: true,
         );
-    _streams.add(sub);
+    _distillations[turn.id] = sub;
   }
 
   void stopStreaming() {
@@ -2260,6 +2369,10 @@ class AppState extends ChangeNotifier {
       s.cancel();
     }
     _streams.clear();
+    for (final s in _distillations.values) {
+      s.cancel();
+    }
+    _distillations.clear();
     final t = selectedTurn;
     final c = selectedConversation;
     if (t != null && c != null) {
@@ -2537,7 +2650,7 @@ class AppState extends ChangeNotifier {
 
   @override
   void dispose() {
-    for (final s in _streams) {
+    for (final s in [..._streams, ..._distillations.values]) {
       s.cancel();
     }
     _trainSub?.cancel();

@@ -636,6 +636,8 @@ class _TabbedResponses extends StatelessWidget {
 }
 
 /// The Distillation tab: the Distillation Model's analysis of the responses.
+/// Its header picks the turn's Distillation Model from every healthy model in
+/// the Model Inventory (D67).
 class _SummaryBody extends StatelessWidget {
   const _SummaryBody({required this.turn});
 
@@ -648,6 +650,7 @@ class _SummaryBody extends StatelessWidget {
       _ when turn.summary.isNotEmpty => turn.summary,
       ResponseStatus.waiting => 'The Distillation Model analyzes the responses once they have all arrived.',
       ResponseStatus.streaming => 'Analyzing…',
+      ResponseStatus.error => turn.summaryError ?? 'The Distillation Model could not distill this turn.',
       _ => 'No analysis: the responses were stopped before the Distillation Model ran.',
     };
     return Column(
@@ -655,19 +658,36 @@ class _SummaryBody extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          padding: const EdgeInsetsDirectional.only(start: 2, end: 10, top: 2, bottom: 2),
           color: theme.colorScheme.surfaceContainerLow,
           child: Row(
             children: [
-              const Icon(Icons.insights_outlined, size: 16),
-              const SizedBox(width: 6),
+              // The Distillation glyph opens the settings, as in the Model
+              // Inventory's header.
+              IconButton(
+                key: const Key('open-distillation-settings'),
+                tooltip: 'Distillation Model settings',
+                visualDensity: VisualDensity.compact,
+                iconSize: 16,
+                icon: const Icon(Icons.insights_outlined),
+                onPressed: AppScope.of(context).openDistillationSettings,
+              ),
+              Text('Distillation Model', style: theme.textTheme.labelMedium),
+              const SizedBox(width: 8),
+              Flexible(child: DistillationModelPicker(turn: turn)),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Distillation Model: analysis of ${countOf(turn.responses.length, 'response')}',
+                  [
+                    countOf(turn.responses.length, 'response'),
+                    // Sample Distillations record no settings version.
+                    if (turn.summaryTemplateVersion case final v? when RegExp(r'^v\d+$').hasMatch(v)) 'settings $v',
+                  ].join(' · '),
                   overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall,
                 ),
               ),
-              const OpenQuestionBadge('Q38', tooltip: 'Which model is the Distillation Model, and when it runs: Q38'),
+              const OpenQuestionBadge('Q38', tooltip: 'When the Distillation Model runs: Q38'),
             ],
           ),
         ),
@@ -688,6 +708,51 @@ class _SummaryBody extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Picks a turn's Distillation Model: any model in the Model Inventory whose
+/// health is a solid circle (healthy). Picking another model distills the turn
+/// again, and becomes the Distillation Model of the turns after it. The turn
+/// records the model that distilled it, so a model no longer healthy, or no
+/// longer in the Model Inventory, is still shown for the turns it distilled.
+class DistillationModelPicker extends StatelessWidget {
+  const DistillationModelPicker({super.key, required this.turn});
+
+  final Turn turn;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final theme = Theme.of(context);
+    final candidates = state.distillationCandidates;
+    final recorded = turn.summaryModelId;
+    final current = recorded ?? state.distillationModel?.id;
+    final unavailable = current != null && !candidates.any((m) => m.id == current);
+    DropdownMenuItem<String> item(String id, String name, {bool enabled = true}) => DropdownMenuItem(
+      key: ValueKey('distillation-option-$id'),
+      value: id,
+      enabled: enabled,
+      child: Text(name, overflow: TextOverflow.ellipsis),
+    );
+    return Tooltip(
+      message: candidates.isEmpty
+          ? 'No model in the Model Inventory is healthy'
+          : 'Any healthy model in the Model Inventory can distill this turn',
+      child: DropdownButton<String>(
+        key: const Key('distillation-model-picker'),
+        value: current,
+        isDense: true,
+        underline: const SizedBox.shrink(),
+        style: theme.textTheme.bodyMedium,
+        hint: const Text('None healthy'),
+        items: [
+          for (final m in candidates) item(m.id, m.name),
+          if (unavailable) item(current, '${state.modelById(current)?.name ?? current} (unavailable)', enabled: false),
+        ],
+        onChanged: candidates.isEmpty ? null : (id) => id == null ? null : state.setDistillationModel(turn, id),
+      ),
     );
   }
 }

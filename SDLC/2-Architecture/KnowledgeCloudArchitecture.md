@@ -12,7 +12,7 @@
 
 Every **Roster Consultation** follows the same human-in-the-loop flywheel:
 1. One prompt fans out in parallel across the user's **Active Roster** (any mix of **Frontier Models**, **On Device Knowledge Cloud**, **Personal Knowledge Cloud**, and **Shared Knowledge Cloud** models).
-2. A purpose-built **Distillation Model** (typically the user's own Knowledge Cloud LLM, seeing only blind labels `A, B, C...`) analyzes the responses and writes a **Distillation** of their strongest elements.
+2. A **Distillation Model** (any healthy model the user picks for the turn, often their own Knowledge Cloud LLM, seeing only blind labels `A, B, C...`; D67) analyzes the responses and writes a **Distillation** of their strongest elements.
 3. The **Human in the Loop (HITL)** highlights elements from any response or the Distillation and edits them in place into a **Refinement** containing **Refined Knowledge**—along with a detailed **Contribution Record**.
 4. **Capture is always on and decoupled from training (D36).** Every consultation, Refinement version, Contribution Record, and derived `(prompt, chosen, rejected)` **Preference Pair** is stored in the user's own **Google Drive** (the durable **Preference Store**), with a complete offline-capable local copy on every device.
 5. **Continual Training** learns from approved Refinements via **QLoRA SFT + DPO** (Unsloth) through an automated **Eval Gate** into the user's chosen Knowledge Cloud model(s)—on a **GPU workstation**, in **Google Cloud Platform (GCP)**, or both simultaneously (D35).
@@ -632,8 +632,8 @@ sequenceDiagram
     LGW-->>User: SSE tokens, thinking, usage (tok/s, latency)
     CGW-->>User: SSE tokens, usage, citations (if RAG enabled)
 
-    Note over User,CGW: All finished responses trigger blind Distillation (labels A, B, C only)
-    User->>CGW: POST /consultation/distillation (or LGW for On Device Distillation Model)
+    Note over User,CGW: All finished responses trigger blind Distillation by the turn's picked model (labels A, B, C only)
+    User->>CGW: POST /consultation/distillation with the Distillation Model settings (or LGW chat for an On Device Distillation Model)
     CGW-->>User: Distillation tab (Agree, Differ, Likely Errors, Strongest Elements, Draft)
 
     User->>User: Highlight spans across Models & Distillation -> edit Refinement tab
@@ -656,7 +656,8 @@ sequenceDiagram
   2. The turn's saved **Refinement** (`turn.refinement.text`), or if none exists,
   3. The turn's finished **Distillation** (`turn.summary`), or if neither exists,
   4. That model's own finished response (omitted for models that did not answer that turn).
-* **Blind Distillation Model (K5 / C7):** The Distillation Model prompt template (versioned inside the Gateway) strips all model and provider names, passing only blind labels (`A`, `B`, `C`…) and producing fixed sections (*Where they agree*, *Where they differ*, *Likely errors*, *Strongest elements*, *Draft*). It never becomes training material on its own and never enters DPO pairs.
+* **Any model, picked per turn (D67):** The user picks the Distillation Model for each turn from every healthy model in the Model Inventory; the turn records it (`summary.modelId`) and the settings version (`summary.templateVersion`). One set of **Distillation Model settings** (instructions and temperature, versioned, edited on its own page in the Model Inventory) applies to whichever model is picked, in place of that model's own system prompt and temperature.
+* **Blind Distillation Model (K5 / C7):** The Distillation Model settings' instructions strip all model and provider names, passing only blind labels (`A`, `B`, `C`…) and producing fixed sections (*Where they agree*, *Where they differ*, *Likely errors*, *Strongest elements*, *Draft*). It never becomes training material on its own and never enters DPO pairs.
 
 ### 6.2 Model Analytics Architecture (`ModelAnalytics_TaskList.md` — Planned AN1–AN9)
 

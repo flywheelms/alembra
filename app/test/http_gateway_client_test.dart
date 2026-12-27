@@ -127,6 +127,32 @@ void main() {
     });
   });
 
+  test('an On Device Distillation Model distills through the Local Model Gateway, with the settings (D67)', () async {
+    final settings = DistillationSettings(instructions: 'Distill.', temperature: 0.1);
+    final text = await client.streamDistillation(onDevice(systemPrompt: 'Be brief.'), settings, 'Capital?', {
+      'A': 'Rome',
+      'B': 'Roma',
+    }).join();
+    expect(text, 'Rome');
+    expect(adapter.request!.uri.path, '/api/v1/device/models/hf.co/unsloth/phi-4-GGUF%3AQ4_K_M/chat');
+    expect(adapter.body, {
+      'messages': [
+        {'role': 'user', 'content': 'Prompt:\nCapital?\n\nResponse A:\nRome\n\nResponse B:\nRoma'},
+      ],
+      // The settings replace the model's own system prompt and temperature.
+      'systemPrompt': 'Distill.',
+      'temperature': 0.1,
+      'contextWindow': 16384,
+      'keepAlive': '30m',
+    });
+  });
+
+  test('any other Distillation Model distills in the sample Gateway', () async {
+    final text = await client.streamDistillation(frontier(), DistillationSettings(), 'Capital?', {'A': 'Rome'}).join();
+    expect(text, contains('Response A'));
+    expect(adapter.request, isNull);
+  });
+
   test('an empty system prompt is not sent', () async {
     await client.streamCompletion(onDevice(), conversation).toList();
     expect(adapter.body!.containsKey('systemPrompt'), isFalse);

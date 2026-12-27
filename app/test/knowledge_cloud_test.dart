@@ -32,8 +32,12 @@ class RecordingGateway implements GatewayClient {
   bool isSample(RosterModel model) => inner.isSample(model);
 
   @override
-  Stream<String> streamConsultation(String prompt, Map<String, String> responses) =>
-      inner.streamConsultation(prompt, responses);
+  Stream<String> streamDistillation(
+    RosterModel model,
+    DistillationSettings settings,
+    String prompt,
+    Map<String, String> responses,
+  ) => inner.streamDistillation(model, settings, prompt, responses);
 
   @override
   Future<HealthStatus> checkHealth(RosterModel model) => inner.checkHealth(model);
