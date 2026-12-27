@@ -507,6 +507,7 @@ class ConsultationDetail extends StatelessWidget {
                 )
               : _TurnView(turn: turn),
         ),
+        const _NextDistillationRow(),
         const _ActiveRosterRow(),
         const _Composer(),
       ],
@@ -684,7 +685,7 @@ class _SummaryBody extends StatelessWidget {
               const SizedBox(width: 8),
               Flexible(flex: 3, child: DistillationModelPicker(turn: turn)),
               const SizedBox(width: 12),
-              Text('Version', style: theme.textTheme.labelMedium),
+              Text('Configuration', style: theme.textTheme.labelMedium),
               const SizedBox(width: 8),
               Flexible(flex: 2, child: DistillationVersionPicker(turn: turn)),
               const SizedBox(width: 8),
@@ -756,23 +757,25 @@ String? _versionLabel(String? v) => switch (v) {
 /// Picks the configuration version that distills a turn: *Latest*, or any
 /// saved version (D69). The turn records the version it actually used.
 class DistillationVersionPicker extends StatelessWidget {
-  const DistillationVersionPicker({super.key, required this.turn});
+  const DistillationVersionPicker({super.key, this.turn});
 
-  final Turn turn;
+  /// The turn it picks for; null picks for the next turn, above the Model Roster.
+  final Turn? turn;
 
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final theme = Theme.of(context);
     final config = state.config.distillation;
-    final picked = state.distillationVersionPickedFor(turn);
+    final turn = this.turn;
+    final picked = turn == null ? state.nextDistillationVersion : state.distillationVersionPickedFor(turn);
     final value = picked != null && config.version(picked) != null ? picked : null;
     return Tooltip(
       message: value == null
           ? 'The latest configuration version (${config.latest.label})'
           : 'An older configuration version: the latest is ${config.latest.label}',
       child: DropdownButton<String?>(
-        key: const Key('distillation-version-dropdown'),
+        key: Key(turn == null ? 'next-distillation-version-picker' : 'distillation-version-dropdown'),
         value: value,
         isDense: true,
         isExpanded: true,
@@ -790,7 +793,8 @@ class DistillationVersionPicker extends StatelessWidget {
               child: Text('${v.label} · older', overflow: TextOverflow.ellipsis),
             ),
         ],
-        onChanged: (label) => state.setDistillationVersion(turn, label),
+        onChanged: (label) =>
+            turn == null ? state.setNextDistillationVersion(label) : state.setDistillationVersion(turn, label),
       ),
     );
   }
@@ -802,17 +806,18 @@ class DistillationVersionPicker extends StatelessWidget {
 /// records the model that distilled it, so a model no longer healthy, or no
 /// longer in the Model Inventory, is still shown for the turns it distilled.
 class DistillationModelPicker extends StatelessWidget {
-  const DistillationModelPicker({super.key, required this.turn});
+  const DistillationModelPicker({super.key, this.turn});
 
-  final Turn turn;
+  /// The turn it picks for; null picks for the next turn, above the Model Roster.
+  final Turn? turn;
 
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final theme = Theme.of(context);
     final candidates = state.distillationCandidates;
-    final recorded = turn.summaryModelId;
-    final current = recorded ?? state.distillationModel?.id;
+    final turn = this.turn;
+    final current = turn?.summaryModelId ?? state.distillationModel?.id;
     final unavailable = current != null && !candidates.any((m) => m.id == current);
     DropdownMenuItem<String> item(String id, String name, {bool enabled = true}) => DropdownMenuItem(
       key: ValueKey('distillation-option-$id'),
@@ -823,9 +828,11 @@ class DistillationModelPicker extends StatelessWidget {
     return Tooltip(
       message: candidates.isEmpty
           ? 'No model in the Model Inventory is healthy'
+          : turn == null
+          ? 'The model that distills your next prompt\'s answers: any healthy model in the Model Inventory'
           : 'Any healthy model in the Model Inventory can distill this turn',
       child: DropdownButton<String>(
-        key: const Key('distillation-model-picker'),
+        key: Key(turn == null ? 'next-distillation-model-picker' : 'distillation-model-picker'),
         value: current,
         isDense: true,
         isExpanded: true,
@@ -836,7 +843,13 @@ class DistillationModelPicker extends StatelessWidget {
           for (final m in candidates) item(m.id, m.name),
           if (unavailable) item(current, '${state.modelById(current)?.name ?? current} (unavailable)', enabled: false),
         ],
-        onChanged: candidates.isEmpty ? null : (id) => id == null ? null : state.setDistillationModel(turn, id),
+        onChanged: candidates.isEmpty
+            ? null
+            : (id) => switch ((id, turn)) {
+                (null, _) => null,
+                (final id?, null) => state.setNextDistillationModel(id),
+                (final id?, final t?) => state.setDistillationModel(t, id),
+              },
       ),
     );
   }
@@ -1300,6 +1313,71 @@ class _GridResponses extends StatelessWidget {
   }
 }
 
+/// Above the Model Roster: the Distillation Model and the configuration
+/// version that will distill the next prompt's answers (D67, D69). Each turn
+/// records what distilled it; its Distillation tab can change that turn alone.
+class _NextDistillationRow extends StatelessWidget {
+  const _NextDistillationRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final theme = Theme.of(context);
+    final label = theme.textTheme.labelMedium;
+    return Container(
+      key: const Key('next-distillation-row'),
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: theme.dividerColor)),
+      ),
+      child: Row(
+        children: [
+          // Like the Model Roster link below it: the glyph and label open the
+          // Distillation Configuration view.
+          Tooltip(
+            message: keyHint(context, AppView.distillation.label, AppShortcut.showDistillation),
+            child: InkWell(
+              key: const Key('next-distillation-link'),
+              onTap: () => state.openDistillationConfiguration(),
+              borderRadius: BorderRadius.circular(4),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    DistillationIcon(size: 16, color: label?.color),
+                    const SizedBox(width: 6),
+                    Text('Distillation Model', style: label),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Flexible(
+            flex: 3,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 260),
+              child: const DistillationModelPicker(),
+            ),
+          ),
+          const SizedBox(width: 20),
+          Text('Configuration', style: label),
+          const SizedBox(width: 8),
+          Flexible(
+            flex: 2,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 160),
+              child: const DistillationVersionPicker(),
+            ),
+          ),
+          const Spacer(),
+        ],
+      ),
+    );
+  }
+}
+
 class _ActiveRosterRow extends StatelessWidget {
   const _ActiveRosterRow();
 
@@ -1307,11 +1385,9 @@ class _ActiveRosterRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final theme = Theme.of(context);
+    // The divider above is the Distillation row's: the two rows are one block.
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: theme.dividerColor)),
-      ),
+      padding: const EdgeInsets.fromLTRB(12, 2, 12, 4),
       child: Row(
         children: [
           // The Model Inventory glyph from the activity bar and its label form one

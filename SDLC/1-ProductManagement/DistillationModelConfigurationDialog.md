@@ -126,16 +126,20 @@ Panel 2 shows the **configuration version** and **when it was last saved** (§ 1
 
 ### 1.3 Picking the model and the configuration version for each turn (D69)
 
-The Distillation tab's header in Consultation Panel 3 has **two drop-downs**:
+The same **two drop-downs** appear in two places in Consultation Panel 3:
+* **On one line above the Model Roster**, beside the prompt composer: they pick the Distillation Model and configuration version for the **next prompt**, before it is sent. The line's glyph and label, *Distillation Model*, open the Distillation Configuration view. The version picked there lasts for the session.
+* **In the Distillation tab's header**: they show what distilled the selected turn, and change it for that turn alone.
+
+They are:
 
 1. **Distillation Model:** every model in the Model Inventory whose health is a solid circle (healthy); only On Device models under Offline Lock (D67).
    * **Default for a new turn:** the **last model used in any consultation**, while it is healthy.
    * **Out of the box**, before any model has been used: the **first model in the Model Inventory**, in its order on screen. If that model is not healthy, the first healthy one after it.
-2. **Configuration version:** **Latest**, pre-selected, then every saved version, newest first, such as *2.3 · 26 Dec*.
+2. **Configuration** (the configuration version): **Latest**, pre-selected, then every saved version, newest first, such as *2.3 · 26 Dec*.
    * **Latest** means the newest version at the moment the turn is distilled. The turn records the **actual version** used (`2.3`, never `latest`), so the history stays exact.
    * A version older than the latest shows a small *older version* note, so a turn distilled with it is not mistaken for current.
 
-Picking another model or another version for a turn that has already been distilled distills it again with that model and version (D67). Each turn records both choices as part of the consultation's history.
+Picking another model or another version in a turn's Distillation tab distills that turn again with them (D67). A model picked in either place also becomes the default for the turns after it. Each turn records both choices as part of the consultation's history.
 
 Keeping the invariant instructions in the system message lets providers cache the prompt, and helps small local models keep to the structure.
 
