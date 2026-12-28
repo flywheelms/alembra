@@ -202,9 +202,10 @@ class RosterModel {
   String? keepAlive;
 
   /// The machine whose Ollama holds the weights (G2). Null in documents
-  /// written before it was recorded, which count as this device.
-  final String? deviceId;
-  final String? deviceName;
+  /// written before it was recorded: such a model counts as this device's
+  /// until the first device whose Ollama has it claims it.
+  String? deviceId;
+  String? deviceName;
 }
 
 enum ResponseStatus { waiting, streaming, done, error }

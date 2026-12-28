@@ -85,6 +85,7 @@ Draft 1's schema mapped onto the existing Firestore fields ([FirestoreSchema.md]
 
 ### A1. Contract, domain and schema
 - [x] Add the new fields to `RosterModel`, `firestore_schema.dart` and the mock Firestore; old documents read with defaults (`source: imported`, `keepAlive: 5m`, `deviceId` of the current device).
+- [x] **An old entry gets its device:** an On Device model with no `deviceId` is claimed by the first device whose Ollama has it, which records its id and name and saves the entry, so it no longer counts as every device's own; a device without it leaves it unrecorded, and another device with the same model adds its own entry, as **Install here** does. *Tests: `a model with no device recorded` in `test/ollama_sync_test.dart`.*
 - [x] Define `OnDeviceService` in `repositories.dart`, the contract Track B implements. Methods, with the Gateway route each maps to:
 
   | Method | Route |

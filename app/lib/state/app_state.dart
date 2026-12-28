@@ -923,7 +923,7 @@ class AppState extends ChangeNotifier {
 
   /// Whether [m] is an On Device model whose weights are on another machine
   /// (D42). Unknown, so false, while the Local Model Gateway cannot be reached; a
-  /// model with no recorded device counts as this device.
+  /// model with no recorded device counts as this device until one claims it.
   bool isOnOtherDevice(RosterModel m) {
     final here = localModelGateway?.deviceId;
     return m.llmType == LlmType.onDevice && m.deviceId != null && here != null && m.deviceId != here;
@@ -1837,7 +1837,9 @@ class AppState extends ChangeNotifier {
   /// Ollama or came back. Needs the device's id, so that new entries belong to
   /// it.
   void _syncWithOllama() {
-    if (installedHere == null || localModelGateway == null) return;
+    final here = localModelGateway;
+    if (installedHere == null || here == null) return;
+    _claimUnrecorded(here);
     for (final i in notInInventory) {
       _addInstalled(i);
     }
@@ -1848,6 +1850,27 @@ class AppState extends ChangeNotifier {
     final changed = missing.difference(_missing).union(_missing.difference(missing));
     _missing = missing;
     if (changed.isNotEmpty) unawaited(checkHealthOf(roster.where((m) => changed.contains(m.id)).toList()));
+  }
+
+  /// Records this device on every On Device model with no device recorded
+  /// (entries made before step A1) whose weights are in this device's Ollama,
+  /// so that each entry belongs to one device. One left unrecorded here is
+  /// claimed by the device that has it. When two devices have the same
+  /// model, the first to claim the entry keeps it and its settings; the other
+  /// then adds its own entry, as Install here does (D42).
+  void _claimUnrecorded(LocalModelGatewayInfo here) {
+    final installed = {for (final i in installedHere!) i.providerModelId};
+    final claimed = <String>{};
+    for (final m in roster) {
+      final id = m.providerModelId;
+      if (m.llmType != LlmType.onDevice || m.deviceId != null || id == null || !installed.contains(id)) continue;
+      // Two unrecorded entries for the same weights: this device takes one.
+      if (!claimed.add(id)) continue;
+      m
+        ..deviceId = here.deviceId
+        ..deviceName = here.deviceName;
+      services.roster.saveModel(m);
+    }
   }
 
   /// Adds [installed], in this device's Ollama but not in the Model
