@@ -43,7 +43,8 @@ class WebGoogleAuth implements AuthService {
 
   @override
   Future<GoogleAccount> signIn() async {
-    final token = await _authorize(hint: null);
+    // Signed in already (allowing access again), Google offers that account.
+    final token = await _authorize(hint: _account);
     final account = await _identify(token);
     _account = account;
     await remembered.write(account);

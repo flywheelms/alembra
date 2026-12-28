@@ -338,21 +338,29 @@ class AppState extends ChangeNotifier {
     sync.connect(FirestoreClient(auth: services.auth, projectId: project, http: services.firestoreHttp), user.id);
   }
 
-  /// Asks Google again for every scope, from a click, so the token carries
-  /// `datastore`; then connects. Google may ask which account: the same one
-  /// must be chosen.
-  Future<void> allowFirestoreAccess() async {
+  /// Allows Google access again, from one click, for Drive and Firestore
+  /// together: one token covers both. When Firestore lacks the `datastore`
+  /// scope (a sign-in from before it was asked for), Google is asked for
+  /// every scope again; otherwise the token is renewed, which the web needs
+  /// after an hour or a reload. Google may ask which account: the same one
+  /// must be chosen. Then both connect again.
+  Future<void> allowGoogleAccess() async {
     final before = account;
     if (before == null) return;
     try {
-      final after = await services.auth.signIn();
-      if (after.id != before.id) {
-        signInError = 'That is ${after.email}. Allow access as ${before.email}.';
-        await services.auth.signOut();
-        account = null;
-        await _openKnowledgeFor(null);
-        notifyListeners();
-        return;
+      if (firestoreStatus.state == FirestoreState.accessNeeded) {
+        final after = await services.auth.signIn();
+        if (after.id != before.id) {
+          signInError = 'That is ${after.email}. Allow access as ${before.email}.';
+          await services.auth.signOut();
+          account = null;
+          services.configSync?.disconnect();
+          await _openKnowledgeFor(null);
+          notifyListeners();
+          return;
+        }
+      } else {
+        await services.auth.accessToken(interactive: true);
       }
     } on SignInException catch (e) {
       if (!e.cancelled) signInError = e.message;
@@ -363,8 +371,15 @@ class AppState extends ChangeNotifier {
       notifyListeners();
       return;
     }
+    signInError = null;
     connectFirestore();
+    await connectDrive();
   }
+
+  /// Whether Drive or Firestore waits for the user to allow Google access.
+  bool get googleAccessNeeded =>
+      account != null &&
+      (driveStatus == DriveStatus.accessNeeded || firestoreStatus.state == FirestoreState.accessNeeded);
 
   /// Rereads settings and the Model Inventory after another device changed them.
   Future<void> _reloadConfiguration() async {
