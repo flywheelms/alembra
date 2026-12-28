@@ -138,6 +138,8 @@ void main() {
       expect(state.selectedTurn!.responses.map((r) => r.modelId), isNot(contains('openai-gpt')));
     });
 
+    String composerHint(WidgetTester tester) =>
+        tester.widget<TextField>(find.byKey(const Key('composer'))).decoration!.hintText!;
     FilledButton consultButton(WidgetTester tester) => tester.widget<FilledButton>(find.byKey(const Key('send')));
     String consultTooltip(WidgetTester tester) => tester
         .widget<Tooltip>(find.ancestor(of: find.byKey(const Key('send')), matching: find.byType(Tooltip)).first)
@@ -160,7 +162,28 @@ void main() {
       state.deactivate(List.of(state.activeRoster));
       await tester.pumpAndSettle();
       expect(consultButton(tester).onPressed, isNull);
-      expect(consultTooltip(tester), 'Select at least one model in the Model Roster.');
+      expect(consultTooltip(tester), 'Select at least one model in the Model Roster to consult.');
+      expect(composerHint(tester), 'Select at least one model in the Model Roster to consult.');
+    });
+
+    testWidgets('with no healthy model at all, the hint says none is available', (tester) async {
+      await pumpApp(tester);
+      final state = stateOf(tester);
+      for (final m in state.roster) {
+        m.health = HealthStatus.unreachable;
+      }
+      state.selectSection(state.section); // rebuild
+      await tester.pumpAndSettle();
+      expect(state.distillationModel, isNull);
+      const none = 'No healthy models are available to consult or distill. Check the Model Inventory.';
+      expect(composerHint(tester), none);
+      expect(consultTooltip(tester), none);
+      expect(consultButton(tester).onPressed, isNull);
+    });
+
+    testWidgets('once Consult can be used, the hint says who the prompt goes to', (tester) async {
+      await pumpApp(tester);
+      expect(composerHint(tester), startsWith('Consult with your Active Roster'));
     });
 
     testWidgets('is enabled with a healthy selected model, which can also distill', (tester) async {

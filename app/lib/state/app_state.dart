@@ -2915,21 +2915,23 @@ class AppState extends ChangeNotifier {
   static const minPromptLength = 3;
 
   /// Why Consult cannot be used now, whatever the prompt, or null when it
-  /// can: at least one model selected in the Model Roster must be healthy,
-  /// and so must a Distillation Model. Any healthy model can distill, so
-  /// there is one whenever a selected model is healthy. The Consult button is
-  /// disabled while this is not null, and says why.
+  /// can: a Distillation Model must be healthy, which any healthy model can
+  /// be, and so must at least one model selected in the Model Roster. The
+  /// Consult button is disabled while this is not null, and both its tooltip
+  /// and the composer's hint say why.
   String? get consultBlocker {
+    if (distillationModel == null) {
+      return 'No healthy models are available to consult or distill. Check the Model Inventory.';
+    }
     if (consultRoster.isEmpty) {
       if (offlineLock && activeRoster.any((m) => m.inRosterBar)) {
         return 'Offline Lock is on and no On Device Knowledge Cloud models are active.';
       }
-      return 'Select at least one model in the Model Roster.';
+      return 'Select at least one model in the Model Roster to consult.';
     }
     if (!consultRoster.any((m) => m.health == HealthStatus.healthy)) {
       return 'None of the models selected in the Model Roster is healthy yet.';
     }
-    if (distillationModel == null) return 'No healthy model can distill the responses.';
     return null;
   }
 
