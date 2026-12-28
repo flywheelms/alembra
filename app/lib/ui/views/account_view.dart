@@ -273,6 +273,8 @@ class _FirestoreSectionState extends State<_FirestoreSection> {
     final theme = Theme.of(context);
     final project = state.firestoreProjectId;
     final status = state.firestoreStatus;
+    // The web's hourly re-authorization, not a missing permission.
+    final reauth = state.googleReauthNeeded && status.tokenExpired;
     final (IconData icon, String text) = switch (status.state) {
       FirestoreState.notConfigured => (
         Icons.settings_outlined,
@@ -284,6 +286,7 @@ class _FirestoreSectionState extends State<_FirestoreSection> {
         Icons.cloud_done_outlined,
         'Connected. Your settings and Model Inventory follow you to every device.',
       ),
+      FirestoreState.accessNeeded when reauth => (Icons.key_outlined, reauthMessage),
       FirestoreState.accessNeeded => (Icons.key_outlined, 'Allow Alembra to use Firestore in your project.'),
       FirestoreState.notSetUp => (Icons.error_outline, status.message ?? 'Firestore is not set up in this project.'),
       FirestoreState.offline => (Icons.wifi_off, 'Firestore cannot be reached. Check the network.'),
@@ -353,7 +356,7 @@ class _FirestoreSectionState extends State<_FirestoreSection> {
                   // One click allows Drive and Firestore together.
                   onPressed: state.allowGoogleAccess,
                   icon: const Icon(Icons.key_outlined, size: 16),
-                  label: const Text('Allow access'),
+                  label: Text(reauth ? 'Re-authorize' : 'Allow access'),
                 ),
               if (status.state case FirestoreState.offline || FirestoreState.failed || FirestoreState.notSetUp)
                 OutlinedButton.icon(
@@ -512,10 +515,12 @@ class _GoogleDriveSection extends StatelessWidget {
     final state = AppScope.of(context);
     final theme = Theme.of(context);
     final folder = state.driveFolder;
+    final reauth = state.googleReauthNeeded;
     final (IconData icon, String text) = switch (state.driveStatus) {
       DriveStatus.notConnected => (Icons.cloud_off_outlined, 'Not connected yet.'),
       DriveStatus.connecting => (Icons.sync, 'Connecting to Google Drive…'),
       DriveStatus.ready => (Icons.cloud_done_outlined, 'Connected. Your consultations are kept in the folder below.'),
+      DriveStatus.accessNeeded when reauth => (Icons.key_outlined, reauthMessage),
       DriveStatus.accessNeeded => (Icons.key_outlined, 'Google needs you to allow access again.'),
       DriveStatus.offline => (Icons.wifi_off, 'Google Drive cannot be reached. Check the network.'),
       DriveStatus.offlineLock => (Icons.lock, 'Waiting: Offline Lock is on.'),
@@ -562,7 +567,7 @@ class _GoogleDriveSection extends StatelessWidget {
                   // One click allows Drive and Firestore together.
                   onPressed: state.allowGoogleAccess,
                   icon: const Icon(Icons.key_outlined, size: 16),
-                  label: const Text('Allow access'),
+                  label: Text(reauth ? 'Re-authorize' : 'Allow access'),
                 ),
               if (state.driveStatus case DriveStatus.offline || DriveStatus.failed || DriveStatus.notConnected)
                 OutlinedButton.icon(
@@ -578,3 +583,9 @@ class _GoogleDriveSection extends StatelessWidget {
     );
   }
 }
+
+/// What the Account view says when, on the web, Google's sign-in token ran
+/// out: Google's hourly re-authorization, a security precaution for web apps.
+const reauthMessage =
+    'For security, Google requires web apps to re-authorize your sign-in token about every hour. '
+    'Re-authorize to keep syncing; one click covers Google Drive and Firestore.';

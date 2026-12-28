@@ -317,6 +317,8 @@ class AppState extends ChangeNotifier {
     if (account == null || services.configSync == null || uxReview || services.publicPreview) return null;
     return switch (firestoreStatus.state) {
       FirestoreState.notConfigured when firestoreProjectId.isEmpty => FirestoreState.notConfigured,
+      // An expired token on the web has its own prompt (googleReauthNeeded).
+      FirestoreState.accessNeeded when googleReauthNeeded => null,
       final s && (FirestoreState.accessNeeded || FirestoreState.notSetUp || FirestoreState.failed) => s,
       _ => null,
     };
@@ -401,8 +403,31 @@ class AppState extends ChangeNotifier {
       return;
     }
     signInError = null;
+    _reauthPromptDismissed = false;
     connectFirestore();
     await connectDrive();
+  }
+
+  /// On the web, whether Google's sign-in token ran out: as a security
+  /// precaution, Google has web apps re-authorize it about every hour, from
+  /// a click, and Drive and Firestore wait until then. Desktop renews its
+  /// token silently, so this is never true there.
+  bool get googleReauthNeeded =>
+      onWeb &&
+      account != null &&
+      !continueRequired &&
+      (driveStatus == DriveStatus.accessNeeded ||
+          (firestoreStatus.state == FirestoreState.accessNeeded && firestoreStatus.tokenExpired));
+
+  bool _reauthPromptDismissed = false;
+
+  /// Whether the workbench shows the re-authorization prompt: not in the
+  /// Account view, which says it, and not once dismissed until the next time.
+  bool get showReauthPrompt => googleReauthNeeded && !_reauthPromptDismissed && view != AppView.account;
+
+  void dismissReauthPrompt() {
+    _reauthPromptDismissed = true;
+    notifyListeners();
   }
 
   /// Whether Drive or Firestore waits for the user to allow Google access.
