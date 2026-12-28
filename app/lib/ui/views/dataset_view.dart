@@ -9,7 +9,7 @@ import '../widgets/refinement_icon.dart';
 // ── Panel 2: datasets, one per consultation ────────────────────────────────
 
 /// Dataset Panel 2: one dataset per consultation with turns, searchable by
-/// description, tags and prompts (D79). Opened from a consultation, the
+/// description, tags or import source, as its Search drop-down picks (D79, D83). Opened from a consultation, the
 /// search holds its description and lists only it.
 class DatasetList extends StatefulWidget {
   const DatasetList({super.key});
@@ -56,13 +56,40 @@ class _DatasetListState extends State<DatasetList> {
             ),
           ],
         ),
+        // Row 1: what the search matches.
         Padding(
-          padding: const EdgeInsets.fromLTRB(10, 10, 10, 4),
+          padding: const EdgeInsets.fromLTRB(12, 8, 10, 0),
+          child: Row(
+            children: [
+              Text('Search:', style: Theme.of(context).textTheme.labelLarge),
+              const SizedBox(width: 10),
+              Expanded(
+                child: DropdownButton<DatasetSearchField>(
+                  key: const Key('dataset-search-field'),
+                  value: state.datasetSearchField,
+                  isExpanded: true,
+                  isDense: true,
+                  underline: const SizedBox.shrink(),
+                  items: [
+                    for (final f in DatasetSearchField.values)
+                      DropdownMenuItem(value: f, key: ValueKey('dataset-search-field-${f.name}'), child: Text(f.label)),
+                  ],
+                  onChanged: (f) {
+                    if (f != null) state.setDatasetSearchField(f);
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+        // Row 2: the search itself.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(10, 6, 10, 4),
           child: TextField(
             key: const Key('dataset-search'),
             controller: _search,
             decoration: InputDecoration(
-              hintText: 'Search descriptions, tags or prompts',
+              hintText: state.datasetSearchField.hint,
               prefixIcon: const Icon(Icons.search, size: 18),
               suffixIcon: state.datasetSearch.isEmpty
                   ? null

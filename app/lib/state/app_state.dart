@@ -729,6 +729,15 @@ class AppState extends ChangeNotifier {
   /// consultation's description, tags and prompts.
   String datasetSearch = '';
 
+  /// What Dataset Panel 2's search matches, picked above the search field.
+  DatasetSearchField datasetSearchField = DatasetSearchField.descriptionAndTags;
+
+  void setDatasetSearchField(DatasetSearchField field) {
+    datasetSearchField = field;
+    datasetScopeId = null;
+    notifyListeners();
+  }
+
   /// The one consultation Dataset Panel 2 lists, when opened from its
   /// Consultation panel; editing the search lists all again.
   String? datasetScopeId;
@@ -3227,19 +3236,13 @@ class AppState extends ChangeNotifier {
 
   /// The datasets Dataset Panel 2 lists, one per consultation with turns,
   /// by its last turn, newest first: only [datasetScopeId] when set, else
-  /// those whose description, tags or prompts contain [datasetSearch].
+  /// those where [datasetSearchField] contains [datasetSearch], any case.
   List<Conversation> get datasetConsultations {
     final q = datasetSearch.trim().toLowerCase();
     final list = [
       for (final c in [...conversations, ...keptConsultations])
         if (c.turns.isNotEmpty)
-          if (datasetScopeId != null
-              ? c.id == datasetScopeId
-              : q.isEmpty ||
-                    c.title.toLowerCase().contains(q) ||
-                    c.tags.any((t) => t.contains(q)) ||
-                    c.turns.any((t) => t.prompt.toLowerCase().contains(q)))
-            c,
+          if (datasetScopeId != null ? c.id == datasetScopeId : q.isEmpty || datasetSearchField.matches(c, q)) c,
     ]..sort(Conversation.byLastTurn);
     return list;
   }
@@ -3293,6 +3296,7 @@ class AppState extends ChangeNotifier {
   void openDatasetFor(String consultationId) {
     final c = _conversation(consultationId);
     if (c == null) return;
+    datasetSearchField = DatasetSearchField.description;
     datasetSearch = c.displayTitle;
     datasetScopeId = c.id;
     selectedDatasetId = c.id;
@@ -3527,6 +3531,48 @@ class AppScope extends InheritedNotifier<AppState> {
   const AppScope({super.key, required AppState state, required super.child}) : super(notifier: state);
 
   static AppState of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
+}
+
+/// What Dataset Panel 2's search matches, picked in its **Search:** drop-down.
+enum DatasetSearchField {
+  description('Description', 'Search descriptions'),
+  tags('Tags', 'Search tags'),
+  descriptionAndTags('Description & Tags', 'Search descriptions and tags'),
+
+  /// Who shared an imported consultation (D80): their name or email.
+  importSource('Import Source', 'Search by who shared it'),
+
+  /// The prompts of its turns.
+  prompts('Prompts', 'Search prompts'),
+
+  /// Any of the above.
+  all('All', 'Search descriptions, tags, prompts and import sources');
+
+  const DatasetSearchField(this.label, this.hint);
+
+  final String label;
+
+  /// The search field's hint.
+  final String hint;
+
+  /// Whether [c] matches [query], already trimmed and lower case.
+  bool matches(Conversation c, String query) {
+    bool description() => c.displayTitle.toLowerCase().contains(query);
+    bool tags() => c.tags.any((t) => t.contains(query));
+    bool importSource() => switch (c.importedFrom) {
+      final from? => from.name.toLowerCase().contains(query) || from.email.toLowerCase().contains(query),
+      null => false,
+    };
+    bool prompts() => c.turns.any((t) => t.prompt.toLowerCase().contains(query));
+    return switch (this) {
+      DatasetSearchField.description => description(),
+      DatasetSearchField.tags => tags(),
+      DatasetSearchField.descriptionAndTags => description() || tags(),
+      DatasetSearchField.importSource => importSource(),
+      DatasetSearchField.prompts => prompts(),
+      DatasetSearchField.all => description() || tags() || prompts() || importSource(),
+    };
+  }
 }
 
 /// Panel 2's vertical tabs. Each consultation is on exactly one of them.

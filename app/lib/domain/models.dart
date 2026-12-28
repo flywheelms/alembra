@@ -501,6 +501,7 @@ class Conversation {
     this.removedAt,
     this.blindMode = false,
     List<String>? tags,
+    this.importedFrom,
   }) : createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? createdAt ?? DateTime.now(),
        tags = tags ?? [];
@@ -548,6 +549,10 @@ class Conversation {
   /// Dataset view edits them; Panel 2 searches by them (D79).
   final List<String> tags;
 
+  /// Who shared it, when it was imported from another Alembra user (D80);
+  /// null for the user's own. Otherwise it is one of theirs like any other.
+  final ImportSource? importedFrom;
+
   /// A tag as kept: trimmed, single-spaced and lower case; empty when blank.
   static String normalizeTag(String tag) => tag.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
 
@@ -571,6 +576,15 @@ class Conversation {
   String get displayTitle => title.trim().isEmpty ? newConversationTitle : title;
 
   static const newConversationTitle = 'New consultation';
+}
+
+/// Who shared an imported consultation, and when (D80, EP-016).
+class ImportSource {
+  const ImportSource({required this.name, required this.email, required this.sharedAt});
+
+  final String name;
+  final String email;
+  final DateTime sharedAt;
 }
 
 enum PairStatus { pending, approved, excluded }

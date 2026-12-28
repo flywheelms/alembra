@@ -22,6 +22,8 @@ Map<String, Object?> conversationToJson(Conversation c) => {
   'removedAt': _date(c.removedAt),
   'blindMode': c.blindMode,
   'tags': c.tags,
+  if (c.importedFrom case final from?)
+    'importedFrom': {'name': from.name, 'email': from.email, 'sharedAt': _date(from.sharedAt)},
   'turns': [for (final t in c.turns) turnToJson(t)],
 };
 
@@ -39,6 +41,14 @@ Conversation conversationFromJson(Map<String, Object?> j) {
     removedAt: _parse(j['removedAt']),
     blindMode: j['blindMode'] as bool? ?? false,
     tags: [for (final t in j['tags'] as List? ?? const []) '$t'],
+    importedFrom: switch (j['importedFrom']) {
+      final Map<String, Object?> from => ImportSource(
+        name: from['name'] as String? ?? '',
+        email: from['email'] as String? ?? '',
+        sharedAt: _parse(from['sharedAt']) ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+      ),
+      _ => null,
+    },
   );
 }
 
