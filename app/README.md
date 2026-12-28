@@ -32,7 +32,8 @@ To just use the app, run the launcher script. It builds the app (showing any bui
 
 ```bash
 bin/alembra.sh           # Ubuntu desktop
-bin/alembra.sh -web      # Web browser: serves on http://localhost:8484 and opens Chrome
+bin/alembra.sh -web      # Web browser: serves on http://localhost:8484 and opens Chrome;
+                         # refreshing the tab always loads the latest app, rebuilt first if the source changed
 bin/alembra.sh -stop     # Stop the app and the local web server
 bin/alembra.sh --help    # Usage
 ```

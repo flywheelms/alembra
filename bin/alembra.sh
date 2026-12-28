@@ -12,7 +12,7 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: alembra.sh [-web | -stop]
+Usage: alembra.sh [-web | -build-web | -stop]
 
 Build the Alembra client (Flutter) from source, start it, and return to the
 console. Build errors are shown; the running app logs to a file.
@@ -23,7 +23,10 @@ packaged again first (gateway/packaging/build.py), so the app never bundles
 a Local Model Gateway older than itself.
 
   (no argument)   Start the Ubuntu desktop version
-  -web            Start the web version in Chrome (served from localhost)
+  -web            Start the web version in Chrome (served from localhost).
+                  Refreshing the tab always loads the latest app: the server
+                  rebuilds it first when its source has changed.
+  -build-web      Build the web version only (the web server uses this)
   -stop           Stop the app and the local web server
   -h, --help      Show this help
 
@@ -62,6 +65,7 @@ fi
 case "${1:-}" in
   "") mode="desktop" ;;
   -web) mode="web" ;;
+  -build-web) mode="build-web" ;;
   -stop) mode="stop" ;;
   -h | --help)
     usage
@@ -171,26 +175,47 @@ if [[ "$mode" == "desktop" ]]; then
   exit 0
 fi
 
-# Web: build, serve build/web on localhost, and open it in Chrome.
-echo "Building the Alembra web app…"
-flutter build web --wasm "${google[@]}"
+# Builds the web app. Flutter can reuse a cached web build whose plugin list is
+# out of date, which once left Google sign-in unregistered, so its web build
+# folders (the ones with a web plugin list) are removed first and each build
+# starts from the source; the desktop build's cache is kept.
+build_web() {
+  if [[ -d "$app_dir/.dart_tool/flutter_build" ]]; then
+    find "$app_dir/.dart_tool/flutter_build" -mindepth 2 -maxdepth 2 -name web_plugin_registrant.dart -print0 |
+      while IFS= read -r -d '' registrant; do rm -rf "$(dirname "$registrant")"; done
+  fi
+  echo "Building the Alembra web app…"
+  flutter build web --wasm "${google[@]}"
+}
+
+# Used by the web server (bin/serve-web.py) when the source has changed.
+if [[ "$mode" == "build-web" ]]; then
+  build_web
+  exit 0
+fi
+
+# Web: build, serve on localhost, and open it in Chrome. The server rebuilds
+# the app when its source changes and stops the browser caching it, so
+# refreshing the tab always loads the latest app. It is started afresh each
+# time, so it never runs an older copy of serve-web.py.
+build_web
 url="http://localhost:$web_port/"
 pid_file="$state_dir/web.pid"
 if running "$pid_file"; then
-  echo "Reusing the web server already running on $url (PID $(cat "$pid_file"))."
-else
-  log="$state_dir/web.log"
-  pid="$(start_detached "$log" python3 -m http.server "$web_port" --bind 127.0.0.1 --directory "$app_dir/build/web")"
-  echo "$pid" >"$pid_file"
+  stop_pid_file "$pid_file" "the running web server, to start it afresh"
   sleep 1
-  if ! kill -0 "$pid" 2>/dev/null; then
-    rm -f "$pid_file"
-    echo "alembra.sh: the web server did not start (is port $web_port in use? Set ALEMBRA_WEB_PORT). Log: $log" >&2
-    tail -n 5 "$log" >&2
-    exit 1
-  fi
-  echo "Serving the web app on $url (PID $pid). Log: $log"
 fi
+log="$state_dir/web.log"
+pid="$(start_detached "$log" python3 "$script_dir/serve-web.py" "$web_port" "$app_dir" "$script_dir/alembra.sh" -build-web)"
+echo "$pid" >"$pid_file"
+sleep 1
+if ! kill -0 "$pid" 2>/dev/null; then
+  rm -f "$pid_file"
+  echo "alembra.sh: the web server did not start (is port $web_port in use? Set ALEMBRA_WEB_PORT). Log: $log" >&2
+  tail -n 5 "$log" >&2
+  exit 1
+fi
+echo "Serving the web app on $url (PID $pid). Refreshing the tab loads the latest app, rebuilding it first when the source has changed. Log: $log"
 
 browser="${CHROME_EXECUTABLE:-}"
 if [[ -z "$browser" ]]; then
