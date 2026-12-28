@@ -49,19 +49,34 @@ void main() {
     expect(none, findsNothing, reason: 'Pinned lists it');
   });
 
-  testWidgets('New consultation starts one, on Active, and shows it', (tester) async {
+  testWidgets('New consultation from Pinned starts one there, pinned, and shows it', (tester) async {
     await pumpApp(tester);
     final state = appStateOf(tester);
     state.showCollaborationTab(CollaborationTab.pinned); // Pinned does not list the selected one
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('new-consultation')), findsOneWidget, reason: 'Pinned can start one');
     final before = state.conversations.length;
+    final pinnedBefore = state.consultationsIn(CollaborationTab.pinned);
     await tester.tap(find.byKey(const Key('no-consultation-new')));
     await tester.pumpAndSettle();
     expect(state.conversations, hasLength(before + 1));
-    expect(state.collaborationTab, CollaborationTab.active);
+    final created = state.selectedConversation!;
+    expect(state.collaborationTab, CollaborationTab.pinned);
+    expect(state.consultationsIn(CollaborationTab.pinned), [...pinnedBefore, created], reason: 'at the end');
+    expect(state.consultationsIn(CollaborationTab.active), isNot(contains(created)));
     expect(none, findsNothing);
     expect(composer, findsOneWidget);
+  });
+
+  testWidgets('New consultation from Active starts one in Active', (tester) async {
+    await pumpApp(tester);
+    final state = appStateOf(tester);
+    await tester.tap(find.byKey(const Key('new-consultation')));
+    await tester.pumpAndSettle();
+    final created = state.selectedConversation!;
+    expect(created.pinnedOrder, isNull);
+    expect(state.collaborationTab, CollaborationTab.active);
+    expect(state.consultationsIn(CollaborationTab.active), contains(created));
   });
 
   testWidgets('Archived offers no way to start a consultation', (tester) async {
