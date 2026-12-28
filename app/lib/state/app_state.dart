@@ -179,6 +179,37 @@ class AppState extends ChangeNotifier {
   /// public preview never asks (G6).
   bool get signInRequired => services.auth.available && !services.publicPreview && account == null;
 
+  /// On the web after a reload, the remembered account's data stays hidden
+  /// until Google confirms the user from a click (**Continue as …**): the
+  /// browser keeps the account and a local copy, but no token. Desktop renews
+  /// its token silently, so it never asks.
+  bool continueRequired = false;
+
+  /// Confirms the remembered account with Google, from a click, then opens
+  /// the workbench and connects Drive and Firestore. Google offers that
+  /// account; choosing another is refused. Nothing of the account is shown
+  /// until Google confirms it, even offline: the screen then says Google
+  /// cannot be reached, and Continue tries again.
+  Future<void> continueAsAccount() async {
+    if (signingIn || account == null) return;
+    signingIn = true;
+    signInError = null;
+    notifyListeners();
+    try {
+      await services.auth.accessToken(interactive: true);
+      continueRequired = false;
+      unawaited(connectDrive());
+      connectFirestore();
+    } on SignInException catch (e) {
+      if (!e.cancelled) signInError = e.message;
+    } on Object catch (e) {
+      signInError = unexpectedSignInError(e);
+    } finally {
+      signingIn = false;
+      notifyListeners();
+    }
+  }
+
   /// The user chose **Non-functional UX Review** on Initial Setup: the
   /// workbench on sample data, without signing in, for this session.
   bool uxReview = false;
@@ -519,6 +550,7 @@ class AppState extends ChangeNotifier {
     }
     await _openKnowledgeFor(null);
     signInError = null;
+    continueRequired = false;
     driveStatus = DriveStatus.notConnected;
     driveFolder = null;
     driveError = null;
@@ -760,12 +792,15 @@ class AppState extends ChangeNotifier {
     selectedCheckpointVersion = checkpoints.firstOrNull?.version;
     selectedMemorySourceId = memorySources.firstOrNull?.id;
     selectedStewardItemId = stewardQueue.firstOrNull?.id;
+    // On the web, a remembered account with no token waits for Continue.
+    continueRequired =
+        onWeb && account != null && !uxReview && services.auth.available && await services.auth.accessToken() == null;
     loaded = true;
     notifyListeners();
     // Connection health is checked on startup (docs/UX_Layout.md, Connection health).
     unawaited(checkAllHealth());
     unawaited(refreshCloudCost());
-    if (account != null) {
+    if (account != null && !continueRequired) {
       unawaited(connectDrive());
       connectFirestore();
     }

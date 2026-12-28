@@ -71,6 +71,7 @@ gcloud firestore databases create --database="(default)" --location=nam5 --type=
 
 - [x] **Erase this device's copy when signing out** erases the local copy of settings and the Model Inventory too, keeping the device's own settings; the next sign-in takes Firestore's.
 - [x] **Docs:** FirestoreSchema.md, GoogleDrive.md (What is stored where), privacy.html, index.html, UX_Layout.md, KnowledgeCloudArchitecture.md, and D75 replacing D50's plan for configuration.
+- [x] **Continue as … on the web after a reload** (D78): the remembered account's data stays hidden until Google confirms the user from a click; then Drive and Firestore connect. **Not you? Sign out** leads to the sign-in screen. Desktop never asks. *Tests: `test/continue_screen_test.dart`.*
 - [x] **One click allows Drive and Firestore:** either section's **Allow access** calls `AppState.allowGoogleAccess`, which renews the shared token (or asks for every scope again when Firestore lacks `datastore`) and connects both. On the web, Google offers the signed-in account. Choosing another account signs out and stops the Firestore sync. *Tests: `test/firestore_app_test.dart`.*
 - [x] **Verified on desktop** against the tester's project (`alembra`), 2026-12-27: after **Allow access**, Firestore Studio shows `users/<id>/settings/app` and the `roster` collection.
 - [x] **Verified on the web** against the same project, 2026-12-27: signed in, **Connected**, and a Blind Mode change on either the web or the desktop app reaches the other.
