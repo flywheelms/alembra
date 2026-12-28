@@ -2160,8 +2160,14 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Selects consultation [conversationId] at its last turn, and shows the
+  /// Panel 2 tab that lists it (Active, Pinned or Archived), so Panel 3 shows
+  /// it wherever it was opened from: the Dataset view, the command palette.
   void selectConversation(String conversationId) {
     final c = conversations.firstWhere((c) => c.id == conversationId);
+    if (!collaborationTab.lists(c)) {
+      collaborationTab = CollaborationTab.values.where((t) => t.lists(c)).firstOrNull ?? collaborationTab;
+    }
     selectTurn(c.id, c.turns.isEmpty ? '' : c.turns.last.id);
   }
 
