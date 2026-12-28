@@ -39,6 +39,7 @@ class FakeAuth implements AuthService {
   void finish([Object result = ada]) {
     if (result is GoogleAccount) {
       remembered = result;
+      token ??= 'ya29.good'; // Signing in gives a token for every scope.
       pending!.complete(result);
     } else {
       pending!.completeError(result);

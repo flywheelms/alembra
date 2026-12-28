@@ -350,7 +350,8 @@ class _FirestoreSectionState extends State<_FirestoreSection> {
               if (status.state == FirestoreState.accessNeeded)
                 FilledButton.icon(
                   key: const Key('allow-firestore'),
-                  onPressed: state.allowFirestoreAccess,
+                  // One click allows Drive and Firestore together.
+                  onPressed: state.allowGoogleAccess,
                   icon: const Icon(Icons.key_outlined, size: 16),
                   label: const Text('Allow access'),
                 ),
@@ -558,7 +559,8 @@ class _GoogleDriveSection extends StatelessWidget {
               if (state.driveStatus == DriveStatus.accessNeeded)
                 FilledButton.icon(
                   key: const Key('allow-drive'),
-                  onPressed: () => state.connectDrive(interactive: true),
+                  // One click allows Drive and Firestore together.
+                  onPressed: state.allowGoogleAccess,
                   icon: const Icon(Icons.key_outlined, size: 16),
                   label: const Text('Allow access'),
                 ),

@@ -1,6 +1,7 @@
 // The Account view's Firestore section (D75): entering the project ID
 // connects, and settings then follow the user through their own Firestore.
 
+import 'package:alembra/data/auth/auth_service.dart';
 import 'package:alembra/data/firestore/config_sync.dart';
 import 'package:alembra/data/firestore/firestore_project.dart';
 import 'package:alembra/data/mock/mock_firestore.dart';
@@ -98,6 +99,69 @@ void main() {
     expect(appState(tester).firestoreStatus.state, FirestoreState.accessNeeded);
     expect(find.byKey(const Key('allow-firestore')), findsOneWidget);
     appState(tester).services.configSync!.disconnect();
+  });
+
+  testWidgets('on the web after a reload, one Allow access connects Drive and Firestore', (tester) async {
+    final firestore = FakeFirestore();
+    final drive = FakeDrive();
+    final auth = FakeAuth(remembered: ada)..token = null; // no token until a click
+    await pumpApp(
+      tester,
+      fastServices(
+        auth: auth,
+        driveRoot: driveRootOn(drive, auth),
+        configSync: (local, store) =>
+            ConfigSync(local: local, store: store, resetLocal: () {}, pollInterval: const Duration(days: 1)),
+        firestoreProject: MemoryFirestoreProjectStore('alembra'),
+        firestoreHttp: Dio()..httpClientAdapter = firestore,
+      ),
+    );
+    await settleDrive(tester);
+    await settle(tester);
+    await showAccount(tester);
+    final state = appState(tester);
+    expect(state.driveStatus, DriveStatus.accessNeeded);
+    expect(state.firestoreStatus.state, FirestoreState.accessNeeded);
+    expect(state.googleAccessNeeded, isTrue);
+    expect(find.byKey(const Key('allow-drive')), findsOneWidget);
+    expect(find.byKey(const Key('allow-firestore')), findsOneWidget);
+
+    // One click, on either button, allows both.
+    await tester.tap(find.byKey(const Key('allow-drive')));
+    await tester.pump();
+    auth.finish(ada);
+    await settleDrive(tester);
+    await settle(tester);
+    expect(state.driveStatus, DriveStatus.ready);
+    expect(state.firestoreStatus.state, FirestoreState.ready);
+    expect(state.googleAccessNeeded, isFalse);
+    expect(find.byKey(const Key('allow-drive')), findsNothing);
+    expect(find.byKey(const Key('allow-firestore')), findsNothing);
+    state.services.configSync!.disconnect();
+  });
+
+  testWidgets('a different account chosen while allowing access signs out', (tester) async {
+    final auth = FakeAuth(remembered: ada)..token = null;
+    await pumpApp(
+      tester,
+      fastServices(
+        auth: auth,
+        driveRoot: driveRootOn(FakeDrive(), auth),
+        configSync: (local, store) =>
+            ConfigSync(local: local, store: store, resetLocal: () {}, pollInterval: const Duration(days: 1)),
+        firestoreProject: MemoryFirestoreProjectStore('alembra'),
+        firestoreHttp: Dio()..httpClientAdapter = FakeFirestore(),
+      ),
+    );
+    await settleDrive(tester);
+    await settle(tester);
+    await showAccount(tester);
+    await tester.tap(find.byKey(const Key('allow-firestore')));
+    await tester.pump();
+    auth.finish(const GoogleAccount(id: 'other', email: 'bob@example.com', name: 'Bob'));
+    await tester.pumpAndSettle();
+    expect(appState(tester).account, isNull);
+    expect(appState(tester).signInError, contains('Allow access as ${ada.email}'));
   });
 
   testWidgets("another device's change keeps this device's connection health", (tester) async {
