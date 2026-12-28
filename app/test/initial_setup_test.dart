@@ -5,6 +5,7 @@
 import 'package:alembra/data/auth/auth_service.dart';
 import 'package:alembra/data/auth/configurable_auth.dart';
 import 'package:alembra/data/auth/prefs_account_store.dart';
+import 'package:alembra/data/firestore/firestore_project.dart';
 import 'package:alembra/state/app_state.dart';
 import 'package:alembra/ui/initial_setup_screen.dart';
 import 'package:alembra/ui/links.dart';
@@ -46,11 +47,15 @@ class FakeChecker implements OAuthClientChecker {
   }
 }
 
+const projectId = 'alembra-test';
+
 /// Answers Initial Setup's first question: a first device, or one more
-/// for a Google Cloud project set up on [another] device.
-Future<void> choosePath(WidgetTester tester, {bool another = false}) async {
+/// for a Google Cloud project set up on [another] device. Then types the
+/// project ID, unless [project] is null.
+Future<void> choosePath(WidgetTester tester, {bool another = false, String? project = projectId}) async {
   await tester.tap(find.byKey(Key(another ? 'setup-another-device' : 'setup-first-device')));
   await tester.pumpAndSettle();
+  if (project != null) await tester.enterText(find.byKey(const Key('setup-project')), project);
 }
 
 void main() {
@@ -80,6 +85,7 @@ void main() {
     expect(find.byKey(const Key('setup-client-secret')), findsOneWidget, reason: 'a Desktop client has a secret');
     expect(find.text(setupScopesLine), findsOneWidget, reason: 'one line for Manually add scopes');
     expect(setupScopesLine, contains(GoogleScopes.driveFile));
+    expect(setupScopesLine, contains(GoogleScopes.datastore), reason: 'Firestore, in the same paste');
     expect(find.text('Alembra'), findsNWidgets(2), reason: 'the app and client names to paste');
     expect(find.byKey(const Key('client-name')), findsOneWidget, reason: 'the client is named Alembra');
     expect(find.textContaining('AI-powered agent'), findsOneWidget);
@@ -87,13 +93,15 @@ void main() {
     expect(find.byKey(const Key('web-origin')), findsNothing);
     expect(find.byKey(const Key('setup-privacy')), findsOneWidget);
     expect(find.byKey(const Key('setup-terms')), findsOneWidget);
-    for (final part in ['setup-3a', 'setup-3b', 'setup-3c', 'setup-3d', 'setup-4']) {
+    for (final part in ['setup-3a', 'setup-3b', 'setup-4a', 'setup-4b', 'setup-4c', 'setup-4d', 'setup-client']) {
       expect(find.byKey(Key(part)), findsOneWidget);
     }
 
     for (final label in [
       'Open Google Cloud',
       'Open the Google Drive API',
+      'Open the Cloud Firestore API',
+      'Open Firestore',
       'Open Google Auth Platform',
       'Open Audience',
       'Open Data Access',
@@ -106,6 +114,8 @@ void main() {
     expect(opened, [
       SetupLinks.createProject,
       SetupLinks.driveApi,
+      SetupLinks.firestoreApi,
+      SetupLinks.firestore,
       SetupLinks.authPlatform,
       SetupLinks.audience,
       SetupLinks.dataAccess,
@@ -162,6 +172,74 @@ void main() {
     expect(find.byType(SignInScreen), findsOneWidget);
   });
 
+  group('the project ID', () {
+    Future<MemoryFirestoreProjectStore> open(WidgetTester tester, {bool another = false}) async {
+      final projects = MemoryFirestoreProjectStore();
+      await pumpApp(
+        tester,
+        fastServices(auth: await tester.runAsync(setupAuth) as ConfigurableAuth, firestoreProject: projects),
+      );
+      appState(tester).simulatePlatform(web: true);
+      await tester.pumpAndSettle();
+      await choosePath(tester, another: another, project: null);
+      return projects;
+    }
+
+    Future<void> save(WidgetTester tester) async {
+      await tester.ensureVisible(find.byKey(const Key('setup-save')));
+      await tester.tap(find.byKey(const Key('setup-save')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the first time, a Turn on Firestore step comes before sign-in is set up', (tester) async {
+      await open(tester);
+      expect(find.text('Turn on Firestore'), findsOneWidget);
+      expect(find.textContaining('Standard Edition'), findsWidgets);
+      expect(find.textContaining('Restrictive'), findsWidgets);
+      expect(find.textContaining('nam5'), findsOneWidget);
+      expect(find.text('Paste the project ID and the client here'), findsOneWidget);
+    });
+
+    testWidgets('is required, checked, and kept for Firestore', (tester) async {
+      final projects = await open(tester);
+      await tester.enterText(find.byKey(const Key('setup-client-id')), webId);
+      await save(tester);
+      expect(find.text('Paste the project ID.'), findsOneWidget);
+      expect(find.byType(InitialSetupScreen), findsOneWidget);
+
+      await tester.enterText(find.byKey(const Key('setup-project')), 'My Project');
+      await save(tester);
+      expect(find.textContaining('A project ID has 6 to 30 lowercase letters'), findsOneWidget);
+      expect(projects.projectId, isEmpty);
+
+      await tester.enterText(find.byKey(const Key('setup-project')), ' $projectId ');
+      await save(tester);
+      expect(projects.projectId, projectId);
+      expect(find.byType(SignInScreen), findsOneWidget);
+    });
+
+    testWidgets('a pasted JSON file fills it in', (tester) async {
+      final projects = await open(tester);
+      await tester.enterText(
+        find.byKey(const Key('setup-client-id')),
+        '{"web":{"client_id":"$webId","project_id":"alembra-12345"}}',
+      );
+      await save(tester);
+      expect(projects.projectId, 'alembra-12345');
+      expect(find.byType(SignInScreen), findsOneWidget);
+    });
+
+    testWidgets('adding a device asks for it again, pointing at the other device', (tester) async {
+      final projects = await open(tester, another: true);
+      expect(find.byKey(const Key('setup-project')), findsOneWidget);
+      expect(find.textContaining('same project as on your other device'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('setup-project')), projectId);
+      await tester.enterText(find.byKey(const Key('setup-client-id')), webId);
+      await save(tester);
+      expect(projects.projectId, projectId);
+    });
+  });
+
   group('another device', () {
     testWidgets('Initial Setup first asks whether Alembra was set up before', (tester) async {
       await pumpApp(tester, fastServices(auth: await tester.runAsync(setupAuth) as ConfigurableAuth));
@@ -169,7 +247,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Have you set up Alembra before?'), findsOneWidget);
       expect(find.textContaining('Add this browser to the Google Cloud project'), findsOneWidget);
-      for (final key in ['setup-3a', 'setup-4', 'setup-client-id']) {
+      for (final key in ['setup-3a', 'setup-client', 'setup-project', 'setup-client-id']) {
         expect(find.byKey(Key(key)), findsNothing, reason: 'no steps until the user answers');
       }
       expect(find.byKey(const Key('start-ux-review')), findsOneWidget);
@@ -188,11 +266,11 @@ void main() {
       expect(find.textContaining('Adding this browser'), findsOneWidget);
       expect(find.text('Add this browser'), findsOneWidget);
       expect(find.text('Initial Setup'), findsNothing);
-      for (final key in ['setup-3a', 'setup-3b', 'setup-3c', 'setup-3d']) {
+      for (final key in ['setup-3a', 'setup-3b', 'setup-4a', 'setup-4b', 'setup-4c', 'setup-4d']) {
         expect(find.byKey(Key(key)), findsNothing, reason: 'the project is already set up');
       }
       expect(find.text('Open Google Cloud'), findsNothing);
-      expect(find.byKey(const Key('setup-4')), findsOneWidget);
+      expect(find.byKey(const Key('setup-client')), findsOneWidget);
       expect(find.byKey(const Key('web-origin')), findsOneWidget);
       expect(find.textContaining('project you set up on your other device'), findsOneWidget);
       expect(find.textContaining('for step 2'), findsOneWidget, reason: 'the steps are numbered 1 and 2');
@@ -231,11 +309,11 @@ void main() {
       await pumpApp(tester, fastServices(auth: await tester.runAsync(setupAuth) as ConfigurableAuth));
       appState(tester).simulatePlatform(web: true);
       await tester.pumpAndSettle();
-      await choosePath(tester, another: true);
+      await choosePath(tester, another: true, project: null);
       await tester.tap(find.byKey(const Key('setup-change-path')));
       await tester.pumpAndSettle();
       expect(find.text('Have you set up Alembra before?'), findsOneWidget);
-      await choosePath(tester);
+      await choosePath(tester, project: null);
       expect(find.textContaining('Setting up Alembra for the first time'), findsOneWidget);
       expect(find.byKey(const Key('setup-3a')), findsOneWidget);
     });
@@ -344,6 +422,14 @@ void main() {
         store.clients,
         const GoogleOAuthConfig(desktopClientId: desktopId, desktopClientSecret: 'GOCSPX-fromfile'),
       );
+    });
+
+    test("the file's project ID is read, when it is one", () {
+      expect(projectIdFromClientJson('{"installed":{"client_id":"$desktopId","project_id":"alembra"}}'), 'alembra');
+      expect(projectIdFromClientJson('{"web":{"client_id":"$webId","project_id":"alembra-12345"}}'), 'alembra-12345');
+      expect(projectIdFromClientJson('{"web":{"client_id":"$webId","project_id":"Not A Project"}}'), isNull);
+      expect(projectIdFromClientJson(desktopId), isNull);
+      expect(projectIdFromClientJson('{not json'), isNull);
     });
 
     testWidgets("a Web client's file on the desktop says which client to create", (tester) async {

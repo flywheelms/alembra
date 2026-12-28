@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/auth/auth_service.dart';
+import '../data/firestore/firestore_project.dart';
 import '../state/app_state.dart';
 import 'brand.dart';
 import 'links.dart';
@@ -22,6 +23,8 @@ class InitialSetupScreen extends StatefulWidget {
 abstract final class SetupLinks {
   static const createProject = 'https://console.cloud.google.com/projectcreate';
   static const driveApi = 'https://console.cloud.google.com/apis/library/drive.googleapis.com';
+  static const firestoreApi = 'https://console.cloud.google.com/apis/library/firestore.googleapis.com';
+  static const firestore = 'https://console.cloud.google.com/firestore';
   static const authPlatform = 'https://console.cloud.google.com/auth/overview';
   static const audience = 'https://console.cloud.google.com/auth/audience';
   static const dataAccess = 'https://console.cloud.google.com/auth/scopes';
@@ -35,14 +38,18 @@ const setupScopes = [
   'https://www.googleapis.com/auth/userinfo.email',
   'https://www.googleapis.com/auth/userinfo.profile',
   GoogleScopes.driveFile,
+  GoogleScopes.datastore,
 ];
 
 /// [setupScopes] as one line, for the console's **Manually add scopes** box.
 final setupScopesLine = setupScopes.join(', ');
 
 class _InitialSetupScreenState extends State<InitialSetupScreen> {
+  final _project = TextEditingController();
+  var _projectShown = false;
   final _clientId = TextEditingController();
   final _secret = TextEditingController();
+  String? _projectError;
   String? _idError;
   String? _secretError;
   String? _saveError;
@@ -60,7 +67,17 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
   bool? _anotherDevice;
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // A project ID kept earlier, as when setup is opened again.
+    if (_projectShown) return;
+    _projectShown = true;
+    _project.text = AppScope.of(context).firestoreProjectId;
+  }
+
+  @override
   void dispose() {
+    _project.dispose();
     _clientId.dispose();
     _secret.dispose();
     super.dispose();
@@ -80,6 +97,8 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
   Future<void> _save(AppState state, {bool checked = false}) async {
     final web = state.onWeb;
     // The whole file from Download JSON fills both fields.
+    // The file also names the project, whose Firestore holds the settings.
+    if (projectIdFromClientJson(_clientId.text) case final project?) _project.text = project;
     if (parseClientJson(_clientId.text) case final file?) {
       final id = web ? file.webClientId : file.desktopClientId;
       if (id.isEmpty) {
@@ -95,12 +114,13 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
       if (!web) _secret.text = file.desktopClientSecret;
     }
     setState(() {
+      _projectError = checkProjectId(_project.text);
       _idError = checkClientId(_clientId.text);
       _secretError = web ? null : checkClientSecret(_secret.text);
       _saveError = null;
       _unverified = false;
     });
-    if (_idError != null || _secretError != null) return;
+    if (_projectError != null || _idError != null || _secretError != null) return;
     if (!checked) {
       setState(() => _checking = true);
       final result = await state.services.clientChecker.check(
@@ -114,7 +134,7 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
           case ClientCheck.unknownClient:
             _idError =
                 'Google does not recognize this client ID. Check that you copied all of it, from the client '
-                'you created in step ${_anotherDevice == true ? 1 : 4}. If you created it just now, Google can take from a few minutes to a '
+                'you created in step ${_anotherDevice == true ? 1 : 5}. If you created it just now, Google can take from a few minutes to a '
                 'few hours to recognize it.';
             _unverified = true;
           case ClientCheck.wrongSecret:
@@ -142,6 +162,7 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
           );
     setState(() => _saving = true);
     try {
+      await state.setFirestoreProject(_project.text);
       await state.saveOAuthClients(clients);
     } on Object catch (e) {
       if (mounted) setState(() => _saveError = 'Alembra could not keep the client on this device: $e');
@@ -150,7 +171,7 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
     }
   }
 
-  /// The step that creates the client this device signs in with: step 4 the
+  /// The step that creates the client this device signs in with: step 5 the
   /// first time, step 1 when the project was set up on another device.
   Widget _clientStep(int number, {required bool web, required bool anotherDevice}) => _Step(
     number: number,
@@ -159,7 +180,7 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
         ? 'The client lets this web page sign you in with your project.'
         : 'The client lets this desktop app sign you in with your project.',
     extra: _Part(
-      key: const Key('setup-4'),
+      key: const Key('setup-client'),
       link: ('Open Clients', SetupLinks.createClient),
       actions: [
         if (anotherDevice)
@@ -193,15 +214,37 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
     final theme = Theme.of(context);
     return _Step(
       number: number,
-      title: 'Paste the client here',
-      body: web
-          ? 'Alembra checks it with Google, then keeps it in this browser only.'
-          : 'Alembra checks it with Google, then keeps it on this computer only: the ID in Alembra\'s '
-                'settings, and the secret in your system\'s credential store.',
+      title: 'Paste the project ID and the client here',
+      body: [
+        web
+            ? 'Alembra checks the client with Google, then keeps both in this browser only.'
+            : "Alembra checks the client with Google, then keeps both on this computer only: the IDs in Alembra's "
+                  "settings, and the secret in your system's credential store.",
+        "When you sign in, Alembra connects to the project's Firestore. If something is missing, "
+            'Account → Firestore says what.',
+      ].join(' '),
       extra: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: 8),
+          TextField(
+            key: const Key('setup-project'),
+            controller: _project,
+            enabled: canSave && !_saving && !_checking,
+            decoration: InputDecoration(
+              labelText: 'Google Cloud project ID',
+              hintText: 'alembra-12345',
+              helperText: _anotherDevice == true
+                  ? 'The same project as on your other device: its Account view shows the ID under Firestore.'
+                  : 'Shown on the Google Cloud console\'s home page, and in its address bar after ?project=.',
+              helperMaxLines: 2,
+              errorMaxLines: 3,
+              errorText: _projectError,
+              border: const OutlineInputBorder(),
+              isDense: true,
+            ),
+          ),
+          const SizedBox(height: 12),
           TextField(
             key: const Key('setup-client-id'),
             controller: _clientId,
@@ -292,7 +335,7 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
           'setup-first-device',
           Icons.add_circle_outline,
           'No, this is my first time',
-          'Create a Google Cloud project for Alembra and set up Google sign-in. About ten minutes.',
+          'Create a Google Cloud project for Alembra, turn on Firestore, and set up Google sign-in. About fifteen minutes.',
           false,
         ),
       ],
@@ -373,6 +416,50 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
                   ),
                   _Step(
                     number: 3,
+                    title: 'Turn on Firestore',
+                    body:
+                        'Firestore keeps your settings and Model Inventory, so they follow you to every device. '
+                        'The first database in a project is free, and Alembra uses a tiny part of its free quota.',
+                    extra: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _Part(
+                          key: const Key('setup-3a'),
+                          label: 'a',
+                          title: 'Turn on the Cloud Firestore API',
+                          actions: const [
+                            'Check that the project picker at the top shows the project from step 1.',
+                            'Click **Enable**. Google confirms with **Enabled APIs: Firestore API**.',
+                          ],
+                          link: ('Open the Cloud Firestore API', SetupLinks.firestoreApi),
+                        ),
+                        _Part(
+                          key: const Key('setup-3b'),
+                          label: 'b',
+                          title: 'Create the database',
+                          actions: const [
+                            'Click **Create database**.',
+                            'For **Database ID**, leave **(default)**.',
+                            'For **Select your edition**, choose **Standard Edition**. Ignore **Need to access '
+                                'Firestore using Datastore APIs?**',
+                            'For **Security rules**, choose **Restrictive**.',
+                            'Leave **Enable real-time updates** as it is.',
+                            'For **Location type**, choose **Multi-region**, and a multi-region near you, such as '
+                                '**nam5 (United States)**. You cannot change it later.',
+                            'Leave **Show disaster recovery settings** and **Show encryption options** closed.',
+                            'Click **Create Database**.',
+                          ],
+                          note:
+                              'The page does not ask for a mode: Standard Edition makes the Native mode database '
+                              "Alembra needs. Restrictive rules block only Firebase's app libraries; Alembra uses "
+                              'your own Google sign-in.',
+                          link: ('Open Firestore', SetupLinks.firestore),
+                        ),
+                      ],
+                    ),
+                  ),
+                  _Step(
+                    number: 4,
                     title: 'Set up Google sign-in for the project',
                     body:
                         'Four short parts in Google Auth Platform. Check that the project picker at the top of the '
@@ -381,7 +468,7 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _Part(
-                          key: const Key('setup-3a'),
+                          key: const Key('setup-4a'),
                           label: 'a',
                           title: 'Describe the app',
                           actions: const [
@@ -398,7 +485,7 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
                           link: ('Open Google Auth Platform', SetupLinks.authPlatform),
                         ),
                         _Part(
-                          key: const Key('setup-3b'),
+                          key: const Key('setup-4b'),
                           label: 'b',
                           title: 'Add yourself as a test user',
                           actions: const [
@@ -412,7 +499,7 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
                           link: ('Open Audience', SetupLinks.audience),
                         ),
                         _Part(
-                          key: const Key('setup-3c'),
+                          key: const Key('setup-4c'),
                           label: 'c',
                           title: 'Add the scopes Alembra asks for',
                           actions: const [
@@ -423,12 +510,13 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
                           ],
                           extras: {1: _Copyable(setupScopesLine, key: const Key('setup-scopes'))},
                           note:
-                              'Your identity, and only the files Alembra creates in your Drive. All four are '
-                              'non-sensitive, so Google does not need to review the app.',
+                              'Your identity, only the files Alembra creates in your Drive, and Firestore in this '
+                              'project. Google counts the Firestore scope as sensitive, but while the app is in '
+                              'Testing, Google does not need to review it.',
                           link: ('Open Data Access', SetupLinks.dataAccess),
                         ),
                         _Part(
-                          key: const Key('setup-3d'),
+                          key: const Key('setup-4d'),
                           label: 'd',
                           title: "Link Alembra's privacy policy and terms",
                           actions: const [
@@ -453,13 +541,13 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
                       ],
                     ),
                   ),
-                  _clientStep(4, web: web, anotherDevice: false),
-                  _pasteStep(5, state, web: web, canSave: canSave),
+                  _clientStep(5, web: web, anotherDevice: false),
+                  _pasteStep(6, state, web: web, canSave: canSave),
                 ],
                 if (_anotherDevice == true) ...[
                   Text(
-                    'Your project already has the Google Drive API on, and Google sign-in set up with you as a test '
-                    'user, so only this ${web ? 'browser' : 'computer'} needs a client of its own.',
+                    'Your project already has the Google Drive API and Firestore on, and Google sign-in set up with '
+                    'you as a test user, so only this ${web ? 'browser' : 'computer'} needs a client of its own.',
                     style: muted,
                   ),
                   const SizedBox(height: 16),

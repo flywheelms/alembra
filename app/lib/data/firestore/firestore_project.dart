@@ -3,6 +3,8 @@
 /// A project ID is not a secret; it never goes to Drive or a log.
 library;
 
+import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 abstract interface class FirestoreProjectStore {
@@ -50,6 +52,23 @@ String? checkProjectId(String id) {
   if (!RegExp(r'^[a-z][a-z0-9-]{4,28}[a-z0-9]$').hasMatch(trimmed)) {
     return 'A project ID has 6 to 30 lowercase letters, digits and hyphens, such as alembra-12345. '
         'It is shown on the Google Cloud console\'s home page.';
+  }
+  return null;
+}
+
+/// The project ID in the JSON file the console downloads for an OAuth client
+/// (**Download JSON**), when the user pastes the whole file; null otherwise.
+String? projectIdFromClientJson(String text) {
+  final trimmed = text.trim();
+  if (!trimmed.startsWith('{')) return null;
+  try {
+    final json = jsonDecode(trimmed);
+    if (json is! Map) return null;
+    for (final kind in ['installed', 'web']) {
+      if (json[kind] case {'project_id': final String id} when checkProjectId(id) == null) return id;
+    }
+  } on FormatException {
+    return null;
   }
   return null;
 }

@@ -206,6 +206,7 @@ class AppState extends ChangeNotifier {
     if (account != null) {
       await _openKnowledgeFor(account);
       unawaited(connectDrive());
+      connectFirestore();
     }
     notifyListeners();
   }

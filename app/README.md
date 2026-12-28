@@ -18,7 +18,7 @@ flutter run -d chrome    # Web browser
 
 `flutter run` keeps the terminal busy and supports hot reload, which suits development.
 
-**Google sign-in** (D49, Consultation C3) needs Alembra's OAuth clients, given with `--dart-define`. With them it opens on the sign-in screen. Without them it opens on **Initial Setup**, which asks whether you set up Alembra before. If so, on another device, you only create this device's client in the same Google Cloud project and paste it in; if not, it walks you through creating your own project and OAuth client and pasting it in (kept on this device). Or it opens the workbench as a **Non-functional UX Review** on sample data:
+**Google sign-in** (D49, Consultation C3) needs Alembra's OAuth clients, given with `--dart-define`. With them it opens on the sign-in screen. Without them it opens on **Initial Setup**, which asks whether you set up Alembra before. If so, on another device, you only create this device's client in the same Google Cloud project and paste it in with the project ID; if not, it walks you through creating your own project, turning on Firestore, and creating an OAuth client, then pasting the client and the project ID in (kept on this device). Or it opens the workbench as a **Non-functional UX Review** on sample data:
 
 ```bash
 flutter run -d linux \
