@@ -90,6 +90,33 @@ void main() {
     expect(ids(next, CollaborationTab.pinned), after);
   });
 
+  test('one started in Pinned stays in Pinned, in the next session too', () async {
+    final store = MockKnowledgeCloudService();
+    final state = await stateOn(store);
+    state.setView(AppView.consultation);
+    state.showCollaborationTab(CollaborationTab.pinned);
+    state.newConversation();
+    final id = state.selectedConversationId!;
+    expect(state.sendPrompt('Pinned from the start'), isNull);
+    await waitForStreams(state);
+    expect(ids(state, CollaborationTab.pinned).last, id);
+    expect(ids(state, CollaborationTab.active), isNot(contains(id)));
+
+    await Future<void>.delayed(Duration.zero);
+    final next = await stateOn(store);
+    expect(ids(next, CollaborationTab.pinned).last, id);
+    expect(ids(next, CollaborationTab.active), isNot(contains(id)));
+  });
+
+  test('Ctrl+N from another view starts one in Active', () async {
+    final state = await stateOn(MockKnowledgeCloudService());
+    state.showCollaborationTab(CollaborationTab.pinned);
+    state.setView(AppView.roster);
+    state.newConversation();
+    expect(state.selectedConversation!.pinnedOrder, isNull);
+    expect(state.collaborationTab, CollaborationTab.active);
+  });
+
   test('a move to the same place, or out of range, changes nothing', () async {
     final state = await stateOn(MockKnowledgeCloudService());
     final before = ids(state, CollaborationTab.pinned);

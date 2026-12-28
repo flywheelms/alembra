@@ -2288,12 +2288,17 @@ class AppState extends ChangeNotifier {
   /// or Pinned, never while Panel 2 shows Archived.
   bool get canStartConsultation => !(view == AppView.consultation && collaborationTab == CollaborationTab.archived);
 
+  /// Starts a consultation where it was asked for: started while Panel 2
+  /// shows Pinned, it is pinned at the end of Pinned and stays there, in
+  /// later sessions too; otherwise it opens in Active.
   void newConversation() {
+    final pinned = view == AppView.consultation && collaborationTab == CollaborationTab.pinned;
     final c = Conversation(
       id: _uniqueId('c'),
       title: '',
       turns: [],
       activeSince: DateTime.now(),
+      pinnedOrder: pinned ? conversations.map((c) => c.pinnedOrder ?? -1).fold(-1, max) + 1 : null,
       blindMode: config.blindModeDefault,
     );
     conversations.insert(0, c);
@@ -2303,7 +2308,7 @@ class AppState extends ChangeNotifier {
     activeResponseIndex = 0;
     _lastModelIndex = 0;
     view = AppView.consultation;
-    collaborationTab = CollaborationTab.active;
+    collaborationTab = pinned ? CollaborationTab.pinned : CollaborationTab.active;
     notifyListeners();
   }
 
