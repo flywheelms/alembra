@@ -446,15 +446,6 @@ class ConsultationDetail extends StatelessWidget {
           title: state.selectedConversation?.displayTitle ?? Conversation.newConversationTitle,
           titleWidget: const _ConsultationTitle(),
           actions: [
-            if (state.isStreaming)
-              Tooltip(
-                message: keyHint(context, 'Stop responses', AppShortcut.stopResponses),
-                child: TextButton.icon(
-                  onPressed: state.stopStreaming,
-                  icon: const Icon(Icons.stop_circle_outlined, size: 16),
-                  label: const Text('Stop'),
-                ),
-              ),
             IconButton(
               key: const Key('share-consultation'),
               tooltip: 'Share this consultation',
@@ -1609,9 +1600,24 @@ class _ComposerState extends State<_Composer> {
     }
   }
 
+  /// Puts the prompt Stop handed back into the composer, ahead of anything
+  /// typed since.
+  void _takeReturnedPrompt(AppState state) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final prompt = state.takeReturnedPrompt();
+      if (prompt == null) return;
+      final typed = _controller.text.trim();
+      _controller.text = typed.isEmpty ? prompt : '$prompt\n\n$typed';
+      _controller.selection = TextSelection.collapsed(offset: _controller.text.length);
+      WorkbenchFocus.maybeOf(context)?.composer.requestFocus();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
+    if (state.hasReturnedPrompt) _takeReturnedPrompt(state);
     final count = state.consultRoster.length;
     final reachable = count - state.unreachableInConsultRoster.length;
     if (_voice.active && speechUsesCloud && state.offlineLock) {
@@ -1688,17 +1694,27 @@ class _ComposerState extends State<_Composer> {
                 ),
               ),
               const SizedBox(width: 8),
-              Tooltip(
-                message:
-                    state.consultBlocker ??
-                    (_longEnough
-                        ? keyHint(context, 'Send to the Active Roster', AppShortcut.sendPrompt)
-                        : 'Type at least ${AppState.minPromptLength} characters.'),
-                child: FilledButton.icon(
-                  key: const Key('send'),
-                  onPressed: _checking || state.consultBlocker != null || !_longEnough ? null : () => _send(state),
-                  icon: Icon(_checking ? Icons.hourglass_top : Icons.send, size: 16),
-                  label: Text(_checking ? 'Checking…' : 'Consult'),
+              IntrinsicWidth(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Stop withdraws the turn Consult sent, until its
+                    // Distillation has finished.
+                    Tooltip(
+                      message: state.stoppableTurn != null
+                          ? keyHint(context, 'Stop every model and return the prompt', AppShortcut.stopResponses)
+                          : 'Stop works after Consult, until the Distillation is complete',
+                      child: OutlinedButton.icon(
+                        key: const Key('stop-consultation'),
+                        onPressed: state.stoppableTurn == null ? null : state.stopConsultation,
+                        icon: const Icon(Icons.stop_circle_outlined, size: 16),
+                        label: const Text('Stop'),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    _consultButton(state),
+                  ],
                 ),
               ),
             ],
@@ -1707,6 +1723,20 @@ class _ComposerState extends State<_Composer> {
       ),
     );
   }
+
+  Widget _consultButton(AppState state) => Tooltip(
+    message:
+        state.consultBlocker ??
+        (_longEnough
+            ? keyHint(context, 'Send to the Active Roster', AppShortcut.sendPrompt)
+            : 'Type at least ${AppState.minPromptLength} characters.'),
+    child: FilledButton.icon(
+      key: const Key('send'),
+      onPressed: _checking || state.consultBlocker != null || !_longEnough ? null : () => _send(state),
+      icon: Icon(_checking ? Icons.hourglass_top : Icons.send, size: 16),
+      label: Text(_checking ? 'Checking…' : 'Consult'),
+    ),
+  );
 }
 
 /// The microphone at the right end of the prompt composer (D39). While voice

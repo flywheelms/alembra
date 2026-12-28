@@ -21,6 +21,10 @@ abstract final class RecordKind {
   /// `{turn}`: the turn as sent, in the capture format.
   static const turnAppended = 'turn.appended';
 
+  /// `{turnId}`: the turn was stopped before its Distillation finished. It
+  /// leaves the consultation, and later records about it are dropped.
+  static const turnRemoved = 'turn.removed';
+
   /// `{turnId, response}`: a response's final state. Per turn and model, the
   /// latest is shown.
   static const responseRecorded = 'response.recorded';

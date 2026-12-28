@@ -288,6 +288,10 @@ abstract interface class KnowledgeCloudService {
   /// are when the prompt is sent.
   Future<void> appendTurn(String consultationId, Turn turn);
 
+  /// Withdraws a turn that was stopped before its Distillation finished: it
+  /// leaves the consultation on every device, with its responses.
+  Future<void> removeTurn(String consultationId, String turnId);
+
   /// Records [response]'s final state: text, tokens, latency, failure.
   Future<void> recordResponse(String consultationId, String turnId, ModelResponse response);
 

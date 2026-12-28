@@ -193,8 +193,8 @@ enum AppShortcut {
   ),
   stopResponses(
     category: ShortcutCategory.consultation,
-    action: 'Stop responses',
-    description: 'Stop the responses that are still streaming.',
+    action: 'Stop',
+    description: 'Stop every model working on the prompt just sent, and return the prompt to the composer.',
     defaultKeys: ['escape'],
     command: 'alembra.consultation.stop',
   ),

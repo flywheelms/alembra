@@ -228,6 +228,7 @@ Proposed 2026-12-23. **K** numbers are local to this list; each becomes a D-numb
 
 - [ ] **Per-turn view state** (vertical tab, Model tab, scroll positions), restored when the turn is shown again and kept in local preferences.
 - [ ] **Streams continue** while another turn or consultation is shown. Panel 2 shows a spinner on turns still streaming.
+- [x] **Stop the whole turn** from the button above **Consult** (or `Escape`): enabled from Consult until the Distillation is complete; it stops every model, withdraws the turn on every device (`turn.removed`), shows the previous turn and returns the prompt to the composer. Replaces the header's Stop, which kept partial responses.
 - [ ] **Stop and Retry**, for one response and for the whole turn. A retried response replaces the earlier one, which is kept in history.
 - [ ] **Live counters:** status shape, tokens, tokens per second and latency on each Model tab and in Split-Grid View.
 - [ ] **Keys:** `Alt+1..N` and `Ctrl+PageDown`/`Ctrl+PageUp` follow the stored tab order.

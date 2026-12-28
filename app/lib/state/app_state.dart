@@ -615,7 +615,13 @@ class AppState extends ChangeNotifier {
   int activeResponseIndex = 0;
   ResponseLayout layout = ResponseLayout.tabbed;
   double consultationCost = 0;
-  final List<StreamSubscription<Object>> _streams = [];
+
+  /// Each turn's response streams, by turn id.
+  final Map<String, List<StreamSubscription<Object>>> _streams = {};
+
+  /// Turns sent with Consult whose Distillation has not finished: Stop can
+  /// withdraw them.
+  final Set<String> _consulting = {};
   int _ids = 1000;
 
   /// Starts new ids (`m1003`, `c1004`, …) above every id in [ids], so a model,
@@ -2362,6 +2368,9 @@ class AppState extends ChangeNotifier {
 
   void toggleLayout() => setLayout(layout == ResponseLayout.tabbed ? ResponseLayout.grid : ResponseLayout.tabbed);
 
+  /// The title a consultation's first prompt gives it.
+  static String _titleFrom(String prompt) => prompt.length > 48 ? '${prompt.substring(0, 48)}…' : prompt;
+
   /// Sends [prompt] to the Active Roster. Returns an error message, or null.
   String? sendPrompt(String prompt) {
     final error = validatePrompt(prompt);
@@ -2376,7 +2385,7 @@ class AppState extends ChangeNotifier {
     }
     // A description the user gave is kept; otherwise the first prompt names it.
     if (c.turns.isEmpty && c.title.trim().isEmpty) {
-      c.title = text.length > 48 ? '${text.substring(0, 48)}…' : text;
+      c.title = _titleFrom(text);
     }
 
     // What each model is sent, before this turn is added (D51): the shared
@@ -2404,6 +2413,7 @@ class AppState extends ChangeNotifier {
     selectedTurnId = turn.id;
     activeResponseIndex = 0;
     _lastModelIndex = 0;
+    _consulting.add(turn.id);
     notifyListeners();
 
     for (var i = 0; i < models.length; i++) {
@@ -2447,9 +2457,12 @@ class AppState extends ChangeNotifier {
             },
             cancelOnError: true,
           );
-      _streams.add(sub);
+      (_streams[turn.id] ??= []).add(sub);
     }
-    if (models.isEmpty) turn.summaryStatus = ResponseStatus.done;
+    if (models.isEmpty) {
+      turn.summaryStatus = ResponseStatus.done;
+      _consulting.remove(turn.id);
+    }
     return null;
   }
 
@@ -2677,6 +2690,7 @@ class AppState extends ChangeNotifier {
     final picked = turn.summaryModelId == null ? null : modelById(turn.summaryModelId!);
     final model = picked != null && distillationCandidates.contains(picked) ? picked : distillationModel;
     void fail(String why) {
+      _consulting.remove(turn.id);
       turn
         ..summaryStatus = ResponseStatus.error
         ..summaryError = why;
@@ -2734,6 +2748,7 @@ class AppState extends ChangeNotifier {
           },
           onDone: () {
             finish();
+            _consulting.remove(turn.id);
             turn.summaryStatus = ResponseStatus.done;
             _recordSummary(turn);
             notifyListeners();
@@ -2885,10 +2900,11 @@ class AppState extends ChangeNotifier {
   }
 
   void stopStreaming() {
-    for (final s in _streams) {
+    for (final s in _streams.values.expand((l) => l)) {
       s.cancel();
     }
     _streams.clear();
+    _consulting.clear();
     for (final id in [..._distillations.keys]) {
       _cancelDistillation(id);
     }
@@ -2908,6 +2924,56 @@ class AppState extends ChangeNotifier {
       }
     }
     notifyListeners();
+  }
+
+  /// The turn Stop withdraws: the shown consultation's last turn, while it
+  /// was sent with Consult and its Distillation has not finished.
+  Turn? get stoppableTurn {
+    final t = shownConversation?.turns.lastOrNull;
+    return t != null && _consulting.contains(t.id) ? t : null;
+  }
+
+  /// A prompt Stop handed back, for the composer to take.
+  String? _returnedPrompt;
+
+  /// Takes the prompt Stop handed back, once.
+  String? takeReturnedPrompt() {
+    final p = _returnedPrompt;
+    _returnedPrompt = null;
+    return p;
+  }
+
+  bool get hasReturnedPrompt => _returnedPrompt != null;
+
+  /// Stops every model working on [stoppableTurn], and withdraws the turn:
+  /// Panel 3 shows the turn before it, or no responses if there is none, and
+  /// its prompt goes back to the composer. Returns the prompt, or null when
+  /// there is nothing to stop.
+  String? stopConsultation() {
+    final c = shownConversation;
+    final t = stoppableTurn;
+    if (c == null || t == null) return null;
+    for (final s in _streams.remove(t.id) ?? const <StreamSubscription<Object>>[]) {
+      s.cancel();
+    }
+    _cancelDistillation(t.id);
+    _consulting.remove(t.id);
+    c.turns.remove(t);
+    pairs.removeWhere((p) => p.turnId == t.id);
+    if (!pairs.any((p) => p.id == selectedPairId)) selectedPairId = pairs.firstOrNull?.id;
+    _persist((s) => s.removeTurn(c.id, t.id));
+    // The title the first prompt gave goes with it.
+    if (c.turns.isEmpty && c.title == _titleFrom(t.prompt)) {
+      c.title = '';
+      _persist((s) => s.renameConsultation(c.id, ''));
+    }
+    c.updatedAt = c.turns.lastOrNull?.createdAt ?? c.createdAt;
+    selectedTurnId = c.turns.lastOrNull?.id;
+    activeResponseIndex = 0;
+    _lastModelIndex = 0;
+    _returnedPrompt = t.prompt;
+    notifyListeners();
+    return t.prompt;
   }
 
   /// The fewest characters a prompt needs, spaces at either end aside: Consult
@@ -3194,7 +3260,7 @@ class AppState extends ChangeNotifier {
 
   @override
   void dispose() {
-    for (final s in [..._streams, ..._distillations.values]) {
+    for (final s in [..._streams.values.expand((l) => l), ..._distillations.values]) {
       s.cancel();
     }
     for (final t in _distillationTimers.values) {

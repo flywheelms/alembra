@@ -381,6 +381,28 @@ void main() {
       expect(await b.snapshot(), await a.snapshot());
     });
 
+    test('a stopped turn leaves every device, even when its append arrives after the removal', () async {
+      await bothStartWith('c1');
+      await a.service.appendTurn('c1', turn('t1', 'Kept'));
+      await a.service.appendTurn('c1', turn('t2', 'Stopped'));
+      await exchange();
+      expect((await b.consultation('c1')).turns.map((t) => t.id), ['t1', 't2']);
+      await b.service.removeTurn('c1', 't2');
+      await b.service.recordResponse('c1', 't2', done('a', 'Late answer'));
+      await exchange();
+      expect((await a.consultation('c1')).turns.map((t) => t.id), ['t1']);
+      expect(await b.snapshot(), await a.snapshot());
+
+      // The fold drops a turn removed before its append is read.
+      SyncRecord rec(String id, String kind, Map<String, Object?> body) =>
+          SyncRecord(recordId: id, kind: kind, consultationId: 'c9', replica: 'r', at: _time, body: body);
+      final state = fold([
+        rec('1', RecordKind.turnRemoved, {'turnId': 'x'}),
+        rec('2', RecordKind.turnAppended, {'turn': turnToJson(turn('x', 'Q'))}),
+      ]);
+      expect(state.consultations['c9']?.turns ?? const [], isEmpty);
+    });
+
     test('both save a Refinement: both are versions, and the later one is current', () async {
       await bothStartWith('c1');
       await a.service.appendTurn('c1', turn('t1', 'Q'));

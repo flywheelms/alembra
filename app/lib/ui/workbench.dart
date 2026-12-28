@@ -111,7 +111,7 @@ class _WorkbenchState extends State<Workbench> {
       AppShortcut.newConversation => (_) => state.newConversation(),
       AppShortcut.sendPrompt => null,
       AppShortcut.stopResponses => (_) => inConsultation(() {
-        if (state.isStreaming) state.stopStreaming();
+        state.stopConsultation();
       }),
       AppShortcut.responseAtIndex => (i) => inConsultation(() => state.selectResponse(i)),
       AppShortcut.nextTab => (_) => inConsultation(() => _cycleTab(state, 1)),
