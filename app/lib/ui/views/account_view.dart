@@ -257,7 +257,11 @@ class _FirestoreSectionState extends State<_FirestoreSection> {
     super.dispose();
   }
 
+  /// Whether the box differs from the saved project ID: Save needs a change.
+  bool _changed(AppState state) => _project.text.trim() != state.firestoreProjectId;
+
   void _save(AppState state) {
+    if (!_changed(state)) return;
     final error = checkProjectId(_project.text);
     setState(() => _error = error);
     if (error == null) unawaited(state.setFirestoreProject(_project.text));
@@ -328,10 +332,13 @@ class _FirestoreSectionState extends State<_FirestoreSection> {
                 ),
               ),
               const SizedBox(width: 8),
-              FilledButton(
-                key: const Key('save-firestore-project'),
-                onPressed: () => _save(state),
-                child: const Text('Save'),
+              ListenableBuilder(
+                listenable: _project,
+                builder: (context, _) => FilledButton(
+                  key: const Key('save-firestore-project'),
+                  onPressed: _changed(state) ? () => _save(state) : null,
+                  child: const Text('Save'),
+                ),
               ),
             ],
           ),
