@@ -33,12 +33,15 @@ To just use the app, run the launcher script. It builds the app (showing any bui
 ```bash
 bin/alembra.sh           # Ubuntu desktop
 bin/alembra.sh -web      # Web browser: serves on http://localhost:8484 and opens Chrome;
-                         # refreshing the tab always loads the latest app, rebuilt first if the source changed
-bin/alembra.sh -stop     # Stop the app and the local web server
+                         # refreshing the tab always loads the latest app, rebuilt first if the source changed;
+                         # starts the Local Model Gateway too, unless one already answers on port 4001
+bin/alembra.sh -stop     # Stop the app, the local web server and the Local Model Gateway -web started
 bin/alembra.sh --help    # Usage
 ```
 
-Logs go to `~/.local/state/alembra/`. Set `ALEMBRA_WEB_PORT` to use a different port.
+Logs go to `~/.local/state/alembra/`. Set `ALEMBRA_WEB_PORT` to use a different port for the web app, and `ALEMBRA_LMG_PORT` for the Local Model Gateway (the app's default Local Model Gateway URL uses 4001).
+
+The web app cannot start programs, so `-web` starts the Local Model Gateway that `gateway/dist` holds, packaged again first when stale, as the desktop app starts its bundled copy; each `-web` starts it afresh. A Local Model Gateway that already answers on port 4001 (the desktop app's, or one installed as a user service) is used instead and left alone. Web users of alembra.org install it once instead ([gateway/README.md](../gateway/README.md)).
 
 The desktop build bundles the Local Model Gateway that `gateway/dist` holds. Before building, the launcher packages it again when the Gateway's source is newer than that copy, or there is none, so the app never bundles a Local Model Gateway older than itself. It needs the Gateway's environment with PyInstaller (`cd gateway && python3 -m venv .venv && .venv/bin/pip install -e '.[dev,package]'`); without it, the launcher says so and builds with what `gateway/dist` holds. A plain `flutter build linux` does not package it.
 

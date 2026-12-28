@@ -3,7 +3,8 @@
 #
 #   alembra.sh          Start the Ubuntu desktop version (default)
 #   alembra.sh -web     Start the web version in Chrome
-#   alembra.sh -stop    Stop the app and the local web server
+#   alembra.sh -stop    Stop the app, the local web server and the Local Model
+#                       Gateway this script started
 #   alembra.sh <other>  Show help
 #
 # Works from any directory, including through a symlink on your PATH.
@@ -25,13 +26,20 @@ a Local Model Gateway older than itself.
   (no argument)   Start the Ubuntu desktop version
   -web            Start the web version in Chrome (served from localhost).
                   Refreshing the tab always loads the latest app: the server
-                  rebuilds it first when its source has changed.
+                  rebuilds it first when its source has changed. Unless a
+                  Local Model Gateway already answers on port 4001 (the
+                  desktop app's, or an installed one), it starts the one
+                  gateway/dist holds, packaged again first if stale, as the
+                  desktop app would.
   -build-web      Build the web version only (the web server uses this)
-  -stop           Stop the app and the local web server
+  -stop           Stop the app, the local web server and the Local Model
+                  Gateway that -web started
   -h, --help      Show this help
 
 Environment:
   ALEMBRA_WEB_PORT    Port for the web version (default 8484)
+  ALEMBRA_LMG_PORT    Port for the Local Model Gateway -web starts (default
+                      4001, the app's default Local Model Gateway URL)
   CHROME_EXECUTABLE   Browser to open (default: google-chrome or chromium)
   ALEMBRA_GOOGLE_DESKTOP_CLIENT_ID, ALEMBRA_GOOGLE_DESKTOP_CLIENT_SECRET,
   ALEMBRA_GOOGLE_WEB_CLIENT_ID
@@ -54,6 +62,7 @@ app_dir="$(cd "$script_dir/../app" && pwd)"
 gateway_dir="$(cd "$script_dir/../gateway" && pwd)"
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/alembra"
 web_port="${ALEMBRA_WEB_PORT:-8484}"
+gateway_port="${ALEMBRA_LMG_PORT:-4001}"
 
 if [[ $# -gt 1 ]]; then
   echo "alembra.sh: expected at most one argument" >&2
@@ -106,6 +115,7 @@ stop_pid_file() {
 if [[ "$mode" == "stop" ]]; then
   stop_pid_file "$state_dir/desktop.pid" "the desktop app"
   stop_pid_file "$state_dir/web.pid" "the web server"
+  stop_pid_file "$state_dir/gateway.pid" "the Local Model Gateway"
   exit 0
 fi
 
@@ -143,6 +153,49 @@ package_gateway_if_stale() {
     exit 1
   fi
   tail -n 1 "$log"
+}
+
+# True if a Local Model Gateway answers on $gateway_port.
+gateway_answers() {
+  curl -fsS -m 2 "http://127.0.0.1:$gateway_port/api/v1/device" 2>/dev/null | grep -q '"deviceId"'
+}
+
+# The web app cannot start programs, so -web starts the Local Model Gateway
+# gateway/dist holds, as the desktop app starts its bundled copy. One this
+# script started before is started afresh, so it is never older than its
+# source; one started otherwise (the desktop app's, or an installed user
+# service) is left alone and used.
+start_gateway_for_web() {
+  local pid_file="$state_dir/gateway.pid"
+  if running "$pid_file"; then
+    stop_pid_file "$pid_file" "the Local Model Gateway, to start it afresh"
+    for _ in 1 2 3 4 5 6 7 8 9 10; do gateway_answers || break; sleep 0.5; done
+  fi
+  if gateway_answers; then
+    echo "A Local Model Gateway already answers on port $gateway_port; the web app uses it."
+    return 0
+  fi
+  package_gateway_if_stale
+  local packaged="$gateway_dir/dist/alembra-local-model-gateway/alembra-local-model-gateway"
+  if [[ ! -x "$packaged" ]]; then
+    echo "alembra.sh: no Local Model Gateway is packaged, so On Device models are unavailable in the web app." >&2
+    return 0
+  fi
+  local log="$state_dir/local-model-gateway.log"
+  local pid
+  pid="$(start_detached "$log" "$packaged" --port "$gateway_port")"
+  echo "$pid" >"$pid_file"
+  for _ in $(seq 1 60); do
+    if gateway_answers; then
+      echo "Local Model Gateway started on http://127.0.0.1:$gateway_port (PID $pid). Log: $log"
+      return 0
+    fi
+    if ! kill -0 "$pid" 2>/dev/null; then break; fi
+    sleep 0.5
+  done
+  echo "alembra.sh: the Local Model Gateway did not start (is port $gateway_port in use? Set ALEMBRA_LMG_PORT). Log: $log" >&2
+  tail -n 5 "$log" >&2
+  stop_pid_file "$pid_file" "the Local Model Gateway"
 }
 
 cd "$app_dir"
@@ -199,6 +252,7 @@ fi
 # refreshing the tab always loads the latest app. It is started afresh each
 # time, so it never runs an older copy of serve-web.py.
 build_web
+start_gateway_for_web
 url="http://localhost:$web_port/"
 pid_file="$state_dir/web.pid"
 if running "$pid_file"; then
@@ -233,4 +287,4 @@ elif command -v xdg-open >/dev/null 2>&1; then
 else
   echo "Open $url in Chrome."
 fi
-echo "Alembra web started. Stop the web server with: alembra.sh -stop"
+echo "Alembra web started. Stop the web server and the Local Model Gateway with: alembra.sh -stop"
