@@ -2898,18 +2898,33 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Why [prompt] cannot be sent now, or null if it can. Connection health is
-  /// checked separately, before sending (see [checkConsultRoster]).
+  /// Why Consult cannot be used now, whatever the prompt, or null when it
+  /// can: at least one model selected in the Model Roster must be healthy,
+  /// and so must a Distillation Model. Any healthy model can distill, so
+  /// there is one whenever a selected model is healthy. The Consult button is
+  /// disabled while this is not null, and says why.
+  String? get consultBlocker {
+    if (consultRoster.isEmpty) {
+      if (offlineLock && activeRoster.any((m) => m.inRosterBar)) {
+        return 'Offline Lock is on and no On Device Knowledge Cloud models are active.';
+      }
+      return 'Select at least one model in the Model Roster.';
+    }
+    if (!consultRoster.any((m) => m.health == HealthStatus.healthy)) {
+      return 'None of the models selected in the Model Roster is healthy yet.';
+    }
+    if (distillationModel == null) return 'No healthy model can distill the responses.';
+    return null;
+  }
+
+  /// Why [prompt] cannot be sent now, or null if it can. The unreachable
+  /// models among those selected are checked again before sending (see
+  /// [checkConsultRoster]).
   String? validatePrompt(String prompt) {
     if (prompt.trim().isEmpty) return 'Type a prompt first.';
     if (selectedConversation?.isArchived ?? false) return 'This consultation is archived. Restore it to continue.';
     if (!gatewayConnected) return 'The Gateway is not connected.';
-    if (consultRoster.isEmpty) {
-      return offlineLock
-          ? 'Offline Lock is on and no On Device Knowledge Cloud models are active.'
-          : 'Turn on at least one model in the Active Roster.';
-    }
-    return null;
+    return consultBlocker;
   }
 
   /// Why [text] cannot be saved as the selected turn's Refinement, or null if

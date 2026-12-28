@@ -22,6 +22,7 @@ void main() {
     Future<AppState> consult(ResponseFailure? failure) async {
       final state = AppState(fastServices());
       await state.load();
+      await state.checkAllHealth(); // Consult needs a healthy model
       await state.checkDeviceReadiness();
       state.simulateOnDeviceFailure(failure);
       expect(state.sendPrompt('Explain the repository pattern'), isNull);
@@ -60,6 +61,7 @@ void main() {
     test('a lower context window is one that fits the GPU', () async {
       final state = AppState(fastServices());
       await state.load();
+      await state.checkAllHealth(); // Consult needs a healthy model
       await state.checkDeviceReadiness();
       await Future<void>.delayed(const Duration(milliseconds: 5));
       final qwen = state.modelById('qwen-coder')!;
@@ -73,6 +75,7 @@ void main() {
     test('the review build keeps the simulated failure', () async {
       final state = AppState(fastServices());
       await state.load();
+      await state.checkAllHealth(); // Consult needs a healthy model
       state.simulateOnDeviceFailure(ResponseFailure.timeout);
       expect(_mock(state).toJson()['onDeviceFailure'], 'timeout');
       _mock(state).resetToSample();

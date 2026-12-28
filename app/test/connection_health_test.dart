@@ -137,18 +137,38 @@ void main() {
       expect(state.selectedTurn!.responses.map((r) => r.modelId), isNot(contains('openai-gpt')));
     });
 
-    testWidgets('says consultation is not available when no model is reachable', (tester) async {
+    FilledButton consultButton(WidgetTester tester) => tester.widget<FilledButton>(find.byKey(const Key('send')));
+    String consultTooltip(WidgetTester tester) => tester
+        .widget<Tooltip>(find.ancestor(of: find.byKey(const Key('send')), matching: find.byType(Tooltip)).first)
+        .message!;
+
+    testWidgets('is disabled, and says why, while no selected model is healthy', (tester) async {
       await pumpApp(tester);
       final state = stateOf(tester);
       state.deactivate(state.activeRoster.where((m) => m.id != 'openai-gpt').toList());
       await tester.pumpAndSettle();
-      final turns = state.selectedConversation!.turns.length;
-      await consult(tester);
-      expect(find.text('No models are reachable. Consultation is not available.'), findsOneWidget);
-      await tester.tap(find.widgetWithText(FilledButton, 'OK'));
+      expect(state.modelById('openai-gpt')!.health, HealthStatus.unreachable);
+      expect(consultButton(tester).onPressed, isNull);
+      expect(consultTooltip(tester), 'None of the models selected in the Model Roster is healthy yet.');
+      expect(state.validatePrompt('Is everyone there?'), isNotNull, reason: 'Ctrl+Enter is refused too');
+    });
+
+    testWidgets('is disabled while no model is selected in the Model Roster', (tester) async {
+      await pumpApp(tester);
+      final state = stateOf(tester);
+      state.deactivate(List.of(state.activeRoster));
       await tester.pumpAndSettle();
-      expect(state.selectedConversation!.turns, hasLength(turns));
-      expect(state.modelById('openai-gpt')!.active, isTrue);
+      expect(consultButton(tester).onPressed, isNull);
+      expect(consultTooltip(tester), 'Select at least one model in the Model Roster.');
+    });
+
+    testWidgets('is enabled with a healthy selected model, which can also distill', (tester) async {
+      await pumpApp(tester);
+      final state = stateOf(tester);
+      expect(state.consultRoster.any((m) => m.health == HealthStatus.healthy), isTrue);
+      expect(state.distillationModel, isNotNull);
+      expect(state.consultBlocker, isNull);
+      expect(consultButton(tester).onPressed, isNotNull);
     });
   });
 

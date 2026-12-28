@@ -1624,10 +1624,10 @@ class _ComposerState extends State<_Composer> {
               ),
               const SizedBox(width: 8),
               Tooltip(
-                message: keyHint(context, 'Send to the Active Roster', AppShortcut.sendPrompt),
+                message: state.consultBlocker ?? keyHint(context, 'Send to the Active Roster', AppShortcut.sendPrompt),
                 child: FilledButton.icon(
                   key: const Key('send'),
-                  onPressed: _checking ? null : () => _send(state),
+                  onPressed: _checking || state.consultBlocker != null ? null : () => _send(state),
                   icon: Icon(_checking ? Icons.hourglass_top : Icons.send, size: 16),
                   label: Text(_checking ? 'Checking…' : 'Consult'),
                 ),
