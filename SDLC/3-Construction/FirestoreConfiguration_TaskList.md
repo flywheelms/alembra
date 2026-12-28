@@ -22,7 +22,7 @@
 
 ### FC1. Turn on Firestore: the onboarding step
 
-The step Initial Setup shows after the OAuth client steps. Its text follows the Google Cloud console as it looks on 2026-12-27:
+The step Initial Setup shows as step 3, after the Drive API and before Google sign-in is set up, so the `datastore` scope goes in the same **Manually add scopes** line as the others (step 4c). Its text follows the Google Cloud console as it looks on 2026-12-27:
 
 1. **Turn on the Cloud Firestore API.** Open [the Cloud Firestore API page](https://console.cloud.google.com/apis/library/firestore.googleapis.com), check that the project selected at the top is the one holding Alembra's OAuth clients, and click **Enable**. Google confirms with *Enabled APIs: Firestore API*.
 2. **Create the database.** Open [Firestore](https://console.cloud.google.com/firestore) and click **Create database**. On the *Create database* page:
@@ -50,8 +50,8 @@ gcloud services enable firestore.googleapis.com --project PROJECT_ID
 gcloud firestore databases create --database="(default)" --location=nam5 --type=firestore-native --project PROJECT_ID
 ```
 
-- [ ] **The step in Initial Setup** (`app/lib/ui/initial_setup_screen.dart`), with the text above, a field for the project ID, and a check that the database answers.
-- [ ] **Adding a device:** the project ID is asked for again, as the OAuth clients are.
+- [x] **The step in Initial Setup** (`app/lib/ui/initial_setup_screen.dart`): **3. Turn on Firestore**, in two parts (the API, then the database) with the text above; `datastore` added to the scopes line of step 4c; and a required **Google Cloud project ID** field in the last step, checked for form and filled from a pasted client JSON file's `project_id`. The database itself can only be checked once signed in: at sign-in the app connects, and the Account view's **Firestore** section says what is missing. *Tests: the `the project ID` group in `test/initial_setup_test.dart`.*
+- [x] **Adding a device:** the project ID is asked for again, as the OAuth clients are, pointing at the other device's Account view.
 - [x] **A user set up before this step** enters the project ID in the Account view's **Firestore** section, which links to the console page for each step and says what is missing (API off, no database, no access). *Tests: `test/firestore_app_test.dart`.*
 - [ ] **A user set up before this step** is also prompted after sign-in, with the same text.
 
