@@ -152,6 +152,19 @@ void main() {
     expect(find.text('Finish signing in in your web browser.'), findsNothing);
   });
 
+  testWidgets('a fault in the sign-in plugin is shown, not lost', (tester) async {
+    final auth = FakeAuth();
+    await pumpApp(tester, fastServices(auth: auth));
+    desktop(tester);
+    await tester.tap(find.byKey(const Key('sign-in-with-google')));
+    await tester.pump();
+    auth.finish(UnimplementedError());
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('sign-in-error')), findsOneWidget);
+    expect(find.textContaining('Signing in failed unexpectedly (UnimplementedError)'), findsOneWidget);
+    expect(find.byType(SignInScreen), findsOneWidget);
+  });
+
   testWidgets('on the web, Google’s window is closed to cancel', (tester) async {
     final auth = FakeAuth();
     await pumpApp(tester, fastServices(auth: auth));
@@ -346,7 +359,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester.widget<Text>(find.byKey(const Key('sign-out-message'))).data,
-        contains("This device's copy of your consultations will be erased"),
+        contains("This device's copy of your consultations, settings and Model Inventory will be erased"),
       );
     });
 

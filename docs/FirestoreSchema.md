@@ -1,8 +1,14 @@
 # Firestore Schema
 
-> **Storage changed by D50.** Configuration is now kept in the user's Google Drive, as `config.set` records ([GoogleDrive.md](GoogleDrive.md#records)), not in Firestore. The documents and fields below stay as they are; only where they are kept changes. This file keeps its name until the step that moves configuration to Drive.
+> **Firestore in the user's own Google Cloud project (D75).** Settings and the Model Inventory are kept in Firestore in the user's project, so they follow the user to every device. This replaces D50's plan to keep them in Drive `config.set` records. Consultations stay in Google Drive.
 
-All configuration data was to be stored in Firestore (see [TechnologyStack.md](TechnologyStack.md)). Until the real adapter exists, the client uses an in-memory mock of Firestore holding exactly these documents, so the UX can be designed, built, and signed off against the real data model. The schema is defined in code in [`app/lib/data/firestore_schema.dart`](../app/lib/data/firestore_schema.dart); the mock is in [`app/lib/data/mock/mock_firestore.dart`](../app/lib/data/mock/mock_firestore.dart).
+**Where it is kept.** Each device keeps its own copy of these documents (the stand-in in [`app/lib/data/mock/mock_firestore.dart`](../app/lib/data/mock/mock_firestore.dart), saved in shared preferences), so settings work offline and under Offline Lock. [`ConfigSync`](../app/lib/data/firestore/config_sync.dart) keeps that copy in step with Firestore through its REST API ([`firestore_client.dart`](../app/lib/data/firestore/firestore_client.dart)), with the user's Google access token and the `datastore` scope, the same way on web and desktop. On the device the documents sit at the stand-in's `users/mock-user/...`; in Firestore at `users/<Google account id>/...`. The schema is defined in code in [`app/lib/data/firestore_schema.dart`](../app/lib/data/firestore_schema.dart).
+
+**How it syncs.** After each change on the device, every 30 seconds and when Offline Lock is lifted. Each document is compared three ways: the device's copy, the version last synced (kept per account), and Firestore's. A change made on the device is sent; one made elsewhere is applied; when both changed, the other device's wins, so every device ends up the same. The first time an account syncs on a device, its Firestore configuration replaces the device's copy, or, when Firestore has none, the device's copy is sent (moving existing settings). A copy holding another account's configuration is never sent.
+
+**Device-only settings** never leave the device: `gatewayUrl`, `localModelGatewayUrl`, `zoomLevel` and `wipeLocalCopyOnSignOut`.
+
+**Setup.** The project ID is entered in the Account view's **Firestore** section and kept in shared preferences. Turning Firestore on is described in [FirestoreConfiguration_TaskList.md](../SDLC/3-Construction/FirestoreConfiguration_TaskList.md) (FC1).
 
 Firestore holds **configuration only**. Secrets (provider API keys) stay in the Gateway. Consultations and Preference Pairs live in the Preference Store, not in Firestore (see [PreferenceStore.md](PreferenceStore.md)).
 

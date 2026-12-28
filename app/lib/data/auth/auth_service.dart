@@ -51,10 +51,13 @@ class GoogleAccount {
 
 /// The scopes Alembra asks for. `drive.file` reaches only the files Alembra
 /// creates, so Google treats it as a low-risk scope (docs/GoogleDrive.md).
+/// `datastore` reaches Firestore in the user's own Google Cloud project, for
+/// their settings and Model Inventory (D75); signing in works without it.
 abstract final class GoogleScopes {
   static const driveFile = 'https://www.googleapis.com/auth/drive.file';
+  static const datastore = 'https://www.googleapis.com/auth/datastore';
   static const identity = ['openid', 'email', 'profile'];
-  static const all = [...identity, driveFile];
+  static const all = [...identity, driveFile, datastore];
 }
 
 /// The OAuth clients Alembra signs in with: given to the build with
