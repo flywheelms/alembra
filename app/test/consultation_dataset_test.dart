@@ -151,6 +151,27 @@ void main() {
       expect(c.tags, isNot(contains('strategy')));
     });
 
+    testWidgets('Open consultation shows it in Consultation Panel 3, switching Panel 2 to its tab', (tester) async {
+      await pumpApp(tester);
+      final state = appStateOf(tester);
+      final c = state.shownConversation!;
+      for (final (tab, put) in [
+        (CollaborationTab.pinned, () => state.togglePin(c.id)),
+        (CollaborationTab.archived, () => state.archiveConsultation(c.id)),
+      ]) {
+        put();
+        state.showCollaborationTab(CollaborationTab.active);
+        state.openDatasetFor(c.id);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('dataset-open-consultation')));
+        await tester.pumpAndSettle();
+        expect(state.view, AppView.consultation);
+        expect(state.collaborationTab, tab);
+        expect(state.shownConversation, c, reason: 'Panel 3 shows it, not "No consultation selected"');
+        expect(find.text('No consultation selected.'), findsNothing);
+      }
+    });
+
     testWidgets('Delete turn asks first, then removes it from the consultation', (tester) async {
       await pumpApp(tester);
       final state = appStateOf(tester);
