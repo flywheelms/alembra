@@ -442,6 +442,7 @@ class ConsultationDetail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
+    if (state.shownConversation == null) return const _NoConsultation();
     final turn = state.selectedTurn;
     return Column(
       children: [
@@ -504,6 +505,41 @@ class ConsultationDetail extends StatelessWidget {
         const _NextDistillationRow(),
         const _ActiveRosterRow(),
         const _Composer(),
+      ],
+    );
+  }
+}
+
+/// Panel 3 when Panel 2's tab does not list the selected consultation, or
+/// none is selected: it says so, and offers a new one.
+class _NoConsultation extends StatelessWidget {
+  const _NoConsultation();
+
+  static const message = 'No consultation selected.\nChoose one in the list, or start a new one.';
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    return Column(
+      key: const Key('no-consultation'),
+      children: [
+        const PanelHeader(title: 'Consultation'),
+        Expanded(
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const EmptyState(icon: Icons.forum_outlined, message: message),
+                FilledButton.icon(
+                  key: const Key('no-consultation-new'),
+                  onPressed: state.newConversation,
+                  icon: const Icon(Icons.add_comment_outlined, size: 16),
+                  label: Text(keyHint(context, 'New consultation', AppShortcut.newConversation)),
+                ),
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -1500,6 +1536,20 @@ class _ComposerState extends State<_Composer> {
   late final _voice = VoiceInput(_controller);
 
   @override
+  void initState() {
+    super.initState();
+    // Consult follows the prompt's length as it is typed or dictated.
+    _controller.addListener(_promptChanged);
+  }
+
+  bool _longEnough = false;
+
+  void _promptChanged() {
+    final longEnough = _controller.text.trim().length >= AppState.minPromptLength;
+    if (longEnough != _longEnough) setState(() => _longEnough = longEnough);
+  }
+
+  @override
   void dispose() {
     _voice.dispose();
     _controller.dispose();
@@ -1624,10 +1674,14 @@ class _ComposerState extends State<_Composer> {
               ),
               const SizedBox(width: 8),
               Tooltip(
-                message: state.consultBlocker ?? keyHint(context, 'Send to the Active Roster', AppShortcut.sendPrompt),
+                message:
+                    state.consultBlocker ??
+                    (_longEnough
+                        ? keyHint(context, 'Send to the Active Roster', AppShortcut.sendPrompt)
+                        : 'Type at least ${AppState.minPromptLength} characters.'),
                 child: FilledButton.icon(
                   key: const Key('send'),
-                  onPressed: _checking || state.consultBlocker != null ? null : () => _send(state),
+                  onPressed: _checking || state.consultBlocker != null || !_longEnough ? null : () => _send(state),
                   icon: Icon(_checking ? Icons.hourglass_top : Icons.send, size: 16),
                   label: Text(_checking ? 'Checking…' : 'Consult'),
                 ),

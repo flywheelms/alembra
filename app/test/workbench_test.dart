@@ -137,6 +137,7 @@ void main() {
     await tester.tap(find.byTooltip('New conversation (Ctrl+N)'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('composer')), 'How do I test this?');
+    await tester.pump(); // Consult enables once the prompt is long enough
     await tester.tap(find.byKey(const Key('send')));
     // The sample GPT is active but unreachable: Consult asks before sending.
     await tester.pumpAndSettle();
@@ -234,6 +235,7 @@ void main() {
       expect(find.textContaining('Consult with your Active Roster (1 model)…'), findsOneWidget);
 
       await tester.enterText(find.byKey(const Key('composer')), 'One question');
+      await tester.pump(); // Consult enables once the prompt is long enough
       await tester.tap(find.byTooltip('Send to the Active Roster (Ctrl+Enter)'));
       await tester.pumpAndSettle();
       expect(find.textContaining(RegExp(r'^1 response · ')), findsOneWidget);
@@ -395,6 +397,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('section-refinement')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('composer')), 'Another question?');
+    await tester.pump(); // Consult enables once the prompt is long enough
     await tester.tap(find.byKey(const Key('send')));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
@@ -693,6 +696,9 @@ void main() {
     testWidgets('vertical-tab keys act on the panel with focus', (tester) async {
       await pumpApp(tester);
       final state = stateOf(tester);
+      // Pinned, so Panel 3 still shows it when Panel 2 shows Pinned.
+      state.togglePin(state.selectedConversationId!);
+      await tester.pumpAndSettle();
       // The app opens with focus in Panel 2: Active, Pinned, Archived.
       await press(tester, LogicalKeyboardKey.pageDown, control: true);
       expect(state.collaborationTab, CollaborationTab.pinned);
@@ -719,6 +725,9 @@ void main() {
     testWidgets('a Panel 1 shortcut focuses its Panel 2: Ctrl+Shift+C then Ctrl+Alt+2 shows Pinned', (tester) async {
       await pumpApp(tester);
       final state = stateOf(tester);
+      // Pinned, so Panel 3 still shows it when Panel 2 shows Pinned.
+      state.togglePin(state.selectedConversationId!);
+      await tester.pumpAndSettle();
       await press(tester, LogicalKeyboardKey.keyM, control: true, shift: true);
       await press(tester, LogicalKeyboardKey.keyC, control: true, shift: true);
       await press(tester, LogicalKeyboardKey.digit2, control: true, alt: true);
@@ -754,6 +763,9 @@ void main() {
     testWidgets('digit shortcuts also work on the numeric keypad', (tester) async {
       await pumpApp(tester);
       final state = stateOf(tester);
+      // Pinned, so Panel 3 still shows it when Panel 2 shows Pinned.
+      state.togglePin(state.selectedConversationId!);
+      await tester.pumpAndSettle();
       await press(tester, LogicalKeyboardKey.numpad2, control: true, alt: true);
       expect(state.collaborationTab, CollaborationTab.pinned);
       await press(tester, LogicalKeyboardKey.numpad3, control: true);
@@ -1069,6 +1081,9 @@ void main() {
       // the Model Roster label.
       expect(find.byTooltip('Model Inventory (Ctrl+Shift+M)'), findsOneWidget);
       expect(find.byTooltip('Response 1 (Alt+1)'), findsOneWidget);
+      // Consult says its key once there is a prompt to send.
+      await tester.enterText(find.byKey(const Key('composer')), 'A question');
+      await tester.pump();
       expect(find.byTooltip('Send to the Active Roster (Ctrl+Enter)'), findsOneWidget);
     });
   });

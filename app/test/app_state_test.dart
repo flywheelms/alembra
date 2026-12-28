@@ -56,9 +56,10 @@ void main() {
 
   test('sendPrompt rejects empty prompts and a disconnected Gateway', () async {
     final state = await loadedState();
-    expect(state.sendPrompt('   '), isNotNull);
+    expect(state.sendPrompt('   '), 'Type a prompt first.');
+    expect(state.sendPrompt(' Hi '), 'Type at least ${AppState.minPromptLength} characters.');
     state.toggleGateway();
-    expect(state.sendPrompt('Hi'), contains('Gateway'));
+    expect(state.sendPrompt('Hello'), contains('Gateway'));
   });
 
   test('Offline Lock consults only On Device Knowledge Cloud models', () async {
