@@ -439,8 +439,9 @@ class AppState extends ChangeNotifier {
       ..addAll(ids);
     pairs = await services.knowledgeCloud.listPairs();
     if (!conversations.any((c) => c.id == selectedConversationId)) {
-      selectedConversationId = conversations.firstOrNull?.id;
-      selectedTurnId = conversations.firstOrNull?.turns.lastOrNull?.id;
+      final first = consultationsIn(collaborationTab).firstOrNull;
+      selectedConversationId = first?.id;
+      selectedTurnId = first?.turns.lastOrNull?.id;
     }
     if (!pairs.any((p) => p.id == selectedPairId)) selectedPairId = pairs.firstOrNull?.id;
     notifyListeners();
@@ -729,9 +730,11 @@ class AppState extends ChangeNotifier {
       for (final i in stewardQueue) i.id,
     ]);
     selectedModelId = roster.firstOrNull?.id;
-    selectedConversationId = conversations.firstOrNull?.id;
-    if (selectedConversationId != null) _touchConversation(selectedConversationId!);
-    selectedTurnId = conversations.firstOrNull?.turns.lastOrNull?.id;
+    // The first consultation Panel 2's tab lists, which Panel 3 then shows.
+    final first = consultationsIn(collaborationTab).firstOrNull;
+    selectedConversationId = first?.id;
+    if (first != null) _touchConversation(first.id);
+    selectedTurnId = first?.turns.lastOrNull?.id;
     selectedPairId = pairs.firstOrNull?.id;
     selectedCheckpointVersion = checkpoints.firstOrNull?.version;
     selectedMemorySourceId = memorySources.firstOrNull?.id;
@@ -2016,6 +2019,15 @@ class AppState extends ChangeNotifier {
 
   Conversation? get selectedConversation => conversations.where((c) => c.id == selectedConversationId).firstOrNull;
 
+  /// The consultation Panel 3 shows: the selected one, while the tab Panel 2
+  /// shows lists it. Null otherwise, as when another tab is shown or the
+  /// selected one was pinned, archived or deleted from the tab: Panel 3 then
+  /// says no consultation is selected, and has no composer to send from.
+  Conversation? get shownConversation {
+    final c = selectedConversation;
+    return c != null && collaborationTab.lists(c) ? c : null;
+  }
+
   Turn? get selectedTurn => selectedConversation?.turns.where((t) => t.id == selectedTurnId).firstOrNull;
 
   bool get isStreaming {
@@ -2898,6 +2910,10 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The fewest characters a prompt needs, spaces at either end aside: Consult
+  /// stays disabled until the composer holds this many.
+  static const minPromptLength = 3;
+
   /// Why Consult cannot be used now, whatever the prompt, or null when it
   /// can: at least one model selected in the Model Roster must be healthy,
   /// and so must a Distillation Model. Any healthy model can distill, so
@@ -2921,7 +2937,9 @@ class AppState extends ChangeNotifier {
   /// models among those selected are checked again before sending (see
   /// [checkConsultRoster]).
   String? validatePrompt(String prompt) {
-    if (prompt.trim().isEmpty) return 'Type a prompt first.';
+    final length = prompt.trim().length;
+    if (length == 0) return 'Type a prompt first.';
+    if (length < minPromptLength) return 'Type at least $minPromptLength characters.';
     if (selectedConversation?.isArchived ?? false) return 'This consultation is archived. Restore it to continue.';
     if (!gatewayConnected) return 'The Gateway is not connected.';
     return consultBlocker;

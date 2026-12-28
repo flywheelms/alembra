@@ -26,6 +26,7 @@ AppState stateOf(WidgetTester tester) => AppScope.of(tester.element(find.byType(
 
 Future<void> consult(WidgetTester tester) async {
   await tester.enterText(find.byKey(const Key('composer')), 'Is everyone there?');
+  await tester.pump(); // Consult enables once the prompt is long enough
   await tester.tap(find.byKey(const Key('send')));
   await tester.pumpAndSettle();
 }
@@ -168,7 +169,27 @@ void main() {
       expect(state.consultRoster.any((m) => m.health == HealthStatus.healthy), isTrue);
       expect(state.distillationModel, isNotNull);
       expect(state.consultBlocker, isNull);
+      await tester.enterText(find.byKey(const Key('composer')), 'Is everyone there?');
+      await tester.pump();
       expect(consultButton(tester).onPressed, isNotNull);
+    });
+
+    testWidgets('stays disabled until the prompt has ${AppState.minPromptLength} characters', (tester) async {
+      await pumpApp(tester);
+      final composer = find.byKey(const Key('composer'));
+      expect(consultButton(tester).onPressed, isNull);
+      expect(consultTooltip(tester), 'Type at least 3 characters.');
+      await tester.enterText(composer, '  Hi  ');
+      await tester.pump();
+      expect(consultButton(tester).onPressed, isNull, reason: 'spaces at either end do not count');
+      await tester.enterText(composer, 'Hi?');
+      await tester.pump();
+      expect(consultButton(tester).onPressed, isNotNull);
+      expect(consultTooltip(tester), contains('Send to the Active Roster'));
+      await tester.enterText(composer, 'Hi');
+      await tester.pump();
+      expect(consultButton(tester).onPressed, isNull, reason: 'deleting back below it disables Consult again');
+      expect(stateOf(tester).validatePrompt('Hi'), 'Type at least 3 characters.', reason: 'Ctrl+Enter too');
     });
   });
 
