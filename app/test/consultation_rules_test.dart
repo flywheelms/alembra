@@ -32,6 +32,36 @@ void main() {
     });
   });
 
+  group('Without a Refinement, the Distillation is training material (D81)', () {
+    Turn distilled({Governance governance = Governance.trainingEligible}) =>
+        turn('t1', 'Q', [answer('a', 'A1'), answer('b', 'B1')])
+          ..summary = 'The distilled answer'
+          ..summaryStatus = ResponseStatus.done
+          ..summaryGovernance = governance;
+
+    test('the Distilled Response is the chosen side until a Refinement is saved', () {
+      final t = distilled();
+      var pairs = preferencePairsFor(t);
+      expect(pairs.map((p) => p.id), ['t1~a', 't1~b']);
+      expect(pairs.every((p) => p.chosen == 'The distilled answer' && p.source == PairSource.distillation), isTrue);
+
+      t.addRefinementVersion('Mine', savedAt: DateTime(2026, 12, 24));
+      pairs = preferencePairsFor(t);
+      expect(pairs.map((p) => p.id), ['t1~a', 't1~b'], reason: 'the same pairs, now from the Refinement');
+      expect(pairs.every((p) => p.chosen == 'Mine' && p.source == PairSource.refinement), isTrue);
+    });
+
+    test('a Distillation by a RAG-only model, such as a Frontier Model, never trains', () {
+      expect(preferencePairsFor(distilled(governance: Governance.ragOnly)), isEmpty);
+    });
+
+    test('an unfinished, failed or out-of-date Distillation does not train', () {
+      expect(preferencePairsFor(distilled()..summaryStatus = ResponseStatus.streaming), isEmpty);
+      expect(preferencePairsFor(distilled()..summaryStatus = ResponseStatus.error), isEmpty);
+      expect(preferencePairsFor(distilled()..summaryOutOfDate = true), isEmpty);
+    });
+  });
+
   group('What each model is sent (D51)', () {
     Turn summarized(Turn t, String summary) => t
       ..summary = summary

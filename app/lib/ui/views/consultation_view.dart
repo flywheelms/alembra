@@ -627,7 +627,7 @@ class _SectionRail extends StatelessWidget {
                 ConsultationSection.models => 'Each model\'s response, in tabs or Split-Grid View',
                 ConsultationSection.summary => 'The Distillation Model\'s analysis of the responses',
                 ConsultationSection.refinement =>
-                  'Your own answer, refined with your own knowledge and judgment: the only training material',
+                  'Your own answer, refined with your own knowledge and judgment: it trains in place of the Distillation',
               },
               AppShortcut.tabAtIndex,
               s.index,
@@ -889,7 +889,8 @@ class DistillationModelPicker extends StatelessWidget {
 
 /// The Refinement tab: the user's own answer, refined with their own knowledge
 /// and judgment. It can start from the Distillation or a response, or from scratch.
-/// Only a saved Refinement becomes training material; for now it qualifies
+/// A saved Refinement becomes training material in place of the Distillation
+/// (D81); for now it qualifies
 /// unless it is identical to a response or to the Distillation (Q37).
 class _RefinementBody extends StatefulWidget {
   const _RefinementBody({super.key, required this.turn});

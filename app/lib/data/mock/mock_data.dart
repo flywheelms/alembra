@@ -230,7 +230,7 @@ String mockSummaryFor(String prompt, Map<String, String> responses) {
     'None.',
     '<!-- O6 -->\n## Distilled Response',
     '${firstSentence(responses[longest]!)} Build on these elements, or write your own answer, in the Refinement tab: '
-        'only your Refinement becomes training material.',
+        'your Refinement becomes training material in place of this Distillation.',
     '<!-- O7 -->\n## Telemetry',
     '```yaml\nschema_version: "1.0"\nverification_mode: self_contained\nresponses_audited: $n\nresponses_failed: 0\n'
         'overall_confidence: medium\n```',
@@ -311,6 +311,7 @@ List<Conversation> mockConversations() {
       t.summary = mockSummaryFor(t.prompt, {for (final r in t.responses) r.blindLabel: r.text});
       t.summaryStatus = ResponseStatus.done;
       t.summaryModelId = 'alembra-personal';
+      t.summaryGovernance = Governance.trainingEligible;
       t.summaryTemplateVersion = '1.0';
       if (_refinements[t.id] case final text?) {
         t.addRefinementVersion(text, savedAt: t.createdAt.add(const Duration(minutes: 4)));
@@ -327,7 +328,7 @@ List<PreferencePair> mockPairs() {
   var n = 0;
   for (final c in mockConversations()) {
     for (final t in c.turns) {
-      // Only a saved Refinement is training material.
+      // A saved Refinement, else the Distillation, is training material (D81).
       for (final p in preferencePairsFor(t)) {
         n++;
         p

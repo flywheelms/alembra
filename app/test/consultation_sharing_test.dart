@@ -18,7 +18,7 @@ void main() {
     expect(find.textContaining('Not yet implemented'), findsOneWidget);
     expect(find.text('Q46'), findsOneWidget);
     expect(find.text('When you would use it'), findsOneWidget);
-    expect(find.text('Training stays yours'), findsOneWidget);
+    expect(find.text('It is yours now'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('planned-close')));
     await tester.pumpAndSettle();
@@ -30,7 +30,7 @@ void main() {
     expect(find.byKey(const Key('share-dialog')), findsOneWidget);
     expect(find.textContaining('Not yet implemented'), findsOneWidget);
     expect(find.text('What travels with it'), findsOneWidget);
-    expect(find.text('What stays yours'), findsOneWidget);
+    expect(find.text('What the recipient can do'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
@@ -40,6 +40,7 @@ void main() {
   testWidgets('the use cases are written out, with bold lead-ins', (tester) async {
     await open(tester, 'share-consultation');
     final texts = tester.widgetList<RichText>(find.byType(RichText)).map((t) => t.text.toPlainText()).join('\n');
+    expect(texts, contains('Share knowledge you have distilled.'));
     expect(texts, contains('Pass the ball on a hard problem.'));
     expect(texts, contains('Ask for a second opinion.'));
     expect(texts, isNot(contains('**')));

@@ -145,15 +145,21 @@ void main() {
     expect(turnPairs(), isEmpty);
   });
 
-  test('sample Preference Pairs all come from saved Refinements', () async {
+  test('sample Preference Pairs come from saved Refinements, else from the Distillation (D81)', () async {
     final state = await loadedState();
     expect(state.pairs, isNotEmpty);
     final turns = {for (final c in state.conversations) ...c.turns}.toList();
     for (final p in state.pairs) {
       final t = turns.firstWhere((t) => t.id == p.turnId);
-      expect(t.refinement, isNotNull);
-      expect(p.chosen, t.refinement!.text);
+      if (t.refinement case final r?) {
+        expect(p.source, PairSource.refinement);
+        expect(p.chosen, r.text);
+      } else {
+        expect(p.source, PairSource.distillation);
+        expect(p.chosen, TurnDistillationParts.parse(t.summary).distilledResponse.trim());
+      }
     }
+    expect(state.pairs.map((p) => p.source).toSet(), {PairSource.refinement, PairSource.distillation});
   });
 
   test('there is one Alembra: every view is shown, Data Steward Review only to Data Stewards', () async {

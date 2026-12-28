@@ -2586,10 +2586,10 @@ class AppState extends ChangeNotifier {
   }
 
   /// Records [response]'s final state in the Knowledge Cloud. A response that
-  /// arrives after the Refinement was saved joins its Preference Pairs.
+  /// arrives after the turn has training material joins its Preference Pairs.
   void _recordResponse(Conversation c, Turn turn, ModelResponse response) {
     c.updatedAt = DateTime.now();
-    if (turn.refinement != null) _rebuildPairsFor(turn);
+    _rebuildPairsFor(turn);
     _persist((s) => s.recordResponse(c.id, turn.id, response));
   }
 
@@ -2599,6 +2599,7 @@ class AppState extends ChangeNotifier {
   void _recordSummary(Turn turn) {
     final c = _conversationOf(turn);
     if (c == null) return;
+    _rebuildPairsFor(turn);
     _persist((s) => s.recordSummary(c.id, turn));
   }
 
@@ -2841,6 +2842,7 @@ class AppState extends ChangeNotifier {
     _rememberDistillationModel(model.id);
     turn
       ..summaryModelId = model.id
+      ..summaryGovernance = model.governance
       ..summaryTemplateVersion = version.label
       ..requestedTemplateVersion = null
       ..summaryError = null
@@ -3188,8 +3190,9 @@ class AppState extends ChangeNotifier {
   }
 
   /// Rebuilds [t]'s Preference Pairs as the Knowledge Cloud does
-  /// ([preferencePairsFor]): its saved Refinement, the chosen side, against
-  /// every response that finished. A turn without a Refinement has none.
+  /// ([preferencePairsFor]): its saved Refinement or, without one, its
+  /// Distilled Response (D81), the chosen side, against every response that
+  /// finished. A turn with neither has none.
   void _rebuildPairsFor(Turn t) {
     pairs
       ..removeWhere((p) => p.turnId == t.id)

@@ -370,8 +370,14 @@ class Turn {
   final List<ModelResponse> responses;
 
   /// The Distillation Model's analysis of the responses, shown in the
-  /// Distillation tab. Model output: never training material.
+  /// Distillation tab. Without a saved Refinement, its Distilled Response is
+  /// the turn's training material when [summaryGovernance] allows (D81).
   String summary = '';
+
+  /// The governance of the model that wrote [summary], recorded when it ran:
+  /// a Distillation by a RAG-only model, such as a Frontier Model, is never
+  /// training material (D81). RAG-only until it has run.
+  Governance summaryGovernance = Governance.ragOnly;
   ResponseStatus summaryStatus = ResponseStatus.waiting;
 
   /// The model that wrote [summary], and the version of the prompt template
@@ -417,8 +423,8 @@ class Turn {
 
 /// The user's own answer to a turn, refined with their own knowledge and
 /// judgment. It can build on the Distillation and on elements of any response, or
-/// reference neither. One per turn; only a saved Refinement is training
-/// material, and for now it qualifies unless it is identical to a response or
+/// reference neither. One per turn; a saved Refinement is the turn's training
+/// material in place of its Distillation (D81), and for now it qualifies unless it is identical to a response or
 /// to the Distillation (Q37).
 class Refinement {
   Refinement({required this.text, required this.savedAt, this.version = 1, List<Contribution>? contributions})
@@ -569,9 +575,18 @@ class Conversation {
 
 enum PairStatus { pending, approved, excluded }
 
-/// A DPO Preference Pair `(prompt, chosen, rejected)`. The chosen side is
-/// always the user's saved Refinement; the rejected side is a response that
-/// finished. Model output is never the chosen side.
+/// What a Preference Pair's chosen side is (D81).
+enum PairSource {
+  /// The user's saved Refinement.
+  refinement,
+
+  /// The turn's Distilled Response, when the turn has no saved Refinement.
+  distillation,
+}
+
+/// A DPO Preference Pair `(prompt, chosen, rejected)`. The chosen side is the
+/// user's saved Refinement or, without one, the turn's Distilled Response
+/// (D81); the rejected side is a response that finished.
 class PreferencePair {
   PreferencePair({
     required this.id,
@@ -581,6 +596,7 @@ class PreferencePair {
     required this.rejected,
     required this.createdAt,
     this.turnId,
+    this.source = PairSource.refinement,
     this.sample = false,
     this.status = PairStatus.pending,
     List<String>? tags,
@@ -592,8 +608,11 @@ class PreferencePair {
   final String? turnId;
   final String prompt;
 
-  /// The user's Refinement: their own answer.
+  /// The user's Refinement or, without one, the Distilled Response ([source]).
   final String chosen;
+
+  /// Where [chosen] came from.
+  final PairSource source;
 
   /// The model whose response is the rejected side.
   final String rejectedModelId;

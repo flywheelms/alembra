@@ -65,7 +65,7 @@ class MockKnowledgeCloudService implements KnowledgeCloudService, SampleData {
     final t = c.turns.firstWhere((t) => t.id == turnId, orElse: () => throw StateError('No turn $turnId.'));
     change(t);
     c.updatedAt = DateTime.now();
-    if (t.refinement != null || _pairsOf(turnId).isNotEmpty) _rebuildPairs(t);
+    _rebuildPairs(t);
   });
 
   Iterable<String> _pairsOf(String turnId) => _pairs.keys.where((k) => _pairs[k]!['turnId'] == turnId);
@@ -210,6 +210,7 @@ class MockKnowledgeCloudService implements KnowledgeCloudService, SampleData {
       ..summaryStatus = turn.summaryStatus
       ..summaryModelId = turn.summaryModelId
       ..summaryTemplateVersion = turn.summaryTemplateVersion
+      ..summaryGovernance = turn.summaryGovernance
       ..summaryOutOfDate = turn.summaryOutOfDate;
   });
 
