@@ -64,6 +64,7 @@ gcloud firestore databases create --database="(default)" --location=nam5 --type=
 
 ### FC3. The Model Inventory in Firestore
 
+- [x] **Each device keeps its own Model Roster and connection health:** `inRosterBar` and `active` never leave the device, since a device that cannot reach a model takes it out of its roster (found when the web app's roster replaced the desktop's), and reloading after another device's change keeps each model's health and checks only new models (found when every model stayed unchecked at startup). Distillation needs only a healthy model, in the Roster or not. *Tests: `test/config_sync_test.dart`, `test/firestore_app_test.dart`.*
 - [x] **The Model Inventory on Firestore:** `users/{googleSub}/roster/{modelId}`, synced the same way. On Device models keep the device that holds their weights (D42).
 
 ### FC4. Data protection and docs

@@ -153,6 +153,47 @@ void main() {
     expect(onA.wipeLocalCopyOnSignOut, isTrue);
   });
 
+  test('each device keeps its own Model Roster: which models are in it, and active', () async {
+    final id = (await a.roster.loadRoster()).first.id;
+    await a.roster.saveModel(
+      (await a.roster.loadRoster()).first
+        ..inRosterBar = true
+        ..active = true,
+    );
+    await a.start();
+    final sent = firestore.docs['users/$ada/roster/$id']!;
+    for (final key in deviceOnlyRosterFields) {
+      expect(sent.containsKey(key), isFalse, reason: key);
+    }
+
+    // Another device, which cannot reach the model, takes it out of its
+    // roster and changes the model itself.
+    await b.start();
+    final onB = (await b.roster.loadRoster()).firstWhere((m) => m.id == id);
+    await b.roster.saveModel(
+      onB
+        ..inRosterBar = false
+        ..active = false
+        ..temperature = 0.2,
+    );
+    await b.sync.sync();
+    await a.sync.sync();
+    final onA = (await a.roster.loadRoster()).firstWhere((m) => m.id == id);
+    expect(onA.temperature, 0.2, reason: 'the model itself follows the user');
+    expect(onA.inRosterBar, isTrue, reason: 'still in this device\'s roster');
+    expect(onA.active, isTrue);
+
+    // A model added on one device starts outside the other's roster.
+    await a.roster.saveModel(
+      RosterModel(id: 'new-model', name: 'New', provider: 'Test', llmType: LlmType.frontierSaas, inRosterBar: true),
+    );
+    await a.sync.sync();
+    await b.sync.sync();
+    final added = (await b.roster.loadRoster()).firstWhere((m) => m.id == 'new-model');
+    expect(added.inRosterBar, isFalse);
+    expect(added.active, isFalse);
+  });
+
   test('offline, a change waits on the device, then is sent', () async {
     await a.start();
     firestore.offline = true;

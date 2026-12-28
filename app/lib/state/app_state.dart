@@ -371,9 +371,24 @@ class AppState extends ChangeNotifier {
     config = await services.config.load();
     _keymap = null;
     _useLocalModelGatewayUrl();
+    // Connection health is this device's and is not stored: keep what was
+    // found, and check the models that have no answer yet.
+    final before = {for (final m in roster) m.id: m};
     roster = await services.roster.loadRoster();
+    final unchecked = <RosterModel>[];
+    for (final m in roster) {
+      final old = before[m.id];
+      if (old == null || old.health == HealthStatus.unknown || old.health == HealthStatus.checking) {
+        unchecked.add(m);
+      } else {
+        m
+          ..health = old.health
+          ..healthCheckedAt = old.healthCheckedAt;
+      }
+    }
     if (!roster.any((m) => m.id == selectedModelId)) selectedModelId = roster.firstOrNull?.id;
     notifyListeners();
+    if (unchecked.isNotEmpty) unawaited(checkHealthOf(unchecked));
   }
 
   /// Changes made on this device and not yet uploaded to Drive (step C4).
