@@ -21,9 +21,15 @@ sealed class FirestoreException implements Exception {
 }
 
 /// No access token, or one without the `datastore` scope: the user allows
-/// access again from a click.
+/// access again from a click. [expired] when the token ran out or was
+/// refused (the web's hourly re-authorization), not a missing scope.
 class FirestoreAccessNeeded extends FirestoreException {
-  const FirestoreAccessNeeded([super.message = 'Allow Alembra to use Firestore in your Google Cloud project.']);
+  const FirestoreAccessNeeded([super.message = 'Allow Alembra to use Firestore in your Google Cloud project.'])
+    : expired = false;
+
+  const FirestoreAccessNeeded.expired() : expired = true, super('Google asks for the sign-in to be re-authorized.');
+
+  final bool expired;
 }
 
 /// The project has no Firestore database, or its Firestore API is off, or the
@@ -143,9 +149,8 @@ class FirestoreClient {
           for (final d in (error?['details'] as List?) ?? const [])
             if (d is Map && d['reason'] is String) d['reason'] as String,
         };
-        if (status == 401 || reasons.contains('ACCESS_TOKEN_SCOPE_INSUFFICIENT')) {
-          throw const FirestoreAccessNeeded();
-        }
+        if (reasons.contains('ACCESS_TOKEN_SCOPE_INSUFFICIENT')) throw const FirestoreAccessNeeded();
+        if (status == 401) throw const FirestoreAccessNeeded.expired();
         if (reasons.contains('SERVICE_DISABLED')) {
           throw FirestoreNotSetUp(
             'The Cloud Firestore API is off in the project $projectId. Turn it on, then try again.',
@@ -178,7 +183,7 @@ class FirestoreClient {
     } on SignInException {
       throw const FirestoreUnreachable();
     }
-    if (token == null) throw const FirestoreAccessNeeded();
+    if (token == null) throw const FirestoreAccessNeeded.expired();
     return token;
   }
 }

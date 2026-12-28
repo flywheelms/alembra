@@ -298,7 +298,10 @@ class _WorkbenchState extends State<Workbench> {
                       child: const Text('Initial Setup'),
                     ),
                   ),
-                if (state.showFirestorePrompt) FirestorePrompt(problem: state.firestoreAttention!),
+                if (state.showReauthPrompt)
+                  const ReauthPrompt()
+                else if (state.showFirestorePrompt)
+                  FirestorePrompt(problem: state.firestoreAttention!),
                 Expanded(
                   child: LayoutBuilder(
                     builder: (context, constraints) {
@@ -435,6 +438,54 @@ class _FocusOnPointerDown extends StatelessWidget {
     },
     child: child,
   );
+}
+
+/// Says why syncing stopped on the web: as a security precaution, Google has
+/// web apps re-authorize their sign-in token about every hour. **Re-authorize**
+/// renews it from this click and reconnects Drive and Firestore.
+class ReauthPrompt extends StatelessWidget {
+  const ReauthPrompt({super.key});
+
+  static const message =
+      'For security, Google requires web apps to re-authorize your sign-in token about every hour. '
+      'Re-authorize to keep syncing your consultations and settings.';
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final color = scheme.onErrorContainer;
+    return Material(
+      key: const Key('reauth-prompt'),
+      color: scheme.errorContainer,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+        child: Row(
+          children: [
+            Icon(Icons.key_outlined, size: 16, color: color),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(message, style: TextStyle(color: color, fontSize: 12)),
+            ),
+            TextButton(
+              key: const Key('reauth-prompt-go'),
+              onPressed: state.allowGoogleAccess,
+              child: const Text('Re-authorize'),
+            ),
+            IconButton(
+              key: const Key('reauth-prompt-dismiss'),
+              tooltip: 'Dismiss',
+              iconSize: 16,
+              visualDensity: VisualDensity.compact,
+              color: color,
+              onPressed: state.dismissReauthPrompt,
+              icon: const Icon(Icons.close),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Tells the user, after signing in, that their settings and Model Inventory

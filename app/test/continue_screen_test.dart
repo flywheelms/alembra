@@ -68,4 +68,50 @@ void main() {
     expect(screen, findsNothing);
     expect(appState(tester).continueRequired, isFalse);
   });
+
+  testWidgets('on the web, an expired token asks to re-authorize, and one click renews it', (tester) async {
+    final auth = await open(tester, web: true, token: 'ya29.good');
+    final state = appState(tester);
+    await settleDrive(tester);
+    expect(state.driveStatus, DriveStatus.ready);
+    expect(find.byKey(const Key('reauth-prompt')), findsNothing);
+
+    // An hour later the token has run out.
+    auth.token = null;
+    await state.connectDrive();
+    await tester.pumpAndSettle();
+    expect(state.googleReauthNeeded, isTrue);
+    expect(find.byKey(const Key('reauth-prompt')), findsOneWidget);
+    expect(find.textContaining('Google requires web apps to re-authorize your sign-in token'), findsOneWidget);
+
+    // The Account view says so too, and its button reads Re-authorize.
+    state.setView(AppView.account);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('reauth-prompt')), findsNothing, reason: 'the Account view says it itself');
+    expect(find.textContaining('re-authorize your sign-in token about every hour'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(const Key('allow-drive')), matching: find.text('Re-authorize')),
+      findsOneWidget,
+    );
+
+    state.setView(AppView.consultation);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('reauth-prompt-go')));
+    await tester.pumpAndSettle();
+    await settleDrive(tester);
+    expect(state.driveStatus, DriveStatus.ready);
+    expect(find.byKey(const Key('reauth-prompt')), findsNothing);
+  });
+
+  testWidgets('desktop never shows the web re-authorization prompt', (tester) async {
+    final auth = await open(tester, web: false, token: 'ya29.good');
+    final state = appState(tester);
+    await settleDrive(tester);
+    auth.token = null;
+    await state.connectDrive();
+    await tester.pumpAndSettle();
+    expect(state.driveStatus, DriveStatus.accessNeeded);
+    expect(state.googleReauthNeeded, isFalse);
+    expect(find.byKey(const Key('reauth-prompt')), findsNothing);
+  });
 }

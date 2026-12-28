@@ -39,9 +39,13 @@ enum FirestoreState {
 
 @immutable
 class FirestoreStatus {
-  const FirestoreStatus(this.state, {this.message, this.lastSynced});
+  const FirestoreStatus(this.state, {this.message, this.lastSynced, this.tokenExpired = false});
 
   final FirestoreState state;
+
+  /// With [FirestoreState.accessNeeded]: the token ran out or was refused,
+  /// so the sign-in needs re-authorizing, rather than a scope missing.
+  final bool tokenExpired;
   final String? message;
   final DateTime? lastSynced;
 }
@@ -177,7 +181,12 @@ class ConfigSync {
           FirestoreUnreachable() => FirestoreState.offline,
           FirestoreFailure() => FirestoreState.failed,
         };
-        status.value = FirestoreStatus(state, message: e.message, lastSynced: status.value.lastSynced);
+        status.value = FirestoreStatus(
+          state,
+          message: e.message,
+          lastSynced: status.value.lastSynced,
+          tokenExpired: e is FirestoreAccessNeeded && e.expired,
+        );
         return;
       }
     } while (_again);
