@@ -18,7 +18,7 @@ The client reaches the Preference Store only through `KnowledgeCloudService` ([`
 | :--- | :--- |
 | The Knowledge Cloud | `info`: kind (On Device, Personal or Shared), device, where the store lives, storage used, and counts of consultations, turns, Refinements and pairs |
 | Lists | `listConsultations`: one page of a Panel 2 tab (Active, Pinned, History or Archived; Consultation K8), with a cursor for the next page. `loadConsultation`: a whole consultation with its turns |
-| A consultation | `createConsultation` (only once a consultation is described or sent a prompt), `renameConsultation`, `setActive`, `setPinOrder` (pin at a fractional order key, move a pin, or unpin with null), `archive`, `restore`, `remove` (from the lists, keeping its data; D71), `delete` (with its data; its Drive folder goes to the Trash for 30 days, or with `skipTrash` is deleted at once, D72; every device's local copy is erased and compacted, D73) |
+| A consultation | `createConsultation` (only once a consultation is described or sent a prompt), `renameConsultation`, `setActive`, `setPinOrder` (pin at a fractional order key, move a pin, or unpin with null), `setTag` (add or remove one tag), `removeTurn` (Stop, or Delete turn in the Dataset view), `archive`, `restore`, `remove` (from the lists, keeping its data; D71), `delete` (with its data; its Drive folder goes to the Trash for 30 days, or with `skipTrash` is deleted at once, D72; every device's local copy is erased and compacted, D73) |
 | A turn | `appendTurn` (when the prompt is sent), `recordResponse` (when a response ends), `recordSummary`, `saveRefinement` (a new version with its Contribution Record), `deleteRefinement` |
 | Finding and exporting | `search` (prompts, responses and Refinements; archived ones when asked), `exportConsultations` (JSONL, one consultation per line) |
 | Preference Pairs | `listPairs`, `updatePair` (review status and tags), `deletePair`, `exportPairs` (training JSONL) |
@@ -62,6 +62,7 @@ Defined in [`app/lib/data/consultation_json.dart`](../app/lib/data/consultation_
 | `archivedAt` | string or null | When it was archived; null when not |
 | `removedAt` | string or null | When it was deleted from Alembra's lists with its data kept (D71); null when not. Such a consultation is in no tab or search, but its turns, Refinements and Preference Pairs stay and are exported |
 | `blindMode` | boolean | Blind Mode in this consultation (D53); false when missing |
+| `tags` | array of strings | Its tags (D79): trimmed, single-spaced, lower case, each once, alphabetical. Edited in the Dataset view; searched in Dataset Panel 2. Empty when missing |
 | `turns` | array of turns | Oldest first |
 
 ### Turn

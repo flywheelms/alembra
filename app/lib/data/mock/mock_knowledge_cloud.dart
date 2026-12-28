@@ -122,6 +122,7 @@ class MockKnowledgeCloudService implements KnowledgeCloudService, SampleData {
         pinnedOrder: consultation.pinnedOrder,
         archivedAt: consultation.archivedAt,
         blindMode: consultation.blindMode,
+        tags: [...consultation.tags],
       ),
     );
   }
@@ -139,6 +140,16 @@ class MockKnowledgeCloudService implements KnowledgeCloudService, SampleData {
   Future<void> setPinOrder(String id, double? order) async => _update(id, (c) {
     if (order != null && c.isArchived) throw StateError('An archived consultation cannot be pinned; restore it first.');
     c.pinnedOrder = order;
+  });
+
+  @override
+  Future<void> setTag(String id, String tag, bool on) async => _update(id, (c) {
+    c.tags.remove(tag);
+    if (on) {
+      c.tags
+        ..add(tag)
+        ..sort();
+    }
   });
 
   @override

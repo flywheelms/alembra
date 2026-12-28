@@ -76,8 +76,6 @@ enum DriveStatus {
   failed,
 }
 
-enum PairFilter { all, pending, approved, excluded }
-
 /// All repositories the client depends on.
 class Services {
   const Services({
@@ -489,7 +487,6 @@ class AppState extends ChangeNotifier {
       selectedConversationId = first?.id;
       selectedTurnId = first?.turns.lastOrNull?.id;
     }
-    if (!pairs.any((p) => p.id == selectedPairId)) selectedPairId = pairs.firstOrNull?.id;
     notifyListeners();
   }
 
@@ -695,9 +692,17 @@ class AppState extends ChangeNotifier {
 
   // ── Dataset ──────────────────────────────────────────────────────────────
   List<PreferencePair> pairs = [];
-  PairFilter pairFilter = PairFilter.all;
-  String pairSearch = '';
-  String? selectedPairId;
+
+  /// What Dataset Panel 2's search holds: matched against each
+  /// consultation's description, tags and prompts.
+  String datasetSearch = '';
+
+  /// The one consultation Dataset Panel 2 lists, when opened from its
+  /// Consultation panel; editing the search lists all again.
+  String? datasetScopeId;
+
+  /// The consultation whose dataset Dataset Panel 3 shows.
+  String? selectedDatasetId;
 
   // ── Training ─────────────────────────────────────────────────────────────
   List<Checkpoint> checkpoints = [];
@@ -788,7 +793,6 @@ class AppState extends ChangeNotifier {
     selectedConversationId = first?.id;
     if (first != null) _touchConversation(first.id);
     selectedTurnId = first?.turns.lastOrNull?.id;
-    selectedPairId = pairs.firstOrNull?.id;
     selectedCheckpointVersion = checkpoints.firstOrNull?.version;
     selectedMemorySourceId = memorySources.firstOrNull?.id;
     selectedStewardItemId = stewardQueue.firstOrNull?.id;
@@ -2290,7 +2294,6 @@ class AppState extends ChangeNotifier {
     conversations.remove(c);
     final turnIds = {for (final t in c.turns) t.id};
     pairs.removeWhere((p) => turnIds.contains(p.turnId));
-    if (!pairs.any((p) => p.id == selectedPairId)) selectedPairId = pairs.firstOrNull?.id;
     recentConversationIds.remove(id);
     _deselect(id);
     final skipTrash = config.skipTrashOnDelete;
@@ -3044,15 +3047,7 @@ class AppState extends ChangeNotifier {
     final c = shownConversation;
     final t = stoppableTurn;
     if (c == null || t == null) return null;
-    for (final s in _streams.remove(t.id) ?? const <StreamSubscription<Object>>[]) {
-      s.cancel();
-    }
-    _cancelDistillation(t.id);
-    _consulting.remove(t.id);
-    c.turns.remove(t);
-    pairs.removeWhere((p) => p.turnId == t.id);
-    if (!pairs.any((p) => p.id == selectedPairId)) selectedPairId = pairs.firstOrNull?.id;
-    _persist((s) => s.removeTurn(c.id, t.id));
+    _withdrawTurn(c, t);
     // The title the first prompt gave goes with it.
     if (c.turns.isEmpty && c.title == _titleFrom(t.prompt)) {
       c.title = '';
@@ -3065,6 +3060,19 @@ class AppState extends ChangeNotifier {
     _returnedPrompt = t.prompt;
     notifyListeners();
     return t.prompt;
+  }
+
+  /// Stops any model still working on [t], and removes it from [c] with its
+  /// Preference Pairs, on every device (`turn.removed`).
+  void _withdrawTurn(Conversation c, Turn t) {
+    for (final s in _streams.remove(t.id) ?? const <StreamSubscription<Object>>[]) {
+      s.cancel();
+    }
+    _cancelDistillation(t.id);
+    _consulting.remove(t.id);
+    c.turns.remove(t);
+    pairs.removeWhere((p) => p.turnId == t.id);
+    _persist((s) => s.removeTurn(c.id, t.id));
   }
 
   /// The fewest characters a prompt needs, spaces at either end aside: Consult
@@ -3169,34 +3177,102 @@ class AppState extends ChangeNotifier {
 
   // ── Dataset actions ──────────────────────────────────────────────────────
 
-  List<PreferencePair> get filteredPairs => pairs.where((p) {
-    final statusOk = switch (pairFilter) {
-      PairFilter.all => true,
-      PairFilter.pending => p.status == PairStatus.pending,
-      PairFilter.approved => p.status == PairStatus.approved,
-      PairFilter.excluded => p.status == PairStatus.excluded,
-    };
-    final q = pairSearch.toLowerCase();
-    final searchOk = q.isEmpty || p.prompt.toLowerCase().contains(q) || p.tags.any((t) => t.toLowerCase().contains(q));
-    return statusOk && searchOk;
-  }).toList();
+  /// The datasets Dataset Panel 2 lists, one per consultation with turns,
+  /// by its last turn, newest first: only [datasetScopeId] when set, else
+  /// those whose description, tags or prompts contain [datasetSearch].
+  List<Conversation> get datasetConsultations {
+    final q = datasetSearch.trim().toLowerCase();
+    final list = [
+      for (final c in conversations)
+        if (!c.isRemoved && c.turns.isNotEmpty)
+          if (datasetScopeId != null
+              ? c.id == datasetScopeId
+              : q.isEmpty ||
+                    c.title.toLowerCase().contains(q) ||
+                    c.tags.any((t) => t.contains(q)) ||
+                    c.turns.any((t) => t.prompt.toLowerCase().contains(q)))
+            c,
+    ]..sort(Conversation.byLastTurn);
+    return list;
+  }
 
-  PreferencePair? get selectedPair => pairs.where((p) => p.id == selectedPairId).firstOrNull;
+  /// The consultation whose dataset Dataset Panel 3 shows: the selected one
+  /// while Panel 2 lists it, else the first listed.
+  Conversation? get datasetConsultation {
+    final listed = datasetConsultations;
+    return listed.where((c) => c.id == selectedDatasetId).firstOrNull ?? listed.firstOrNull;
+  }
+
+  /// Every tag in use, alphabetically, to suggest when adding one.
+  List<String> get allConsultationTags => {for (final c in conversations) ...c.tags}.toList()..sort();
 
   int get approvedPairCount => pairs.where((p) => p.status == PairStatus.approved).length;
 
-  void setPairFilter(PairFilter f) {
-    pairFilter = f;
+  /// The Preference Pairs of [t].
+  List<PreferencePair> pairsOf(Turn t) => [
+    for (final p in pairs)
+      if (p.turnId == t.id) p,
+  ];
+
+  void setDatasetSearch(String q) {
+    datasetSearch = q;
+    datasetScopeId = null;
     notifyListeners();
   }
 
-  void setPairSearch(String q) {
-    pairSearch = q;
+  void selectDataset(String id) {
+    selectedDatasetId = id;
     notifyListeners();
   }
 
-  void selectPair(String id) {
-    selectedPairId = id;
+  /// Opens the Dataset view on [consultationId]'s dataset, to review and
+  /// edit it: Panel 2's search holds its description and lists only it, and
+  /// Panel 3 shows it.
+  void openDatasetFor(String consultationId) {
+    final c = _conversation(consultationId);
+    if (c == null) return;
+    datasetSearch = c.displayTitle;
+    datasetScopeId = c.id;
+    selectedDatasetId = c.id;
+    setView(AppView.dataset);
+  }
+
+  /// Adds [tag] to the consultation; a blank tag, or one it has, changes
+  /// nothing. The tag follows the user to every device.
+  void addConsultationTag(String consultationId, String tag) {
+    final c = _conversation(consultationId);
+    final t = Conversation.normalizeTag(tag);
+    if (c == null || t.isEmpty || c.tags.contains(t)) return;
+    c.tags
+      ..add(t)
+      ..sort();
+    _ensureStored(c);
+    _persist((s) => s.setTag(c.id, t, true));
+    notifyListeners();
+  }
+
+  void removeConsultationTag(String consultationId, String tag) {
+    final c = _conversation(consultationId);
+    if (c == null || !c.tags.remove(tag)) return;
+    _persist((s) => s.setTag(c.id, tag, false));
+    notifyListeners();
+  }
+
+  /// Deletes [turnId] from its consultation with all its data: its
+  /// responses, Distillation, Refinement and Preference Pairs, on every
+  /// device. The consultation no longer shows it. A model still working on
+  /// it stops.
+  void deleteTurn(String consultationId, String turnId) {
+    final c = _conversation(consultationId);
+    final t = c?.turns.where((t) => t.id == turnId).firstOrNull;
+    if (c == null || t == null) return;
+    _withdrawTurn(c, t);
+    c.updatedAt = c.turns.lastOrNull?.createdAt ?? c.createdAt;
+    if (selectedTurnId == turnId) {
+      selectedTurnId = c.turns.lastOrNull?.id;
+      activeResponseIndex = 0;
+      _lastModelIndex = 0;
+    }
     notifyListeners();
   }
 
@@ -3208,14 +3284,7 @@ class AppState extends ChangeNotifier {
 
   void deletePair(PreferencePair p) {
     pairs.remove(p);
-    selectedPairId = filteredPairs.firstOrNull?.id;
     _persist((store) => store.deletePair(p.id));
-    notifyListeners();
-  }
-
-  void toggleTag(PreferencePair p, String tag) {
-    p.tags.contains(tag) ? p.tags.remove(tag) : p.tags.add(tag);
-    _persist((store) => store.updatePair(p));
     notifyListeners();
   }
 

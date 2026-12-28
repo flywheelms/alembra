@@ -100,6 +100,16 @@ FoldedState fold(Iterable<SyncRecord> input) {
             case 'blindMode':
               c.blindMode = value as bool? ?? false;
           }
+        case RecordKind.consultationTagged:
+          final c = consultation(cid!, r);
+          final tag = body['tag']! as String;
+          // Later records overwrite: the latest wins, per tag.
+          c.tags.remove(tag);
+          if (body['on'] == true) {
+            c.tags
+              ..add(tag)
+              ..sort();
+          }
         case RecordKind.turnAppended:
           final t = turnFromJson((body['turn']! as Map).cast<String, Object?>());
           // 2. Sets are unions: a turn is kept once.

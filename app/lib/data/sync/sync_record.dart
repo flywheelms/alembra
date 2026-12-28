@@ -12,6 +12,10 @@ abstract final class RecordKind {
   /// `{createdAt}`: kept once.
   static const consultationCreated = 'consultation.created';
 
+  /// `{tag, on}`: a tag added (`on`) or removed. The latest wins, per tag, so
+  /// tags added on two devices are both kept.
+  static const consultationTagged = 'consultation.tagged';
+
   /// `{field, value}`, one of [consultationFields]: the latest wins, per field.
   static const consultationSet = 'consultation.set';
 

@@ -188,16 +188,6 @@ void main() {
     expect(state.activeCheckpoint, same(older));
   });
 
-  test('dataset filtering and search', () async {
-    final state = await loadedState();
-    state.setPairFilter(PairFilter.approved);
-    expect(state.filteredPairs.every((p) => p.status == PairStatus.approved), isTrue);
-    state.setPairFilter(PairFilter.all);
-    state.setPairSearch('strategy memo');
-    expect(state.filteredPairs, isNotEmpty);
-    expect(state.filteredPairs.every((p) => p.prompt.toLowerCase().contains('strategy memo')), isTrue);
-  });
-
   test('Blind Mode hides model names', () async {
     final state = await loadedState();
     final r = state.selectedTurn!.responses.first;

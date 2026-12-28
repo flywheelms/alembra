@@ -262,6 +262,10 @@ abstract interface class KnowledgeCloudService {
   /// it when [order] is null. Moving a pin sets only its own key (D77).
   Future<void> setPinOrder(String id, double? order);
 
+  /// Adds [tag] to the consultation, or removes it when [on] is false. Each
+  /// tag is its own setting, so tags added on two devices are both kept.
+  Future<void> setTag(String id, String tag, bool on);
+
   /// Turns Blind Mode on or off in this consultation only.
   Future<void> setBlindMode(String id, bool on);
 

@@ -449,6 +449,16 @@ class ConsultationDetail extends StatelessWidget {
               icon: const Icon(Icons.share_outlined, size: 18),
               onPressed: () => showShareConsultation(context),
             ),
+            // Right of Share: this consultation's dataset, to review it and
+            // edit its tags (D79). The same glyph as the Dataset view's.
+            IconButton(
+              key: const Key('open-dataset'),
+              tooltip: 'Review this consultation\'s dataset and tags',
+              icon: const Icon(Icons.dataset_outlined, size: 18),
+              onPressed: (state.shownConversation?.turns.isEmpty ?? true)
+                  ? null
+                  : () => state.openDatasetFor(state.shownConversation!.id),
+            ),
             IconButton(
               tooltip: state.blindMode ? 'Blind Mode on: show model names' : 'Blind Mode off: hide model names',
               isSelected: state.blindMode,
