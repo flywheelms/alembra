@@ -120,8 +120,10 @@ void main() {
       await store.saveRefinement('a', 't1', Refinement(text: 'Mine', savedAt: DateTime.now()));
       await store.setPinOrder('a', 0);
       await store.remove('a');
+      // Only the removed tab, which the Dataset view reads, lists it.
       for (final tab in ConsultationTab.values) {
-        expect((await store.listConsultations(tab: tab)).items.map((h) => h.id), isNot(contains('a')));
+        final ids = (await store.listConsultations(tab: tab)).items.map((h) => h.id);
+        expect(ids, tab == ConsultationTab.removed ? contains('a') : isNot(contains('a')), reason: tab.name);
       }
       expect(await store.search('Unique question'), isEmpty);
       // Its data stays: the consultation, its Refinement and its pair.

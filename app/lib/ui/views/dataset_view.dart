@@ -87,6 +87,7 @@ class _DatasetListState extends State<DatasetList> {
                         title: Text(c.displayTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
                         subtitle: Text(
                           [
+                            if (c.isRemoved) 'Deleted from Consultations',
                             countOf(c.turns.length, 'turn'),
                             countOf(c.turns.expand(state.pairsOf).length, 'pair'),
                             if (c.tags.isNotEmpty) c.tags.join(', '),
@@ -106,6 +107,69 @@ class _DatasetListState extends State<DatasetList> {
 
 // ── Panel 3: one consultation's dataset ────────────────────────────────────
 
+/// Confirms deleting the consultation's dataset: its turns and all their data,
+/// on every device. While the consultation is still listed in the
+/// Consultations view, it warns that it leaves that view too.
+Future<void> _confirmDeleteDataset(BuildContext context, AppState state, Conversation c) async {
+  final theme = Theme.of(context);
+  final tab = CollaborationTab.values.where((t) => t.lists(c)).firstOrNull;
+  final afterwards = !state.usesDrive
+      ? 'This cannot be undone.'
+      : state.config.skipTrashOnDelete
+      ? 'It is deleted from Google Drive at once, skipping the Trash, and cannot be recovered.'
+      : 'Its folder goes to Google Drive\'s Trash, where it can be recovered for 30 days.';
+  final go = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      key: const Key('dataset-delete-dialog'),
+      title: Text('Delete the dataset of “${c.displayTitle}”?'),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Its ${countOf(c.turns.length, 'turn')}, with their responses, Distillations, Refinements and '
+              'Preference Pairs, are deleted on every device. $afterwards',
+            ),
+            if (tab != null) ...[
+              const SizedBox(height: 12),
+              Row(
+                key: const Key('dataset-delete-warning'),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.warning_amber_rounded, size: 20, color: theme.colorScheme.error),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'The consultation is also deleted from the Consultations view: it leaves the ${tab.label} '
+                      'tab and your consultation history.',
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        FilledButton(
+          key: const Key('dataset-delete-confirm'),
+          style: FilledButton.styleFrom(
+            backgroundColor: theme.colorScheme.error,
+            foregroundColor: theme.colorScheme.onError,
+          ),
+          onPressed: () => Navigator.pop(ctx, true),
+          child: const Text('Delete'),
+        ),
+      ],
+    ),
+  );
+  if (go == true) state.deleteDataset(c.id);
+}
+
 /// Dataset Panel 3: the consultation's tags first, the main thing done here,
 /// then its data turn by turn, each turn with everything in it and a way to
 /// delete it (D79).
@@ -123,14 +187,28 @@ class DatasetDetail extends StatelessWidget {
           subtitle: c == null ? null : 'Dataset',
           actions: [
             if (c != null)
+              Tooltip(
+                message: c.isRemoved
+                    ? 'It was deleted from the Consultations view; its data is kept here as training data.'
+                    : 'Show it in the Consultation view',
+                child: TextButton.icon(
+                  key: const Key('dataset-open-consultation'),
+                  onPressed: c.isRemoved
+                      ? null
+                      : () {
+                          state.setView(AppView.consultation);
+                          state.selectConversation(c.id);
+                        },
+                  icon: const Icon(Icons.forum_outlined, size: 16),
+                  label: const Text('Open consultation'),
+                ),
+              ),
+            if (c != null)
               TextButton.icon(
-                key: const Key('dataset-open-consultation'),
-                onPressed: () {
-                  state.setView(AppView.consultation);
-                  state.selectConversation(c.id);
-                },
-                icon: const Icon(Icons.forum_outlined, size: 16),
-                label: const Text('Open consultation'),
+                key: const Key('dataset-delete'),
+                onPressed: () => _confirmDeleteDataset(context, state, c),
+                icon: const Icon(Icons.delete_outline, size: 16),
+                label: const Text('Delete'),
               ),
             TextButton.icon(
               onPressed: () async {
@@ -148,6 +226,24 @@ class DatasetDetail extends StatelessWidget {
               : DetailBody(
                   key: ValueKey('dataset-${c.id}'),
                   children: [
+                    if (c.isRemoved)
+                      Padding(
+                        key: const Key('dataset-removed-note'),
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.info_outline, size: 18),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Deleted from the Consultations view. Its data is kept as training data until you '
+                                'delete it here.',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     _Tags(consultation: c),
                     for (final (i, t) in c.turns.indexed) _TurnData(consultation: c, turn: t, number: i + 1),
                   ],

@@ -502,7 +502,8 @@ class AppState extends ChangeNotifier {
     }
     final ids = {for (final c in fresh) c.id};
     final unsaved = conversations.where((c) => !ids.contains(c.id) && !_stored.contains(c.id)).toList();
-    conversations = [...unsaved, ...fresh];
+    conversations = [...unsaved, ...fresh.where((c) => !c.isRemoved)];
+    keptConsultations = [...fresh.where((c) => c.isRemoved)];
     _stored
       ..clear()
       ..addAll(ids);
@@ -679,6 +680,11 @@ class AppState extends ChangeNotifier {
 
   // ── Consultation ─────────────────────────────────────────────────────────
   List<Conversation> conversations = [];
+
+  /// Consultations deleted from Alembra's lists with their data kept (D71).
+  /// Their data still counts as training data, so the Dataset view lists
+  /// them; nothing else does.
+  List<Conversation> keptConsultations = [];
   String? selectedConversationId;
   String? selectedTurnId;
   int activeResponseIndex = 0;
@@ -797,17 +803,19 @@ class AppState extends ChangeNotifier {
     // Before health checks, so On Device models read as offline when this
     // device cannot run them.
     await checkDeviceReadiness(recheckModels: false);
-    conversations = await _loadConsultations();
+    final all = await _loadConsultations();
+    conversations = [...all.where((c) => !c.isRemoved)];
+    keptConsultations = [...all.where((c) => c.isRemoved)];
     _stored
       ..clear()
-      ..addAll(conversations.map((c) => c.id));
+      ..addAll(all.map((c) => c.id));
     pairs = await services.knowledgeCloud.listPairs();
     checkpoints = await services.training.loadCheckpoints();
     memorySources = await services.memory.loadSources();
     baseModelFeed = await services.memory.loadBaseModelFeed();
     stewardQueue = await services.stewardship.loadQueue();
     _idsAbove([
-      for (final c in conversations) ...[c.id, for (final t in c.turns) t.id],
+      for (final c in all) ...[c.id, for (final t in c.turns) t.id],
       for (final p in pairs) p.id,
       for (final s in memorySources) s.id,
       for (final i in stewardQueue) i.id,
@@ -2171,11 +2179,12 @@ class AppState extends ChangeNotifier {
     selectTurn(c.id, c.turns.isEmpty ? '' : c.turns.last.id);
   }
 
-  /// Every consultation, archived ones last, with its turns.
+  /// Every consultation, archived ones next and those deleted from the lists
+  /// with their data kept (D71) last, with its turns.
   Future<List<Conversation>> _loadConsultations() async {
     final store = services.knowledgeCloud;
     final result = <Conversation>[];
-    for (final tab in const [ConsultationTab.history, ConsultationTab.archived]) {
+    for (final tab in const [ConsultationTab.history, ConsultationTab.archived, ConsultationTab.removed]) {
       String? cursor;
       do {
         final page = await store.listConsultations(tab: tab, cursor: cursor);
@@ -2249,7 +2258,10 @@ class AppState extends ChangeNotifier {
   /// The key a newly pinned consultation gets: after every pin.
   double get _nextPinOrder => PinOrder.after(conversations.map((c) => c.pinnedOrder).nonNulls);
 
-  Conversation? _conversation(String id) => conversations.where((c) => c.id == id).firstOrNull;
+  /// The consultation [id], including one deleted from the lists with its
+  /// data kept, which only the Dataset view acts on.
+  Conversation? _conversation(String id) =>
+      conversations.where((c) => c.id == id).firstOrNull ?? keptConsultations.where((c) => c.id == id).firstOrNull;
 
   /// Whether it can be pinned or archived: only once it has a turn. A new
   /// consultation has nothing to keep yet.
@@ -2295,14 +2307,14 @@ class AppState extends ChangeNotifier {
   void removeConsultation(String id) {
     final c = _conversation(id);
     if (c == null || c.isRemoved) return;
-    // Gone from every list here at once, as after a reload, which no longer
-    // reads it. Its Preference Pairs stay in the Dataset.
+    // Gone from every list here at once. Its data stays in the Dataset view.
     conversations.remove(c);
-    if (_stored.remove(id)) {
+    if (_stored.contains(id)) {
       c
         ..removedAt = DateTime.now()
         ..activeSince = null
         ..pinnedOrder = null;
+      keptConsultations.insert(0, c);
       _persist((s) => s.remove(id));
     }
     recentConversationIds.remove(id);
@@ -2323,6 +2335,7 @@ class AppState extends ChangeNotifier {
     final c = _conversation(id);
     if (c == null) return;
     conversations.remove(c);
+    keptConsultations.remove(c);
     final turnIds = {for (final t in c.turns) t.id};
     pairs.removeWhere((p) => turnIds.contains(p.turnId));
     recentConversationIds.remove(id);
@@ -3217,8 +3230,8 @@ class AppState extends ChangeNotifier {
   List<Conversation> get datasetConsultations {
     final q = datasetSearch.trim().toLowerCase();
     final list = [
-      for (final c in conversations)
-        if (!c.isRemoved && c.turns.isNotEmpty)
+      for (final c in [...conversations, ...keptConsultations])
+        if (c.turns.isNotEmpty)
           if (datasetScopeId != null
               ? c.id == datasetScopeId
               : q.isEmpty ||
@@ -3238,7 +3251,9 @@ class AppState extends ChangeNotifier {
   }
 
   /// Every tag in use, alphabetically, to suggest when adding one.
-  List<String> get allConsultationTags => {for (final c in conversations) ...c.tags}.toList()..sort();
+  List<String> get allConsultationTags => {
+    for (final c in [...conversations, ...keptConsultations]) ...c.tags,
+  }.toList()..sort();
 
   int get approvedPairCount => pairs.where((p) => p.status == PairStatus.approved).length;
 
@@ -3257,6 +3272,18 @@ class AppState extends ChangeNotifier {
   void selectDataset(String id) {
     selectedDatasetId = id;
     notifyListeners();
+  }
+
+  /// Deletes the consultation of Dataset Panel 3 with its data, on every
+  /// device ([deleteConsultation]): it also leaves the Consultations view.
+  /// A search that held only it lists every consultation again.
+  void deleteDataset(String consultationId) {
+    if (datasetScopeId == consultationId) {
+      datasetScopeId = null;
+      datasetSearch = '';
+    }
+    if (selectedDatasetId == consultationId) selectedDatasetId = null;
+    deleteConsultation(consultationId);
   }
 
   /// Opens the Dataset view on [consultationId]'s dataset, to review and

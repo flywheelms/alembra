@@ -17,7 +17,7 @@ The client reaches the Preference Store only through `KnowledgeCloudService` ([`
 | Group | Operations |
 | :--- | :--- |
 | The Knowledge Cloud | `info`: kind (On Device, Personal or Shared), device, where the store lives, storage used, and counts of consultations, turns, Refinements and pairs |
-| Lists | `listConsultations`: one page of a Panel 2 tab (Active, Pinned, History or Archived; Consultation K8), with a cursor for the next page. `loadConsultation`: a whole consultation with its turns |
+| Lists | `listConsultations`: one page of a Panel 2 tab (Active, Pinned, History or Archived; Consultation K8), or of `removed`, the consultations deleted from the lists with their data kept, which only the Dataset view lists (D82), with a cursor for the next page. `loadConsultation`: a whole consultation with its turns |
 | A consultation | `createConsultation` (only once a consultation is described or sent a prompt), `renameConsultation`, `setActive`, `setPinOrder` (pin at a fractional order key, move a pin, or unpin with null), `setTag` (add or remove one tag), `removeTurn` (Stop, or Delete turn in the Dataset view), `archive`, `restore`, `remove` (from the lists, keeping its data; D71), `delete` (with its data; its Drive folder goes to the Trash for 30 days, or with `skipTrash` is deleted at once, D72; every device's local copy is erased and compacted, D73) |
 | A turn | `appendTurn` (when the prompt is sent), `recordResponse` (when a response ends), `recordSummary`, `saveRefinement` (a new version with its Contribution Record), `deleteRefinement` |
 | Finding and exporting | `search` (prompts, responses and Refinements; archived ones when asked), `exportConsultations` (JSONL, one consultation per line) |

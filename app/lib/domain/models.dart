@@ -830,7 +830,16 @@ class ChatMessage {
 }
 
 /// The tabs at the top of Panel 2 (Consultation K8).
-enum ConsultationTab { active, pinned, history, archived }
+enum ConsultationTab {
+  active,
+  pinned,
+  history,
+  archived,
+
+  /// Deleted from Alembra's lists with its data kept (D71): its data still
+  /// counts as training data, so only the Dataset view lists it.
+  removed,
+}
 
 /// What lists of consultations show, without the turns.
 class ConsultationHeader {
