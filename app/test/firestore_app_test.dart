@@ -49,8 +49,13 @@ void main() {
     await settleDrive(tester);
     await showAccount(tester);
     expect(status(tester), contains('Enter the Google Cloud project'));
+    bool saveEnabled() =>
+        tester.widget<FilledButton>(find.byKey(const Key('save-firestore-project'))).onPressed != null;
+    expect(saveEnabled(), isFalse, reason: 'nothing typed yet');
 
     await tester.enterText(find.byKey(const Key('firestore-project')), 'Not A Project');
+    await tester.pump();
+    expect(saveEnabled(), isTrue);
     await tester.tap(find.byKey(const Key('save-firestore-project')));
     await tester.pumpAndSettle();
     expect(find.textContaining('A project ID has 6 to 30'), findsOneWidget);
@@ -62,6 +67,13 @@ void main() {
     expect(status(tester), contains('follow you to every device'));
     expect(firestore.docs.keys, contains('users/${ada.id}/settings/app'));
     expect(find.byKey(const Key('open-firestore')), findsOneWidget);
+    expect(saveEnabled(), isFalse, reason: 'the box matches the saved project ID');
+    await tester.enterText(find.byKey(const Key('firestore-project')), ' alembra ');
+    await tester.pump();
+    expect(saveEnabled(), isFalse, reason: 'spaces at either end are no change');
+    await tester.enterText(find.byKey(const Key('firestore-project')), 'alembra-2');
+    await tester.pump();
+    expect(saveEnabled(), isTrue);
     appState(tester).services.configSync!.disconnect();
   });
 
