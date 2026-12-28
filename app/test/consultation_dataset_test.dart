@@ -3,9 +3,12 @@
 // Panel 3's Dataset button opens it on that consultation alone, where its
 // tags are edited and a turn's data can be deleted.
 
+import 'dart:convert';
+
 import 'package:alembra/data/mock/mock_knowledge_cloud.dart';
 import 'package:alembra/domain/models.dart';
 import 'package:alembra/state/app_state.dart';
+import 'package:alembra/ui/links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -261,6 +264,46 @@ void main() {
       await tester.tap(find.byKey(const Key('dataset-delete-confirm')));
       await tester.pumpAndSettle();
       expect(find.byKey(ValueKey('dataset-row-${c.id}')), findsNothing);
+    });
+
+    testWidgets('Panel 2\'s Export JSONL saves the consultations it lists, one per line', (tester) async {
+      final saved = <String, String>{};
+      final previous = textFileSaver;
+      textFileSaver = (name, text) async {
+        saved[name] = text;
+        return '/home/me/Downloads/$name';
+      };
+      addTearDown(() => textFileSaver = previous);
+      await pumpApp(tester);
+      final state = appStateOf(tester);
+      state.setView(AppView.dataset);
+      await tester.pumpAndSettle();
+      final listedNow = [for (final c in state.datasetConsultations) c.id];
+      expect(listedNow.length, greaterThan(1));
+
+      await tester.tap(find.byKey(const Key('dataset-export-listed')));
+      await tester.pumpAndSettle();
+      final (name, text) = (saved.keys.single, saved.values.single);
+      expect(name, matches(RegExp(r'^alembra-consultations-\d{4}-\d{2}-\d{2}-\d{4}\.jsonl$')));
+      final lines = [for (final l in text.split('\n')) jsonDecode(l) as Map<String, Object?>];
+      expect(lines.map((j) => j['id']), listedNow);
+      expect(lines.first['turns'], isNotEmpty);
+      expect(find.textContaining('Exported ${listedNow.length} consultations to /home/me/Downloads/'), findsOneWidget);
+
+      // A search narrows what is exported.
+      saved.clear();
+      final one = state.datasetConsultations.first;
+      state.setView(AppView.consultation);
+      state.openDatasetFor(one.id);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('dataset-export-listed')));
+      await tester.pumpAndSettle();
+      expect([for (final l in saved.values.single.split('\n')) (jsonDecode(l) as Map)['id']], [one.id]);
+
+      // Nothing listed, nothing to export.
+      state.setDatasetSearch('no consultation says this');
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextButton>(find.byKey(const Key('dataset-export-listed'))).onPressed, isNull);
     });
 
     testWidgets('Delete turn asks first, then removes it from the consultation', (tester) async {

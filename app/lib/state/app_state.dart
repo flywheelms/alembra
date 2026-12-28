@@ -11,6 +11,7 @@ import '../data/firestore/firestore_project.dart';
 import '../data/auth/auth_service.dart';
 import '../data/drive/drive_client.dart';
 import '../data/drive/drive_root.dart';
+import '../data/knowledge_queries.dart';
 import '../data/repositories.dart';
 import '../data/sync/drive_knowledge_cloud.dart';
 import '../domain/consultation.dart';
@@ -3347,6 +3348,18 @@ class AppState extends ChangeNotifier {
     pairs.remove(p);
     _persist((store) => store.deletePair(p.id));
     notifyListeners();
+  }
+
+  /// The consultations Dataset Panel 2 lists ([datasetConsultations]) as
+  /// JSONL, one consultation per line in the capture format, with their tags,
+  /// turns, Distillations and Refinements: a collection to keep or share.
+  /// Sample responses are left out (Consultation K10).
+  String datasetExportJsonl() => exportConsultationsJsonl(datasetConsultations);
+
+  /// The exported file's name, such as `alembra-consultations-2026-12-28-1405.jsonl`.
+  static String datasetExportName(DateTime now) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    return 'alembra-consultations-${now.year}-${two(now.month)}-${two(now.day)}-${two(now.hour)}${two(now.minute)}.jsonl';
   }
 
   /// Exports the approved Preference Pairs as training JSONL. Pairs on sample

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/models.dart';
 import '../../state/app_state.dart';
+import '../links.dart';
 import '../widgets/common.dart';
 import '../widgets/refinement_icon.dart';
 
@@ -40,7 +41,21 @@ class _DatasetListState extends State<DatasetList> {
     final selected = state.datasetConsultation;
     return Column(
       children: [
-        const PanelHeader(title: 'Dataset', subtitle: 'By consultation'),
+        PanelHeader(
+          title: 'Dataset',
+          subtitle: 'By consultation',
+          actions: [
+            Tooltip(
+              message: 'Save the consultations listed here as one JSONL file, to keep or share',
+              child: TextButton.icon(
+                key: const Key('dataset-export-listed'),
+                onPressed: shown.isEmpty ? null : () => _exportListed(context, state, shown.length),
+                icon: const Icon(Icons.file_download_outlined, size: 16),
+                label: const Text('Export JSONL'),
+              ),
+            ),
+          ],
+        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(10, 10, 10, 4),
           child: TextField(
@@ -103,6 +118,22 @@ class _DatasetListState extends State<DatasetList> {
       ],
     );
   }
+}
+
+/// Saves the consultations Panel 2 lists as one JSONL file, and says where.
+Future<void> _exportListed(BuildContext context, AppState state, int count) async {
+  final name = AppState.datasetExportName(DateTime.now());
+  final where = await textFileSaver(name, state.datasetExportJsonl());
+  if (!context.mounted) return;
+  final what = countOf(count, 'consultation');
+  showMockSnack(
+    context,
+    where == null
+        ? 'Could not save the file.'
+        : where == name
+        ? 'Exported $what as $name.'
+        : 'Exported $what to $where.',
+  );
 }
 
 // ── Panel 3: one consultation's dataset ────────────────────────────────────
