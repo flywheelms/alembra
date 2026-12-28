@@ -2141,30 +2141,43 @@ class AppState extends ChangeNotifier {
       case CollaborationTab.active || CollaborationTab.archived:
         list.sort(Conversation.byLastTurn);
       case CollaborationTab.pinned:
-        list.sort((a, b) {
-          final c = a.pinnedOrder!.compareTo(b.pinnedOrder!);
-          return c != 0 ? c : a.id.compareTo(b.id);
-        });
+        list.sort(Conversation.byPinOrder);
     }
     return list;
   }
 
   /// Moves the pinned consultation at [from] to place [to] in the Pinned tab.
-  /// The order is saved in the Knowledge Cloud, so it follows the user to
-  /// every device and the next session.
+  /// Only its own order key changes, to one between its new neighbours', so
+  /// a reorder on another device merges with it (D77). The key is saved in
+  /// the Knowledge Cloud, so the order follows the user to every device and
+  /// the next session. When the neighbours' keys are too close to split,
+  /// every pin is numbered afresh, once.
   void reorderPinned(int from, int to) {
     final pinned = consultationsIn(CollaborationTab.pinned);
     if (from < 0 || from >= pinned.length) return;
     final target = to.clamp(0, pinned.length - 1);
     if (target == from) return;
-    pinned.insert(target, pinned.removeAt(from));
-    for (var i = 0; i < pinned.length; i++) {
-      pinned[i].pinnedOrder = i;
+    final moved = pinned.removeAt(from);
+    pinned.insert(target, moved);
+    final before = target > 0 ? pinned[target - 1].pinnedOrder : null;
+    final after = target < pinned.length - 1 ? pinned[target + 1].pinnedOrder : null;
+    final key = PinOrder.between(before, after);
+    if (key != null) {
+      moved.pinnedOrder = key;
+      _persist((s) => s.setPinOrder(moved.id, key));
+    } else {
+      for (var i = 0; i < pinned.length; i++) {
+        final c = pinned[i], order = i.toDouble();
+        if (c.pinnedOrder == order) continue;
+        c.pinnedOrder = order;
+        _persist((s) => s.setPinOrder(c.id, order));
+      }
     }
-    final ids = [for (final c in pinned) c.id];
-    _persist((s) => s.reorderPins(ids));
     notifyListeners();
   }
+
+  /// The key a newly pinned consultation gets: after every pin.
+  double get _nextPinOrder => PinOrder.after(conversations.map((c) => c.pinnedOrder).nonNulls);
 
   Conversation? _conversation(String id) => conversations.where((c) => c.id == id).firstOrNull;
 
@@ -2177,9 +2190,9 @@ class AppState extends ChangeNotifier {
     final c = _conversation(id);
     if (c == null || c.isArchived || (c.pinnedOrder == null && !canPinOrArchive(c))) return;
     _ensureStored(c);
-    final pin = c.pinnedOrder == null;
-    c.pinnedOrder = pin ? conversations.map((c) => c.pinnedOrder ?? -1).fold(-1, max) + 1 : null;
-    _persist((s) => s.setPinned(id, pin));
+    final order = c.pinnedOrder == null ? _nextPinOrder : null;
+    c.pinnedOrder = order;
+    _persist((s) => s.setPinOrder(id, order));
     notifyListeners();
   }
 
@@ -2298,7 +2311,7 @@ class AppState extends ChangeNotifier {
       title: '',
       turns: [],
       activeSince: DateTime.now(),
-      pinnedOrder: pinned ? conversations.map((c) => c.pinnedOrder ?? -1).fold(-1, max) + 1 : null,
+      pinnedOrder: pinned ? _nextPinOrder : null,
       blindMode: config.blindModeDefault,
     );
     conversations.insert(0, c);

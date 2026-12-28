@@ -117,6 +117,63 @@ void main() {
     expect(state.collaborationTab, CollaborationTab.active);
   });
 
+  group('fractional order keys', () {
+    test('a key between two neighbours, or past either end', () {
+      expect(PinOrder.between(null, null), 0);
+      expect(PinOrder.between(null, 2), 1);
+      expect(PinOrder.between(2, null), 3);
+      expect(PinOrder.between(1, 2), 1.5);
+      expect(PinOrder.between(1, 1), isNull, reason: 'equal neighbours cannot be split');
+      expect(PinOrder.between(1, 1 + 1e-16), isNull, reason: 'too close to tell apart');
+      expect(PinOrder.after([]), 0);
+      expect(PinOrder.after([0, 3.5, 2]), 4.5);
+    });
+
+    test('a move changes only the moved pin\'s key', () async {
+      final store = MockKnowledgeCloudService();
+      final state = await stateOn(store);
+      // Three pins, then move the last between the first two.
+      final a = await consult(state, 'One');
+      final b = await consult(state, 'Two');
+      final c = await consult(state, 'Three');
+      for (final id in [a, b, c]) {
+        state.togglePin(id);
+      }
+      final before = {for (final x in state.consultationsIn(CollaborationTab.pinned)) x.id: x.pinnedOrder};
+      final order = ids(state, CollaborationTab.pinned);
+      state.reorderPinned(order.indexOf(c), order.indexOf(a) + 1);
+      final after = {for (final x in state.consultationsIn(CollaborationTab.pinned)) x.id: x.pinnedOrder};
+      final changed = [
+        for (final id in before.keys)
+          if (before[id] != after[id]) id,
+      ];
+      expect(changed, [c]);
+      expect(after[c]! > after[a]! && after[c]! < after[b]!, isTrue);
+      await Future<void>.delayed(Duration.zero);
+      expect((await store.loadConsultation(c))!.pinnedOrder, after[c]);
+    });
+
+    test('keys too close to split are numbered afresh', () async {
+      final state = await stateOn(MockKnowledgeCloudService());
+      final a = await consult(state, 'One');
+      final b = await consult(state, 'Two');
+      final c = await consult(state, 'Three');
+      for (final id in [a, b, c]) {
+        state.togglePin(id);
+      }
+      // Two neighbours with the same key leave no room between them.
+      final byId = {for (final x in state.conversations) x.id: x};
+      byId[a]!.pinnedOrder = 100;
+      byId[b]!.pinnedOrder = 100;
+      byId[c]!.pinnedOrder = 101;
+      final order = ids(state, CollaborationTab.pinned);
+      state.reorderPinned(order.indexOf(c), order.indexOf(b));
+      final keys = [for (final x in state.consultationsIn(CollaborationTab.pinned)) x.pinnedOrder!];
+      expect(keys, [for (var i = 0; i < keys.length; i++) i.toDouble()]);
+      expect(ids(state, CollaborationTab.pinned).indexOf(c), order.indexOf(b));
+    });
+  });
+
   test('a move to the same place, or out of range, changes nothing', () async {
     final state = await stateOn(MockKnowledgeCloudService());
     final before = ids(state, CollaborationTab.pinned);

@@ -258,14 +258,12 @@ abstract interface class KnowledgeCloudService {
   /// Opens it in the Active tab, or closes it there. Closing never archives.
   Future<void> setActive(String id, bool active);
 
-  /// Pins it at the end of the Pinned tab, or unpins it.
-  Future<void> setPinned(String id, bool pinned);
+  /// Pins it in the Pinned tab at [order], a fractional order key, or unpins
+  /// it when [order] is null. Moving a pin sets only its own key (D77).
+  Future<void> setPinOrder(String id, double? order);
 
   /// Turns Blind Mode on or off in this consultation only.
   Future<void> setBlindMode(String id, bool on);
-
-  /// Puts the pinned consultations in the order of [ids].
-  Future<void> reorderPins(List<String> ids);
 
   /// Archives it: it leaves Active and Pinned, and can be read but not
   /// continued. It stays captured, exportable and usable for training.

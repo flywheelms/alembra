@@ -134,7 +134,7 @@ void main() {
     test('a consultation removed from the lists on one device is removed on another, its data kept', () async {
       await a.start();
       await consult(a, 'c1');
-      await a.service.setPinned('c1', true);
+      await a.service.setPinOrder('c1', 0);
       await a.service.remove('c1');
       await a.service.sync();
 
@@ -405,15 +405,33 @@ void main() {
 
     test('the Pinned order one device gives reaches the other', () async {
       await bothStartWith('c1');
-      for (final id in ['p1', 'p2', 'p3']) {
+      for (final (i, id) in ['p1', 'p2', 'p3'].indexed) {
         await a.service.createConsultation(newConsultation(id));
         await a.service.appendTurn(id, turn('$id-t', 'Q'));
-        await a.service.setPinned(id, true);
+        await a.service.setPinOrder(id, i.toDouble());
       }
-      await a.service.reorderPins(['p3', 'p1', 'p2']);
+      await a.service.setPinOrder('p3', -1); // moved to the top
       await exchange();
       final page = await b.service.listConsultations(tab: ConsultationTab.pinned);
       expect(page.items.map((h) => h.id), ['p3', 'p1', 'p2']);
+      expect(await b.snapshot(), await a.snapshot());
+    });
+
+    test('two devices reorder pins offline: both moves are kept, other pins stay put', () async {
+      await bothStartWith('c1');
+      for (final (i, id) in ['p1', 'p2', 'p3', 'p4'].indexed) {
+        await a.service.createConsultation(newConsultation(id));
+        await a.service.appendTurn(id, turn('$id-t', 'Q'));
+        await a.service.setPinOrder(id, i.toDouble());
+      }
+      await exchange();
+      a.offline = b.offline = true;
+      await a.service.setPinOrder('p4', -1); // A moves p4 to the top
+      await b.service.setPinOrder('p1', 2.5); // B moves p1 between p3 and p4
+      await exchange();
+      final onA = (await a.service.listConsultations(tab: ConsultationTab.pinned)).items.map((h) => h.id);
+      expect(onA, ['p4', 'p2', 'p3', 'p1']);
+      expect((await b.service.listConsultations(tab: ConsultationTab.pinned)).items.map((h) => h.id), onA);
       expect(await b.snapshot(), await a.snapshot());
     });
 

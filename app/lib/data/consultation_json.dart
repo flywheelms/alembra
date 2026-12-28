@@ -33,7 +33,7 @@ Conversation conversationFromJson(Map<String, Object?> j) {
     createdAt: _parse(j['createdAt']),
     updatedAt: _parse(j['updatedAt']),
     activeSince: _parse(j['activeSince']),
-    pinnedOrder: j['pinnedOrder'] as int?,
+    pinnedOrder: (j['pinnedOrder'] as num?)?.toDouble(),
     archivedAt: _parse(j['archivedAt']),
     removedAt: _parse(j['removedAt']),
     blindMode: j['blindMode'] as bool? ?? false,

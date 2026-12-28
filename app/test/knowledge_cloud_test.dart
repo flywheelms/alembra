@@ -55,11 +55,11 @@ void main() {
       expect(await idsIn(store, ConsultationTab.active), isEmpty);
 
       await store.setActive('a', true);
-      await store.setPinned('b', true);
-      await store.setPinned('a', true);
+      await store.setPinOrder('b', 0);
+      await store.setPinOrder('a', 1);
       expect(await idsIn(store, ConsultationTab.active), ['a']);
       expect(await idsIn(store, ConsultationTab.pinned), ['b', 'a']);
-      await store.reorderPins(['a', 'b']);
+      await store.setPinOrder('a', -1); // moved ahead of b: only its own key changes
       expect(await idsIn(store, ConsultationTab.pinned), ['a', 'b']);
 
       // Closing never archives.
@@ -118,7 +118,7 @@ void main() {
           ..status = ResponseStatus.done,
       );
       await store.saveRefinement('a', 't1', Refinement(text: 'Mine', savedAt: DateTime.now()));
-      await store.setPinned('a', true);
+      await store.setPinOrder('a', 0);
       await store.remove('a');
       for (final tab in ConsultationTab.values) {
         expect((await store.listConsultations(tab: tab)).items.map((h) => h.id), isNot(contains('a')));

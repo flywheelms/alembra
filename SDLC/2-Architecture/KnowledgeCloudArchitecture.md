@@ -223,7 +223,7 @@ erDiagram
         string createdAt
         string updatedAt "Derived on fold"
         string activeSince "nullable"
-        int pinnedOrder "nullable"
+        double pinnedOrder "nullable, fractional order key"
         string archivedAt "nullable - read-only when set"
         string removedAt "nullable - out of every list, data kept, D71"
         bool blindMode "Per-consultation D53"
