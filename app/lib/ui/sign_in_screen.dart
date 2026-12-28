@@ -155,3 +155,75 @@ class PreviewBanner extends StatelessWidget {
     );
   }
 }
+
+/// Shown on the web after a reload, before the workbench, while the browser
+/// remembers the account but has no token: nothing of the account is shown
+/// until Google confirms the user from a click (**Continue as …**), not even
+/// offline. Desktop renews its token silently and never shows it.
+class ContinueScreen extends StatelessWidget {
+  const ContinueScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final account = state.account!;
+    final name = account.name?.trim();
+    return Scaffold(
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(32),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: Column(
+              key: const Key('continue-screen'),
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const AlembraMark(size: 96),
+                const SizedBox(height: 16),
+                Text('Alembra', style: theme.textTheme.headlineMedium),
+                const SizedBox(height: 24),
+                Text(
+                  'Confirm it is you with Google to open your consultations in this browser.',
+                  textAlign: TextAlign.center,
+                  style: muted,
+                ),
+                const SizedBox(height: 20),
+                FilledButton.icon(
+                  key: const Key('continue-as'),
+                  onPressed: state.signingIn ? null : state.continueAsAccount,
+                  icon: const Icon(Icons.login, size: 18),
+                  label: Text('Continue as ${name == null || name.isEmpty ? account.email : name}'),
+                ),
+                const SizedBox(height: 6),
+                Text(account.email, key: const Key('continue-email'), style: theme.textTheme.bodySmall),
+                if (state.signingIn) ...[
+                  const SizedBox(height: 16),
+                  const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+                  const SizedBox(height: 8),
+                  Text('Finish in Google’s window.', style: muted),
+                ],
+                if (state.signInError case final error?) ...[
+                  const SizedBox(height: 16),
+                  Text(
+                    error,
+                    key: const Key('continue-error'),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                TextButton(
+                  key: const Key('continue-sign-out'),
+                  onPressed: state.signingIn ? null : state.signOut,
+                  child: const Text('Not you? Sign out'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

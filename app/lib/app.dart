@@ -28,16 +28,21 @@ ThemeData _theme() {
 
 /// Root widget of the Alembra client.
 class AlembraApp extends StatefulWidget {
-  const AlembraApp({super.key, required this.services});
+  const AlembraApp({super.key, required this.services, this.simulateWeb});
 
   final Services services;
+
+  /// Runs as the web or desktop version regardless of the platform (tests).
+  final bool? simulateWeb;
 
   @override
   State<AlembraApp> createState() => _AlembraAppState();
 }
 
 class _AlembraAppState extends State<AlembraApp> {
-  late final AppState _state = AppState(widget.services)..load();
+  late final AppState _state = AppState(widget.services)
+    ..simulateWeb = widget.simulateWeb
+    ..load();
 
   /// Stops the Local Model Gateway the app started when the window closes. It
   /// also exits on its own once the app has gone, should the app be killed.
@@ -103,6 +108,7 @@ class _AlembraAppState extends State<AlembraApp> {
           AppState(loaded: false) => const Scaffold(body: Center(child: AlembraMark(size: 96))),
           AppState(setupRequired: true) => const InitialSetupScreen(),
           AppState(signInRequired: true) => const SignInScreen(),
+          AppState(continueRequired: true) => const ContinueScreen(),
           _ => const Workbench(),
         },
       ),
