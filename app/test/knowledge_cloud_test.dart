@@ -229,6 +229,7 @@ void main() {
         ),
       );
       await state.load();
+      await state.checkAllHealth(); // Consult needs a healthy model
       return (state, gateway);
     }
 
@@ -320,6 +321,7 @@ void main() {
       final store = state.services.knowledgeCloud as MockKnowledgeCloudService;
       await store.reset();
       await state.load();
+      await state.checkAllHealth(); // Consult needs a healthy model
       expect(state.conversations, hasLength(3));
     });
   });

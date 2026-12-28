@@ -7,6 +7,7 @@ import 'test_helpers.dart';
 Future<AppState> loadedState() async {
   final state = AppState(fastServices());
   await state.load();
+  await state.checkAllHealth(); // Consult needs a healthy model
   return state;
 }
 
