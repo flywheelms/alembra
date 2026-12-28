@@ -5,67 +5,96 @@ import '../../state/app_state.dart';
 import '../widgets/common.dart';
 import '../widgets/refinement_icon.dart';
 
-const _tagOptions = ['architecture', 'writing', 'code', 'strategy', 'style'];
+// ── Panel 2: datasets, one per consultation ────────────────────────────────
 
-// ── Panel 2: Preference Pairs ──────────────────────────────────────────────
+/// Dataset Panel 2: one dataset per consultation with turns, searchable by
+/// description, tags and prompts (D79). Opened from a consultation, the
+/// search holds its description and lists only it.
+class DatasetList extends StatefulWidget {
+  const DatasetList({super.key});
 
-class PairList extends StatelessWidget {
-  const PairList({super.key});
+  @override
+  State<DatasetList> createState() => _DatasetListState();
+}
+
+class _DatasetListState extends State<DatasetList> {
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final pairs = state.filteredPairs;
+    // The search follows the state, which a consultation can fill.
+    if (_search.text != state.datasetSearch) {
+      _search.value = TextEditingValue(
+        text: state.datasetSearch,
+        selection: TextSelection.collapsed(offset: state.datasetSearch.length),
+      );
+    }
+    final shown = state.datasetConsultations;
+    final selected = state.datasetConsultation;
     return Column(
       children: [
-        const PanelHeader(title: 'Dataset', subtitle: 'Preference Pairs'),
+        const PanelHeader(title: 'Dataset', subtitle: 'By consultation'),
         Padding(
           padding: const EdgeInsets.fromLTRB(10, 10, 10, 4),
           child: TextField(
-            decoration: const InputDecoration(
-              hintText: 'Search prompts or tags',
-              prefixIcon: Icon(Icons.search, size: 18),
+            key: const Key('dataset-search'),
+            controller: _search,
+            decoration: InputDecoration(
+              hintText: 'Search descriptions, tags or prompts',
+              prefixIcon: const Icon(Icons.search, size: 18),
+              suffixIcon: state.datasetSearch.isEmpty
+                  ? null
+                  : IconButton(
+                      key: const Key('dataset-search-clear'),
+                      tooltip: 'Clear',
+                      icon: const Icon(Icons.close, size: 16),
+                      onPressed: () => state.setDatasetSearch(''),
+                    ),
               isDense: true,
-              border: OutlineInputBorder(),
+              border: const OutlineInputBorder(),
             ),
-            onChanged: state.setPairSearch,
+            onChanged: state.setDatasetSearch,
           ),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          child: Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final f in PairFilter.values)
-                Padding(
-                  padding: EdgeInsets.zero,
-                  child: ChoiceChip(
-                    label: Text(f.name[0].toUpperCase() + f.name.substring(1)),
-                    selected: state.pairFilter == f,
-                    onSelected: (_) => state.setPairFilter(f),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                ),
-            ],
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              '${state.approvedPairCount} approved of ${countOf(state.pairs.length, 'Preference Pair')}',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           ),
         ),
         Expanded(
-          child: pairs.isEmpty
-              ? const EmptyState(icon: Icons.dataset_outlined, message: 'No pairs match.')
+          child: shown.isEmpty
+              ? const EmptyState(icon: Icons.dataset_outlined, message: 'No consultations match.')
               : ListView(
                   children: [
-                    for (final p in pairs)
+                    for (final c in shown)
                       ListTile(
+                        key: ValueKey('dataset-row-${c.id}'),
                         dense: true,
-                        selected: p.id == state.selectedPairId,
-                        leading: _StatusIcon(p.status),
-                        title: Text(p.prompt, maxLines: 2, overflow: TextOverflow.ellipsis),
+                        selected: c.id == selected?.id,
+                        leading: const Icon(Icons.forum_outlined, size: 18),
+                        title: Text(c.displayTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
                         subtitle: Text(
-                          'Your Refinement › ${state.modelById(p.rejectedModelId)?.name ?? p.rejectedModelId}',
+                          [
+                            countOf(c.turns.length, 'turn'),
+                            countOf(c.turns.expand(state.pairsOf).length, 'pair'),
+                            if (c.tags.isNotEmpty) c.tags.join(', '),
+                          ].join(' · '),
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        onTap: () => state.selectPair(p.id),
+                        onTap: () => state.selectDataset(c.id),
                       ),
                   ],
                 ),
@@ -75,37 +104,34 @@ class PairList extends StatelessWidget {
   }
 }
 
-class _StatusIcon extends StatelessWidget {
-  const _StatusIcon(this.status);
+// ── Panel 3: one consultation's dataset ────────────────────────────────────
 
-  final PairStatus status;
-
-  @override
-  Widget build(BuildContext context) => switch (status) {
-    PairStatus.pending => const Icon(Icons.pending_outlined, size: 18),
-    PairStatus.approved => const Icon(Icons.check_circle, size: 18),
-    PairStatus.excluded => const Icon(Icons.remove_circle_outline, size: 18),
-  };
-}
-
-// ── Panel 3: pair review and curation ──────────────────────────────────────
-
-class PairDetail extends StatelessWidget {
-  const PairDetail({super.key});
+/// Dataset Panel 3: the consultation's tags first, the main thing done here,
+/// then its data turn by turn, each turn with everything in it and a way to
+/// delete it (D79).
+class DatasetDetail extends StatelessWidget {
+  const DatasetDetail({super.key});
 
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final p = state.selectedPair;
-    final pending = state.pairs.where((x) => x.status == PairStatus.pending).length;
-    final readiness = (state.approvedPairCount / state.trainEveryNPairs).clamp(0.0, 1.0);
+    final c = state.datasetConsultation;
     return Column(
       children: [
         PanelHeader(
-          title: 'Training Data Review',
+          title: c?.displayTitle ?? 'Dataset',
+          subtitle: c == null ? null : 'Dataset',
           actions: [
-            const ReleaseBadge('27.1'),
-            const SizedBox(width: 8),
+            if (c != null)
+              TextButton.icon(
+                key: const Key('dataset-open-consultation'),
+                onPressed: () {
+                  state.setView(AppView.consultation);
+                  state.selectConversation(c.id);
+                },
+                icon: const Icon(Icons.forum_outlined, size: 16),
+                label: const Text('Open consultation'),
+              ),
             TextButton.icon(
               onPressed: () async {
                 final r = await state.exportApproved();
@@ -117,120 +143,254 @@ class PairDetail extends StatelessWidget {
           ],
         ),
         Expanded(
-          child: DetailBody(
-            children: [
-              Section(
-                title: 'Dataset readiness',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          child: c == null
+              ? const EmptyState(icon: Icons.dataset_outlined, message: 'Select a consultation.')
+              : DetailBody(
+                  key: ValueKey('dataset-${c.id}'),
                   children: [
-                    Text('${state.approvedPairCount} approved · $pending pending · ${state.pairs.length} total'),
-                    const SizedBox(height: 8),
-                    LinearProgressIndicator(value: readiness),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Next automatic training run at ${state.trainEveryNPairs} approved pairs',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
+                    _Tags(consultation: c),
+                    for (final (i, t) in c.turns.indexed) _TurnData(consultation: c, turn: t, number: i + 1),
                   ],
                 ),
-              ),
-              if (p == null)
-                const EmptyState(icon: Icons.dataset_outlined, message: 'Select a Preference Pair.')
-              else ...[
-                Section(
-                  title: 'Prompt',
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      FilledButton.tonalIcon(
-                        onPressed: () => state.setPairStatus(p, PairStatus.approved),
-                        icon: const Icon(Icons.check, size: 16),
-                        label: const Text('Approve'),
-                      ),
-                      const SizedBox(width: 6),
-                      OutlinedButton.icon(
-                        onPressed: () => state.setPairStatus(p, PairStatus.excluded),
-                        icon: const Icon(Icons.remove_circle_outline, size: 16),
-                        label: const Text('Exclude'),
-                      ),
-                      IconButton(
-                        tooltip: 'Delete',
-                        icon: const Icon(Icons.delete_outline, size: 18),
-                        onPressed: () => state.deletePair(p),
-                      ),
-                    ],
-                  ),
-                  child: SelectableText(p.prompt),
-                ),
-                LayoutBuilder(
-                  builder: (context, c) {
-                    final chosen = _ResponseCard(
-                      key: ValueKey('${p.id}-chosen'),
-                      title: 'Chosen · your Refinement',
-                      text: p.chosen,
-                      chosen: true,
-                    );
-                    final rejected = _ResponseCard(
-                      key: ValueKey('${p.id}-rejected'),
-                      title: 'Rejected · ${state.modelById(p.rejectedModelId)?.name ?? p.rejectedModelId}',
-                      text: p.rejected,
-                      chosen: false,
-                    );
-                    return c.maxWidth > 700
-                        ? Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(child: chosen),
-                              const SizedBox(width: 12),
-                              Expanded(child: rejected),
-                            ],
-                          )
-                        : Column(children: [chosen, rejected]);
-                  },
-                ),
-                Section(
-                  title: 'Tags',
-                  child: Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (final t in _tagOptions)
-                        FilterChip(
-                          label: Text(t),
-                          selected: p.tags.contains(t),
-                          onSelected: (_) => state.toggleTag(p, t),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ],
-          ),
         ),
       ],
     );
   }
 }
 
-class _ResponseCard extends StatelessWidget {
-  const _ResponseCard({super.key, required this.title, required this.text, required this.chosen});
+/// The consultation's tags: each can be deleted, and a field adds one, with
+/// the tags of other consultations offered.
+class _Tags extends StatefulWidget {
+  const _Tags({required this.consultation});
 
-  final String title;
-  final String text;
-
-  /// The chosen side: the user's Refinement, in Memory Amber.
-  final bool chosen;
+  final Conversation consultation;
 
   @override
-  Widget build(BuildContext context) => Section(
-    title: title,
-    trailing: chosen ? const RefinementIcon(size: 16, saved: true) : const Icon(Icons.smart_toy_outlined, size: 16),
-    child: TextFormField(
-      initialValue: text,
-      minLines: 3,
-      maxLines: 10,
-      decoration: const InputDecoration(border: OutlineInputBorder(), helperText: 'Editable before training'),
-    ),
-  );
+  State<_Tags> createState() => _TagsState();
+}
+
+class _TagsState extends State<_Tags> {
+  final _field = TextEditingController();
+  final _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _field.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _add(AppState state, String tag) {
+    state.addConsultationTag(widget.consultation.id, tag);
+    _field.clear();
+    _focus.requestFocus();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final c = widget.consultation;
+    final suggestions = state.allConsultationTags.where((t) => !c.tags.contains(t)).take(12).toList();
+    return Section(
+      key: const Key('dataset-tags'),
+      title: 'Tags',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (c.tags.isEmpty)
+            Text('No tags yet. Tags find this consultation in search.', style: Theme.of(context).textTheme.bodySmall)
+          else
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final t in c.tags)
+                  InputChip(
+                    key: ValueKey('tag-$t'),
+                    label: Text(t),
+                    onDeleted: () => state.removeConsultationTag(c.id, t),
+                    deleteButtonTooltipMessage: 'Delete tag',
+                  ),
+              ],
+            ),
+          const SizedBox(height: 10),
+          TextField(
+            key: const Key('add-tag'),
+            controller: _field,
+            focusNode: _focus,
+            decoration: const InputDecoration(
+              hintText: 'Add a tag, then press Enter',
+              prefixIcon: Icon(Icons.sell_outlined, size: 18),
+              isDense: true,
+              border: OutlineInputBorder(),
+            ),
+            onSubmitted: (v) => _add(state, v),
+          ),
+          if (suggestions.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final t in suggestions)
+                  ActionChip(
+                    key: ValueKey('suggest-$t'),
+                    avatar: const Icon(Icons.add, size: 14),
+                    label: Text(t),
+                    tooltip: 'Add this tag',
+                    onPressed: () => _add(state, t),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Everything in one turn: the prompt, each response, the Distillation, the
+/// Refinement and its Preference Pairs, with Delete turn.
+class _TurnData extends StatelessWidget {
+  const _TurnData({required this.consultation, required this.turn, required this.number});
+
+  final Conversation consultation;
+  final Turn turn;
+  final int number;
+
+  Future<void> _confirmDelete(BuildContext context, AppState state) async {
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Delete turn $number?'),
+        content: const Text(
+          'Its prompt, responses, Distillation, Refinement and Preference Pairs are deleted on every device, '
+          'and the consultation no longer shows it. This cannot be undone.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(
+            key: const Key('delete-turn-confirm'),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (go == true) state.deleteTurn(consultation.id, turn.id);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final theme = Theme.of(context);
+    final label = theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600);
+    final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final distilled = turn.summary.trim().isEmpty ? '' : TurnDistillationParts.parse(turn.summary).distilledResponse;
+    final refinement = turn.refinement;
+    final pairs = state.pairsOf(turn);
+    Widget block(String title, Widget child, {Widget? icon}) => Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              ?icon,
+              if (icon != null) const SizedBox(width: 6),
+              Text(title, style: label),
+            ],
+          ),
+          const SizedBox(height: 4),
+          child,
+        ],
+      ),
+    );
+    return Section(
+      key: ValueKey('dataset-turn-${turn.id}'),
+      title: 'Turn $number · ${formatAgo(turn.createdAt)}',
+      trailing: IconButton(
+        key: ValueKey('delete-turn-${turn.id}'),
+        tooltip: 'Delete this turn and its data',
+        icon: const Icon(Icons.delete_outline, size: 18),
+        onPressed: () => _confirmDelete(context, state),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Prompt', style: label),
+          const SizedBox(height: 4),
+          SelectableText(turn.prompt),
+          for (final r in turn.responses)
+            block(
+              'Response · ${state.modelById(r.modelId)?.name ?? r.modelId}'
+              '${r.status == ResponseStatus.error ? ' · failed' : ''}',
+              r.text.trim().isEmpty ? Text('No answer.', style: muted) : SelectableText(r.text),
+              icon: const Icon(Icons.smart_toy_outlined, size: 14),
+            ),
+          block(
+            'Distillation${turn.summaryModelId == null ? '' : ' · ${state.modelById(turn.summaryModelId!)?.name ?? turn.summaryModelId}'}',
+            distilled.trim().isEmpty ? Text('No Distillation.', style: muted) : SelectableText(distilled),
+          ),
+          block(
+            'Refinement',
+            refinement == null ? Text('No Refinement saved.', style: muted) : SelectableText(refinement.text),
+            icon: RefinementIcon(size: 14, saved: refinement != null),
+          ),
+          block(
+            'Preference Pairs',
+            pairs.isEmpty
+                ? Text('None: pairs come from a saved Refinement.', style: muted)
+                : Column(children: [for (final p in pairs) _PairRow(pair: p)]),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One Preference Pair of a turn: its rejected side's model and status, with
+/// Approve, Exclude and Delete.
+class _PairRow extends StatelessWidget {
+  const _PairRow({required this.pair});
+
+  final PreferencePair pair;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final p = pair;
+    return Row(
+      key: ValueKey('pair-${p.id}'),
+      children: [
+        switch (p.status) {
+          PairStatus.pending => const Icon(Icons.pending_outlined, size: 18),
+          PairStatus.approved => const Icon(Icons.check_circle, size: 18),
+          PairStatus.excluded => const Icon(Icons.remove_circle_outline, size: 18),
+        },
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            'Your Refinement › ${state.modelById(p.rejectedModelId)?.name ?? p.rejectedModelId}',
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        TextButton(
+          key: ValueKey('approve-${p.id}'),
+          onPressed: p.status == PairStatus.approved ? null : () => state.setPairStatus(p, PairStatus.approved),
+          child: const Text('Approve'),
+        ),
+        TextButton(
+          key: ValueKey('exclude-${p.id}'),
+          onPressed: p.status == PairStatus.excluded ? null : () => state.setPairStatus(p, PairStatus.excluded),
+          child: const Text('Exclude'),
+        ),
+        IconButton(
+          tooltip: 'Delete this pair',
+          icon: const Icon(Icons.delete_outline, size: 16),
+          onPressed: () => state.deletePair(p),
+        ),
+      ],
+    );
+  }
 }

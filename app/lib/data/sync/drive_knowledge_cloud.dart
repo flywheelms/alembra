@@ -491,6 +491,7 @@ class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
       if (c.pinnedOrder != null) _set('pinnedOrder', c.pinnedOrder),
       if (c.archivedAt != null) _set('archivedAt', c.archivedAt),
       if (c.blindMode) _set('blindMode', true),
+      for (final t in c.tags) (RecordKind.consultationTagged, {'tag': t, 'on': true}),
     ]);
   }
 
@@ -518,6 +519,15 @@ class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
     if (order != null && c.isArchived) throw StateError('An archived consultation cannot be pinned; restore it first.');
     if (order == c.pinnedOrder) return;
     await _write(id, [_set('pinnedOrder', order)]);
+  }
+
+  @override
+  Future<void> setTag(String id, String tag, bool on) async {
+    if (!isOpen) return fallback.setTag(id, tag, on);
+    if (_consultation(id).tags.contains(tag) == on) return;
+    await _write(id, [
+      (RecordKind.consultationTagged, {'tag': tag, 'on': on}),
+    ]);
   }
 
   @override

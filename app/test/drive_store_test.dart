@@ -435,6 +435,20 @@ void main() {
       expect(await b.snapshot(), await a.snapshot());
     });
 
+    test('tags added on two devices are both kept; a removal reaches the other', () async {
+      await bothStartWith('c1');
+      a.offline = b.offline = true;
+      await a.service.setTag('c1', 'arctic', true);
+      await b.service.setTag('c1', 'policy', true);
+      await exchange();
+      expect((await a.consultation('c1')).tags, ['arctic', 'policy']);
+      expect((await b.consultation('c1')).tags, ['arctic', 'policy']);
+      await b.service.setTag('c1', 'arctic', false);
+      await exchange();
+      expect((await a.consultation('c1')).tags, ['policy']);
+      expect(await b.snapshot(), await a.snapshot());
+    });
+
     test('both save a Refinement: both are versions, and the later one is current', () async {
       await bothStartWith('c1');
       await a.service.appendTurn('c1', turn('t1', 'Q'));

@@ -68,7 +68,7 @@ void main() {
     expect(find.text('MODEL INVENTORY'), findsOneWidget);
     expect(find.text('BYOM Governance'), findsOneWidget);
     await openView(tester, 'Dataset');
-    expect(find.text('TRAINING DATA REVIEW'), findsOneWidget);
+    expect(find.byKey(const Key('dataset-tags')), findsOneWidget);
     await openView(tester, 'Knowledge Cloud Training');
     expect(find.text('CONTINUAL TRAINING'), findsOneWidget);
     // Long-Term Memory is left out until its implementation begins.
@@ -649,7 +649,7 @@ void main() {
       await press(tester, LogicalKeyboardKey.keyC, control: true, shift: true);
       expect(find.text('CONSULTATIONS'), findsOneWidget);
       await press(tester, LogicalKeyboardKey.keyD, control: true, shift: true);
-      expect(find.text('TRAINING DATA REVIEW'), findsOneWidget);
+      expect(find.byKey(const Key('dataset-tags')), findsOneWidget);
       await press(tester, LogicalKeyboardKey.keyT, control: true, shift: true);
       expect(find.text('CONTINUAL TRAINING'), findsOneWidget);
       await press(tester, LogicalKeyboardKey.keyA, control: true, shift: true);

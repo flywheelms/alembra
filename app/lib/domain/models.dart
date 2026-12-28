@@ -494,8 +494,10 @@ class Conversation {
     this.archivedAt,
     this.removedAt,
     this.blindMode = false,
+    List<String>? tags,
   }) : createdAt = createdAt ?? DateTime.now(),
-       updatedAt = updatedAt ?? createdAt ?? DateTime.now();
+       updatedAt = updatedAt ?? createdAt ?? DateTime.now(),
+       tags = tags ?? [];
 
   final String id;
 
@@ -535,6 +537,13 @@ class Conversation {
   DateTime? removedAt;
 
   bool get isRemoved => removedAt != null;
+
+  /// Its tags, in alphabetical order, each kept once ([normalizeTag]). The
+  /// Dataset view edits them; Panel 2 searches by them (D79).
+  final List<String> tags;
+
+  /// A tag as kept: trimmed, single-spaced and lower case; empty when blank.
+  static String normalizeTag(String tag) => tag.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
 
   /// When its last turn was sent, or when it was created while it has none:
   /// Active and Archived list consultations newest first by this.

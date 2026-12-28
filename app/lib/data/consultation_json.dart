@@ -21,6 +21,7 @@ Map<String, Object?> conversationToJson(Conversation c) => {
   'archivedAt': _date(c.archivedAt),
   'removedAt': _date(c.removedAt),
   'blindMode': c.blindMode,
+  'tags': c.tags,
   'turns': [for (final t in c.turns) turnToJson(t)],
 };
 
@@ -37,6 +38,7 @@ Conversation conversationFromJson(Map<String, Object?> j) {
     archivedAt: _parse(j['archivedAt']),
     removedAt: _parse(j['removedAt']),
     blindMode: j['blindMode'] as bool? ?? false,
+    tags: [for (final t in j['tags'] as List? ?? const []) '$t'],
   );
 }
 

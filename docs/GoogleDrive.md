@@ -126,9 +126,10 @@ Every change is one record, written once and never edited.
 | Kind | Body | Merge rule |
 | :--- | :--- | :--- |
 | `consultation.created` | id, created at | Kept once |
+| `consultation.tagged` | tag, on | Latest wins, per tag, so tags added on two devices are both kept (D79) |
 | `consultation.set` | one field: `title`, `activeSince`, `pinnedOrder`, `archivedAt`, `removedAt` (D71) or `blindMode` | Latest record wins, per field |
 | `turn.appended` | the turn: prompt, Active Roster, sent at, and the turn it followed | All kept, in HLC order |
-| `turn.removed` | turn | Stop withdrew the turn before its Distillation finished: it leaves the consultation, even if its `turn.appended` is read later, and later records about it are dropped |
+| `turn.removed` | turn | Stop withdrew the turn before its Distillation finished, or the user deleted it in the Dataset view (D79): it leaves the consultation, even if its `turn.appended` is read later, and later records about it are dropped |
 | `response.recorded` | turn, model, attempt, final state, text, tokens, timings, provenance, `sample` | All kept; per turn and model, the latest attempt is shown |
 | `summary.recorded` | turn, model, template version, text | All kept; the latest is shown |
 | `refinement.saved` | turn, text, Contribution Record | All kept as versions; the latest is current |
