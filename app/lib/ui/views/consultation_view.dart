@@ -62,6 +62,98 @@ class _ConversationTreeState extends State<ConversationTree> {
     onPressed: onPressed,
   );
 
+  /// One consultation in the list: its row, then its turns unless collapsed.
+  /// In Pinned, a handle at the row's start drags it to another place.
+  Widget _item(AppState state, Conversation c, int index, {bool reorderable = false}) => Column(
+    key: ValueKey('consultation-${c.id}'),
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Row(
+        key: ValueKey('consultation-row-${c.id}'),
+        children: [
+          if (reorderable)
+            ReorderableDragStartListener(
+              index: index,
+              child: Tooltip(
+                message: 'Drag to reorder',
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.grab,
+                  child: Padding(
+                    key: Key('drag-${c.id}'),
+                    padding: const EdgeInsets.only(left: 4),
+                    child: const Icon(Icons.drag_indicator, size: 16),
+                  ),
+                ),
+              ),
+            ),
+          Expanded(
+            child: InkWell(
+              onTap: () => setState(() => _collapsed.contains(c.id) ? _collapsed.remove(c.id) : _collapsed.add(c.id)),
+              onDoubleTap: () => state.selectConversation(c.id),
+              child: Padding(
+                padding: const EdgeInsets.only(left: 6, right: 2, top: 2, bottom: 2),
+                child: Row(
+                  children: [
+                    Icon(_collapsed.contains(c.id) ? Icons.chevron_right : Icons.expand_more, size: 18),
+                    const Icon(Icons.forum_outlined, size: 16),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        c.displayTitle,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontWeight: c.id == state.selectedConversationId ? FontWeight.w600 : FontWeight.normal,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (c.pinnedOrder != null || state.canPinOrArchive(c))
+            c.pinnedOrder == null
+                ? _action('pin-${c.id}', 'Pin', Icons.push_pin_outlined, () => state.togglePin(c.id))
+                : _action('unpin-${c.id}', 'Unpin', Icons.push_pin, () => state.togglePin(c.id)),
+          // Right of the pin; archived ones have it after Restore.
+          if (!c.isArchived) _action('delete-${c.id}', 'Delete', Icons.delete_outline, () => _confirmDelete(state, c)),
+          if (state.canPinOrArchive(c))
+            _action('archive-${c.id}', 'Archive', Icons.archive_outlined, () => state.archiveConsultation(c.id))
+          else if (c.isArchived) ...[
+            _action('restore-${c.id}', 'Restore', Icons.unarchive_outlined, () => state.restoreConsultation(c.id)),
+            _action('delete-${c.id}', 'Delete', Icons.delete_outline, () => _confirmDelete(state, c)),
+          ],
+          const SizedBox(width: 2),
+        ],
+      ),
+      if (!_collapsed.contains(c.id))
+        for (final t in c.turns)
+          ListTile(
+            dense: true,
+            selected: t.id == state.selectedTurnId,
+            contentPadding: const EdgeInsets.only(left: 40, right: 10),
+            title: Text(t.prompt, maxLines: 2, overflow: TextOverflow.ellipsis),
+            subtitle: Text(
+              [
+                countOf(t.responses.length, 'response'),
+                if (t.refinement != null) 'refined',
+                formatAgo(t.createdAt),
+              ].join(' · '),
+            ),
+            trailing: t.refinement != null
+                ? const Tooltip(message: 'Refinement saved', child: RefinementIcon(size: 16, saved: true))
+                : null,
+            onTap: () => state.selectTurn(c.id, t.id),
+          ),
+      if (!_collapsed.contains(c.id) && c.turns.isEmpty)
+        const Padding(
+          padding: EdgeInsets.only(left: 40, bottom: 8),
+          child: Text('No turns yet', style: TextStyle(fontStyle: FontStyle.italic)),
+        ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
@@ -99,115 +191,17 @@ class _ConversationTreeState extends State<ConversationTree> {
                           style: const TextStyle(fontStyle: FontStyle.italic),
                         ),
                       )
-                    : ListView(
-                        children: [
-                          for (final c in shown) ...[
-                            Row(
-                              key: ValueKey('consultation-row-${c.id}'),
-                              children: [
-                                Expanded(
-                                  child: InkWell(
-                                    onTap: () => setState(
-                                      () => _collapsed.contains(c.id) ? _collapsed.remove(c.id) : _collapsed.add(c.id),
-                                    ),
-                                    onDoubleTap: () => state.selectConversation(c.id),
-                                    child: Padding(
-                                      padding: const EdgeInsets.only(left: 6, right: 2, top: 2, bottom: 2),
-                                      child: Row(
-                                        children: [
-                                          Icon(
-                                            _collapsed.contains(c.id) ? Icons.chevron_right : Icons.expand_more,
-                                            size: 18,
-                                          ),
-                                          const Icon(Icons.forum_outlined, size: 16),
-                                          const SizedBox(width: 6),
-                                          Expanded(
-                                            child: Text(
-                                              c.displayTitle,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                fontWeight: c.id == state.selectedConversationId
-                                                    ? FontWeight.w600
-                                                    : FontWeight.normal,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                if (c.pinnedOrder != null || state.canPinOrArchive(c))
-                                  c.pinnedOrder == null
-                                      ? _action(
-                                          'pin-${c.id}',
-                                          'Pin',
-                                          Icons.push_pin_outlined,
-                                          () => state.togglePin(c.id),
-                                        )
-                                      : _action('unpin-${c.id}', 'Unpin', Icons.push_pin, () => state.togglePin(c.id)),
-                                // Right of the pin; archived ones have it after Restore.
-                                if (!c.isArchived)
-                                  _action(
-                                    'delete-${c.id}',
-                                    'Delete',
-                                    Icons.delete_outline,
-                                    () => _confirmDelete(state, c),
-                                  ),
-                                if (state.canPinOrArchive(c))
-                                  _action(
-                                    'archive-${c.id}',
-                                    'Archive',
-                                    Icons.archive_outlined,
-                                    () => state.archiveConsultation(c.id),
-                                  )
-                                else if (c.isArchived) ...[
-                                  _action(
-                                    'restore-${c.id}',
-                                    'Restore',
-                                    Icons.unarchive_outlined,
-                                    () => state.restoreConsultation(c.id),
-                                  ),
-                                  _action(
-                                    'delete-${c.id}',
-                                    'Delete',
-                                    Icons.delete_outline,
-                                    () => _confirmDelete(state, c),
-                                  ),
-                                ],
-                                const SizedBox(width: 2),
-                              ],
-                            ),
-                            if (!_collapsed.contains(c.id))
-                              for (final t in c.turns)
-                                ListTile(
-                                  dense: true,
-                                  selected: t.id == state.selectedTurnId,
-                                  contentPadding: const EdgeInsets.only(left: 40, right: 10),
-                                  title: Text(t.prompt, maxLines: 2, overflow: TextOverflow.ellipsis),
-                                  subtitle: Text(
-                                    [
-                                      countOf(t.responses.length, 'response'),
-                                      if (t.refinement != null) 'refined',
-                                      formatAgo(t.createdAt),
-                                    ].join(' · '),
-                                  ),
-                                  trailing: t.refinement != null
-                                      ? const Tooltip(
-                                          message: 'Refinement saved',
-                                          child: RefinementIcon(size: 16, saved: true),
-                                        )
-                                      : null,
-                                  onTap: () => state.selectTurn(c.id, t.id),
-                                ),
-                            if (!_collapsed.contains(c.id) && c.turns.isEmpty)
-                              const Padding(
-                                padding: EdgeInsets.only(left: 40, bottom: 8),
-                                child: Text('No turns yet', style: TextStyle(fontStyle: FontStyle.italic)),
-                              ),
-                          ],
-                        ],
-                      ),
+                    : tab == CollaborationTab.pinned
+                    // Only Pinned can be reordered, by the handle at each
+                    // row's start; Active and Archived follow the last turn.
+                    ? ReorderableListView.builder(
+                        key: const Key('pinned-list'),
+                        buildDefaultDragHandles: false,
+                        itemCount: shown.length,
+                        onReorderItem: state.reorderPinned,
+                        itemBuilder: (context, i) => _item(state, shown[i], i, reorderable: true),
+                      )
+                    : ListView(children: [for (final (i, c) in shown.indexed) _item(state, c, i)]),
               ),
             ],
           ),

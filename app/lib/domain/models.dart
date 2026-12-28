@@ -531,6 +531,16 @@ class Conversation {
 
   bool get isRemoved => removedAt != null;
 
+  /// When its last turn was sent, or when it was created while it has none:
+  /// Active and Archived list consultations newest first by this.
+  DateTime get lastTurnAt => turns.fold(createdAt, (at, t) => t.createdAt.isAfter(at) ? t.createdAt : at);
+
+  /// Newest last turn first; ties by id, so the order is the same everywhere.
+  static int byLastTurn(Conversation a, Conversation b) {
+    final c = b.lastTurnAt.compareTo(a.lastTurnAt);
+    return c != 0 ? c : a.id.compareTo(b.id);
+  }
+
   /// What lists show: [title], or "New consultation" while it has none.
   String get displayTitle => title.trim().isEmpty ? newConversationTitle : title;
 

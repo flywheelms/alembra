@@ -2117,19 +2117,38 @@ class AppState extends ChangeNotifier {
     showCollaborationTab(tabs[(collaborationTab.index + delta) % tabs.length]);
   }
 
-  /// The consultations [tab] lists: Active by last activity, Pinned in their
-  /// order, Archived newest first.
+  /// The consultations [tab] lists: Active and Archived by their last turn,
+  /// newest first; Pinned in the order the user gave them, the only tab that
+  /// can be reordered.
   List<Conversation> consultationsIn(CollaborationTab tab) {
     final list = conversations.where(tab.lists).toList();
     switch (tab) {
-      case CollaborationTab.active:
-        break; // Already by last activity.
+      case CollaborationTab.active || CollaborationTab.archived:
+        list.sort(Conversation.byLastTurn);
       case CollaborationTab.pinned:
-        list.sort((a, b) => a.pinnedOrder!.compareTo(b.pinnedOrder!));
-      case CollaborationTab.archived:
-        list.sort((a, b) => b.archivedAt!.compareTo(a.archivedAt!));
+        list.sort((a, b) {
+          final c = a.pinnedOrder!.compareTo(b.pinnedOrder!);
+          return c != 0 ? c : a.id.compareTo(b.id);
+        });
     }
     return list;
+  }
+
+  /// Moves the pinned consultation at [from] to place [to] in the Pinned tab.
+  /// The order is saved in the Knowledge Cloud, so it follows the user to
+  /// every device and the next session.
+  void reorderPinned(int from, int to) {
+    final pinned = consultationsIn(CollaborationTab.pinned);
+    if (from < 0 || from >= pinned.length) return;
+    final target = to.clamp(0, pinned.length - 1);
+    if (target == from) return;
+    pinned.insert(target, pinned.removeAt(from));
+    for (var i = 0; i < pinned.length; i++) {
+      pinned[i].pinnedOrder = i;
+    }
+    final ids = [for (final c in pinned) c.id];
+    _persist((s) => s.reorderPins(ids));
+    notifyListeners();
   }
 
   Conversation? _conversation(String id) => conversations.where((c) => c.id == id).firstOrNull;

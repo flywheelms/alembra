@@ -8,8 +8,8 @@ import '../domain/consultation.dart';
 import '../domain/models.dart';
 import 'consultation_json.dart';
 
-/// One page of [all] in [tab]: Active newest first, Pinned in their order,
-/// History by last activity, Archived by when archived.
+/// One page of [all] in [tab]: Active and Archived by their last turn, newest
+/// first; Pinned in the order the user gave them; History by last activity.
 ConsultationPage consultationPage(Iterable<Conversation> all, ConsultationTab tab, String? cursor, int limit) {
   final list = [
     for (final c in all)
@@ -18,10 +18,10 @@ ConsultationPage consultationPage(Iterable<Conversation> all, ConsultationTab ta
   int newest(DateTime? a, DateTime? b) => (b ?? DateTime(0)).compareTo(a ?? DateTime(0));
   list.sort(
     (a, b) => switch (tab) {
-      ConsultationTab.active => newest(a.activeSince, b.activeSince),
+      ConsultationTab.active => Conversation.byLastTurn(a, b),
       ConsultationTab.pinned => a.pinnedOrder!.compareTo(b.pinnedOrder!),
       ConsultationTab.history => newest(a.updatedAt, b.updatedAt),
-      ConsultationTab.archived => newest(a.archivedAt, b.archivedAt),
+      ConsultationTab.archived => Conversation.byLastTurn(a, b),
     },
   );
   final start = (int.tryParse(cursor ?? '') ?? 0).clamp(0, list.length);

@@ -403,6 +403,20 @@ void main() {
       expect(state.consultations['c9']?.turns ?? const [], isEmpty);
     });
 
+    test('the Pinned order one device gives reaches the other', () async {
+      await bothStartWith('c1');
+      for (final id in ['p1', 'p2', 'p3']) {
+        await a.service.createConsultation(newConsultation(id));
+        await a.service.appendTurn(id, turn('$id-t', 'Q'));
+        await a.service.setPinned(id, true);
+      }
+      await a.service.reorderPins(['p3', 'p1', 'p2']);
+      await exchange();
+      final page = await b.service.listConsultations(tab: ConsultationTab.pinned);
+      expect(page.items.map((h) => h.id), ['p3', 'p1', 'p2']);
+      expect(await b.snapshot(), await a.snapshot());
+    });
+
     test('both save a Refinement: both are versions, and the later one is current', () async {
       await bothStartWith('c1');
       await a.service.appendTurn('c1', turn('t1', 'Q'));
