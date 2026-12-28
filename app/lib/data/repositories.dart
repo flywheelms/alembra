@@ -237,8 +237,9 @@ abstract interface class KnowledgeCloudService {
   /// Changes waiting to be uploaded, the last sync, and why it failed.
   ValueListenable<SyncStatus> get syncStatus;
 
-  /// One page of the consultations in [tab]: Active newest first, Pinned in
-  /// their order, History by last activity, Archived by when archived.
+  /// One page of the consultations in [tab]: Active and Archived by their last
+  /// turn, newest first; Pinned in the order the user gave them; History by
+  /// last activity.
   Future<ConsultationPage> listConsultations({
     ConsultationTab tab = ConsultationTab.history,
     String? cursor,
