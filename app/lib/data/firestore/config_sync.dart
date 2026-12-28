@@ -49,6 +49,11 @@ class FirestoreStatus {
 /// Settings that belong to one device and never leave it.
 const deviceOnlySettings = {'gatewayUrl', 'localModelGatewayUrl', 'zoomLevel', 'wipeLocalCopyOnSignOut'};
 
+/// A Model Inventory entry's fields that belong to one device: whether it is
+/// in this device's Model Roster, and active there. Only a model this device
+/// can reach can be in it, so another device's roster never replaces it.
+const deviceOnlyRosterFields = {RosterFields.inRosterBar, RosterFields.active};
+
 class ConfigSync {
   ConfigSync({
     required this.local,
@@ -245,13 +250,14 @@ class ConfigSync {
 
   /// This device's synced documents, without its device-only settings.
   Map<String, Map<String, Object?>> _localDocs() => {
-    if (local.get(_localPath(_settings)) case final s?) _settings: _withoutDeviceFields(s),
-    for (final (id, doc) in local.list(_localPath(_roster))) '$_roster/$id': doc,
+    if (local.get(_localPath(_settings)) case final s?) _settings: _withoutDeviceFields(_settings, s),
+    for (final (id, doc) in local.list(_localPath(_roster))) '$_roster/$id': _withoutDeviceFields(_roster, doc),
   };
 
   Future<Map<String, Map<String, Object?>>> _remoteDocs(FirestoreClient client, String account) async => {
-    if (await client.get(_remotePath(account, _settings)) case final s?) _settings: _withoutDeviceFields(s),
-    for (final (id, doc) in await client.list(_remotePath(account, _roster))) '$_roster/$id': doc,
+    if (await client.get(_remotePath(account, _settings)) case final s?) _settings: _withoutDeviceFields(_settings, s),
+    for (final (id, doc) in await client.list(_remotePath(account, _roster)))
+      '$_roster/$id': _withoutDeviceFields(_roster, doc),
   };
 
   void _replaceLocal(Map<String, Map<String, Object?>> remote) {
@@ -263,19 +269,30 @@ class ConfigSync {
     }
   }
 
-  static Map<String, Object?> _withoutDeviceFields(Map<String, Object?> doc) => {
-    for (final e in doc.entries)
-      if (!deviceOnlySettings.contains(e.key)) e.key: e.value,
-  };
+  /// The fields of the document at [path] that stay on this device.
+  static Set<String> _deviceFields(String path) => path == _settings
+      ? deviceOnlySettings
+      : path.startsWith(_roster)
+      ? deviceOnlyRosterFields
+      : const {};
 
-  /// [doc] from Firestore, with this device's own settings kept.
+  static Map<String, Object?> _withoutDeviceFields(String path, Map<String, Object?> doc) {
+    final device = _deviceFields(path);
+    return {
+      for (final e in doc.entries)
+        if (!device.contains(e.key)) e.key: e.value,
+    };
+  }
+
+  /// [doc] from Firestore, with this device's own fields kept. A model new
+  /// to this device starts outside its Model Roster.
   Map<String, Object?> _withDeviceFields(String path, Map<String, Object?> doc) {
-    if (path != _settings) return doc;
-    final mine = local.get(_localPath(_settings)) ?? const {};
+    final mine = local.get(_localPath(path)) ?? const {};
+    final roster = path != _settings;
     return {
       ...doc,
-      for (final key in deviceOnlySettings)
-        if (mine.containsKey(key)) key: mine[key],
+      for (final key in _deviceFields(path))
+        if (mine.containsKey(key)) key: mine[key] else if (roster) key: false,
     };
   }
 

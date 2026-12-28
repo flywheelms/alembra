@@ -4,6 +4,7 @@
 import 'package:alembra/data/firestore/config_sync.dart';
 import 'package:alembra/data/firestore/firestore_project.dart';
 import 'package:alembra/data/mock/mock_firestore.dart';
+import 'package:alembra/domain/models.dart';
 import 'package:alembra/state/app_state.dart';
 import 'package:alembra/ui/workbench.dart';
 import 'package:dio/dio.dart';
@@ -85,6 +86,35 @@ void main() {
     expect(appState(tester).firestoreStatus.state, FirestoreState.accessNeeded);
     expect(find.byKey(const Key('allow-firestore')), findsOneWidget);
     appState(tester).services.configSync!.disconnect();
+  });
+
+  testWidgets("another device's change keeps this device's connection health", (tester) async {
+    final firestore = FakeFirestore();
+    final auth = FakeAuth(remembered: ada);
+    await pumpApp(
+      tester,
+      fastServices(
+        auth: auth,
+        driveRoot: driveRootOn(FakeDrive(), auth),
+        configSync: (local, store) =>
+            ConfigSync(local: local, store: store, resetLocal: () {}, pollInterval: const Duration(days: 1)),
+        firestoreProject: MemoryFirestoreProjectStore('alembra'),
+        firestoreHttp: Dio()..httpClientAdapter = firestore,
+      ),
+    );
+    await settleDrive(tester);
+    await settle(tester);
+    final state = appState(tester);
+    final before = {for (final m in state.roster) m.id: m.health};
+    expect(before.values, everyElement(isNot(anyOf(HealthStatus.unknown, HealthStatus.checking))));
+
+    // Another device changes a setting.
+    firestore.docs['users/${ada.id}/settings/app']!['blindModeDefault'] = true;
+    await tester.runAsync(() => state.services.configSync!.sync());
+    await settle(tester);
+    expect(state.config.blindModeDefault, isTrue);
+    expect({for (final m in state.roster) m.id: m.health}, before);
+    state.services.configSync!.disconnect();
   });
 
   group('the prompt after sign-in', () {

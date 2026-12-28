@@ -6,7 +6,7 @@
 
 **How it syncs.** After each change on the device, every 30 seconds and when Offline Lock is lifted. Each document is compared three ways: the device's copy, the version last synced (kept per account), and Firestore's. A change made on the device is sent; one made elsewhere is applied; when both changed, the other device's wins, so every device ends up the same. The first time an account syncs on a device, its Firestore configuration replaces the device's copy, or, when Firestore has none, the device's copy is sent (moving existing settings). A copy holding another account's configuration is never sent.
 
-**Device-only settings** never leave the device: `gatewayUrl`, `localModelGatewayUrl`, `zoomLevel` and `wipeLocalCopyOnSignOut`.
+**Device-only settings** never leave the device: `gatewayUrl`, `localModelGatewayUrl`, `zoomLevel` and `wipeLocalCopyOnSignOut`. In each roster document, `inRosterBar` and `active` stay on the device too: only a model the device can reach can be in its Model Roster, so another device's roster never replaces it, and a model added elsewhere starts outside it. Connection health is never stored; a change from another device keeps this device's.
 
 **Setup.** The project ID is entered in the Account view's **Firestore** section and kept in shared preferences. Turning Firestore on is described in [FirestoreConfiguration_TaskList.md](../SDLC/3-Construction/FirestoreConfiguration_TaskList.md) (FC1).
 
