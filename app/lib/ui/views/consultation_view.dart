@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../domain/models.dart';
 import '../../platform/speech_input.dart';
 import '../../state/app_state.dart';
+import '../consultation_stages.dart';
 import '../brand.dart';
 import '../connection_health.dart';
 import '../keyboard_shortcuts.dart';
@@ -268,7 +269,6 @@ class _RailTab extends StatelessWidget {
     required this.tooltip,
     required this.selected,
     required this.onTap,
-    this.busy = false,
   });
 
   /// An [Icon] or a drawn icon, 18 logical pixels square.
@@ -277,7 +277,6 @@ class _RailTab extends StatelessWidget {
   final String tooltip;
   final bool selected;
   final VoidCallback onTap;
-  final bool busy;
 
   @override
   Widget build(BuildContext context) {
@@ -300,10 +299,7 @@ class _RailTab extends StatelessWidget {
           ),
           child: Column(
             children: [
-              if (busy)
-                const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-              else
-                icon,
+              icon,
               const SizedBox(height: 8),
               RotatedBox(
                 quarterTurns: 1,
@@ -565,17 +561,27 @@ class _SectionRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    bool running(ResponseStatus s) => s == ResponseStatus.waiting || s == ResponseStatus.streaming;
+    final scheme = Theme.of(context).colorScheme;
+    final models = modelsStage(turn), distillation = distillationStage(turn);
     return _Rail(
       tabs: [
         for (final s in ConsultationSection.values)
           _RailTab(
             key: ValueKey('section-${s.name}'),
+            // White before the step starts, amber while it works, green once
+            // complete; the Refinement is the user's, always amber.
             icon: switch (s) {
-              ConsultationSection.models => const Icon(Icons.hub_outlined, size: 18),
-              ConsultationSection.summary => const DistillationIcon(size: 18),
-              // The logo's drop, in Memory Amber: filled once a Refinement is saved.
-              ConsultationSection.refinement => RefinementIcon(size: 18, saved: turn.refinement != null),
+              ConsultationSection.models => Icon(
+                Icons.hub_outlined,
+                key: ValueKey('section-models-${models.name}'),
+                size: 18,
+                color: models.color(scheme),
+              ),
+              ConsultationSection.summary => KeyedSubtree(
+                key: ValueKey('section-summary-${distillation.name}'),
+                child: DistillationIcon(size: 18, color: distillation.color(scheme)),
+              ),
+              ConsultationSection.refinement => const RefinementIcon(size: 18, saved: true),
             },
             label: s.label,
             selected: state.section == s,
@@ -589,11 +595,6 @@ class _SectionRail extends StatelessWidget {
               AppShortcut.tabAtIndex,
               s.index,
             ),
-            busy: switch (s) {
-              ConsultationSection.models => turn.responses.any((r) => running(r.status)),
-              ConsultationSection.summary => turn.summaryStatus == ResponseStatus.streaming,
-              ConsultationSection.refinement => false,
-            },
             onTap: () => state.selectSection(s),
           ),
       ],
@@ -1059,15 +1060,25 @@ class _StatusIcon extends StatelessWidget {
 
   final ModelResponse response;
 
+  /// White while the response waits its turn, amber while the model writes
+  /// it, green once it is complete; a square, in the error color, when it
+  /// failed (D40).
   @override
-  Widget build(BuildContext context) => switch (response.status) {
-    ResponseStatus.waiting ||
-    ResponseStatus.streaming => const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2)),
-    // The same monochrome shapes as connection status (D19): a solid circle
-    // when the response is complete, a solid square when it failed (D40).
-    ResponseStatus.done => const Icon(Icons.circle, key: ValueKey('response-done'), size: 12),
-    ResponseStatus.error => const Icon(Icons.square, key: ValueKey('response-error'), size: 12),
-  };
+  Widget build(BuildContext context) {
+    final stage = responseStage(response);
+    final color = stage.color(Theme.of(context).colorScheme);
+    return switch (stage) {
+      ConsultationStage.idle => Icon(
+        Icons.circle_outlined,
+        key: const ValueKey('response-waiting'),
+        size: 12,
+        color: color,
+      ),
+      ConsultationStage.working => Icon(Icons.circle, key: const ValueKey('response-working'), size: 12, color: color),
+      ConsultationStage.complete => Icon(Icons.circle, key: const ValueKey('response-done'), size: 12, color: color),
+      ConsultationStage.failed => Icon(Icons.square, key: const ValueKey('response-error'), size: 12, color: color),
+    };
+  }
 }
 
 /// A failed response in plain words, with quick actions for an On Device
