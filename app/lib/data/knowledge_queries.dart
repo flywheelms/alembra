@@ -21,7 +21,7 @@ ConsultationPage consultationPage(Iterable<Conversation> all, ConsultationTab ta
       ConsultationTab.active => Conversation.byLastTurn(a, b),
       ConsultationTab.pinned => Conversation.byPinOrder(a, b),
       ConsultationTab.history => newest(a.updatedAt, b.updatedAt),
-      ConsultationTab.archived => Conversation.byLastTurn(a, b),
+      ConsultationTab.archived || ConsultationTab.removed => Conversation.byLastTurn(a, b),
     },
   );
   final start = (int.tryParse(cursor ?? '') ?? 0).clamp(0, list.length);

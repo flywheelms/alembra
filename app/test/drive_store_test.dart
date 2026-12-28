@@ -139,8 +139,10 @@ void main() {
       await a.service.sync();
 
       await b.start();
+      // Only the removed tab, which the Dataset view reads, lists it.
       for (final tab in ConsultationTab.values) {
-        expect((await b.service.listConsultations(tab: tab)).items.map((h) => h.id), isNot(contains('c1')));
+        final ids = (await b.service.listConsultations(tab: tab)).items.map((h) => h.id);
+        expect(ids, tab == ConsultationTab.removed ? contains('c1') : isNot(contains('c1')), reason: tab.name);
       }
       final c = await b.consultation('c1');
       expect(c.isRemoved, isTrue);

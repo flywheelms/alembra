@@ -1839,7 +1839,7 @@ class _DeleteConsultationDialogState extends State<_DeleteConsultationDialog> {
                   ? 'It has no turns yet, so there is nothing to keep.'
                   : 'It leaves every list in Alembra, on every device. Its data ($turns'
                         '${refined == 0 ? '' : ', ${countOf(refined, 'Refinement')} and their Preference Pairs'}) is kept '
-                        'in your Preference Store and still counts as training data.',
+                        'in your Preference Store, still counts as training data, and stays in the Dataset view.',
             ),
             if (c.turns.isNotEmpty) ...[
               const SizedBox(height: 12),

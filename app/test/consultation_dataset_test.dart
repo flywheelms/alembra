@@ -51,6 +51,35 @@ void main() {
     expect(listed(state), [a], reason: 'tags');
   });
 
+  test(
+    'a consultation deleted from the lists with its data kept stays in the Dataset view until its data is deleted',
+    () async {
+      final store = MockKnowledgeCloudService();
+      final state = await stateOn(store);
+      final a = await consult(state, 'Keep my data', title: 'Kept');
+      state.removeConsultation(a);
+      await pumpEventQueue();
+      for (final tab in CollaborationTab.values) {
+        expect(state.consultationsIn(tab).map((c) => c.id), isNot(contains(a)), reason: tab.label);
+      }
+      expect(listed(state), contains(a));
+      state.addConsultationTag(a, 'still mine');
+      expect(state.datasetConsultations.firstWhere((c) => c.id == a).tags, ['still mine']);
+
+      // After a reload too.
+      final again = await stateOn(store);
+      expect(listed(again), contains(a));
+      expect(again.consultationsIn(CollaborationTab.active).map((c) => c.id), isNot(contains(a)));
+      expect(again.conversations.map((c) => c.id), isNot(contains(a)), reason: 'nothing but the Dataset view lists it');
+
+      // Deleting its data is what takes it away.
+      again.deleteDataset(a);
+      await pumpEventQueue();
+      expect(listed(again), isNot(contains(a)));
+      expect(listed(await stateOn(store)), isNot(contains(a)));
+    },
+  );
+
   test('opening from a consultation lists only it, with its description in the search', () async {
     final state = await stateOn(MockKnowledgeCloudService());
     final a = await consult(state, 'Question one', title: 'Same words');
@@ -170,6 +199,68 @@ void main() {
         expect(state.shownConversation, c, reason: 'Panel 3 shows it, not "No consultation selected"');
         expect(find.text('No consultation selected.'), findsNothing);
       }
+    });
+
+    testWidgets('Delete, right of Open consultation, warns that it also leaves the Consultations view', (tester) async {
+      await pumpApp(tester);
+      final state = appStateOf(tester);
+      final c = state.shownConversation!;
+      final turnIds = {for (final t in c.turns) t.id};
+      expect(state.pairs.where((p) => turnIds.contains(p.turnId)), isNotEmpty);
+      state.openDatasetFor(c.id);
+      await tester.pumpAndSettle();
+      final open = tester.getCenter(find.byKey(const Key('dataset-open-consultation')));
+      final delete = tester.getCenter(find.byKey(const Key('dataset-delete')));
+      expect(delete.dx, greaterThan(open.dx));
+      expect((delete.dy - open.dy).abs(), lessThan(2));
+
+      // Cancel changes nothing.
+      await tester.tap(find.byKey(const Key('dataset-delete')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('dataset-delete-warning')), findsOneWidget);
+      expect(find.textContaining('also deleted from the Consultations view: it leaves the Active tab'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(state.conversations, contains(c));
+
+      await tester.tap(find.byKey(const Key('dataset-delete')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('dataset-delete-confirm')));
+      await tester.pumpAndSettle();
+      expect(state.conversations, isNot(contains(c)));
+      expect(state.consultationsIn(CollaborationTab.active), isNot(contains(c)));
+      expect(state.pairs.where((p) => turnIds.contains(p.turnId)), isEmpty);
+      // The search that held only it lists every consultation again.
+      expect(state.datasetScopeId, isNull);
+      expect(tester.widget<TextField>(find.byKey(const Key('dataset-search'))).controller!.text, isEmpty);
+      expect(find.byKey(ValueKey('dataset-row-${c.id}')), findsNothing);
+      expect(state.datasetConsultations, isNotEmpty);
+    });
+
+    testWidgets('a consultation deleted from the lists shows its data, says so, and deletes without the warning', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      final state = appStateOf(tester);
+      final c = state.shownConversation!;
+      state.removeConsultation(c.id);
+      state.setView(AppView.dataset);
+      state.selectDataset(c.id);
+      await tester.pumpAndSettle();
+      expect(find.byKey(ValueKey('dataset-row-${c.id}')), findsOneWidget);
+      expect(find.byKey(const Key('dataset-removed-note')), findsOneWidget);
+      expect(tester.widget<TextButton>(find.byKey(const Key('dataset-open-consultation'))).onPressed, isNull);
+
+      await tester.tap(find.byKey(const Key('dataset-delete')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('dataset-delete-warning')),
+        findsNothing,
+        reason: 'no longer in the Consultations view',
+      );
+      await tester.tap(find.byKey(const Key('dataset-delete-confirm')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(ValueKey('dataset-row-${c.id}')), findsNothing);
     });
 
     testWidgets('Delete turn asks first, then removes it from the consultation', (tester) async {
