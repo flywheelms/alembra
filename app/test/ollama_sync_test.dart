@@ -75,6 +75,54 @@ void main() {
       expect(state.modelById(laptop.id), isNotNull, reason: "the other device's entry stays");
     });
 
+    group('a model with no device recorded', () {
+      test('is claimed by the device whose Ollama has it, and saved', () async {
+        final state = await ready();
+        final phi = entryFor(state, 'phi4:14b')!
+          ..deviceId = null
+          ..deviceName = null;
+        await state.rescanOllama();
+        expect(phi.deviceId, mockDeviceId);
+        expect(phi.deviceName, state.localModelGateway!.deviceName);
+        final saved = (await state.services.roster.loadRoster()).firstWhere((m) => m.id == phi.id);
+        expect(saved.deviceId, mockDeviceId, reason: 'so every other device sees whose it is');
+        expect(state.roster.where((m) => m.providerModelId == 'phi4:14b'), hasLength(1), reason: 'not added again');
+      });
+
+      test('stays unrecorded on a device whose Ollama does not have it', () async {
+        final state = await ready();
+        final mistral = state.roster.firstWhere(state.isOnOtherDevice)
+          ..deviceId = null
+          ..deviceName = null;
+        await state.rescanOllama();
+        expect(mistral.deviceId, isNull, reason: 'the device that has it claims it');
+      });
+
+      test('two entries for the same weights: this device claims one', () async {
+        final state = await ready();
+        final phi = entryFor(state, 'phi4:14b')!
+          ..deviceId = null
+          ..deviceName = null;
+        final twin = state.addModel('Phi twin', LlmType.onDevice, 'Ollama', providerModelId: 'phi4:14b', open: false)
+          ..deviceId = null
+          ..deviceName = null;
+        await state.rescanOllama();
+        expect([phi.deviceId, twin.deviceId], [mockDeviceId, null]);
+      });
+
+      test("once another device claimed it, this device's own copy gets its own entry", () async {
+        final state = await ready();
+        final phi = entryFor(state, 'phi4:14b')!
+          ..deviceId = mockLaptopId
+          ..deviceName = 'laptop';
+        await state.rescanOllama();
+        expect(state.isOnOtherDevice(phi), isTrue);
+        final mine = entryFor(state, 'phi4:14b')!;
+        expect(mine.id, isNot(phi.id));
+        expect(mine.deviceId, mockDeviceId);
+      });
+    });
+
     test('a model being downloaded is not added twice', () async {
       final state = await ready();
       state.pullModel('gemma3:4b', name: 'Gemma 3 4B');

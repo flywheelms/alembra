@@ -42,7 +42,7 @@ Firestore holds **configuration only**. Secrets (provider API keys) stay in the 
 | `fileSizeBytes` | integer or null | On Device only: size on disk |
 | `license` | string or null | On Device only: the license as Hugging Face or Ollama reports it; an SPDX id such as `apache-2.0` when there is one, otherwise a name such as `gemma` |
 | `keepAlive` | string or null | On Device only: Ollama `keep_alive`, how long the model stays loaded when idle: `5m` (Ollama's default), `30m`, `-1` (keep loaded), or `0` (unload after each answer). Missing reads as `5m` |
-| `deviceId` | string or null | On Device only: the machine whose Ollama holds the weights (D42). Missing in older documents, which count as this device |
+| `deviceId` | string or null | On Device only: the machine whose Ollama holds the weights (D42). Missing in older documents: such a model counts as each device's own until the first device whose Ollama has it records itself here; a device without it leaves it unrecorded |
 | `deviceName` | string or null | On Device only: that machine's name, such as `workstation` |
 | `order` | integer | Position in the roster |
 

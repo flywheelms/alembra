@@ -98,7 +98,8 @@ RosterModel rosterModelFromDoc(String id, Map<String, Object?> d) {
     batchSchedule: BatchSchedule.values.byName(d[RosterFields.batchSchedule] as String? ?? BatchSchedule.nightly.name),
     // On Device fields are missing in documents written before step A1: an On
     // Device model then reads as imported from Ollama, kept loaded for Ollama's
-    // default time, on an unrecorded device (which counts as this device).
+    // default time, on an unrecorded device (claimed by the first device whose
+    // Ollama has it).
     source: source != null ? ModelSource.values.byName(source) : (onDevice ? ModelSource.imported : null),
     providerModelId: d[RosterFields.providerModelId] as String?,
     fileSizeBytes: d[RosterFields.fileSizeBytes] as int?,
