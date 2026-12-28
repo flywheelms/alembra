@@ -512,14 +512,12 @@ class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
   }
 
   @override
-  Future<void> setPinned(String id, bool pinned) async {
-    if (!isOpen) return fallback.setPinned(id, pinned);
+  Future<void> setPinOrder(String id, double? order) async {
+    if (!isOpen) return fallback.setPinOrder(id, order);
     final c = _consultation(id);
-    if (c.isArchived) throw StateError('An archived consultation cannot be pinned; restore it first.');
-    final last = _state.consultations.values.map((c) => c.pinnedOrder ?? -1).fold(-1, max);
-    final value = pinned ? (c.pinnedOrder ?? last + 1) : null;
-    if (value == c.pinnedOrder) return;
-    await _write(id, [_set('pinnedOrder', value)]);
+    if (order != null && c.isArchived) throw StateError('An archived consultation cannot be pinned; restore it first.');
+    if (order == c.pinnedOrder) return;
+    await _write(id, [_set('pinnedOrder', order)]);
   }
 
   @override
@@ -527,14 +525,6 @@ class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
     if (!isOpen) return fallback.setBlindMode(id, on);
     if (_consultation(id).blindMode == on) return;
     await _write(id, [_set('blindMode', on)]);
-  }
-
-  @override
-  Future<void> reorderPins(List<String> ids) async {
-    if (!isOpen) return fallback.reorderPins(ids);
-    for (var i = 0; i < ids.length; i++) {
-      if (_state.consultations[ids[i]]?.pinnedOrder != i) await _write(ids[i], [_set('pinnedOrder', i)]);
-    }
   }
 
   @override

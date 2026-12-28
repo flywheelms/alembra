@@ -92,7 +92,7 @@ FoldedState fold(Iterable<SyncRecord> input) {
             case 'activeSince':
               c.activeSince = value == null ? null : DateTime.parse(value as String);
             case 'pinnedOrder':
-              c.pinnedOrder = (value as num?)?.toInt();
+              c.pinnedOrder = (value as num?)?.toDouble();
             case 'archivedAt':
               c.archivedAt = value == null ? null : DateTime.parse(value as String);
             case 'removedAt':

@@ -3,6 +3,8 @@
 /// Vocabulary follows docs/CoreLexicon.md.
 library;
 
+import 'dart:math';
+
 import 'distillation.dart';
 export 'distillation.dart';
 import 'on_device.dart';
@@ -509,8 +511,11 @@ class Conversation {
   /// When it was opened in the Active tab; null when closed (Consultation K8).
   DateTime? activeSince;
 
-  /// Its place in the Pinned tab; null when not pinned.
-  int? pinnedOrder;
+  /// Its place in the Pinned tab, a fractional order key (pins sort by it,
+  /// then by id); null when not pinned. Moving a pin writes only its own key,
+  /// between its new neighbours' ([PinOrder.between]), so two devices'
+  /// reorders merge without moving unrelated pins.
+  double? pinnedOrder;
 
   /// Blind Mode: model names are hidden in this consultation, its responses
   /// labeled A, B, C. Each consultation keeps its own, starting from the
@@ -538,6 +543,12 @@ class Conversation {
   /// Newest last turn first; ties by id, so the order is the same everywhere.
   static int byLastTurn(Conversation a, Conversation b) {
     final c = b.lastTurnAt.compareTo(a.lastTurnAt);
+    return c != 0 ? c : a.id.compareTo(b.id);
+  }
+
+  /// Pinned order: by [pinnedOrder], then by id, so every device agrees.
+  static int byPinOrder(Conversation a, Conversation b) {
+    final c = a.pinnedOrder!.compareTo(b.pinnedOrder!);
     return c != 0 ? c : a.id.compareTo(b.id);
   }
 
@@ -824,7 +835,7 @@ class ConsultationHeader {
   final DateTime updatedAt;
   final int turnCount;
   final DateTime? activeSince;
-  final int? pinnedOrder;
+  final double? pinnedOrder;
   final DateTime? archivedAt;
 }
 
@@ -880,4 +891,28 @@ class KnowledgeCloudInfo {
   final int turns;
   final int refinements;
   final int pairs;
+}
+
+/// Fractional order keys for the Pinned tab (D77).
+abstract final class PinOrder {
+  /// The key for a pin added after [keys], the existing pins' keys.
+  static double after(Iterable<double> keys) => keys.isEmpty ? 0 : keys.reduce(max) + 1;
+
+  /// A key strictly between [before] and [after], either of which may be
+  /// null at an end of the list; null when no such key can be told apart
+  /// from them, and the pins must be numbered afresh.
+  static double? between(double? before, double? after) {
+    final double key;
+    if (before == null && after == null) {
+      key = 0;
+    } else if (before == null) {
+      key = after! - 1;
+    } else if (after == null) {
+      key = before + 1;
+    } else {
+      key = before + (after - before) / 2;
+    }
+    if ((before != null && key <= before) || (after != null && key >= after)) return null;
+    return key;
+  }
 }

@@ -136,23 +136,13 @@ class MockKnowledgeCloudService implements KnowledgeCloudService, SampleData {
   });
 
   @override
-  Future<void> setPinned(String id, bool pinned) async {
-    final last = _consultations.keys.map(_load).map((c) => c.pinnedOrder ?? -1).fold(-1, (a, b) => a > b ? a : b);
-    _update(id, (c) {
-      if (c.isArchived) throw StateError('An archived consultation cannot be pinned; restore it first.');
-      c.pinnedOrder = pinned ? (c.pinnedOrder ?? last + 1) : null;
-    });
-  }
+  Future<void> setPinOrder(String id, double? order) async => _update(id, (c) {
+    if (order != null && c.isArchived) throw StateError('An archived consultation cannot be pinned; restore it first.');
+    c.pinnedOrder = order;
+  });
 
   @override
   Future<void> setBlindMode(String id, bool on) async => _update(id, (c) => c.blindMode = on);
-
-  @override
-  Future<void> reorderPins(List<String> ids) async {
-    for (var i = 0; i < ids.length; i++) {
-      _update(ids[i], (c) => c.pinnedOrder = i);
-    }
-  }
 
   @override
   Future<void> archive(String id) async => _update(id, (c) {

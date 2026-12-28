@@ -19,7 +19,7 @@ ConsultationPage consultationPage(Iterable<Conversation> all, ConsultationTab ta
   list.sort(
     (a, b) => switch (tab) {
       ConsultationTab.active => Conversation.byLastTurn(a, b),
-      ConsultationTab.pinned => a.pinnedOrder!.compareTo(b.pinnedOrder!),
+      ConsultationTab.pinned => Conversation.byPinOrder(a, b),
       ConsultationTab.history => newest(a.updatedAt, b.updatedAt),
       ConsultationTab.archived => Conversation.byLastTurn(a, b),
     },
