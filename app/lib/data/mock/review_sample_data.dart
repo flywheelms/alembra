@@ -56,6 +56,13 @@ class ReviewSampleData implements SampleData {
     }
   }
 
+  /// Puts settings and the Model Inventory back to a new user's, leaving the
+  /// Local Model Gateway's state: for the Firestore sync (D75).
+  void resetConfiguration() {
+    firestore.replaceAll(sampleFirestoreDocuments());
+    if (!_sampleOnDeviceModels) _removeSampleOnDeviceModels();
+  }
+
   @override
   Future<void> reset() async {
     await store.clear();

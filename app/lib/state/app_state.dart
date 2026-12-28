@@ -1,9 +1,13 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 
+import '../data/firestore/config_sync.dart';
+import '../data/firestore/firestore_client.dart';
+import '../data/firestore/firestore_project.dart';
 import '../data/auth/auth_service.dart';
 import '../data/drive/drive_client.dart';
 import '../data/drive/drive_root.dart';
@@ -90,6 +94,9 @@ class Services {
     this.auth = const UnavailableAuth(),
     this.clientChecker = const NoClientCheck(),
     this.driveRoot,
+    this.configSync,
+    this.firestoreProject,
+    this.firestoreHttp,
     this.publicPreview = false,
     this.appVersion = knownAlembraVersion,
     this.cloudCost = const NoCloudCostService(),
@@ -127,6 +134,16 @@ class Services {
   /// Finds or creates the `Alembra` folder in the user's Google Drive (G1);
   /// null without Google sign-in.
   final DriveRoot? driveRoot;
+
+  /// Keeps settings and the Model Inventory in step with Firestore in the
+  /// user's own Google Cloud project (D75); null without Google sign-in.
+  final ConfigSync? configSync;
+
+  /// The Google Cloud project whose Firestore holds them.
+  final FirestoreProjectStore? firestoreProject;
+
+  /// The HTTP client Firestore is called with; a fake in tests.
+  final Dio? firestoreHttp;
 
   /// The public preview at alembra.org/app: sample data, no sign-in, and
   /// nothing saved (G6).
@@ -251,6 +268,79 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ── Firestore: settings and the Model Inventory (D75) ───────────────────
+
+  /// The Google Cloud project whose Firestore holds the user's configuration.
+  String get firestoreProjectId => services.firestoreProject?.read() ?? '';
+
+  /// How configuration stands with Firestore.
+  FirestoreStatus get firestoreStatus =>
+      services.configSync?.status.value ?? const FirestoreStatus(FirestoreState.notConfigured);
+
+  StreamSubscription<void>? _configChanges;
+
+  /// Keeps the project ID, then connects to its Firestore.
+  Future<void> setFirestoreProject(String projectId) async {
+    await services.firestoreProject?.write(projectId.trim());
+    connectFirestore();
+    notifyListeners();
+  }
+
+  /// Starts syncing settings and the Model Inventory with the project's
+  /// Firestore, once signed in with a project ID.
+  void connectFirestore() {
+    final sync = services.configSync, user = account;
+    if (sync == null || user == null) return;
+    final project = firestoreProjectId;
+    if (project.isEmpty) {
+      sync.disconnect();
+      return;
+    }
+    sync.status.removeListener(notifyListeners);
+    sync.status.addListener(notifyListeners);
+    _configChanges ??= sync.remoteChanges.listen((_) => unawaited(_reloadConfiguration()));
+    sync.paused = offlineLock;
+    sync.connect(FirestoreClient(auth: services.auth, projectId: project, http: services.firestoreHttp), user.id);
+  }
+
+  /// Asks Google again for every scope, from a click, so the token carries
+  /// `datastore`; then connects. Google may ask which account: the same one
+  /// must be chosen.
+  Future<void> allowFirestoreAccess() async {
+    final before = account;
+    if (before == null) return;
+    try {
+      final after = await services.auth.signIn();
+      if (after.id != before.id) {
+        signInError = 'That is ${after.email}. Allow access as ${before.email}.';
+        await services.auth.signOut();
+        account = null;
+        await _openKnowledgeFor(null);
+        notifyListeners();
+        return;
+      }
+    } on SignInException catch (e) {
+      if (!e.cancelled) signInError = e.message;
+      notifyListeners();
+      return;
+    } on Object catch (e) {
+      signInError = unexpectedSignInError(e);
+      notifyListeners();
+      return;
+    }
+    connectFirestore();
+  }
+
+  /// Rereads settings and the Model Inventory after another device changed them.
+  Future<void> _reloadConfiguration() async {
+    config = await services.config.load();
+    _keymap = null;
+    _useLocalModelGatewayUrl();
+    roster = await services.roster.loadRoster();
+    if (!roster.any((m) => m.id == selectedModelId)) selectedModelId = roster.firstOrNull?.id;
+    notifyListeners();
+  }
+
   /// Changes made on this device and not yet uploaded to Drive (step C4).
   int get pendingUploads => services.knowledgeCloud.syncStatus.value.pending;
 
@@ -329,8 +419,12 @@ class AppState extends ChangeNotifier {
       account = await services.auth.signIn();
       await _openKnowledgeFor(account);
       unawaited(connectDrive());
+      connectFirestore();
     } on SignInException catch (e) {
       signInError = e.cancelled ? null : e.message;
+    } on Object catch (e) {
+      // A fault in the sign-in plugin itself, never silent (D75 web check).
+      signInError = unexpectedSignInError(e);
     } finally {
       signingIn = false;
       notifyListeners();
@@ -343,8 +437,16 @@ class AppState extends ChangeNotifier {
   /// Signs out of Google on this device: forgets the account and its tokens.
   /// The app then shows the sign-in screen.
   Future<void> signOut() async {
+    final signedOut = account;
     await services.auth.signOut();
     account = null;
+    services.configSync?.disconnect();
+    // With the setting on, this device's copy of settings and the Model
+    // Inventory is erased too (D74, D75).
+    if (signedOut != null && config.wipeLocalCopyOnSignOut && services.configSync != null) {
+      await services.configSync!.forget(signedOut.id);
+      await _reloadConfiguration();
+    }
     // With the setting on, this device's copy is erased, not just closed (D74).
     if (services.knowledgeCloud case final DriveKnowledgeCloudService store when config.wipeLocalCopyOnSignOut) {
       await store.wipe();
@@ -589,7 +691,10 @@ class AppState extends ChangeNotifier {
     // Connection health is checked on startup (docs/UX_Layout.md, Connection health).
     unawaited(checkAllHealth());
     unawaited(refreshCloudCost());
-    if (account != null) unawaited(connectDrive());
+    if (account != null) {
+      unawaited(connectDrive());
+      connectFirestore();
+    }
   }
 
   // ── Workbench actions ────────────────────────────────────────────────────
@@ -639,6 +744,7 @@ class AppState extends ChangeNotifier {
     if (offlineLock && driveStatus != DriveStatus.notConnected) driveStatus = DriveStatus.offlineLock;
     if (!offlineLock && driveStatus == DriveStatus.offlineLock) unawaited(connectDrive());
     if (services.knowledgeCloud case final DriveKnowledgeCloudService store) store.paused = offlineLock;
+    services.configSync?.paused = offlineLock;
     notifyListeners();
   }
 
@@ -2996,6 +3102,11 @@ class AppState extends ChangeNotifier {
 }
 
 /// Makes [AppState] available to the widget tree.
+/// What the sign-in screen says when signing in fails for a reason Alembra
+/// does not expect, such as a fault in Google's sign-in plugin.
+String unexpectedSignInError(Object error) =>
+    'Signing in failed unexpectedly ($error). Reload the page or restart Alembra, then try again.';
+
 class AppScope extends InheritedNotifier<AppState> {
   const AppScope({super.key, required AppState state, required super.child}) : super(notifier: state);
 

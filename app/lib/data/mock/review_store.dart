@@ -19,7 +19,14 @@ abstract final class ReviewStoreKeys {
   /// Doctor check's state.
   static const localModelGateway = 'alembra.review.localModelGateway';
 
-  static const all = {firestore, localModelGateway};
+  /// Per Google account, the settings and Model Inventory as last synced
+  /// with the user's Firestore, to tell this device's changes from another's (D75).
+  static const firestoreSynced = 'alembra.firestore.synced';
+
+  /// The Google account whose configuration the device's copy holds.
+  static const firestoreOwner = 'alembra.firestore.owner';
+
+  static const all = {firestore, localModelGateway, firestoreSynced, firestoreOwner};
 }
 
 /// The review build's store.

@@ -1,4 +1,6 @@
 import 'package:alembra/data/auth/auth_service.dart';
+import 'package:alembra/data/firestore/config_sync.dart';
+import 'package:alembra/data/firestore/firestore_project.dart';
 import 'package:alembra/data/drive/drive_root.dart';
 import 'package:alembra/data/mock/mock_firestore.dart';
 import 'package:alembra/data/mock/mock_on_device.dart';
@@ -8,6 +10,7 @@ import 'package:alembra/data/mock/review_sample_data.dart';
 import 'package:alembra/data/mock/review_store.dart';
 import 'package:alembra/data/repositories.dart';
 import 'package:alembra/state/app_state.dart';
+import 'package:dio/dio.dart';
 
 /// Mock services with fast timings for tests. Pass [firestore] to share
 /// configuration between app instances, or [store] to keep the review
@@ -23,6 +26,9 @@ Services fastServices({
   bool publicPreview = false,
   KnowledgeCloudService? knowledgeCloud,
   CloudCostService cloudCost = const MockCloudCostService(now: testNow),
+  ConfigSync? Function(MockFirestore local, ReviewStore store)? configSync,
+  FirestoreProjectStore? firestoreProject,
+  Dio? firestoreHttp,
 }) {
   var onDevice = MockOnDeviceService(stepInterval: const Duration(milliseconds: 1));
   var db = firestore ?? seededMockFirestore();
@@ -49,6 +55,9 @@ Services fastServices({
     auth: auth,
     clientChecker: clientChecker,
     driveRoot: driveRoot,
+    configSync: configSync?.call(db, store ?? MemoryReviewStore()),
+    firestoreProject: firestoreProject,
+    firestoreHttp: firestoreHttp,
     publicPreview: publicPreview,
     cloudCost: cloudCost,
   );

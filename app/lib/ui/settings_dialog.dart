@@ -21,7 +21,14 @@ class SettingsDialog extends StatefulWidget {
 }
 
 class _SettingsDialogState extends State<SettingsDialog> {
+  late AppState _state;
+
+  /// The fields as this dialog edits them.
   late AppConfig _draft;
+
+  /// The saved values the draft started from, so a change from another
+  /// device can replace the fields the user has not touched.
+  late AppConfig _base;
   late final TextEditingController _gateway;
   late final TextEditingController _localModelGateway;
   late final TextEditingController _cloudBudget;
@@ -36,15 +43,33 @@ class _SettingsDialogState extends State<SettingsDialog> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_initialized) return;
-    _draft = AppScope.of(context).config.copy();
+    _state = AppScope.of(context)..addListener(_follow);
+    _draft = _state.config.copy();
+    _base = _state.config.copy();
     _gateway = TextEditingController(text: _draft.gatewayUrl);
     _localModelGateway = TextEditingController(text: _draft.localModelGatewayUrl);
     _cloudBudget = TextEditingController(text: _budgetText(_draft.cloudBudget));
     _initialized = true;
   }
 
+  /// Shows a change saved elsewhere, such as on another device (D75), in
+  /// every field the user has not edited since it was last shown.
+  void _follow() {
+    final live = _state.config;
+    if (!mounted) return;
+    setState(() {
+      if (_draft.blindModeDefault == _base.blindModeDefault) _draft.blindModeDefault = live.blindModeDefault;
+      if (_draft.voiceInputSeconds == _base.voiceInputSeconds) _draft.voiceInputSeconds = live.voiceInputSeconds;
+      if (_gateway.text == _base.gatewayUrl) _gateway.text = live.gatewayUrl;
+      if (_localModelGateway.text == _base.localModelGatewayUrl) _localModelGateway.text = live.localModelGatewayUrl;
+      if (_cloudBudget.text == _budgetText(_base.cloudBudget)) _cloudBudget.text = _budgetText(live.cloudBudget);
+      _base = live.copy();
+    });
+  }
+
   @override
   void dispose() {
+    _state.removeListener(_follow);
     _gateway.dispose();
     _localModelGateway.dispose();
     _cloudBudget.dispose();
@@ -216,6 +241,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         SwitchListTile(
+                          key: const Key('blind-mode-default'),
                           contentPadding: EdgeInsets.zero,
                           title: const Text('Start new consultations in Blind Mode'),
                           value: _draft.blindModeDefault,
@@ -267,13 +293,17 @@ class _SettingsDialogState extends State<SettingsDialog> {
                     onPressed: !budgetValid
                         ? null
                         : () {
-                            _draft.cloudBudget = budget;
-                            _draft.gatewayUrl = _gateway.text.trim();
-                            _draft.localModelGatewayUrl = _localModelGateway.text.trim();
-                            // Shortcuts and zoom save as they change; keep changes made while Settings was open.
-                            _draft.keybindings = state.config.keybindings;
-                            _draft.zoomLevel = state.config.zoomLevel;
-                            state.saveConfig(_draft);
+                            // Only this dialog's fields: everything else keeps
+                            // what was saved while it was open, here or on
+                            // another device.
+                            state.saveConfig(
+                              state.config.copy()
+                                ..blindModeDefault = _draft.blindModeDefault
+                                ..voiceInputSeconds = _draft.voiceInputSeconds
+                                ..cloudBudget = budget
+                                ..gatewayUrl = _gateway.text.trim()
+                                ..localModelGatewayUrl = _localModelGateway.text.trim(),
+                            );
                             Navigator.pop(context);
                           },
                     child: const Text('Save'),

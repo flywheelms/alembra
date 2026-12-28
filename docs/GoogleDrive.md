@@ -69,7 +69,8 @@ This document covers signing in, what is stored where, how it is laid out in Dri
 | :--- | :--- |
 | **Drive** (the only lasting copy) | Consultations, turns, responses with provenance, Distillations, Refinement versions, Contribution Records, Preference Pair reviews, and what Model Analytics records |
 | **The device's local copy** | Everything in Drive, plus the outbox and the changes-feed position. It can always be rebuilt from Drive. It stays after signing out, unless **Erase this device's copy when signing out** is on (D74) |
-| **The device only** (never synced) | *For now:* the Model Inventory and every setting, including keyboard shortcuts, the Blind Mode default, the Distillation Model and Configuration, and the Data protection settings, in a stand-in for Firestore kept in shared preferences; the settings that should follow the user move off the device next. *Always:* the Gateway and Local Model Gateway URLs, Offline Lock, zoom, window and panel sizes, per-turn view state (Consultation K9), which Panel 2 tab is shown, and the device's own name and replica id |
+| **Firestore in the user's Google Cloud project** (D75) | The Model Inventory and the settings that follow the user: keyboard shortcuts, the Blind Mode default, the Distillation Model and Configuration, voice input, the cloud budget, and **Skip the Trash when deleting**. See [FirestoreSchema.md](FirestoreSchema.md). The device keeps a copy, so they work offline |
+| **The device only** (never synced) | The Gateway and Local Model Gateway URLs, zoom, **Erase this device's copy when signing out**, Offline Lock, zoom, window and panel sizes, per-turn view state (Consultation K9), which Panel 2 tab is shown, and the device's own name and replica id |
 | **Never stored by the client** | Provider API keys and the Hugging Face token: they stay in the Gateway (D7, D45). The Google refresh token is kept only in the desktop's credential store |
 
 On Device models are already tied to a device (D42): the model's record in Drive says which device holds its weights, and other devices show *Not on this device*.
@@ -267,7 +268,7 @@ What it cannot reach, which a data-handling policy should cover:
   See [Consultation_TaskList.md](../SDLC/3-Construction/Consultation_TaskList.md).
 * **The Local Model Gateway** serves models only. It has no Preference Store endpoints. The Distillation endpoint (C7) builds the prompt and streams the answer, and the client stores it.
 * **The C1 contract stays.** `KnowledgeCloudService` gains a stream of changes from other devices, and a sync status (waiting changes, last synced, error). A `DriveKnowledgeCloudService` implements it. The mock still backs tests and the public preview.
-* **Configuration** moves from the Firestore mock to Drive `config.set` records. The documents in [FirestoreSchema.md](FirestoreSchema.md) keep their fields. This is planned after C4.
+* **Configuration** is kept in Firestore in the user's own Google Cloud project (D75), not in Drive `config.set` records as first planned. The documents in [FirestoreSchema.md](FirestoreSchema.md) keep their fields.
 * **Training** reads the same records. On Device training (ModelTraining TR steps) reads the local copy. Training in Google Cloud first copies the training set to Cloud Storage.
 * **Alembra's Google Cloud project** needs:
   * the OAuth consent screen, with brand verification;

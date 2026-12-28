@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 
 import 'app.dart';
+import 'data/firestore/config_sync.dart';
+import 'data/firestore/firestore_project.dart';
 import 'data/auth/auth_service.dart';
 import 'data/auth/configurable_auth.dart';
 import 'data/auth/google_client_checker.dart';
@@ -105,6 +107,12 @@ Future<void> main() async {
         sampleData: sample,
         auth: auth,
         clientChecker: sampleDataOnly ? const NoClientCheck() : GoogleClientChecker(),
+        // Settings and the Model Inventory follow the user through Firestore
+        // in their own Google Cloud project (D75).
+        configSync: sampleDataOnly
+            ? null
+            : ConfigSync(local: firestore, store: sample.store, resetLocal: sample.resetConfiguration),
+        firestoreProject: sampleDataOnly ? null : await PrefsFirestoreProjectStore.open(),
         driveRoot: !sampleDataOnly
             ? DriveRoot(
                 DriveClient(auth: auth),

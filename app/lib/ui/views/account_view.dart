@@ -1,4 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+
+import '../../data/firestore/config_sync.dart';
+import '../../data/firestore/firestore_project.dart';
 
 import '../../domain/models.dart';
 import '../../state/app_state.dart';
@@ -64,6 +69,7 @@ class AccountDetail extends StatelessWidget {
               const _GoogleAccountSection(),
               if (state.account != null && state.services.driveRoot != null) ...[
                 const _GoogleDriveSection(),
+                const _FirestoreSection(),
                 const _DataProtectionSection(),
               ],
               Section(
@@ -232,6 +238,154 @@ class _GoogleAccountSection extends StatelessWidget {
   }
 }
 
+/// Firestore in the user's own Google Cloud project, where settings and the
+/// Model Inventory are kept so they follow the user to every device (D75).
+class _FirestoreSection extends StatefulWidget {
+  const _FirestoreSection();
+
+  @override
+  State<_FirestoreSection> createState() => _FirestoreSectionState();
+}
+
+class _FirestoreSectionState extends State<_FirestoreSection> {
+  late final _project = TextEditingController(text: AppScope.of(context).firestoreProjectId);
+  String? _error;
+
+  @override
+  void dispose() {
+    _project.dispose();
+    super.dispose();
+  }
+
+  void _save(AppState state) {
+    final error = checkProjectId(_project.text);
+    setState(() => _error = error);
+    if (error == null) unawaited(state.setFirestoreProject(_project.text));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final theme = Theme.of(context);
+    final project = state.firestoreProjectId;
+    final status = state.firestoreStatus;
+    final (IconData icon, String text) = switch (status.state) {
+      FirestoreState.notConfigured => (
+        Icons.settings_outlined,
+        'Enter the Google Cloud project where you turned on Firestore. Until then, your settings and '
+            'Model Inventory stay on this device.',
+      ),
+      FirestoreState.connecting => (Icons.sync, 'Connecting to Firestore…'),
+      FirestoreState.ready => (
+        Icons.cloud_done_outlined,
+        'Connected. Your settings and Model Inventory follow you to every device.',
+      ),
+      FirestoreState.accessNeeded => (Icons.key_outlined, 'Allow Alembra to use Firestore in your project.'),
+      FirestoreState.notSetUp => (Icons.error_outline, status.message ?? 'Firestore is not set up in this project.'),
+      FirestoreState.offline => (Icons.wifi_off, 'Firestore cannot be reached. Check the network.'),
+      FirestoreState.offlineLock => (Icons.lock, 'Waiting: Offline Lock is on.'),
+      FirestoreState.failed => (Icons.error_outline, status.message ?? 'Firestore could not be used.'),
+    };
+    final bad = status.state == FirestoreState.notSetUp || status.state == FirestoreState.failed;
+    final color = bad ? theme.colorScheme.error : null;
+    String console(String page) =>
+        'https://console.cloud.google.com/$page${project.isEmpty ? '' : '?project=$project'}';
+    return Section(
+      title: 'Firestore',
+      child: Column(
+        key: const Key('firestore'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 18, color: color),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  text,
+                  key: const Key('firestore-status'),
+                  style: TextStyle(color: color),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('firestore-project'),
+                  controller: _project,
+                  decoration: InputDecoration(
+                    labelText: 'Google Cloud project ID',
+                    hintText: 'alembra-12345',
+                    errorText: _error,
+                    errorMaxLines: 3,
+                    isDense: true,
+                  ),
+                  onSubmitted: (_) => _save(state),
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(
+                key: const Key('save-firestore-project'),
+                onPressed: () => _save(state),
+                child: const Text('Save'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (status.state == FirestoreState.accessNeeded)
+                FilledButton.icon(
+                  key: const Key('allow-firestore'),
+                  onPressed: state.allowFirestoreAccess,
+                  icon: const Icon(Icons.key_outlined, size: 16),
+                  label: const Text('Allow access'),
+                ),
+              if (status.state case FirestoreState.offline || FirestoreState.failed || FirestoreState.notSetUp)
+                OutlinedButton.icon(
+                  key: const Key('retry-firestore'),
+                  onPressed: state.connectFirestore,
+                  icon: const Icon(Icons.refresh, size: 16),
+                  label: const Text('Try again'),
+                ),
+              if (status.state case FirestoreState.notConfigured || FirestoreState.notSetUp) ...[
+                OutlinedButton.icon(
+                  onPressed: () => urlOpener(console('apis/library/firestore.googleapis.com')),
+                  icon: const Icon(Icons.open_in_new, size: 16),
+                  label: const Text('1. Turn on the API'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => urlOpener(console('firestore')),
+                  icon: const Icon(Icons.open_in_new, size: 16),
+                  label: const Text('2. Create the database'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => urlOpener(console('auth/scopes')),
+                  icon: const Icon(Icons.open_in_new, size: 16),
+                  label: const Text('3. Add the datastore scope'),
+                ),
+              ],
+              if (status.state == FirestoreState.ready)
+                OutlinedButton.icon(
+                  key: const Key('open-firestore'),
+                  onPressed: () => urlOpener(console('firestore/databases/-default-/data')),
+                  icon: const Icon(Icons.open_in_new, size: 16),
+                  label: const Text('Open in Google Cloud'),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Settings that tighten how the user's data is handled, each off by
 /// default and each saying what it means in either position (D72, D74).
 class _DataProtectionSection extends StatelessWidget {
@@ -268,9 +422,9 @@ class _DataProtectionSection extends StatelessWidget {
             onChanged: state.setWipeLocalCopyOnSignOut,
             title: "Erase this device's copy when signing out",
             explanation: config.wipeLocalCopyOnSignOut
-                ? "Signing out erases this device's copy of your consultations. "
-                      'Signing in again downloads them from Google Drive.'
-                : 'This device keeps its copy of your consultations after you sign out, '
+                ? "Signing out erases this device's copy of your consultations, settings and Model Inventory. "
+                      'Signing in again downloads them from Google Drive and Firestore.'
+                : 'This device keeps its copy of your consultations, settings and Model Inventory after you sign out, '
                       'so signing in again opens them at once.',
           ),
         ],
@@ -322,7 +476,8 @@ Future<void> confirmSignOut(BuildContext context) async {
             '$pending ${pending == 1 ? 'change has' : 'changes have'} not been saved to Google Drive yet, '
                 'and will be lost if you sign out now.',
           if (state.config.wipeLocalCopyOnSignOut)
-            "This device's copy of your consultations will be erased. Signing in again downloads them from Google Drive.",
+            "This device's copy of your consultations, settings and Model Inventory will be erased. "
+                'Signing in again downloads them from Google Drive and Firestore.',
         ].join('\n\n'),
         key: const Key('sign-out-message'),
       ),

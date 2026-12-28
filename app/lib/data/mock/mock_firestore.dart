@@ -21,6 +21,20 @@ class MockFirestore {
   /// Called after every change, so the review build can save it.
   void Function()? onChanged;
 
+  final _listeners = <void Function()>[];
+
+  /// Also called after every change: the sync with the user's Firestore (D75).
+  void addListener(void Function() listener) => _listeners.add(listener);
+
+  void removeListener(void Function() listener) => _listeners.remove(listener);
+
+  void _changed() {
+    onChanged?.call();
+    for (final l in List.of(_listeners)) {
+      l();
+    }
+  }
+
   /// Every document, by path.
   Map<String, Map<String, Object?>> get documents => {for (final e in _docs.entries) e.key: _copy(e.value)};
 
@@ -28,7 +42,7 @@ class MockFirestore {
   void replaceAll(Map<String, Map<String, Object?>> docs) {
     _docs.clear();
     docs.forEach((path, data) => _docs[path] = _copy(data));
-    onChanged?.call();
+    _changed();
   }
 
   /// The document at [path], or null if there is none.
@@ -38,13 +52,12 @@ class MockFirestore {
   void set(String path, Map<String, Object?> data) {
     if (path.split('/').length.isOdd) throw ArgumentError.value(path, 'path', 'not a document path');
     _docs[path] = _copy(data);
-    onChanged?.call();
+    _changed();
   }
 
   /// Deletes the document at [path], if there is one.
   void delete(String path) {
-    _docs.remove(path);
-    onChanged?.call();
+    if (_docs.remove(path) != null) _changed();
   }
 
   /// The documents directly inside the collection at [path], as (id, data).
