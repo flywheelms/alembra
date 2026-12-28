@@ -48,6 +48,7 @@ FoldedState fold(Iterable<SyncRecord> input) {
   };
   final consultations = <String, Conversation>{};
   final turns = <String, Turn>{};
+  final removedTurns = <String>{};
   final lastResponse = <String, String>{};
   final lastSummary = <String, String>{};
   final lastRefinement = <String, String>{};
@@ -102,10 +103,17 @@ FoldedState fold(Iterable<SyncRecord> input) {
         case RecordKind.turnAppended:
           final t = turnFromJson((body['turn']! as Map).cast<String, Object?>());
           // 2. Sets are unions: a turn is kept once.
-          if (turns.containsKey(t.id)) break;
+          if (turns.containsKey(t.id) || removedTurns.contains(t.id)) break;
           turns[t.id] = t;
           consultation(cid!, r).turns.add(t);
           touch(cid, r.at);
+        case RecordKind.turnRemoved:
+          final id = body['turnId']! as String;
+          // A removed turn stays removed, even if its append arrives later.
+          removedTurns.add(id);
+          final t = turns.remove(id);
+          if (t != null) consultation(cid!, r).turns.remove(t);
+          touch(cid!, r.at);
         case RecordKind.responseRecorded:
           final t = turns[body['turnId']];
           if (t == null) break;

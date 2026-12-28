@@ -189,6 +189,12 @@ class MockKnowledgeCloudService implements KnowledgeCloudService, SampleData {
   });
 
   @override
+  Future<void> removeTurn(String consultationId, String turnId) async => _update(consultationId, (c) {
+    _pairsOf(turnId).toList().forEach(_pairs.remove);
+    c.turns.removeWhere((t) => t.id == turnId);
+  });
+
+  @override
   Future<void> recordResponse(String consultationId, String turnId, ModelResponse response) async =>
       _updateTurn(consultationId, turnId, (t) {
         final i = t.responses.indexWhere((r) => r.modelId == response.modelId);

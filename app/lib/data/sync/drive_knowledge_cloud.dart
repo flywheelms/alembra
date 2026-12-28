@@ -587,6 +587,14 @@ class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
   }
 
   @override
+  Future<void> removeTurn(String consultationId, String turnId) async {
+    if (!isOpen) return fallback.removeTurn(consultationId, turnId);
+    await _write(consultationId, [
+      (RecordKind.turnRemoved, {'turnId': turnId}),
+    ]);
+  }
+
+  @override
   Future<void> recordResponse(String consultationId, String turnId, ModelResponse response) async {
     if (!isOpen) return fallback.recordResponse(consultationId, turnId, response);
     await _write(consultationId, [
