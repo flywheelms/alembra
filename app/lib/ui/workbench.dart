@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatf
 import 'package:flutter/material.dart';
 
 import '../platform/window_mode.dart';
+import '../data/firestore/config_sync.dart';
 import '../state/app_state.dart';
 import 'activity_bar.dart';
 import 'command_palette.dart';
@@ -295,6 +296,7 @@ class _WorkbenchState extends State<Workbench> {
                       child: const Text('Initial Setup'),
                     ),
                   ),
+                if (state.showFirestorePrompt) FirestorePrompt(problem: state.firestoreAttention!),
                 Expanded(
                   child: LayoutBuilder(
                     builder: (context, constraints) {
@@ -431,4 +433,60 @@ class _FocusOnPointerDown extends StatelessWidget {
     },
     child: child,
   );
+}
+
+/// Tells the user, after signing in, that their settings and Model Inventory
+/// are not following them to their other devices, and leads to the Account
+/// view's Firestore section (D75).
+class FirestorePrompt extends StatelessWidget {
+  const FirestorePrompt({super.key, required this.problem});
+
+  final FirestoreState problem;
+
+  static String message(FirestoreState problem) => switch (problem) {
+    FirestoreState.notConfigured =>
+      'Your settings and Model Inventory stay on this device until you connect Firestore.',
+    FirestoreState.accessNeeded =>
+      'Alembra needs your permission to use Firestore, so your settings follow you to every device.',
+    FirestoreState.notSetUp =>
+      'Firestore is not set up in your Google Cloud project, so your settings stay on this device.',
+    _ => 'Firestore could not be used, so your settings stay on this device.',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final color = scheme.onErrorContainer;
+    return Material(
+      key: const Key('firestore-prompt'),
+      color: scheme.errorContainer,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+        child: Row(
+          children: [
+            Icon(Icons.cloud_off_outlined, size: 16, color: color),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(message(problem), style: TextStyle(color: color, fontSize: 12)),
+            ),
+            TextButton(
+              key: const Key('firestore-prompt-open'),
+              onPressed: state.openFirestoreSettings,
+              child: const Text('Open Account'),
+            ),
+            IconButton(
+              key: const Key('firestore-prompt-dismiss'),
+              tooltip: 'Dismiss',
+              iconSize: 16,
+              visualDensity: VisualDensity.compact,
+              color: color,
+              onPressed: state.dismissFirestorePrompt,
+              icon: const Icon(Icons.close),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

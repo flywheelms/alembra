@@ -4,6 +4,8 @@
 import 'package:alembra/data/firestore/config_sync.dart';
 import 'package:alembra/data/firestore/firestore_project.dart';
 import 'package:alembra/data/mock/mock_firestore.dart';
+import 'package:alembra/state/app_state.dart';
+import 'package:alembra/ui/workbench.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -83,5 +85,83 @@ void main() {
     expect(appState(tester).firestoreStatus.state, FirestoreState.accessNeeded);
     expect(find.byKey(const Key('allow-firestore')), findsOneWidget);
     appState(tester).services.configSync!.disconnect();
+  });
+
+  group('the prompt after sign-in', () {
+    Future<FakeFirestore> open(WidgetTester tester, {String project = 'alembra', FakeFirestore? firestore}) async {
+      final fake = firestore ?? FakeFirestore();
+      final auth = FakeAuth(remembered: ada);
+      await pumpApp(
+        tester,
+        fastServices(
+          auth: auth,
+          driveRoot: driveRootOn(FakeDrive(), auth),
+          configSync: (local, store) =>
+              ConfigSync(local: local, store: store, resetLocal: () {}, pollInterval: const Duration(days: 1)),
+          firestoreProject: MemoryFirestoreProjectStore(project),
+          firestoreHttp: Dio()..httpClientAdapter = fake,
+        ),
+      );
+      await settleDrive(tester);
+      await settle(tester);
+      return fake;
+    }
+
+    final prompt = find.byKey(const Key('firestore-prompt'));
+
+    testWidgets('Firestore not set up in the project is told, and Open Account leads to the fix', (tester) async {
+      await open(
+        tester,
+        firestore: FakeFirestore()
+          ..error = (code: 403, message: 'Cloud Firestore API has not been used', reason: 'SERVICE_DISABLED'),
+      );
+      expect(appState(tester).firestoreStatus.state, FirestoreState.notSetUp);
+      expect(prompt, findsOneWidget);
+      expect(find.text(FirestorePrompt.message(FirestoreState.notSetUp)), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('firestore-prompt-open')));
+      await tester.pumpAndSettle();
+      expect(appState(tester).view, AppView.account);
+      expect(find.byKey(const Key('firestore')), findsOneWidget);
+      expect(prompt, findsNothing, reason: 'the Account view says it already');
+      appState(tester).services.configSync!.disconnect();
+    });
+
+    testWidgets('no project ID yet is told too', (tester) async {
+      await open(tester, project: '');
+      expect(prompt, findsOneWidget);
+      expect(find.text(FirestorePrompt.message(FirestoreState.notConfigured)), findsOneWidget);
+    });
+
+    testWidgets('dismissed, it stays hidden until a different problem arises', (tester) async {
+      final firestore = await open(
+        tester,
+        firestore: FakeFirestore()
+          ..error = (code: 403, message: 'insufficient scopes', reason: 'ACCESS_TOKEN_SCOPE_INSUFFICIENT'),
+      );
+      expect(find.text(FirestorePrompt.message(FirestoreState.accessNeeded)), findsOneWidget);
+      await tester.tap(find.byKey(const Key('firestore-prompt-dismiss')));
+      await tester.pumpAndSettle();
+      expect(prompt, findsNothing);
+
+      firestore.error = (code: 403, message: 'Cloud Firestore API has not been used', reason: 'SERVICE_DISABLED');
+      await tester.runAsync(() => appState(tester).services.configSync!.sync());
+      await tester.pumpAndSettle();
+      expect(find.text(FirestorePrompt.message(FirestoreState.notSetUp)), findsOneWidget);
+      appState(tester).services.configSync!.disconnect();
+    });
+
+    testWidgets('connected, offline or under Offline Lock, there is nothing to tell', (tester) async {
+      final firestore = await open(tester);
+      expect(appState(tester).firestoreStatus.state, FirestoreState.ready);
+      expect(prompt, findsNothing);
+
+      firestore.offline = true;
+      await tester.runAsync(() => appState(tester).services.configSync!.sync());
+      await tester.pumpAndSettle();
+      expect(appState(tester).firestoreStatus.state, FirestoreState.offline);
+      expect(prompt, findsNothing);
+      appState(tester).services.configSync!.disconnect();
+    });
   });
 }
