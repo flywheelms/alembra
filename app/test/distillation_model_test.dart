@@ -70,6 +70,27 @@ void main() {
     state.stopStreaming();
   });
 
+  test(
+    'without a Refinement, a Distillation by a training-eligible model trains; a Frontier Model\'s never does (D81)',
+    () async {
+      final state = await healthyState();
+      state.newConversation();
+      state.sendPrompt('Compare these');
+      final turn = state.selectedTurn!;
+      state.setDistillationModel(turn, 'qwen-coder');
+      await waitForStreams(state);
+      expect(turn.summaryError, isNull);
+      expect(turn.summaryGovernance, Governance.trainingEligible);
+      expect(state.pairsOf(turn), isNotEmpty);
+      expect(state.pairsOf(turn).every((p) => p.source == PairSource.distillation), isTrue);
+
+      state.setDistillationModel(turn, 'claude');
+      await waitForStreams(state);
+      expect(turn.summaryGovernance, Governance.ragOnly);
+      expect(state.pairsOf(turn), isEmpty, reason: 'a Frontier Model is always reference-only');
+    },
+  );
+
   test('picking another model for a distilled turn distills it again', () async {
     final state = await healthyState();
     state.newConversation();

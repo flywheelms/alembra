@@ -20,6 +20,9 @@ Future<void> showShareConsultation(BuildContext context) => showDialog<void>(
         'models and their own knowledge and judgment, and pass it back to you.',
     sections: [
       PlannedSection('When you would use it', [
+        '**Share knowledge you have distilled.** When a consultation produces new knowledge, in its Distillations and '
+            'your Refinements, send it to your associates. They can learn from it, refine it '
+            'further with their own knowledge and judgment, and use it to train their own models.',
         '**Pass the ball on a hard problem.** You consult your Active Roster and refine the Distillation, then share '
             'the consultation. Your colleague imports it, asks the next question of their own Active Roster, refines '
             'that turn and shares it back. You go back and forth until you have the answer.',
@@ -41,10 +44,12 @@ Future<void> showShareConsultation(BuildContext context) => showDialog<void>(
         'One standard, versioned file format that any Alembra can read: every turn, each response with its model, '
             'the Distillation, every Refinement version and the Contribution Record.',
         'Who shared it and when, and who wrote each turn and Refinement, so the back-and-forth stays clear.',
+        'Its tags.',
       ]),
-      PlannedSection('What stays yours', [
-        'Your Refinements never train the recipient\'s models as they are. They become training material for the '
-            'recipient only once the recipient refines them with their own knowledge and judgment.',
+      PlannedSection('What the recipient can do', [
+        'Once imported, the consultation is the recipient\'s, like one of their own, marked as imported from you. '
+            'They can add turns, add and remove tags, and train their own models on it, your Refinements and Distillations '
+            'included.',
         'A consultation can hold sensitive prompts and answers. Share it only with people you trust.',
       ]),
     ],
@@ -75,18 +80,19 @@ Future<void> showImportConsultation(BuildContext context) => showDialog<void>(
         'Choose **Import** here and pick a `.alembra` file, or drag the file onto the Consultations list.',
         'Alembra checks the file and shows what is in it before anything changes: who shared it and when, its '
             'turns, and the models that answered.',
-        'It then appears in your Consultations as a new consultation, or, when it continues one you already have, '
-            'its new turns are added to that one.',
+        'It then appears in your Consultations as a new consultation, marked as imported and from whom, or, when it '
+            'continues one you already have, its new turns are added to that one.',
       ]),
       PlannedSection('Continuing the consultation', [
         'Your next prompt goes to your own Active Roster. As in any consultation, each earlier turn carries its '
             'Refinement forward, or its Distillation if it has none.',
         'Models you do not have are shown by name, with their answers, for you to read and compare.',
       ]),
-      PlannedSection('Training stays yours', [
-        'Another person\'s Refinements are not your training material. A turn becomes training material for your '
-            'models only when you refine it yourself.',
-        'Responses keep the governance they arrived with: a Frontier Model\'s answer stays RAG-only.',
+      PlannedSection('It is yours now', [
+        'An imported consultation is treated like one of your own. It keeps a note of who shared it with you.',
+        'Add and remove its tags, as in any consultation.',
+        'Use it to train your models, as you would your own: each turn\'s Refinement, or its Distillation where it has none.',
+        'A Frontier Model\'s answers and Distillations are always reference-only (RAG), in any consultation.',
       ]),
     ],
   ),

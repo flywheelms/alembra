@@ -20,7 +20,7 @@
 
 Relying exclusively on frontier SaaS AI leaves your workflows vulnerable to outages, pricing shifts, and data lock-in, and every chat starts from zero: the knowledge you create when you weigh the answers, correct them and add what only you know is thrown away.
 
-**Alembra's objective is the discovery and creation of Refined Knowledge, leveraging the experience and wisdom of the Human in the Loop (HITL).** Several models propose answers; your model distills the best elements of each into a Distillation; you refine it with your own knowledge and judgment. The result is better than any model's answer, and it is the only thing your own model learns from, so its next Distillation starts closer to what you would write.
+**Alembra's objective is the discovery and creation of Refined Knowledge, leveraging the experience and wisdom of the Human in the Loop (HITL).** Several models propose answers; your model distills the best elements of each into a Distillation; you refine it with your own knowledge and judgment. The result is better than any model's answer, and it is what your own model learns from, so its next Distillation starts closer to what you would write. A turn you do not refine trains your model on its Distillation instead, unless a Frontier Model wrote it: Frontier Model answers are always reference-only.
 
 **Alembra decouples your accumulated intelligence from any single vendor or set of model weights.** Your everyday prompting becomes a zero-friction knowledge flywheel: your context goes into RAG memory and your judgment into a portable preference dataset, which continually trains your **Knowledge Cloud LLM**, for you alone or shared across your team.
 

@@ -27,8 +27,8 @@ These rules apply to every implementation:
 
 * **Writes are safe to repeat.** Records are named by client-generated ids, so sending a write again changes nothing.
 * **Archived means read-only.** An archived consultation can be read, but not continued, opened or pinned until it is restored. It stays captured, exportable and usable for training.
-* **The store derives Preference Pairs itself** (D47), whenever a Refinement is saved or deleted or a response is recorded. It uses the same rule as the client, `preferencePairsFor` in [`app/lib/domain/consultation.dart`](../app/lib/domain/consultation.dart):
-  * the latest saved Refinement is the chosen side;
+* **The store derives Preference Pairs itself** (D47), whenever a Refinement is saved or deleted, a Distillation is recorded or a response is recorded. It uses the same rule as the client, `preferencePairsFor` in [`app/lib/domain/consultation.dart`](../app/lib/domain/consultation.dart):
+  * the latest saved Refinement is the chosen side; without one, the Distilled Response of a finished, up-to-date Distillation whose model is training-eligible (D81; the turn records that model's `governance`, so a Frontier Model's Distillation never trains);
   * every response that finished is a rejected side;
   * pair ids are `<turnId>~<modelId>`, so the client and the store name each pair the same way.
 * **Sample responses are never training material** (Consultation K10). A response from the review build's mock Gateway, which still serves Frontier Models, is captured with `sample: true`. Its pairs are marked `sample`. Exports leave sample responses and pairs out unless asked for.
@@ -72,7 +72,7 @@ Defined in [`app/lib/data/consultation_json.dart`](../app/lib/data/consultation_
 | `schemaVersion` | integer | `1` |
 | `id`, `prompt`, `createdAt` | string | |
 | `responses` | array of responses | In the Active Roster order when the prompt was sent |
-| `summary` | object | `text`, `status` (`waiting`, `streaming`, `done`, `error`), `modelId` (the Distillation Model picked for this turn; D67), `templateVersion` (the version of the Distillation Model settings it was given, such as `v2`), `outOfDate` (a response arrived or was retried after it ran) |
+| `summary` | object | `text`, `status` (`waiting`, `streaming`, `done`, `error`), `modelId` (the Distillation Model picked for this turn; D67), `templateVersion` (the version of the Distillation Model settings it was given, such as `v2`), `governance` (`trainingEligible` or `ragOnly`: the governance of the model that wrote it, which decides whether it can train, D81; absent reads as `ragOnly`), `outOfDate` (a response arrived or was retried after it ran) |
 | `refinementVersions` | array of Refinements | Oldest first; only the latest is training material |
 
 ### Response
@@ -105,9 +105,10 @@ Defined in [`app/lib/data/consultation_json.dart`](../app/lib/data/consultation_
 | `schemaVersion` | integer | `1` |
 | `id` | string | `<turnId>~<rejectedModelId>` |
 | `turnId`, `prompt` | string | |
-| `chosen` | string | The user's Refinement |
+| `chosen` | string | The user's Refinement or, without one, the Distilled Response |
+| `source` | string | `refinement` or `distillation` (D81); absent reads as `refinement` |
 | `rejectedModelId`, `rejected` | string | A response that finished |
-| `createdAt` | string | When the Refinement was saved |
+| `createdAt` | string | When the Refinement was saved; for a pair from the Distillation, when the turn was asked |
 | `status` | string | `pending`, `approved` or `excluded` |
 | `tags` | array of strings | |
 | `sample` | boolean | The rejected side is a sample response |

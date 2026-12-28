@@ -340,7 +340,10 @@ class _TurnData extends StatelessWidget {
           block(
             'Preference Pairs',
             pairs.isEmpty
-                ? Text('None: pairs come from a saved Refinement.', style: muted)
+                ? Text(
+                    'None: pairs come from a saved Refinement, or else a Distillation by a training-eligible model.',
+                    style: muted,
+                  )
                 : Column(children: [for (final p in pairs) _PairRow(pair: p)]),
           ),
         ],
@@ -371,7 +374,8 @@ class _PairRow extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: Text(
-            'Your Refinement › ${state.modelById(p.rejectedModelId)?.name ?? p.rejectedModelId}',
+            '${p.source == PairSource.refinement ? 'Your Refinement' : 'Distillation'} › '
+            '${state.modelById(p.rejectedModelId)?.name ?? p.rejectedModelId}',
             overflow: TextOverflow.ellipsis,
           ),
         ),

@@ -142,6 +142,8 @@ FoldedState fold(Iterable<SyncRecord> input) {
                 ResponseStatus.values.where((v) => v.name == s['status']).firstOrNull ?? ResponseStatus.done
             ..summaryModelId = s['modelId'] as String?
             ..summaryTemplateVersion = s['templateVersion'] as String?
+            ..summaryGovernance =
+                Governance.values.where((v) => v.name == s['governance']).firstOrNull ?? Governance.ragOnly
             ..summaryOutOfDate = s['outOfDate'] as bool? ?? false;
           lastSummary[t.id] = r.recordId;
           touch(cid!, r.at);
@@ -188,11 +190,14 @@ FoldedState fold(Iterable<SyncRecord> input) {
   for (final c in consultations.values) {
     for (final t in c.turns) {
       for (final p in preferencePairsFor(t)) {
+        // The record that made the chosen side: the latest Refinement, or the
+        // Distillation when the pair comes from it (D81).
+        final madeBy = (p.source == PairSource.refinement ? lastRefinement[t.id] : lastSummary[t.id]) ?? '';
         final deletedAt = pairDeletedAt[p.id];
-        if (deletedAt != null && (lastRefinement[t.id] ?? '').compareTo(deletedAt) < 0) continue;
-        // A newer Refinement version makes new pairs: an older review no
-        // longer applies.
-        if (reviews[p.id] case final r? when r.recordId.compareTo(lastRefinement[t.id] ?? '') > 0) {
+        if (deletedAt != null && madeBy.compareTo(deletedAt) < 0) continue;
+        // A newer Refinement version or Distillation makes new pairs: an
+        // older review no longer applies.
+        if (reviews[p.id] case final r? when r.recordId.compareTo(madeBy) > 0) {
           final review = r.body;
           p.status = PairStatus.values.where((s) => s.name == review['status']).firstOrNull ?? p.status;
           p.tags

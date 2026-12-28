@@ -254,8 +254,8 @@ List<StatusEntry> statusEntries(AppState state) {
       name: 'Approved pairs',
       text: '${state.approvedPairCount} approved pairs',
       description:
-          'Preference Pairs approved for training. Every pair comes from your saved Refinement: model output is '
-          'never training material on its own.',
+          'Preference Pairs approved for training. Each pair\'s chosen side is your saved Refinement or, without '
+          'one, the turn\'s Distillation. A Frontier Model\'s answer is never the chosen side.',
       tooltip: 'Preference Pairs approved for training',
     ),
   ];

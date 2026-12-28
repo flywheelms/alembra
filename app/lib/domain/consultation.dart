@@ -4,11 +4,11 @@ library;
 
 import 'models.dart';
 
-/// The responses a saved Refinement is paired against for DPO: every response
-/// that finished (D47). A failed or unfinished response never takes part.
-/// Empty when the turn has no Refinement.
+/// The responses a turn's chosen side is paired against for DPO: every
+/// response that finished (D47). A failed or unfinished response never takes
+/// part. Empty when the turn has no training material ([trainingChosen]).
 List<ModelResponse> refinementRejected(Turn t) {
-  if (t.refinement == null) return const [];
+  if (trainingChosen(t) == null) return const [];
   return [
     for (final r in t.responses)
       if (r.status == ResponseStatus.done) r,
@@ -21,21 +21,37 @@ List<ModelResponse> refinementRejected(Turn t) {
 /// them rather than adding new ones.
 String preferencePairId(String turnId, String rejectedModelId) => '$turnId~$rejectedModelId';
 
-/// The Preference Pairs of [t]: its latest saved Refinement, the chosen side,
-/// against every response that finished (D47). None without a Refinement.
+/// A turn's training material and where it came from (D81): its latest
+/// saved Refinement or, without one, the Distilled Response of a finished,
+/// up-to-date Distillation by a training-eligible model. A Distillation by a
+/// RAG-only model, such as a Frontier Model, is never training material.
+/// Null when the turn has neither.
+(String, PairSource)? trainingChosen(Turn t) {
+  if (t.refinement case final r?) return (r.text, PairSource.refinement);
+  if (t.summaryStatus != ResponseStatus.done || t.summaryOutOfDate) return null;
+  if (t.summaryGovernance != Governance.trainingEligible || t.summary.trim().isEmpty) return null;
+  final distilled = TurnDistillationParts.parse(t.summary).distilledResponse.trim();
+  return distilled.isEmpty ? null : (distilled, PairSource.distillation);
+}
+
+/// The Preference Pairs of [t]: its training material ([trainingChosen]), the
+/// chosen side, against every response that finished (D47, D81). None without
+/// training material.
 List<PreferencePair> preferencePairsFor(Turn t) {
-  final refinement = t.refinement;
-  if (refinement == null) return const [];
+  final chosen = trainingChosen(t);
+  if (chosen == null) return const [];
+  final (text, source) = chosen;
   return [
     for (final r in refinementRejected(t))
       PreferencePair(
         id: preferencePairId(t.id, r.modelId),
         turnId: t.id,
         prompt: t.prompt,
-        chosen: refinement.text,
+        chosen: text,
+        source: source,
         rejectedModelId: r.modelId,
         rejected: r.text,
-        createdAt: refinement.savedAt,
+        createdAt: t.refinement?.savedAt ?? t.createdAt,
         sample: r.sample,
       ),
   ];

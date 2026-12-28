@@ -138,4 +138,26 @@ void main() {
     expect(pairToJson(pairFromJson(pairToJson(p))), pairToJson(p));
     expect(pairToTrainingJson(p), {'prompt': 'How?', 'chosen': 'Mine', 'rejected': 'Theirs'});
   });
+
+  test('a pair from a Distillation keeps its source; one written before D81 reads as from a Refinement', () {
+    final p = PreferencePair(
+      id: 't1~a',
+      prompt: 'How?',
+      chosen: 'Distilled',
+      source: PairSource.distillation,
+      rejectedModelId: 'a',
+      rejected: 'Theirs',
+      createdAt: DateTime.utc(2026, 12, 28),
+    );
+    expect(pairFromJson(pairToJson(p)).source, PairSource.distillation);
+    expect(pairFromJson(pairToJson(p)..remove('source')).source, PairSource.refinement);
+  });
+
+  test('a turn keeps its Distillation\'s governance; one written before D81 reads as RAG-only', () {
+    final t = fullConsultation().turns.single..summaryGovernance = Governance.trainingEligible;
+    expect(turnFromJson(turnToJson(t)).summaryGovernance, Governance.trainingEligible);
+    final old = turnToJson(t);
+    (old['summary']! as Map<String, Object?>).remove('governance');
+    expect(turnFromJson(old).summaryGovernance, Governance.ragOnly);
+  });
 }

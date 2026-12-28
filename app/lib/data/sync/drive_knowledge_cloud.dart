@@ -615,6 +615,7 @@ class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
             'status': turn.summaryStatus.name,
             'modelId': turn.summaryModelId,
             'templateVersion': turn.summaryTemplateVersion,
+            'governance': turn.summaryGovernance.name,
             'outOfDate': turn.summaryOutOfDate,
           },
         },

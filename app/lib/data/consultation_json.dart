@@ -53,6 +53,7 @@ Map<String, Object?> turnToJson(Turn t) => {
     'status': t.summaryStatus.name,
     'modelId': t.summaryModelId,
     'templateVersion': t.summaryTemplateVersion,
+    'governance': t.summaryGovernance.name,
     'outOfDate': t.summaryOutOfDate,
   },
   'refinementVersions': [for (final r in t.refinementVersions) refinementToJson(r)],
@@ -72,6 +73,7 @@ Turn turnFromJson(Map<String, Object?> j) {
     ..summaryStatus = _enum(ResponseStatus.values, summary['status'], ResponseStatus.waiting)
     ..summaryModelId = summary['modelId'] as String?
     ..summaryTemplateVersion = summary['templateVersion'] as String?
+    ..summaryGovernance = _enum(Governance.values, summary['governance'], Governance.ragOnly)
     ..summaryOutOfDate = summary['outOfDate'] as bool? ?? false;
   t.refinementVersions.addAll([
     for (final r in j['refinementVersions'] as List? ?? const []) refinementFromJson(_map(r)),
@@ -183,6 +185,7 @@ Map<String, Object?> pairToJson(PreferencePair p) => {
   'turnId': p.turnId,
   'prompt': p.prompt,
   'chosen': p.chosen,
+  'source': p.source.name,
   'rejectedModelId': p.rejectedModelId,
   'rejected': p.rejected,
   'createdAt': _date(p.createdAt),
@@ -198,6 +201,7 @@ PreferencePair pairFromJson(Map<String, Object?> j) {
     turnId: j['turnId'] as String?,
     prompt: j['prompt']! as String,
     chosen: j['chosen']! as String,
+    source: _enum(PairSource.values, j['source'], PairSource.refinement),
     rejectedModelId: j['rejectedModelId']! as String,
     rejected: j['rejected']! as String,
     createdAt: _parse(j['createdAt'])!,
