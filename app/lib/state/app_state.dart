@@ -2269,6 +2269,10 @@ class AppState extends ChangeNotifier {
     _persist((s) => s.createConsultation(c));
   }
 
+  /// Whether a consultation can be started from what is shown: from Active
+  /// or Pinned, never while Panel 2 shows Archived.
+  bool get canStartConsultation => !(view == AppView.consultation && collaborationTab == CollaborationTab.archived);
+
   void newConversation() {
     final c = Conversation(
       id: _uniqueId('c'),

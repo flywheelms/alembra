@@ -108,7 +108,9 @@ class _WorkbenchState extends State<Workbench> {
       AppShortcut.showDataset => (_) => _show(state, AppView.dataset),
       AppShortcut.showTraining => (_) => _show(state, AppView.training),
       AppShortcut.showAccount => (_) => _show(state, AppView.account),
-      AppShortcut.newConversation => (_) => state.newConversation(),
+      AppShortcut.newConversation => (_) {
+        if (state.canStartConsultation) state.newConversation();
+      },
       AppShortcut.sendPrompt => null,
       AppShortcut.stopResponses => (_) => inConsultation(() {
         state.stopConsultation();
