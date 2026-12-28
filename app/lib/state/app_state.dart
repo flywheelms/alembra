@@ -280,6 +280,40 @@ class AppState extends ChangeNotifier {
 
   StreamSubscription<void>? _configChanges;
 
+  /// The Firestore problem the user should be told of after signing in, or
+  /// null when there is none: no project ID yet, access not allowed,
+  /// Firestore not set up in the project, or failing. Offline and Offline
+  /// Lock are not problems: syncing resumes by itself.
+  FirestoreState? get firestoreAttention {
+    if (account == null || services.configSync == null || uxReview || services.publicPreview) return null;
+    return switch (firestoreStatus.state) {
+      FirestoreState.notConfigured when firestoreProjectId.isEmpty => FirestoreState.notConfigured,
+      final s && (FirestoreState.accessNeeded || FirestoreState.notSetUp || FirestoreState.failed) => s,
+      _ => null,
+    };
+  }
+
+  /// The problem the user dismissed the prompt for: it stays hidden until
+  /// a different one arises.
+  FirestoreState? _firestorePromptDismissed;
+
+  /// Whether the workbench prompts about [firestoreAttention]; not in the
+  /// Account view, whose Firestore section already says it.
+  bool get showFirestorePrompt {
+    final attention = firestoreAttention;
+    return attention != null && attention != _firestorePromptDismissed && view != AppView.account;
+  }
+
+  void dismissFirestorePrompt() {
+    _firestorePromptDismissed = firestoreAttention;
+    notifyListeners();
+  }
+
+  /// Opens the Account view, where the Firestore section fixes the problem.
+  void openFirestoreSettings() {
+    if (view != AppView.account) setView(AppView.account);
+  }
+
   /// Keeps the project ID, then connects to its Firestore.
   Future<void> setFirestoreProject(String projectId) async {
     await services.firestoreProject?.write(projectId.trim());
