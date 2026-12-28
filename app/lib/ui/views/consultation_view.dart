@@ -1647,12 +1647,16 @@ class _ComposerState extends State<_Composer> {
                     minLines: 1,
                     maxLines: 6,
                     decoration: InputDecoration(
-                      hintText: [
-                        count == reachable
-                            ? 'Consult with your Active Roster (${countOf(count, 'model')})…'
-                            : 'Consult with your Active Roster ($reachable of $count reachable)…',
-                        if (state.keymap.first(AppShortcut.sendPrompt) case final k?) '   $k to send',
-                      ].join(),
+                      // What is missing before Consult can be used, else
+                      // who the prompt goes to.
+                      hintText:
+                          state.consultBlocker ??
+                          [
+                            count == reachable
+                                ? 'Consult with your Active Roster (${countOf(count, 'model')})…'
+                                : 'Consult with your Active Roster ($reachable of $count reachable)…',
+                            if (state.keymap.first(AppShortcut.sendPrompt) case final k?) '   $k to send',
+                          ].join(),
                       border: const OutlineInputBorder(),
                       isDense: true,
                       suffixIcon: ListenableBuilder(
