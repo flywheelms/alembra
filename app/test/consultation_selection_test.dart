@@ -3,6 +3,7 @@
 
 import 'package:alembra/state/app_state.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'workbench_test.dart' show appStateOf, pumpApp;
@@ -51,8 +52,9 @@ void main() {
   testWidgets('New consultation starts one, on Active, and shows it', (tester) async {
     await pumpApp(tester);
     final state = appStateOf(tester);
-    state.showCollaborationTab(CollaborationTab.archived);
+    state.showCollaborationTab(CollaborationTab.pinned); // Pinned does not list the selected one
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('new-consultation')), findsOneWidget, reason: 'Pinned can start one');
     final before = state.conversations.length;
     await tester.tap(find.byKey(const Key('no-consultation-new')));
     await tester.pumpAndSettle();
@@ -60,5 +62,35 @@ void main() {
     expect(state.collaborationTab, CollaborationTab.active);
     expect(none, findsNothing);
     expect(composer, findsOneWidget);
+  });
+
+  testWidgets('Archived offers no way to start a consultation', (tester) async {
+    await pumpApp(tester);
+    final state = appStateOf(tester);
+    expect(find.byKey(const Key('new-consultation')), findsOneWidget, reason: 'Active can start one');
+    state.showCollaborationTab(CollaborationTab.archived);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('new-consultation')), findsNothing);
+    expect(find.byKey(const Key('no-consultation-new')), findsNothing);
+    expect(find.text('No consultation selected.\nChoose one in the list.'), findsOneWidget);
+    expect(state.canStartConsultation, isFalse);
+
+    // Ctrl+N does nothing there either.
+    final before = state.conversations.length;
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyN);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(state.conversations, hasLength(before));
+    expect(state.collaborationTab, CollaborationTab.archived);
+
+    // Back on Active, Ctrl+N starts one.
+    state.showCollaborationTab(CollaborationTab.active);
+    await tester.pumpAndSettle();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyN);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(state.conversations, hasLength(before + 1));
   });
 }

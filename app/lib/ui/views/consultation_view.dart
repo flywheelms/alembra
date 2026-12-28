@@ -174,11 +174,14 @@ class _ConversationTreeState extends State<ConversationTree> {
                     icon: const ConsultationImportIcon(size: 18),
                     onPressed: () => showImportConsultation(context),
                   ),
-                  IconButton(
-                    tooltip: keyHint(context, 'New conversation', AppShortcut.newConversation),
-                    icon: const Icon(Icons.add_comment_outlined, size: 18),
-                    onPressed: state.newConversation,
-                  ),
+                  // Consultations start in Active or Pinned, not in Archived.
+                  if (state.canStartConsultation)
+                    IconButton(
+                      key: const Key('new-consultation'),
+                      tooltip: keyHint(context, 'New conversation', AppShortcut.newConversation),
+                      icon: const Icon(Icons.add_comment_outlined, size: 18),
+                      onPressed: state.newConversation,
+                    ),
                 ],
               ),
               Expanded(
@@ -492,15 +495,17 @@ class ConsultationDetail extends StatelessWidget {
 }
 
 /// Panel 3 when Panel 2's tab does not list the selected consultation, or
-/// none is selected: it says so, and offers a new one.
+/// none is selected: it says so, and offers a new one, except in Archived.
 class _NoConsultation extends StatelessWidget {
   const _NoConsultation();
 
   static const message = 'No consultation selected.\nChoose one in the list, or start a new one.';
+  static const archivedMessage = 'No consultation selected.\nChoose one in the list.';
 
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
+    final canStart = state.canStartConsultation;
     return Column(
       key: const Key('no-consultation'),
       children: [
@@ -510,13 +515,14 @@ class _NoConsultation extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const EmptyState(icon: Icons.forum_outlined, message: message),
-                FilledButton.icon(
-                  key: const Key('no-consultation-new'),
-                  onPressed: state.newConversation,
-                  icon: const Icon(Icons.add_comment_outlined, size: 16),
-                  label: Text(keyHint(context, 'New consultation', AppShortcut.newConversation)),
-                ),
+                EmptyState(icon: Icons.forum_outlined, message: canStart ? message : archivedMessage),
+                if (canStart)
+                  FilledButton.icon(
+                    key: const Key('no-consultation-new'),
+                    onPressed: state.newConversation,
+                    icon: const Icon(Icons.add_comment_outlined, size: 16),
+                    label: Text(keyHint(context, 'New consultation', AppShortcut.newConversation)),
+                  ),
               ],
             ),
           ),
