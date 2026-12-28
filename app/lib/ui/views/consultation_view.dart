@@ -711,7 +711,7 @@ class _SummaryBody extends StatelessWidget {
                 visualDensity: VisualDensity.compact,
                 iconSize: 16,
                 icon: const DistillationIcon(size: 16),
-                onPressed: () => state.openDistillationConfiguration(version: _versionLabel(used)),
+                onPressed: () => state.openDistillationConfiguration(version: distillationVersionLabel(used)),
               ),
               Text('Distillation Model', style: theme.textTheme.labelMedium),
               const SizedBox(width: 8),
@@ -780,12 +780,6 @@ class _SummaryBody extends StatelessWidget {
 
 /// A recorded configuration version as a label: `N.N`, or the legacy `vN`
 /// read as `N.0`. Null for anything else, such as a sample's.
-String? _versionLabel(String? v) => switch (v) {
-  final v? when RegExp(r'^\d+\.\d+$').hasMatch(v) => v,
-  final v? when RegExp(r'^v\d+$').hasMatch(v) => '${v.substring(1)}.0',
-  _ => null,
-};
-
 /// Picks the configuration version that distills a turn: *Latest*, or any
 /// saved version (D69). The turn records the version it actually used.
 class DistillationVersionPicker extends StatelessWidget {

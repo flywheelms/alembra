@@ -640,3 +640,11 @@ class DistillationRequest {
 /// Whether the Distillation Model of [t] also answered it: the Self-Judge
 /// badge (C9).
 bool isSelfJudge(Turn t) => t.summaryModelId != null && t.responses.any((r) => r.modelId == t.summaryModelId);
+
+/// The Distillation Configuration version a turn recorded, as a label such
+/// as `1.0` (D69); an older `v2` reads as `2.0`. Null when unknown.
+String? distillationVersionLabel(String? v) => switch (v) {
+  final v? when RegExp(r'^\d+\.\d+$').hasMatch(v) => v,
+  final v? when RegExp(r'^v\d+$').hasMatch(v) => '${v.substring(1)}.0',
+  _ => null,
+};

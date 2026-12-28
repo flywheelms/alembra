@@ -128,6 +128,15 @@ void main() {
       final tags = tester.getTopLeft(find.byKey(const Key('dataset-tags'))).dy;
       final firstTurn = tester.getTopLeft(find.byKey(ValueKey('dataset-turn-${c.turns.first.id}'))).dy;
       expect(tags, lessThan(firstTurn));
+      // The Distillation names its model and the configuration version it used.
+      final t = c.turns.first;
+      expect(
+        find.descendant(
+          of: find.byKey(ValueKey('dataset-turn-${t.id}')),
+          matching: find.text('Distillation · ${state.modelById(t.summaryModelId!)!.name} · Configuration 1.0'),
+        ),
+        findsOneWidget,
+      );
 
       await tester.enterText(find.byKey(const Key('add-tag')), 'Strategy');
       await tester.testTextInput.receiveAction(TextInputAction.done);
