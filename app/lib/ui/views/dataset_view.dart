@@ -329,7 +329,11 @@ class _TurnData extends StatelessWidget {
               icon: const Icon(Icons.smart_toy_outlined, size: 14),
             ),
           block(
-            'Distillation${turn.summaryModelId == null ? '' : ' · ${state.modelById(turn.summaryModelId!)?.name ?? turn.summaryModelId}'}',
+            [
+              'Distillation',
+              if (turn.summaryModelId case final id?) state.modelById(id)?.name ?? id,
+              if (distillationVersionLabel(turn.summaryTemplateVersion) case final v?) 'Configuration $v',
+            ].join(' · '),
             distilled.trim().isEmpty ? Text('No Distillation.', style: muted) : SelectableText(distilled),
           ),
           block(
