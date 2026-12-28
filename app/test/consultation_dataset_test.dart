@@ -306,6 +306,34 @@ void main() {
       expect(tester.widget<TextButton>(find.byKey(const Key('dataset-export-listed'))).onPressed, isNull);
     });
 
+    testWidgets('Panel 3\'s Export JSONL saves only its consultation, the same way', (tester) async {
+      final saved = <String, String>{};
+      final previous = textFileSaver;
+      textFileSaver = (name, text) async {
+        saved[name] = text;
+        return name; // as in the browser
+      };
+      addTearDown(() => textFileSaver = previous);
+      await pumpApp(tester);
+      final state = appStateOf(tester);
+      final c = state.shownConversation!;
+      state.describeConsultation('Glaciers & Ice: a review');
+      state.openDatasetFor(c.id);
+      state.setDatasetSearch(''); // Panel 2 lists them all; Panel 3 still shows this one
+      state.selectDataset(c.id);
+      await tester.pumpAndSettle();
+      expect(state.datasetConsultations.length, greaterThan(1));
+
+      await tester.tap(find.byKey(const Key('dataset-export-one')));
+      await tester.pumpAndSettle();
+      final (name, text) = (saved.keys.single, saved.values.single);
+      expect(name, matches(RegExp(r'^alembra-consultation-glaciers-ice-a-review-\d{4}-\d{2}-\d{2}-\d{4}\.jsonl$')));
+      expect(text, state.datasetExportJsonl(only: c));
+      expect(text.split('\n'), hasLength(1));
+      expect((jsonDecode(text) as Map)['id'], c.id);
+      expect(find.text('Exported 1 consultation as $name.'), findsOneWidget);
+    });
+
     testWidgets('Delete turn asks first, then removes it from the consultation', (tester) async {
       await pumpApp(tester);
       final state = appStateOf(tester);

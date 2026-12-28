@@ -49,7 +49,7 @@ class _DatasetListState extends State<DatasetList> {
               message: 'Save the consultations listed here as one JSONL file, to keep or share',
               child: TextButton.icon(
                 key: const Key('dataset-export-listed'),
-                onPressed: shown.isEmpty ? null : () => _exportListed(context, state, shown.length),
+                onPressed: shown.isEmpty ? null : () => _exportConsultations(context, state, shown.length),
                 icon: const Icon(Icons.file_download_outlined, size: 16),
                 label: const Text('Export JSONL'),
               ),
@@ -121,9 +121,10 @@ class _DatasetListState extends State<DatasetList> {
 }
 
 /// Saves the consultations Panel 2 lists as one JSONL file, and says where.
-Future<void> _exportListed(BuildContext context, AppState state, int count) async {
-  final name = AppState.datasetExportName(DateTime.now());
-  final where = await textFileSaver(name, state.datasetExportJsonl());
+/// Panel 3 saves [only] its consultation the same way.
+Future<void> _exportConsultations(BuildContext context, AppState state, int count, {Conversation? only}) async {
+  final name = AppState.datasetExportName(DateTime.now(), only: only);
+  final where = await textFileSaver(name, state.datasetExportJsonl(only: only));
   if (!context.mounted) return;
   final what = countOf(count, 'consultation');
   showMockSnack(
@@ -241,14 +242,16 @@ class DatasetDetail extends StatelessWidget {
                 icon: const Icon(Icons.delete_outline, size: 16),
                 label: const Text('Delete'),
               ),
-            TextButton.icon(
-              onPressed: () async {
-                final r = await state.exportApproved();
-                if (context.mounted) showMockSnack(context, exportedMessage(r));
-              },
-              icon: const Icon(Icons.file_download_outlined, size: 16),
-              label: const Text('Export JSONL'),
-            ),
+            if (c != null)
+              Tooltip(
+                message: 'Save this consultation as a JSONL file, to keep or share',
+                child: TextButton.icon(
+                  key: const Key('dataset-export-one'),
+                  onPressed: () => _exportConsultations(context, state, 1, only: c),
+                  icon: const Icon(Icons.file_download_outlined, size: 16),
+                  label: const Text('Export JSONL'),
+                ),
+              ),
           ],
         ),
         Expanded(

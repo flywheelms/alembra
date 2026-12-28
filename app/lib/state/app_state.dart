@@ -3354,12 +3354,20 @@ class AppState extends ChangeNotifier {
   /// JSONL, one consultation per line in the capture format, with their tags,
   /// turns, Distillations and Refinements: a collection to keep or share.
   /// Sample responses are left out (Consultation K10).
-  String datasetExportJsonl() => exportConsultationsJsonl(datasetConsultations);
+  /// Dataset Panel 3 exports [only] its consultation the same way.
+  String datasetExportJsonl({Conversation? only}) =>
+      exportConsultationsJsonl(only == null ? datasetConsultations : [only]);
 
-  /// The exported file's name, such as `alembra-consultations-2026-12-28-1405.jsonl`.
-  static String datasetExportName(DateTime now) {
+  /// The exported file's name: `alembra-consultations-2026-12-28-1405.jsonl`
+  /// for Panel 2's list, or, for [only] one consultation, its description
+  /// in it, such as `alembra-consultation-glaciology-2026-12-28-1405.jsonl`.
+  static String datasetExportName(DateTime now, {Conversation? only}) {
     String two(int n) => n.toString().padLeft(2, '0');
-    return 'alembra-consultations-${now.year}-${two(now.month)}-${two(now.day)}-${two(now.hour)}${two(now.minute)}.jsonl';
+    final stamp = '${now.year}-${two(now.month)}-${two(now.day)}-${two(now.hour)}${two(now.minute)}';
+    if (only == null) return 'alembra-consultations-$stamp.jsonl';
+    var slug = only.title.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-+|-+$'), '');
+    if (slug.length > 40) slug = slug.substring(0, 40).replaceAll(RegExp(r'-+$'), '');
+    return slug.isEmpty ? 'alembra-consultation-$stamp.jsonl' : 'alembra-consultation-$slug-$stamp.jsonl';
   }
 
   /// Exports the approved Preference Pairs as training JSONL. Pairs on sample
