@@ -125,6 +125,15 @@ class _ConversationTreeState extends State<ConversationTree> {
             c.pinnedOrder == null
                 ? _action('pin-${c.id}', 'Pin', Icons.push_pin_outlined, () => state.togglePin(c.id))
                 : _action('unpin-${c.id}', 'Unpin', Icons.push_pin, () => state.togglePin(c.id)),
+          // Right of the pin: Share passes on the whole consultation, not one
+          // turn, so it sits on the consultation's row (D99).
+          if (c.turns.isNotEmpty)
+            _action(
+              'share-${c.id}',
+              'Share this consultation',
+              Icons.share_outlined,
+              () => showShareConsultation(context),
+            ),
           // Right of the pin; archived ones have it after Restore.
           if (!c.isArchived) _action('delete-${c.id}', 'Delete', Icons.delete_outline, () => _confirmDelete(state, c)),
           if (state.canPinOrArchive(c))
@@ -452,13 +461,7 @@ class ConsultationDetail extends StatelessWidget {
           title: state.selectedConversation?.displayTitle ?? Conversation.newConversationTitle,
           titleWidget: const _ConsultationTitle(),
           actions: [
-            IconButton(
-              key: const Key('share-consultation'),
-              tooltip: 'Share this consultation',
-              icon: const Icon(Icons.share_outlined, size: 18),
-              onPressed: () => showShareConsultation(context),
-            ),
-            // Right of Share: deletes the selected turn with its data (D97).
+            // Deletes the selected turn with its data (D97).
             IconButton(
               key: const Key('delete-selected-turn'),
               tooltip: 'Delete this turn and its data',

@@ -176,11 +176,11 @@ void main() {
       final state = appStateOf(tester);
       final c = state.shownConversation!;
       expect(c.turns, isNotEmpty);
-      // Right of Share.
-      final share = tester.getCenter(find.byKey(const Key('share-consultation')));
+      // Right of Delete.
+      final delete = tester.getCenter(find.byKey(const Key('delete-selected-turn')));
       final dataset = tester.getCenter(find.byKey(const Key('open-dataset')));
-      expect(dataset.dx, greaterThan(share.dx));
-      expect((dataset.dy - share.dy).abs(), lessThan(2));
+      expect(dataset.dx, greaterThan(delete.dx));
+      expect((dataset.dy - delete.dy).abs(), lessThan(2));
 
       await tester.tap(find.byKey(const Key('open-dataset')));
       await tester.pumpAndSettle();
@@ -442,17 +442,16 @@ void main() {
       expect(find.byKey(ValueKey('dataset-turn-${t.id}')), findsNothing);
     });
 
-    testWidgets('Delete right of Share in Panel 3 deletes the selected turn and its data (D97)', (tester) async {
+    testWidgets('Delete in Panel 3\'s header deletes the selected turn and its data (D97)', (tester) async {
       await pumpApp(tester, size: const Size(1600, 1200));
       final state = appStateOf(tester);
       final c = state.shownConversation!;
       final t = state.selectedTurn!;
       final number = c.turns.indexOf(t) + 1;
       final count = c.turns.length;
-      final share = find.byKey(const Key('share-consultation'));
       final delete = find.byKey(const Key('delete-selected-turn'));
       final dataset = find.byKey(const Key('open-dataset'));
-      expect(tester.getCenter(delete).dx, greaterThan(tester.getCenter(share).dx));
+      expect(find.byKey(const Key('share-consultation')), findsNothing, reason: 'Share is on the row in Panel 2');
       expect(tester.getCenter(delete).dx, lessThan(tester.getCenter(dataset).dx));
 
       // Cancel keeps it.

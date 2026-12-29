@@ -1,13 +1,20 @@
+import 'package:alembra/state/app_state.dart';
 import 'package:alembra/ui/widgets/consultation_import_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'workbench_test.dart' show pumpApp;
+import 'workbench_test.dart' show appStateOf, pumpApp;
+
+Future<AppState> pumpThen(WidgetTester tester) async {
+  await pumpApp(tester);
+  return appStateOf(tester);
+}
 
 void main() {
   Future<void> open(WidgetTester tester, String button) async {
     await pumpApp(tester);
-    await tester.tap(find.byKey(Key(button)));
+    final id = appStateOf(tester).shownConversation!.id;
+    await tester.tap(find.byKey(Key(button == 'share-consultation' ? 'share-$id' : button)));
     await tester.pumpAndSettle();
   }
 
@@ -25,8 +32,16 @@ void main() {
     expect(find.byKey(const Key('import-dialog')), findsNothing);
   });
 
-  testWidgets('Share in the Panel 3 header explains the planned feature', (tester) async {
-    await open(tester, 'share-consultation');
+  testWidgets('Share, right of a consultation\'s Pin in Panel 2, explains the planned feature (D99)', (tester) async {
+    final id = (await pumpThen(tester)).shownConversation!.id;
+    final c = appStateOf(tester).shownConversation!;
+    final pin = find.byKey(Key(c.pinnedOrder == null ? 'pin-$id' : 'unpin-$id'));
+    final share = find.byKey(Key('share-$id'));
+    expect(tester.getCenter(share).dx, greaterThan(tester.getCenter(pin).dx));
+    expect((tester.getCenter(share).dy - tester.getCenter(pin).dy).abs(), lessThan(2));
+    expect(find.byKey(const Key('share-consultation')), findsNothing);
+    await tester.tap(share);
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('share-dialog')), findsOneWidget);
     expect(find.textContaining('Not yet implemented'), findsOneWidget);
     expect(find.text('What travels with it'), findsOneWidget);
@@ -52,7 +67,10 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: find.byKey(const Key('share-consultation')), matching: find.byIcon(Icons.share_outlined)),
+      find.descendant(
+        of: find.byKey(Key('share-${appStateOf(tester).shownConversation!.id}')),
+        matching: find.byIcon(Icons.share_outlined),
+      ),
       findsOneWidget,
     );
   });

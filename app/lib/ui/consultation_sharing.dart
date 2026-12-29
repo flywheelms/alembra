@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import 'widgets/common.dart';
 import 'widgets/consultation_import_icon.dart';
 
-/// Explains Share, from the Consultation view's Panel 3 header.
+/// Explains Share, from a consultation's row in the Consultation view's Panel 2.
 Future<void> showShareConsultation(BuildContext context) => showDialog<void>(
   context: context,
   builder: (_) => const PlannedFeatureDialog(
@@ -33,7 +33,7 @@ Future<void> showShareConsultation(BuildContext context) => showDialog<void>(
         '**Keep a copy.** Save the consultation as a file, as a backup or to open it in another account.',
       ]),
       PlannedSection('How it will work', [
-        'Choose **Share** here, with the consultation open.',
+        'Choose **Share** beside the consultation in the Consultations list.',
         'Choose what to include: the models\' responses, the Distillation, your Refinements, and whether model names '
             'stay hidden behind Blind Mode labels.',
         'Send it by **email** or **text message**, or **save it as a file** (`.alembra`) to send any way you like. '
