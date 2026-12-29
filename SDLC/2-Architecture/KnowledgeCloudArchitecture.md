@@ -298,8 +298,10 @@ erDiagram
         string governance "trainingEligible|ragOnly"
         bool inRosterBar "Model Roster"
         bool active "Active Roster"
-        string trainingMode "off|continuous|batch"
-        string batchSchedule "nightly|weekly|whenEnoughData"
+        string trainingMode "off|continuous|periodic"
+        map trainingSchedule "recurrence, D84"
+        list trainingTags "empty = all data"
+        map lastTrainingRun "at, oldestTurnAt, newestTurnAt"
         string providerModelId "On Device Ollama/LoRA id"
         string deviceId "Ties On Device model to workstation"
         string quantization

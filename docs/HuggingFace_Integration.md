@@ -14,7 +14,7 @@ This separation keeps Alembra's architecture clean and avoids reinventing model 
 | :--- | :--- | :--- |
 | **Discovery & Metadata** | Search, quant discovery, exact file sizes, license metadata | Hugging Face Hub API (via the Local Model Gateway, D41) |
 | **On-Device Inference** | Pulling GGUF weights, chat templates, and serving tokens | Local **Ollama** (`hf.co/{user}/{repo}:{quant}`) |
-| **Knowledge Cloud Training** | Pulling base `safetensors` weights for Continual Training of a Knowledge Cloud LLM | **Unsloth** Training Pipeline on cloud GPU (SFT / DPO) |
+| **Training Pipelines** | Pulling base `safetensors` weights for Continual Training of a Knowledge Cloud LLM | **Unsloth** Training Pipeline on cloud GPU (SFT / DPO) |
 | **Presentation & Control** | Hardware-aware picker, progress UI, Roster activation | **Flutter** client (strictly decoupled from HF/Ollama) |
 
 ---

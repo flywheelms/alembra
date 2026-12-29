@@ -176,7 +176,7 @@ class _RemoveModelDialog extends StatelessWidget {
                     child: Text(
                       m.trainingMode == TrainingMode.continuous
                           ? '${m.name} is being trained continuously. Removing it stops its training.'
-                          : '${m.name} is trained in batches (${m.batchSchedule.label.toLowerCase()}). '
+                          : '${m.name} is trained periodically (${m.trainingSchedule.label}). '
                                 'Removing it stops its training.',
                       style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                     ),

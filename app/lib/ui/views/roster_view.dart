@@ -800,7 +800,7 @@ class _HealthDot extends StatelessWidget {
 }
 
 /// Shows that a Knowledge Cloud model is being trained, and how: an infinity
-/// glyph for continuous training, a repeating-calendar glyph for batches.
+/// glyph for continuous training, a repeating-calendar glyph for periodic.
 /// Monochrome, like every status glyph (D19).
 class TrainingIndicator extends StatelessWidget {
   const TrainingIndicator({super.key, required this.model, this.size = 15});
@@ -851,29 +851,32 @@ class _TrainingSettings extends StatelessWidget {
                 icon: switch (t) {
                   TrainingMode.off => const Icon(Icons.pause_circle_outline),
                   TrainingMode.continuous => const Icon(Icons.all_inclusive),
-                  TrainingMode.batch => const Icon(Icons.event_repeat),
+                  TrainingMode.periodic => const Icon(Icons.event_repeat),
                 },
               ),
           ],
           selected: {m.trainingMode},
           onSelectionChanged: (s) => state.setTrainingMode(m, s.first),
         ),
-        if (m.trainingMode == TrainingMode.batch) ...[
-          const SizedBox(height: 12),
-          DropdownButtonFormField<BatchSchedule>(
-            key: const Key('batch-schedule'),
-            initialValue: m.batchSchedule,
-            decoration: const InputDecoration(labelText: 'Batch schedule', border: OutlineInputBorder()),
-            items: [for (final b in BatchSchedule.values) DropdownMenuItem(value: b, child: Text(b.label))],
-            onChanged: (b) => state.setTrainingMode(m, TrainingMode.batch, schedule: b),
+        const SizedBox(height: 6),
+        Text(
+          switch (m.trainingMode) {
+            TrainingMode.off => 'Not being trained. Every Consultation is still captured, so it can be trained later.',
+            TrainingMode.continuous => 'Trained continually as new approved data arrives.',
+            TrainingMode.periodic => 'Trained periodically: ${m.trainingSchedule.label}.',
+          },
+          key: const Key('training-summary'),
+          style: muted,
+        ),
+        if (m.isTraining) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const Key('open-training-pipeline'),
+            onPressed: () => state.openPipelineFor(m),
+            icon: const Icon(Icons.model_training, size: 16),
+            label: const Text('Open its Training Pipeline'),
           ),
         ],
-        const SizedBox(height: 6),
-        Text(switch (m.trainingMode) {
-          TrainingMode.off => 'Not being trained. Every Consultation is still captured, so it can be trained later.',
-          TrainingMode.continuous => 'Trained continually as new Refinements arrive.',
-          TrainingMode.batch => 'Trained in batches on captured Refinements.',
-        }, style: muted),
       ],
     );
   }

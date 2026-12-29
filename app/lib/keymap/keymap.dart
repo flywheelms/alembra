@@ -155,8 +155,8 @@ enum AppShortcut {
   ),
   showTraining(
     category: ShortcutCategory.views,
-    action: 'Show Knowledge Cloud Training',
-    description: 'Open the Knowledge Cloud Training view.',
+    action: 'Show Training Pipelines',
+    description: 'Open the Training Pipelines view.',
     // T, then R, the second letter of tRaining.
     defaultKeys: ['ctrl+shift+t', 'ctrl+shift+r'],
     command: 'alembra.view.training',

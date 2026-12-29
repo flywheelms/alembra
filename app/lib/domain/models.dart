@@ -8,8 +8,10 @@ import 'dart:math';
 import 'distillation.dart';
 export 'distillation.dart';
 import 'on_device.dart';
+import 'training_pipeline.dart';
 
 export 'on_device.dart';
+export 'training_pipeline.dart';
 
 /// `LLM_type`: the model category (docs/CoreLexicon.md, Model Categories).
 /// Each category has its own Roster Palette color (docs/BrandGuidelines.md,
@@ -57,26 +59,15 @@ enum TrainingMode {
   /// Trained continually as new Refinements arrive.
   continuous,
 
-  /// Trained in batches on a schedule ([BatchSchedule]).
-  batch,
+  /// Trained periodically, on a schedule ([RecurrenceRule], D84).
+  periodic,
 }
 
 extension TrainingModeLabel on TrainingMode {
   String get label => switch (this) {
     TrainingMode.off => 'Not training',
     TrainingMode.continuous => 'Continuous',
-    TrainingMode.batch => 'Batch',
-  };
-}
-
-/// When a model in [TrainingMode.batch] is trained.
-enum BatchSchedule { nightly, weekly, whenEnoughData }
-
-extension BatchScheduleLabel on BatchSchedule {
-  String get label => switch (this) {
-    BatchSchedule.nightly => 'Nightly',
-    BatchSchedule.weekly => 'Weekly',
-    BatchSchedule.whenEnoughData => 'When enough new data arrives',
+    TrainingMode.periodic => 'Periodic',
   };
 }
 
@@ -126,7 +117,9 @@ class RosterModel {
     this.costPer1kTokens = 0,
     this.health = HealthStatus.healthy,
     this.trainingMode = TrainingMode.off,
-    this.batchSchedule = BatchSchedule.nightly,
+    RecurrenceRule? trainingSchedule,
+    List<String>? trainingTags,
+    this.lastTrainingRun,
     this.source,
     this.providerModelId,
     this.fileSizeBytes,
@@ -134,7 +127,9 @@ class RosterModel {
     String? keepAlive,
     this.deviceId,
     this.deviceName,
-  }) : keepAlive = keepAlive ?? (llmType == LlmType.onDevice ? defaultKeepAlive : null);
+  }) : keepAlive = keepAlive ?? (llmType == LlmType.onDevice ? defaultKeepAlive : null),
+       trainingSchedule = trainingSchedule ?? RecurrenceRule.nightly(DateTime.now()),
+       trainingTags = trainingTags ?? [];
 
   /// Ollama's own default: unload after five idle minutes.
   static const defaultKeepAlive = '5m';
@@ -170,14 +165,24 @@ class RosterModel {
   /// Whether this model is being trained, and how (D36). Only a Knowledge
   /// Cloud model can be trained; a Frontier Model is always off.
   TrainingMode trainingMode;
-  BatchSchedule batchSchedule;
+
+  // ── Its Training Pipeline (D84) ────────────────────────────────────────
+
+  /// When it is trained, if [TrainingMode.periodic].
+  RecurrenceRule trainingSchedule;
+
+  /// The tags whose consultations it is trained on; empty means all data.
+  List<String> trainingTags;
+
+  /// Its last training run, if it has had one.
+  TrainingRun? lastTrainingRun;
 
   /// Whether this model is being trained on captured data now.
   bool get isTraining => llmType.isKnowledgeCloud && trainingMode != TrainingMode.off;
 
-  /// A short description of the training, such as "Batch · Nightly".
+  /// A short description of the training, such as "Periodic · Daily at 2:00 AM".
   String get trainingLabel => switch (trainingMode) {
-    TrainingMode.batch => '${trainingMode.label} · ${batchSchedule.label}',
+    TrainingMode.periodic => '${trainingMode.label} · ${trainingSchedule.label}',
     _ => trainingMode.label,
   };
 

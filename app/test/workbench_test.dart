@@ -69,8 +69,8 @@ void main() {
     expect(find.text('BYOM Governance'), findsOneWidget);
     await openView(tester, 'Dataset');
     expect(find.byKey(const Key('dataset-tags')), findsOneWidget);
-    await openView(tester, 'Knowledge Cloud Training');
-    expect(find.text('CONTINUAL TRAINING'), findsOneWidget);
+    await openView(tester, 'Training Pipelines');
+    expect(find.text('TRAINING PIPELINES'), findsOneWidget);
     // Long-Term Memory is left out until its implementation begins.
     expect(
       find.descendant(of: find.byType(ActivityBar), matching: find.byIcon(Icons.psychology_outlined)),
@@ -651,7 +651,7 @@ void main() {
       await press(tester, LogicalKeyboardKey.keyD, control: true, shift: true);
       expect(find.byKey(const Key('dataset-tags')), findsOneWidget);
       await press(tester, LogicalKeyboardKey.keyT, control: true, shift: true);
-      expect(find.text('CONTINUAL TRAINING'), findsOneWidget);
+      expect(find.text('TRAINING PIPELINES'), findsOneWidget);
       await press(tester, LogicalKeyboardKey.keyA, control: true, shift: true);
       expect(AppScope.of(tester.element(find.byType(ActivityBar))).view, AppView.account);
       await press(tester, LogicalKeyboardKey.keyS, control: true, shift: true);
@@ -662,7 +662,7 @@ void main() {
       // Chrome keeps Ctrl+Shift+C and Ctrl+Shift+T, so the browser needs these.
       await pumpApp(tester);
       await press(tester, LogicalKeyboardKey.keyR, control: true, shift: true);
-      expect(find.text('CONTINUAL TRAINING'), findsOneWidget);
+      expect(find.text('TRAINING PIPELINES'), findsOneWidget);
       await press(tester, LogicalKeyboardKey.keyO, control: true, shift: true);
       expect(find.text('CONSULTATIONS'), findsOneWidget);
     });
@@ -1065,7 +1065,7 @@ void main() {
       expect(find.byTooltip('Model Inventory · Release 27.1\nCtrl+Shift+M'), findsOneWidget);
       expect(find.byTooltip('Roster Consultation · Release 27.1\nCtrl+Shift+C'), findsOneWidget);
       expect(find.byTooltip('Dataset · Release 27.1\nCtrl+Shift+D'), findsOneWidget);
-      expect(find.byTooltip('Knowledge Cloud Training · Release 27.2\nCtrl+Shift+T'), findsOneWidget);
+      expect(find.byTooltip('Training Pipelines · Release 27.2\nCtrl+Shift+T'), findsOneWidget);
       expect(find.byTooltip('Account · Release 27.2\nCtrl+Shift+A'), findsOneWidget);
       // In a browser, where Chrome keeps Ctrl+Shift+C and Ctrl+Shift+T, Panel 1
       // shows the backup keys.
@@ -1073,7 +1073,7 @@ void main() {
       appStateOf(tester).selectSection(appStateOf(tester).section); // rebuild
       await tester.pump();
       expect(find.byTooltip('Roster Consultation · Release 27.1\nCtrl+Shift+O'), findsOneWidget);
-      expect(find.byTooltip('Knowledge Cloud Training · Release 27.2\nCtrl+Shift+R'), findsOneWidget);
+      expect(find.byTooltip('Training Pipelines · Release 27.2\nCtrl+Shift+R'), findsOneWidget);
       appStateOf(tester).simulateWeb = false;
       appStateOf(tester).selectSection(appStateOf(tester).section);
       await tester.pump();
