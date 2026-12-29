@@ -181,6 +181,7 @@ class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
       try {
         await _pull(drive, store);
         await _push(drive, root, store);
+        await _eraseFiles(drive, store);
         _status.value = _status.value.copyWith(
           syncing: false,
           lastSynced: _now(),
@@ -229,6 +230,8 @@ class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
         if (record.kind == RecordKind.consultationDeleted) await _discardFolder(drive, store, record);
       }
       await store.uploaded(e.key, fileId, e.recordId);
+      // Erased while it was being sent: its file goes too.
+      if (record != null && !await store.hasRecord(e.recordId)) await _doomFiles(store, [fileId]);
       _status.value = _status.value.copyWith(pending: max(0, _status.value.pending - 1));
     }
   }
@@ -265,6 +268,30 @@ class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
     if (cid == null) return _folder(drive, store, 'config', 'config', root);
     final parent = await _folder(drive, store, 'consultations', 'consultations', root);
     return _folder(drive, store, 'consultation:$cid', cid, parent);
+  }
+
+  /// Notes Drive files to delete at the next sync. The note outlasts a
+  /// restart; the files stay known, so they are not downloaded again.
+  Future<void> _doomFiles(LocalStore store, List<String> fileIds) async {
+    if (fileIds.isEmpty) return;
+    final waiting = [...?(await store.meta<List<Object?>>('eraseFiles'))?.cast<String>()];
+    await store.setMeta('eraseFiles', {...waiting, ...fileIds}.toList());
+  }
+
+  /// Deletes for good the Drive files of erased records (D97). One already
+  /// gone, deleted by another device or by the user, is skipped.
+  Future<void> _eraseFiles(DriveClient drive, LocalStore store) async {
+    final waiting = (await store.meta<List<Object?>>('eraseFiles'))?.cast<String>() ?? const <String>[];
+    if (waiting.isEmpty) return;
+    for (final id in waiting) {
+      try {
+        await drive.delete(id);
+      } on DriveFailure {
+        // Already gone.
+      }
+    }
+    final left = [...?(await store.meta<List<Object?>>('eraseFiles'))?.cast<String>()]..removeWhere(waiting.contains);
+    await store.setMeta('eraseFiles', left.isEmpty ? null : left);
   }
 
   /// Once its tombstone is in Drive, a deleted consultation's folder goes to
@@ -396,21 +423,36 @@ class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
   /// data, here or on another device: its records, including Preference
   /// Pair reviews, and any still waiting to be uploaded. Only its tombstone
   /// is kept, which holds no content, so a record arriving later is dropped
-  /// too (D73). Returns how many outbox entries went with them.
+  /// too (D73).
+  ///
+  /// A deleted turn goes the same way (D97): its prompt, responses,
+  /// Distillation, Refinements and pair reviews are erased here, and the
+  /// Drive files that held them are deleted at the next sync. Only its
+  /// `turn.removed` record is kept, which holds no content. Returns how many
+  /// outbox entries went with them.
   Future<int> _eraseDeleted() async {
     final deleted = _state.deleted;
-    if (deleted.isEmpty) return 0;
+    final removedTurns = {
+      for (final r in _records)
+        if (r.kind == RecordKind.turnRemoved)
+          if (r.body['turnId'] case final String id) id,
+    };
+    if (deleted.isEmpty && removedTurns.isEmpty) return 0;
     final turnIds = {
+      ...removedTurns,
       for (final r in _records)
         if (r.kind == RecordKind.turnAppended && deleted.contains(r.consultationId))
           if ((r.body['turn'] as Map?)?['id'] case final String id) id,
     };
     bool doomed(SyncRecord r) {
-      if (r.kind == RecordKind.consultationDeleted) return false;
+      if (r.kind == RecordKind.consultationDeleted || r.kind == RecordKind.turnRemoved) return false;
       if (deleted.contains(r.consultationId)) return true;
-      if (r.kind != RecordKind.pairReviewed && r.kind != RecordKind.pairDeleted) return false;
-      final pairId = r.body['pairId'];
-      return pairId is String && turnIds.contains(pairId.split('~').first);
+      final turnId = switch (r.kind) {
+        RecordKind.turnAppended => (r.body['turn'] as Map?)?['id'],
+        RecordKind.pairReviewed || RecordKind.pairDeleted => '${r.body['pairId']}'.split('~').first,
+        _ => r.body['turnId'],
+      };
+      return turnId is String && turnIds.contains(turnId);
     }
 
     final ids = {
@@ -420,6 +462,13 @@ class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
     if (ids.isEmpty) return 0;
     final store = _store!;
     final before = await store.pendingCount();
+    // A deleted consultation's folder goes as a whole; a deleted turn's
+    // records are files of their own, deleted one by one.
+    final turnRecords = {
+      for (final r in _records)
+        if (ids.contains(r.recordId) && !deleted.contains(r.consultationId)) r.recordId,
+    };
+    if (turnRecords.isNotEmpty) await _doomFiles(store, await store.filesOf(turnRecords));
     await store.erase(ids);
     _records.removeWhere((r) => ids.contains(r.recordId));
     _state = fold(_records);

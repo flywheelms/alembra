@@ -25,8 +25,9 @@ abstract final class RecordKind {
   /// `{turn}`: the turn as sent, in the capture format.
   static const turnAppended = 'turn.appended';
 
-  /// `{turnId}`: the turn was stopped before its Distillation finished. It
-  /// leaves the consultation, and later records about it are dropped.
+  /// `{turnId}`: the turn was stopped before its Distillation finished, or
+  /// deleted. It leaves the consultation, every record about it is erased
+  /// along with its Drive file, and later records about it are dropped (D97).
   static const turnRemoved = 'turn.removed';
 
   /// `{turnId, response}`: a response's final state. Per turn and model, the

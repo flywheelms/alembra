@@ -129,7 +129,7 @@ Every change is one record, written once and never edited.
 | `consultation.tagged` | tag, on | Latest wins, per tag, so tags added on two devices are both kept (D79) |
 | `consultation.set` | one field: `title`, `activeSince`, `pinnedOrder`, `archivedAt`, `removedAt` (D71) or `blindMode` | Latest record wins, per field |
 | `turn.appended` | the turn: prompt, Active Roster, sent at, and the turn it followed | All kept, in HLC order |
-| `turn.removed` | turn | Stop withdrew the turn before its Distillation finished, or the user deleted it in the Dataset view (D79): it leaves the consultation, even if its `turn.appended` is read later, and later records about it are dropped |
+| `turn.removed` | turn | Stop withdrew the turn before its Distillation finished, or the user deleted it, from Consultation Panel 3 or the Dataset view (D79, D97): it leaves the consultation, even if its `turn.appended` is read later; every record about it is erased from each device's local copy and its Drive file is deleted for good, and later records about it are dropped. Only this record, which holds no content, is kept |
 | `response.recorded` | turn, model, attempt, final state, text, tokens, timings, provenance, `sample` | All kept; per turn and model, the latest attempt is shown |
 | `summary.recorded` | turn, model, template version, text | All kept; the latest is shown |
 | `refinement.saved` | turn, text | All kept as versions; the latest is current |
@@ -239,6 +239,12 @@ The Drive code is the same Dart on both platforms (the `googleapis` package over
 * **This device:** its records are erased from the local copy at once, with any still waiting to upload, so they are never sent. The database is then compacted: on desktop its file is rewritten without them; on the web the database's history is purged.
 * **Other devices:** each erases its copy the next time it syncs, and when it opens. A record that arrives later, from a device that was offline, is dropped and erased.
 * **The app's memory:** the consultation leaves every view and the Dataset at once.
+
+**Deleting a turn** (D97), from Consultation Panel 3 or the Dataset view, erases it the same way: its prompt, responses, Distillation, Refinements and Preference Pair reviews.
+
+* **Google Drive:** its record files are deleted for good at the next sync, not sent to the Trash, since a turn's records restored without the turn would show nothing. Every device that knows a file deletes it; one already gone is skipped. A record still waiting to upload is erased before it is sent, and one erased while it was being sent has its file deleted after. The `turn.removed` record stays: it holds only the turn's id.
+* **Every device:** as for a consultation, its records are erased from the local copy at once on the deleting device, and on each other device when it next syncs, and the database is compacted. A record about it that arrives later is dropped and erased.
+* **Bundles:** compaction into `bundle-*` files is not built yet. When it is, a bundle must leave out the records of deleted turns, since one file cannot be partly deleted.
 
 What it cannot reach, which a data-handling policy should cover:
 
