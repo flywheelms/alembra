@@ -79,10 +79,7 @@ void main() {
     test('says why an image or PDF was left out', () async {
       final state = await loadedState();
       final big = [...png, ...List.filled(AppState.maxImageBytes, 0)];
-      final problems = await state.addPendingFiles([
-        ('big.png', big),
-        ('scan.pdf', pdf('')),
-      ]);
+      final problems = await state.addPendingFiles([('big.png', big), ('scan.pdf', pdf(''))]);
       expect(state.pendingFiles, isEmpty);
       expect(problems[0], 'big.png is larger than 5.0 MB, the most an image can be.');
       expect(problems[1], 'scan.pdf has no text to read; it may be scanned.');
