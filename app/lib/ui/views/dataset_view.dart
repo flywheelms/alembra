@@ -7,6 +7,7 @@ import '../links.dart';
 import '../widgets/common.dart';
 import '../widgets/refinement_icon.dart';
 import '../widgets/turn_files.dart';
+import 'training_view.dart' show HelpButton, HelpTopicsDialog;
 
 // ── Panel 2: datasets, one per consultation ────────────────────────────────
 
@@ -483,9 +484,11 @@ class _TurnData extends StatelessWidget {
           ),
           block(
             'Preference Pairs',
-            action: pairs.isEmpty
-                ? null
-                : TextButton.icon(
+            action: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (pairs.isNotEmpty)
+                  TextButton.icon(
                     key: ValueKey('approve-all-${turn.id}'),
                     style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
                     onPressed: pairs.every((p) => p.status == PairStatus.approved)
@@ -494,6 +497,13 @@ class _TurnData extends StatelessWidget {
                     icon: const Icon(Icons.done_all, size: 16),
                     label: const Text('Approve all'),
                   ),
+                HelpButton(
+                  key: ValueKey('pairs-help-${turn.id}'),
+                  tooltip: 'How Preference Pairs work',
+                  dialog: const PreferencePairsHelpDialog(),
+                ),
+              ],
+            ),
             pairs.isEmpty
                 ? Text(
                     'None: pairs come from a saved Refinement, or else a Distillation by a training-eligible model.',
@@ -507,49 +517,168 @@ class _TurnData extends StatelessWidget {
   }
 }
 
-/// One Preference Pair of a turn: its rejected side's model and status, with
-/// Approve, Exclude and Delete.
-class _PairRow extends StatelessWidget {
+/// One Preference Pair of a turn: which answer it prefers over which model's
+/// response, and its status, with Approve, Exclude and Delete. It expands into
+/// the two answers side by side, to judge whether the response deserves to be
+/// rejected.
+class _PairRow extends StatefulWidget {
   const _PairRow({required this.pair});
 
   final PreferencePair pair;
 
   @override
+  State<_PairRow> createState() => _PairRowState();
+}
+
+class _PairRowState extends State<_PairRow> {
+  var _open = false;
+
+  @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final p = pair;
-    return Row(
+    final theme = Theme.of(context);
+    final p = widget.pair;
+    final model = state.modelById(p.rejectedModelId)?.name ?? p.rejectedModelId;
+    final chosenName = p.source == PairSource.refinement ? 'Your Refinement' : 'The Distillation';
+    Widget side(String heading, String text, {required bool chosen}) => Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          border: Border.all(color: chosen ? theme.colorScheme.primary : theme.dividerColor),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(heading, style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 6),
+            SelectableText(text.trim().isEmpty ? '(empty)' : text),
+          ],
+        ),
+      ),
+    );
+    return Column(
       key: ValueKey('pair-${p.id}'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        switch (p.status) {
-          PairStatus.pending => const Icon(Icons.pending_outlined, size: 18),
-          PairStatus.approved => const Icon(Icons.check_circle, size: 18),
-          PairStatus.excluded => const Icon(Icons.remove_circle_outline, size: 18),
-        },
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            '${p.source == PairSource.refinement ? 'Your Refinement' : 'Distillation'} › '
-            '${state.modelById(p.rejectedModelId)?.name ?? p.rejectedModelId}',
-            overflow: TextOverflow.ellipsis,
+        Row(
+          children: [
+            Expanded(
+              child: InkWell(
+                key: ValueKey('pair-toggle-${p.id}'),
+                onTap: () => setState(() => _open = !_open),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    children: [
+                      Icon(_open ? Icons.expand_more : Icons.chevron_right, size: 18),
+                      const SizedBox(width: 4),
+                      switch (p.status) {
+                        PairStatus.pending => const Icon(Icons.pending_outlined, size: 18),
+                        PairStatus.approved => const Icon(Icons.check_circle, size: 18),
+                        PairStatus.excluded => const Icon(Icons.remove_circle_outline, size: 18),
+                      },
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text('$chosenName preferred over $model\'s response', overflow: TextOverflow.ellipsis),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            TextButton(
+              key: ValueKey('approve-${p.id}'),
+              onPressed: p.status == PairStatus.approved ? null : () => state.setPairStatus(p, PairStatus.approved),
+              child: const Text('Approve'),
+            ),
+            TextButton(
+              key: ValueKey('exclude-${p.id}'),
+              onPressed: p.status == PairStatus.excluded ? null : () => state.setPairStatus(p, PairStatus.excluded),
+              child: const Text('Exclude'),
+            ),
+            IconButton(
+              tooltip: 'Delete this pair',
+              icon: const Icon(Icons.delete_outline, size: 16),
+              onPressed: () => state.deletePair(p),
+            ),
+          ],
+        ),
+        if (_open)
+          Padding(
+            key: ValueKey('pair-compare-${p.id}'),
+            padding: const EdgeInsets.only(left: 26, bottom: 10, top: 2),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  side('Preferred: ${chosenName.replaceFirst('The ', '')}', p.chosen, chosen: true),
+                  const SizedBox(width: 10),
+                  side('Rejected: $model\'s response', p.rejected, chosen: false),
+                ],
+              ),
+            ),
           ),
-        ),
-        TextButton(
-          key: ValueKey('approve-${p.id}'),
-          onPressed: p.status == PairStatus.approved ? null : () => state.setPairStatus(p, PairStatus.approved),
-          child: const Text('Approve'),
-        ),
-        TextButton(
-          key: ValueKey('exclude-${p.id}'),
-          onPressed: p.status == PairStatus.excluded ? null : () => state.setPairStatus(p, PairStatus.excluded),
-          child: const Text('Exclude'),
-        ),
-        IconButton(
-          tooltip: 'Delete this pair',
-          icon: const Icon(Icons.delete_outline, size: 16),
-          onPressed: () => state.deletePair(p),
-        ),
       ],
     );
   }
+}
+
+/// How Preference Pairs are made, reviewed and trained on: opened by the ?
+/// right of Approve all.
+class PreferencePairsHelpDialog extends StatelessWidget {
+  const PreferencePairsHelpDialog({super.key});
+
+  static const topics = [
+    (
+      'What a Preference Pair is',
+      'A Preference Pair is one training example: a prompt with two answers, one preferred and one rejected. '
+          'Training on it teaches a model to answer more like the preferred answer and less like the rejected '
+          'one. A single good answer is not enough for this kind of training; the model learns from the '
+          'difference between the two.',
+    ),
+    (
+      'Where the pairs come from',
+      'When you save a Refinement, Alembra pairs it against every Roster model\'s response that finished: '
+          'one pair per response, each with this turn\'s prompt, your Refinement as the preferred answer and that '
+          'model\'s response as the rejected one. Three Roster models give three pairs. Each response falls '
+          'short of your Refinement in its own way, so each pair teaches something different. Without a saved '
+          'Refinement, the Distillation is the preferred answer instead, if a training-eligible model wrote it.',
+    ),
+    (
+      'Reading a row',
+      'Each row reads "Your Refinement preferred over <model>\'s response". Select it to compare the two '
+          'answers side by side: the preferred answer on the left and the rejected response on the right. The '
+          'icon at its start shows its status: pending, approved or excluded.',
+    ),
+    (
+      'Approve, Exclude and Delete',
+      'Every pair starts pending, and only approved pairs are trained on. Approve a pair when the response '
+          'really is worse than your Refinement. Exclude it when the response was about as good, for example '
+          'when your Refinement mostly kept it: training a model to avoid a good answer would teach it the '
+          'wrong thing. An excluded pair stays listed, so you can change your mind. Approve all approves every '
+          'pair of the turn at once. Delete removes the pair from the dataset.',
+    ),
+    (
+      'When the Refinement changes',
+      'Saving a new Refinement rebuilds the turn\'s pairs against the same responses. A pair whose content is '
+          'unchanged keeps its review; one whose preferred answer changed starts pending again, so you review '
+          'what you are actually training on. Discarding the Refinement removes its pairs.',
+    ),
+    (
+      'How training uses them',
+      'A Training Pipeline selects consultations by their tags and trains on their approved pairs that it '
+          'has not trained on before. A run first teaches the model to answer as your Refinements do, then to '
+          'prefer the preferred answer over the rejected one in each pair (DPO). The Data ? in the Training '
+          'Pipelines view explains how the data is selected.',
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) => const HelpTopicsDialog(
+    key: Key('pairs-help-dialog'),
+    title: 'How Preference Pairs work',
+    topics: topics,
+    closeKey: Key('pairs-help-close'),
+  );
 }

@@ -475,8 +475,8 @@ class HelpButton extends StatelessWidget {
 }
 
 /// A thorough explanation, topic by topic, with Close.
-class _HelpDialog extends StatelessWidget {
-  const _HelpDialog({super.key, required this.title, required this.topics, required this.closeKey});
+class HelpTopicsDialog extends StatelessWidget {
+  const HelpTopicsDialog({super.key, required this.title, required this.topics, required this.closeKey});
 
   final String title;
   final List<(String, String)> topics;
@@ -565,7 +565,7 @@ class CheckpointsHelpDialog extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => const _HelpDialog(
+  Widget build(BuildContext context) => const HelpTopicsDialog(
     key: Key('checkpoints-help-dialog'),
     title: 'What checkpoints mean',
     topics: topics,
@@ -622,7 +622,7 @@ class DataHelpDialog extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => const _HelpDialog(
+  Widget build(BuildContext context) => const HelpTopicsDialog(
     key: Key('data-help-dialog'),
     title: 'How the data is selected',
     topics: topics,
@@ -693,7 +693,7 @@ class EvalGateHelpDialog extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => const _HelpDialog(
+  Widget build(BuildContext context) => const HelpTopicsDialog(
     key: Key('eval-gate-help-dialog'),
     title: 'What the Eval Gate result means',
     topics: topics,
