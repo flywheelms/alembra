@@ -1,5 +1,21 @@
 import 'package:flutter/material.dart';
 
+import '../keyboard_shortcuts.dart';
+
+/// Which workbench panel a subtree is in, by the shortcut that focuses it:
+/// set by the workbench around Panels 2 and 3, so their headers can show it.
+class PanelSlot extends InheritedWidget {
+  const PanelSlot({super.key, required this.number, required this.focus, required super.child});
+
+  final int number;
+  final AppShortcut focus;
+
+  static PanelSlot? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<PanelSlot>();
+
+  @override
+  bool updateShouldNotify(PanelSlot old) => number != old.number || focus != old.focus;
+}
+
 /// Header row used at the top of Panels 2 and 3.
 class PanelHeader extends StatelessWidget {
   const PanelHeader({super.key, required this.title, this.titleWidget, this.subtitle, this.actions = const []});
@@ -14,12 +30,9 @@ class PanelHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
-      height: 44,
+    final slot = PanelSlot.of(context);
+    final row = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: theme.dividerColor)),
-      ),
       child: Row(
         children: [
           Expanded(
@@ -52,6 +65,29 @@ class PanelHeader extends StatelessWidget {
           ...actions,
         ],
       ),
+    );
+    return Container(
+      height: 44,
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: theme.dividerColor)),
+      ),
+      child: slot == null
+          ? row
+          // Hovering the header's empty space shows the shortcut that focuses
+          // this panel; its buttons and title keep their own hover.
+          : Stack(
+              fit: StackFit.expand,
+              children: [
+                Positioned.fill(
+                  child: Tooltip(
+                    key: ValueKey('panel-${slot.number}-header-hint'),
+                    message: keyHint(context, 'Focus Panel ${slot.number}', slot.focus),
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+                row,
+              ],
+            ),
     );
   }
 }

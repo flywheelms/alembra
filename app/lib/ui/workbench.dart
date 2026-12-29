@@ -21,6 +21,7 @@ import 'views/memory_view.dart';
 import 'views/roster_view.dart';
 import 'views/stewardship_view.dart';
 import 'views/training_view.dart';
+import 'widgets/common.dart';
 
 /// Below this width, Panel 2 becomes an overlay instead of a column (Q21).
 const narrowBreakpoint = 840.0;
@@ -318,7 +319,11 @@ class _WorkbenchState extends State<Workbench> {
                             scope: _sideScope,
                             child: FocusScope(
                               node: _sideScope,
-                              child: KeyedSubtree(key: ValueKey('side-${state.view}'), child: side),
+                              child: PanelSlot(
+                                number: 2,
+                                focus: AppShortcut.focusSidePanel,
+                                child: KeyedSubtree(key: ValueKey('side-${state.view}'), child: side),
+                              ),
                             ),
                           ),
                         ),
@@ -327,7 +332,11 @@ class _WorkbenchState extends State<Workbench> {
                         scope: _detailScope,
                         child: FocusScope(
                           node: _detailScope,
-                          child: KeyedSubtree(key: ValueKey('detail-${state.view}'), child: detail),
+                          child: PanelSlot(
+                            number: 3,
+                            focus: AppShortcut.focusDetail,
+                            child: KeyedSubtree(key: ValueKey('detail-${state.view}'), child: detail),
+                          ),
                         ),
                       );
 

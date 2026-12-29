@@ -8,6 +8,7 @@ import 'package:alembra/ui/settings_dialog.dart';
 import 'package:alembra/ui/views/consultation_view.dart';
 import 'package:alembra/ui/workbench.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -448,8 +449,8 @@ void main() {
   testWidgets('Copy the current or a Distillation, at the cursor (D96)', (tester) async {
     await pumpApp(tester);
     final state = AppScope.of(tester.element(find.byType(ConsultationDetail)));
-    final button = find.byKey(const ValueKey('copy-distillation'));
-    final picker = find.byKey(const ValueKey('copy-distillation-turn'));
+    final button = find.byKey(const ValueKey('copy-into-refinement'));
+    final picker = find.byKey(const ValueKey('copy-source'));
     final editor = find.byKey(const ValueKey('refinement-editor'));
     TextEditingController controller() => tester.widget<TextField>(editor).controller!;
     bool enabled() => tester.widget<TextButton>(button).onPressed != null;
@@ -499,7 +500,7 @@ void main() {
     final second = state.selectedTurn!;
     expect(state.distillationsFor(second), [first]);
     expect(enabled(), isTrue);
-    expect(find.text('Copy a Distillation'), findsOneWidget);
+    expect(find.text('Copy Refinement'), findsOneWidget);
     expect(picker, findsOneWidget);
     expect(tester.widget<DropdownButton<String>>(picker).value, first.id, reason: 'the current is not complete yet');
 
@@ -508,17 +509,86 @@ void main() {
     expect(state.distillationsFor(second), [second, first]);
     expect(picker, findsOneWidget);
     expect(tester.widget<DropdownButton<String>>(picker).value, second.id);
-    expect(find.text('Current'), findsWidgets);
-    expect(find.text('Copy a Distillation'), findsOneWidget);
+    expect(find.textContaining('Current Turn - Second question'), findsWidgets);
+    expect(find.text('Copy Refinement'), findsOneWidget);
     await tester.tap(picker);
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('Turn 1: First question').last);
+    await tester.tap(find.textContaining('Turn 1 Distillation - First question').last);
     await tester.pumpAndSettle();
     await tester.enterText(editor, '');
     await tester.tap(button);
     await tester.pump();
     await tester.pump();
     expect(controller().text, distilled1);
+  });
+
+  testWidgets('Copy an earlier turn\'s Refinement, in place of its Distillation, at the cursor (D98)', (tester) async {
+    await pumpApp(tester);
+    final state = AppScope.of(tester.element(find.byType(ConsultationDetail)));
+    final button = find.byKey(const ValueKey('copy-into-refinement'));
+    final picker = find.byKey(const ValueKey('copy-source'));
+    final editor = find.byKey(const ValueKey('refinement-editor'));
+    TextEditingController controller() => tester.widget<TextField>(editor).controller!;
+    Future<void> send(String prompt) async {
+      state.sendPrompt(prompt);
+      for (var i = 0; i < 200 && (state.isStreaming || state.selectedTurn!.summaryStatus != ResponseStatus.done); i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('section-refinement')));
+      await tester.pumpAndSettle();
+    }
+
+    List<String> choices() => [
+      for (final item in tester.widget<DropdownButton<String>>(picker).items!) (item.child as Text).data!,
+    ];
+
+    state.newConversation();
+    await send('First question about caching');
+    expect(picker, findsNothing, reason: 'only the current Distillation to copy');
+    state.saveRefinement('Refined answer one.');
+    await tester.pumpAndSettle();
+
+    await send('Second question about queues');
+    expect(find.text('Copy Refinement'), findsOneWidget);
+    expect(choices(), ['Current Turn - Second question about queues', 'Turn 1 - First question about caching']);
+    expect(
+      tester.widget<DropdownButton<String>>(picker).value,
+      state.selectedTurn!.id,
+      reason: 'starts on the current',
+    );
+    await tester.tap(picker);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Turn 1 - First question about caching').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(editor, 'Top\n\nBottom');
+    controller().selection = const TextSelection.collapsed(offset: 4);
+    await tester.tap(button);
+    await tester.pump();
+    await tester.pump();
+    expect(controller().text, 'Top\nRefined answer one.\nBottom');
+  });
+
+  testWidgets('hovering the empty space in Panel 2 or 3\'s header shows the shortcut that focuses it', (tester) async {
+    await pumpApp(tester);
+    for (final (n, keys) in [(2, 'Ctrl+2'), (3, 'Ctrl+3')]) {
+      final hint = find.byKey(ValueKey('panel-$n-header-hint'));
+      expect(hint, findsOneWidget);
+      expect(tester.widget<Tooltip>(hint).message, 'Focus Panel $n ($keys)');
+    }
+    final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await gesture.addPointer(location: Offset.zero);
+    addTearDown(gesture.removePointer);
+    // The middle of Panel 3's header is empty.
+    await gesture.moveTo(tester.getCenter(find.byKey(const ValueKey('panel-3-header-hint'))));
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('Focus Panel 3 (Ctrl+3)'), findsOneWidget);
+    // Its buttons keep their own tooltip.
+    await gesture.moveTo(tester.getCenter(find.byKey(const Key('share-consultation'))));
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('Focus Panel 3 (Ctrl+3)'), findsNothing);
+    await gesture.moveTo(const Offset(1, 999));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('Ctrl+Z takes back a copied-in Distillation, like any edit (D96)', (tester) async {
@@ -535,7 +605,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       await tester.enterText(editor, 'Typed');
       await tester.pump(const Duration(seconds: 1));
-      await tester.tap(find.byKey(const ValueKey('copy-distillation')));
+      await tester.tap(find.byKey(const ValueKey('copy-into-refinement')));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       expect(controller().text, startsWith('Typed'));
