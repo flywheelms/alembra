@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:dio/dio.dart';
@@ -2628,7 +2629,59 @@ class AppState extends ChangeNotifier {
   /// The title a consultation's first prompt gives it.
   static String _titleFrom(String prompt) => prompt.length > 48 ? '${prompt.substring(0, 48)}…' : prompt;
 
-  /// Sends [prompt] to the Active Roster. Returns an error message, or null.
+  // ── Files added to the next turn (D91) ────────────────────────────────────
+
+  /// The most files one turn can have.
+  static const maxTurnFiles = 10;
+
+  /// The largest file a turn can have, in bytes.
+  static const maxTurnFileBytes = 256 * 1024;
+
+  /// The files added in the composer, for the next turn.
+  final List<TurnFile> pendingFiles = [];
+
+  /// Adds files read as [bytes] by name to the next turn. Only UTF-8 text files
+  /// up to [maxTurnFileBytes] are taken, at most [maxTurnFiles] in all; a file
+  /// with the name of one already added replaces it. Returns why any file was
+  /// left out, one line each.
+  List<String> addPendingFiles(List<(String, List<int>)> files) {
+    final problems = <String>[];
+    for (final (name, bytes) in files) {
+      if (bytes.length > maxTurnFileBytes) {
+        problems.add('$name is larger than ${formatBytes(maxTurnFileBytes)}, the most a file can be.');
+        continue;
+      }
+      final String text;
+      try {
+        text = utf8.decode(bytes);
+      } on FormatException {
+        problems.add('$name is not a text file.');
+        continue;
+      }
+      if (text.contains('\u0000')) {
+        problems.add('$name is not a text file.');
+        continue;
+      }
+      final existing = pendingFiles.indexWhere((f) => f.name == name);
+      if (existing >= 0) {
+        pendingFiles[existing] = TurnFile(name: name, text: text);
+      } else if (pendingFiles.length >= maxTurnFiles) {
+        problems.add('$name was not added: a turn can have at most $maxTurnFiles files.');
+      } else {
+        pendingFiles.add(TurnFile(name: name, text: text));
+      }
+    }
+    notifyListeners();
+    return problems;
+  }
+
+  /// Removes [file] from the next turn.
+  void removePendingFile(TurnFile file) {
+    if (pendingFiles.remove(file)) notifyListeners();
+  }
+
+  /// Sends [prompt] to the Active Roster, with the [pendingFiles]. Returns an
+  /// error message, or null.
   String? sendPrompt(String prompt) {
     final error = validatePrompt(prompt);
     if (error != null) return error;
@@ -2649,13 +2702,16 @@ class AppState extends ChangeNotifier {
     }
 
     // What each model is sent, before this turn is added (D51): the shared
-    // thread of Refinements and Distillations.
-    final histories = [for (final m in models) chatHistoryFor(c, m.id, text)];
+    // thread of Refinements and Distillations, then the prompt with its files.
+    final files = [...pendingFiles];
+    pendingFiles.clear();
+    final histories = [for (final m in models) chatHistoryFor(c, m.id, promptWithFiles(text, files))];
     const labels = 'ABCDEFGHIJ';
     final turn =
         Turn(
             id: _uniqueId('t'),
             prompt: text,
+            files: files,
             createdAt: DateTime.now(),
             responses: [
               for (var i = 0; i < models.length; i++)
@@ -2782,7 +2838,7 @@ class AppState extends ChangeNotifier {
       ..summaryOutOfDate = false
       ..summaryStatus = ResponseStatus.waiting;
     _consulting.add(turn.id);
-    _streamResponse(c, turn, response, model, chatHistoryFor(c, model.id, turn.prompt, before: turn));
+    _streamResponse(c, turn, response, model, chatHistoryFor(c, model.id, turn.fullPrompt, before: turn));
     notifyListeners();
   }
 
@@ -3038,7 +3094,7 @@ class AppState extends ChangeNotifier {
                     ? TurnDistillationParts.parse(t.summary).distilledResponse
                     : null)
             case final answer? when answer.trim().isNotEmpty)
-          (t.prompt, answer),
+          (t.fullPrompt, answer),
     ];
   }
 
@@ -3062,7 +3118,7 @@ class AppState extends ChangeNotifier {
     return DistillationRequest.assemble(
       content,
       turnDate: turn.createdAt,
-      prompt: turn.prompt,
+      prompt: turn.fullPrompt,
       responses: responses,
       priorTurns: _priorTurnsOf(turn),
       order: order,
@@ -3391,6 +3447,11 @@ class AppState extends ChangeNotifier {
     activeResponseIndex = 0;
     _lastModelIndex = 0;
     _returnedPrompt = t.prompt;
+    // Its files go back to the composer too, ahead of any added since.
+    pendingFiles.insertAll(0, [
+      for (final f in t.files)
+        if (!pendingFiles.any((p) => p.name == f.name)) f,
+    ]);
     notifyListeners();
     return t.prompt;
   }

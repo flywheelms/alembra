@@ -397,12 +397,57 @@ class CompletionException implements Exception {
   String toString() => message;
 }
 
+/// A file the user added to a turn for the models to reference (D91): a text
+/// file's name and contents, kept with the turn.
+class TurnFile {
+  const TurnFile({required this.name, required this.text});
+
+  final String name;
+  final String text;
+
+  /// Its size in bytes, as UTF-8.
+  int get size => utf8.encode(text).length;
+
+  @override
+  bool operator ==(Object other) => other is TurnFile && other.name == name && other.text == text;
+
+  @override
+  int get hashCode => Object.hash(name, text);
+}
+
+/// [bytes] in a short form: `812 B`, `12 KB`, `1.4 MB`.
+String formatBytes(int bytes) => switch (bytes) {
+  < 1024 => '$bytes B',
+  < 1024 * 1024 => '${(bytes / 1024).round()} KB',
+  _ => '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB',
+};
+
+/// [prompt] with [files] ahead of it, each between `<file name="…">` and
+/// `</file>`, as the models, the Distillation Model and training see it.
+String promptWithFiles(String prompt, List<TurnFile> files) {
+  if (files.isEmpty) return prompt;
+  final blocks = [for (final f in files) '<file name="${f.name}">\n${f.text.trimRight()}\n</file>'];
+  return '${blocks.join('\n\n')}\n\n$prompt';
+}
+
 /// One prompt and the responses of the Active Roster.
 class Turn {
-  Turn({required this.id, required this.prompt, required this.createdAt, required this.responses});
+  Turn({
+    required this.id,
+    required this.prompt,
+    required this.createdAt,
+    required this.responses,
+    List<TurnFile> files = const [],
+  }) : files = List.unmodifiable(files);
 
   final String id;
   final String prompt;
+
+  /// The files the user added to the turn (D91), in the order added.
+  final List<TurnFile> files;
+
+  /// [prompt] with its [files]: what the models were asked.
+  String get fullPrompt => promptWithFiles(prompt, files);
   final DateTime createdAt;
   final List<ModelResponse> responses;
 

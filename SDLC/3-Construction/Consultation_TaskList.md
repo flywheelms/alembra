@@ -278,6 +278,16 @@ Proposed 2026-12-23. **K** numbers are local to this list; each becomes a D-numb
 
 - [x] **A response or Distillation that nothing is running** (cut off by a reload, or a failure that was not stored) shows it failed, in the error color, instead of waiting forever (`AppState.responseInterrupted`, `distillationStalled`). The Distillation tab explains it and offers **Distill now** (`distillNow`), which distills the responses that arrived; picking another Distillation Model or configuration version also runs it. *Tests: `test/app_state_test.dart`, `test/consultation_stages_test.dart`.*
 
+### C9b. Context for a turn *(D91)*
+
+- [x] **A + to the left of the composer** opens a menu that adds context to the turn; for now, **Add files…** (`file_selector`: the system's dialog on the desktop, the browser's on the web).
+- [x] **Text files only,** up to 256 KB each and ten in all (`AppState.addPendingFiles`); a file too large is never read whole, and a file with the name of one already added replaces it. What is left out is explained.
+- [x] **Chips above the prompt** for the added files, each opening the file and removable; under the prompt once sent, in Panel 3 and the Dataset view. **Stop** hands them back with the prompt.
+- [x] **Where the files go:** stored with the turn (`Turn.files`, the capture format's `files`); every model gets them ahead of the prompt (`Turn.fullPrompt`), and so do the Distillation Model, later turns' shared thread and the turn's Preference Pairs.
+- [x] Tests: `turn_files_test.dart`.
+- [ ] **More kinds of context:** images and PDFs for models that read them, pasted text, a folder, a URL, Long-Term Memory sources.
+- [ ] **Dropping files** onto the composer.
+
 ### C10. Model Collaboration: Active, Pinned and Archived *(K8, D52)*
 
 - [x] **Three vertical tabs** on Panel 2's right edge: **Active** (neither pinned nor archived), **Pinned** and **Archived** (`CollaborationTab` in `app_state.dart`); each consultation is on exactly one of them (D59). A new consultation shows Active. Each tab says when it is empty.

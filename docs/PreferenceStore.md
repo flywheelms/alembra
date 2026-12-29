@@ -72,6 +72,7 @@ Defined in [`app/lib/data/consultation_json.dart`](../app/lib/data/consultation_
 | :--- | :--- | :--- |
 | `schemaVersion` | integer | `1` |
 | `id`, `prompt`, `createdAt` | string | |
+| `files` | array | The files added to the turn (D91), each `{name, text}`, in the order added; absent reads as none. The models, the Distillation Model and training see them ahead of the prompt, each between `<file name="…">` and `</file>` |
 | `responses` | array of responses | In the Active Roster order when the prompt was sent |
 | `summary` | object | `text`, `status` (`waiting`, `streaming`, `done`, `error`), `modelId` (the Distillation Model picked for this turn; D67), `templateVersion` (the version of the Distillation Model settings it was given, such as `v2`), `governance` (`trainingEligible` or `ragOnly`: the governance of the model that wrote it, which decides whether it can train, D81; absent reads as `ragOnly`), `outOfDate` (a response arrived or was retried after it ran) |
 | `refinementVersions` | array of Refinements | Oldest first; only the latest is training material |
@@ -105,7 +106,7 @@ Defined in [`app/lib/data/consultation_json.dart`](../app/lib/data/consultation_
 | :--- | :--- | :--- |
 | `schemaVersion` | integer | `1` |
 | `id` | string | `<turnId>~<rejectedModelId>` |
-| `turnId`, `prompt` | string | |
+| `turnId`, `prompt` | string | `prompt` is the turn's prompt with its files ahead of it (D91), as the models saw it |
 | `chosen` | string | The user's Refinement or, without one, the Distilled Response |
 | `source` | string | `refinement` or `distillation` (D81); absent reads as `refinement` |
 | `rejectedModelId`, `rejected` | string | A response that finished |

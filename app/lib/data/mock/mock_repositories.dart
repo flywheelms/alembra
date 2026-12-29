@@ -25,8 +25,12 @@ class MockGatewayClient implements GatewayClient {
   @override
   bool isSample(RosterModel model) => true;
 
+  /// The messages each model was sent, in order, for tests to check.
+  final List<List<ChatMessage>> requests = [];
+
   @override
   Stream<CompletionEvent> streamCompletion(RosterModel model, List<ChatMessage> messages) async* {
+    requests.add(messages);
     final text = mockResponseFor(model, messages.last.content);
     final words = text.split(' ');
     final failure = model.llmType == LlmType.onDevice ? onDeviceFailure?.call() : null;

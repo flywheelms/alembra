@@ -5,6 +5,7 @@ import '../../state/app_state.dart';
 import '../links.dart';
 import '../widgets/common.dart';
 import '../widgets/refinement_icon.dart';
+import '../widgets/turn_files.dart';
 
 // ── Panel 2: datasets, one per consultation ────────────────────────────────
 
@@ -480,6 +481,7 @@ class _TurnData extends StatelessWidget {
           Text('Prompt', style: label),
           const SizedBox(height: 4),
           SelectableText(turn.prompt),
+          if (turn.files.isNotEmpty) ...[const SizedBox(height: 6), TurnFileChips(files: turn.files)],
           for (final r in turn.responses)
             block(
               'Response · ${state.modelById(r.modelId)?.name ?? r.modelId}'

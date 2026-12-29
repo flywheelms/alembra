@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../domain/models.dart';
+import '../../platform/pick_files.dart';
 import '../../platform/speech_input.dart';
 import '../../state/app_state.dart';
 import '../consultation_stages.dart';
@@ -17,6 +18,7 @@ import '../widgets/common.dart';
 import '../widgets/consultation_import_icon.dart';
 import '../widgets/distillation_icon.dart';
 import '../widgets/refinement_icon.dart';
+import '../widgets/turn_files.dart';
 import 'add_on_device_model.dart' show showAddOnDeviceModel;
 
 // ── Panel 2: Consultations as a conversation tree ──────────────────
@@ -562,7 +564,18 @@ class _TurnView extends StatelessWidget {
             children: [
               const Icon(Icons.person_outline, size: 18),
               const SizedBox(width: 8),
-              Expanded(child: SelectableText(turn.prompt, style: theme.textTheme.bodyLarge)),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SelectableText(turn.prompt, style: theme.textTheme.bodyLarge),
+                    if (turn.files.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      TurnFileChips(key: const Key('turn-files'), files: turn.files),
+                    ],
+                  ],
+                ),
+              ),
             ],
           ),
         ),
@@ -1665,6 +1678,21 @@ class _ComposerState extends State<_Composer> {
     WorkbenchFocus.maybeOf(context)?.composer.requestFocus();
   }
 
+  /// Picks files for the next turn and adds them, saying why any was left out.
+  Future<void> _addFiles(AppState state) async {
+    final List<(String, List<int>)> picked;
+    try {
+      picked = await pickFiles(limit: AppState.maxTurnFileBytes);
+    } catch (e) {
+      if (mounted) showMockSnack(context, 'The files could not be opened: $e');
+      return;
+    }
+    if (!mounted || picked.isEmpty) return;
+    final problems = state.addPendingFiles(picked);
+    if (problems.isNotEmpty) showMockSnack(context, problems.join('\n'));
+    WorkbenchFocus.maybeOf(context)?.composer.requestFocus();
+  }
+
   /// True while Consult checks the Active Roster's connections.
   bool _checking = false;
 
@@ -1740,9 +1768,39 @@ class _ComposerState extends State<_Composer> {
                 ],
               ),
             ),
+          if (state.pendingFiles.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6, left: 48),
+              child: TextFieldTapRegion(
+                child: TurnFileChips(
+                  key: const Key('pending-files'),
+                  files: state.pendingFiles,
+                  onRemove: state.removePendingFile,
+                ),
+              ),
+            ),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
+              // Adds context to the turn (D91): files to reference, for now.
+              PopupMenuButton<void>(
+                key: const Key('add-context'),
+                tooltip: 'Add context to this turn',
+                icon: const Icon(Icons.add),
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    key: const Key('add-files'),
+                    onTap: () => _addFiles(state),
+                    child: const ListTile(
+                      leading: Icon(Icons.attach_file),
+                      title: Text('Add files…'),
+                      subtitle: Text('Text files for the models to reference'),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 4),
               Expanded(
                 child: CallbackShortcuts(
                   bindings: {
