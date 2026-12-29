@@ -584,7 +584,7 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('Focus Panel 3 (Ctrl+3)'), findsOneWidget);
     // Its buttons keep their own tooltip.
-    await gesture.moveTo(tester.getCenter(find.byKey(const Key('open-dataset'))));
+    await gesture.moveTo(tester.getCenter(find.byKey(const Key('delete-selected-turn'))));
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('Focus Panel 3 (Ctrl+3)'), findsNothing);
     await gesture.moveTo(const Offset(1, 999));
