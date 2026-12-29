@@ -12,7 +12,7 @@
 * manage the state of the Model tabs in the Models tab;
 * generate the Distillation with AI;
 * pin, archive and restore consultations in Panel 2;
-* edit the Refinement, including highlighting and the Contribution Record.
+* edit the Refinement.
 
 The user can always return to a consultation, review it and continue it at any time, unless it is archived.
 
@@ -268,7 +268,9 @@ Proposed 2026-12-23. **K** numbers are local to this list; each becomes a D-numb
 - [ ] **A line under the editor** says whether the text qualifies (K3), and how many Preference Pairs saving it will make.
 - [ ] **The Refinement vertical tab** turns Memory Amber when a saved version exists.
 
-### C9. Highlighting and the Contribution Record *(K6)*
+### C9. Highlighting and the Contribution Record *(K6)* — dropped (D88)
+
+*Not to be built: users copy from a response into the Refinement as in any document, which needs no feature or documentation.*
 
 - [ ] **Add to Refinement:** select text in a Model tab or the Distillation, then use the floating button, the key or the context menu.
   - It is inserted at the Refinement's cursor, or appended.
@@ -290,7 +292,7 @@ Proposed 2026-12-23. **K** numbers are local to this list; each becomes a D-numb
 - [x] **Keys for the tabs** (D55): in the panel with focus, `Ctrl+PageDown` / `Ctrl+PageUp` show the next / previous vertical tab and `Ctrl+Alt+1` to `3` show one by position, the same in Panel 2 (Active, Pinned, Archived) and Panel 3 (Models, Distillation, Refinement). Each tab's tooltip shows its key on a second line. A Panel 1 shortcut puts focus in its view's Panel 2, so from another view `Ctrl+Shift+C` then `Ctrl+Alt+2` shows Pinned; pressed again while its view is shown, it hides and shows Panel 2, like a click on its glyph. A click anywhere in a panel gives it focus. The app opens with focus in Panel 2. `Ctrl+2` and `Ctrl+3` focus Panel 2 and Panel 3 (D57). *Tests: `vertical-tab keys act on the panel with focus` in `test/workbench_test.dart`.*
 - [x] **Pinned:** drag to reorder, by a handle at the start of each pinned row; the order is saved with each consultation as a fractional order key (`setPinOrder` writes only the moved pin's key, between its new neighbours', so reorders on two devices merge), so it follows the user to the next session and every device. Active and Archived are listed by the last turn, newest first, and cannot be reordered (D77). *Tests: `test/consultation_order_test.dart`, and the Pinned order test in `test/drive_store_test.dart`.*
 - [x] **No new consultation from Archived:** the header's **New conversation** button, Panel 3's **New consultation** button and `Ctrl+N` are available in Active and Pinned only. One started from Pinned is pinned at the end of Pinned and stays there across sessions and devices; one started from Active, or from another view, opens in Active. *Tests: `test/consultation_selection_test.dart`, `test/consultation_order_test.dart`.*
-- [x] **A consultation's dataset** *(D79)*: **Dataset** in Consultation Panel 3's header, right of **Share**, opens the Dataset view on that consultation alone (search filled with its description). Dataset Panel 2 lists one dataset per consultation, searchable by a **Search:** drop-down's choice (Description, Tags, Description & Tags, Import Source, Prompts, All; D83, `DatasetSearchField`) above the search field, and a count line, *N of M Consultations* (`AppState.datasetTotal`); Panel 3 shows its tags first (add, delete, suggestions), then every turn in full, its Distillation headed with its model and Distillation Configuration version, with **Delete turn**; the header's **Delete**, right of **Open consultation**, deletes the consultation with its data after a warning that it also leaves the Consultations view (`AppState.deleteDataset`). Consultations deleted from the lists with their data kept stay in the Dataset view, marked, read through the store's `removed` tab (`AppState.keptConsultations`, D82). Panel 2's header **Export JSONL** saves the listed consultations as one JSONL file (`AppState.datasetExportJsonl`, `lib/platform/save_file.dart`: a browser download, or the desktop's Downloads folder); Panel 3's **Export JSONL** saves its one consultation the same way (`turn.removed`, on every device). Tags are synced per tag (`consultation.tagged`). *Tests: `test/consultation_dataset_test.dart`, the tags test in `test/drive_store_test.dart`.*
+- [x] **A consultation's dataset** *(D79)*: **Dataset** in Consultation Panel 3's header, right of **Share**, opens the Dataset view on that consultation alone (search filled with its description). Dataset Panel 2 lists one dataset per consultation, searchable by a **Search:** drop-down's choice (Description, Tags, Description & Tags, Import Source, Prompts, All; D83, `DatasetSearchField`) above the search field, and a count line, *N of M Consultations* (`AppState.datasetTotal`); Panel 3 shows its tags first (add, delete, suggestions), then every turn in full, its Distillation headed with its model and Distillation Configuration version, with **Delete turn** and, on its Preference Pairs, **Approve all** (`AppState.approveAllPairs`); rebuilt pairs keep their review when their content is unchanged (`keepReviews`, and the content key in `pair.reviewed`; D87); the header's **Delete**, right of **Open consultation**, deletes the consultation with its data after a warning that it also leaves the Consultations view (`AppState.deleteDataset`). Consultations deleted from the lists with their data kept stay in the Dataset view, marked, read through the store's `removed` tab (`AppState.keptConsultations`, D82). Panel 2's header **Export JSONL** saves the listed consultations as one JSONL file (`AppState.datasetExportJsonl`, `lib/platform/save_file.dart`: a browser download, or the desktop's Downloads folder); Panel 3's **Export JSONL** saves its one consultation the same way (`turn.removed`, on every device). Tags are synced per tag (`consultation.tagged`). *Tests: `test/consultation_dataset_test.dart`, the tags test in `test/drive_store_test.dart`.*
 - [ ] **Search by tags in Consultation Panel 2** (D79), with the search below.
 - [ ] **Pin** and **Archive** in a context menu, the command palette and keys (proposed `Delete` to archive), with **Undo** in a toast.
 - [ ] **An archived consultation** opens read-only in Panel 3, with **Restore to continue** in place of the composer.
@@ -336,7 +338,6 @@ Proposed 2026-12-23. **K** numbers are local to this list; each becomes a D-numb
 - [ ] **On Linux desktop and in Chrome, signed in to the same test Google account** (never the user's own Drive), with the user's real Ollama models (read-only use) and a temporary Local Model Gateway data directory:
   - several consultations with a mixed roster, continued on another day;
   - a Distillation from an On Device model;
-  - Refinements built from highlights;
   - pin, close, archive, restore and delete;
   - export;
   - a restart in the middle of a stream;

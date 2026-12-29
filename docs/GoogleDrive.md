@@ -134,7 +134,7 @@ Every change is one record, written once and never edited.
 | `summary.recorded` | turn, model, template version, text | All kept; the latest is shown |
 | `refinement.saved` | turn, text, Contribution Record | All kept as versions; the latest is current |
 | `refinement.deleted` | turn | Hides every version older than itself |
-| `pair.reviewed` | pair id, status, tags | Latest wins |
+| `pair.reviewed` | pair id, status, tags, content key | Latest wins. A newer Refinement or Distillation makes new pairs, so an older review no longer applies, unless its content key (`PreferencePair.trainingKey`) matches the new pair's: unchanged content keeps its review (D87) |
 | `pair.deleted` | pair id | Hides the pair, unless a newer Refinement version brings it back |
 | `config.set` | document (`settings/app` or `roster/<modelId>`), field, value | Latest wins, per field |
 

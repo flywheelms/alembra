@@ -35,6 +35,7 @@ abstract final class RosterFields {
   static const trainingSchedule = 'trainingSchedule';
   static const trainingTags = 'trainingTags';
   static const lastTrainingRun = 'lastTrainingRun';
+  static const trainedPairs = 'trainedPairs';
 
   // On Device Knowledge Cloud only; null for other categories.
   static const source = 'source';
@@ -68,6 +69,7 @@ Map<String, Object?> rosterModelToDoc(RosterModel m, {required int order}) => {
   RosterFields.trainingSchedule: m.trainingSchedule.toJson(),
   RosterFields.trainingTags: [...m.trainingTags],
   RosterFields.lastTrainingRun: m.lastTrainingRun?.toJson(),
+  RosterFields.trainedPairs: (m.trainedPairKeys.toList()..sort()),
   RosterFields.source: m.source?.name,
   RosterFields.providerModelId: m.providerModelId,
   RosterFields.fileSizeBytes: m.fileSizeBytes,
@@ -107,6 +109,7 @@ RosterModel rosterModelFromDoc(String id, Map<String, Object?> d) {
     },
     trainingTags: [for (final t in (d[RosterFields.trainingTags] as List?) ?? const []) '$t'],
     lastTrainingRun: TrainingRun.fromJson(d[RosterFields.lastTrainingRun]),
+    trainedPairKeys: {for (final k in (d[RosterFields.trainedPairs] as List?) ?? const []) '$k'},
     // On Device fields are missing in documents written before step A1: an On
     // Device model then reads as imported from Ollama, kept loaded for Ollama's
     // default time, on an unrecorded device (claimed by the first device whose

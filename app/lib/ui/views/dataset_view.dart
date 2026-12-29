@@ -447,7 +447,7 @@ class _TurnData extends StatelessWidget {
     final distilled = turn.summary.trim().isEmpty ? '' : TurnDistillationParts.parse(turn.summary).distilledResponse;
     final refinement = turn.refinement;
     final pairs = state.pairsOf(turn);
-    Widget block(String title, Widget child, {Widget? icon}) => Padding(
+    Widget block(String title, Widget child, {Widget? icon, Widget? action}) => Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -457,6 +457,7 @@ class _TurnData extends StatelessWidget {
               ?icon,
               if (icon != null) const SizedBox(width: 6),
               Text(title, style: label),
+              if (action != null) ...[const SizedBox(width: 12), action],
             ],
           ),
           const SizedBox(height: 4),
@@ -501,6 +502,17 @@ class _TurnData extends StatelessWidget {
           ),
           block(
             'Preference Pairs',
+            action: pairs.isEmpty
+                ? null
+                : TextButton.icon(
+                    key: ValueKey('approve-all-${turn.id}'),
+                    style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                    onPressed: pairs.every((p) => p.status == PairStatus.approved)
+                        ? null
+                        : () => state.approveAllPairs(turn),
+                    icon: const Icon(Icons.done_all, size: 16),
+                    label: const Text('Approve all'),
+                  ),
             pairs.isEmpty
                 ? Text(
                     'None: pairs come from a saved Refinement, or else a Distillation by a training-eligible model.',

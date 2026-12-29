@@ -542,6 +542,43 @@ void main() {
       await exchange();
       expect((await a.service.listPairs()).firstWhere((p) => p.id == pair.id).status, PairStatus.excluded);
     });
+
+    test('a new Refinement keeps a review when the pair\'s content is unchanged, on every device', () async {
+      await a.start();
+      await b.start();
+      await consult(a, 'c1');
+      await exchange();
+      final pair = (await a.service.listPairs()).first;
+      await a.service.updatePair(pair..status = PairStatus.approved);
+      // Saved again with the same text: the same content, so still approved.
+      await a.service.saveRefinement(
+        'c1',
+        pair.turnId!,
+        Refinement(text: pair.chosen, savedAt: _time.add(const Duration(hours: 1))),
+      );
+      await exchange();
+      for (final d in [a, b]) {
+        expect(
+          (await d.service.listPairs()).firstWhere((p) => p.id == pair.id).status,
+          PairStatus.approved,
+          reason: d.name,
+        );
+      }
+      // Edited: new content, so pending again.
+      await a.service.saveRefinement(
+        'c1',
+        pair.turnId!,
+        Refinement(text: '${pair.chosen} edited', savedAt: _time.add(const Duration(hours: 2))),
+      );
+      await exchange();
+      for (final d in [a, b]) {
+        expect(
+          (await d.service.listPairs()).firstWhere((p) => p.id == pair.id).status,
+          PairStatus.pending,
+          reason: d.name,
+        );
+      }
+    });
   });
 
   group('the fold', () {

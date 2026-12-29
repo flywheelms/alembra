@@ -1,5 +1,6 @@
 import 'package:alembra/domain/models.dart';
 import 'package:alembra/state/app_state.dart';
+import 'package:alembra/ui/views/training_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -99,6 +100,75 @@ void main() {
     expect(find.text('Schedule'), findsNothing);
   });
 
+  testWidgets('the ? right of the Checkpoints heading explains checkpoints in a dialog', (tester) async {
+    await pumpApp(tester, size: const Size(1600, 1600));
+    await openView(tester, 'Training Pipelines');
+    final help = find.byKey(const Key('checkpoints-help'));
+    await tester.ensureVisible(help);
+    await tester.pumpAndSettle();
+    // Immediately right of the heading, not at the far edge.
+    final heading = find.text('Checkpoints');
+    expect(tester.getTopLeft(help).dx, greaterThan(tester.getTopRight(heading).dx - 1));
+    expect(tester.getTopLeft(help).dx - tester.getTopRight(heading).dx, lessThan(24));
+
+    await tester.tap(help);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('checkpoints-help-dialog')), findsOneWidget);
+    for (final (title, _) in CheckpointsHelpDialog.topics) {
+      expect(find.text(title), findsOneWidget, reason: title);
+    }
+    await tester.tap(find.byKey(const Key('checkpoints-help-close')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('checkpoints-help-dialog')), findsNothing);
+  });
+
+  testWidgets('the Eval Gate result is named for its checkpoint, and its ? explains each row', (tester) async {
+    await pumpApp(tester, size: const Size(1600, 1600));
+    await openView(tester, 'Training Pipelines');
+    final state = appStateOf(tester);
+    final heading = find.text('Eval Gate result · ${state.selectedCheckpoint!.version}');
+    expect(heading, findsOneWidget);
+    final help = find.byKey(const Key('eval-gate-help'));
+    await tester.ensureVisible(help);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(help).dx - tester.getTopRight(heading).dx, inInclusiveRange(-1, 24));
+
+    await tester.tap(help);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('eval-gate-help-dialog')), findsOneWidget);
+    for (final (title, _) in EvalGateHelpDialog.topics) {
+      expect(
+        find.descendant(of: find.byKey(const Key('eval-gate-help-dialog')), matching: find.text(title)),
+        findsOneWidget,
+        reason: title,
+      );
+    }
+    await tester.tap(find.byKey(const Key('eval-gate-help-close')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('eval-gate-help-dialog')), findsNothing);
+  });
+
+  testWidgets('the ? right of the Data heading explains how consultations and turns are selected', (tester) async {
+    await pumpApp(tester, size: const Size(1600, 1600));
+    await openView(tester, 'Training Pipelines');
+    final heading = find.text('Data');
+    final help = find.byKey(const Key('data-help'));
+    expect(tester.getTopLeft(help).dx - tester.getTopRight(heading).dx, inInclusiveRange(-1, 24));
+    await tester.tap(help);
+    await tester.pumpAndSettle();
+    final dialog = find.byKey(const Key('data-help-dialog'));
+    for (final (title, _) in DataHelpDialog.topics) {
+      expect(
+        find.descendant(of: dialog, matching: find.text(title)),
+        findsOneWidget,
+        reason: title,
+      );
+    }
+    await tester.tap(find.byKey(const Key('data-help-close')));
+    await tester.pumpAndSettle();
+    expect(dialog, findsNothing);
+  });
+
   testWidgets('data tags: All, or tags chosen from those the data carries', (tester) async {
     await pumpApp(tester, size: const Size(1600, 1600));
     final state = appStateOf(tester);
@@ -130,16 +200,40 @@ void main() {
     expect(gemma.trainingTags, isEmpty);
   });
 
-  test('a run trains only on its tags\' approved turns, and records their span', () async {
+  test('a run trains only on its tags\' approved pairs not yet trained on, and records their data dates', () async {
     final state = AppState(fastServices());
     await state.load();
     final gemma = state.modelById('gemma-12b')!;
     final withTurns = state.conversations.where((c) => c.turns.isNotEmpty).toList();
     expect(withTurns.length, greaterThan(1));
-    // Approve a pair on every turn that has one.
-    for (final p in [...state.pairs]) {
-      state.setPairStatus(p, PairStatus.approved);
-    }
+    // Every pair approved, and on real responses: pairs on sample responses
+    // are never training material.
+    state.pairs = [
+      for (final p in state.pairs)
+        PreferencePair(
+          id: p.id,
+          turnId: p.turnId,
+          prompt: p.prompt,
+          chosen: p.chosen,
+          rejectedModelId: p.rejectedModelId,
+          rejected: p.rejected,
+          createdAt: p.createdAt,
+          status: PairStatus.approved,
+        ),
+    ];
+    final onSample = state.pairs.first;
+    state.pairs[0] = PreferencePair(
+      id: onSample.id,
+      turnId: onSample.turnId,
+      prompt: onSample.prompt,
+      chosen: onSample.chosen,
+      rejectedModelId: onSample.rejectedModelId,
+      rejected: onSample.rejected,
+      createdAt: onSample.createdAt,
+      status: PairStatus.approved,
+      sample: true,
+    );
+    expect(state.pipelinePairs(gemma), isNot(contains(state.pairs[0])));
     final all = state.pipelineTurns(gemma);
     expect(all, isNotEmpty);
 
@@ -155,11 +249,38 @@ void main() {
     for (var i = 0; i < 500 && state.training; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }
-    final times = [for (final t in turns) t.createdAt]..sort();
+    final times = [
+      for (final p in state.pairs.where((p) => turns.any((t) => t.id == p.turnId) && p.status == PairStatus.approved))
+        p.createdAt,
+    ]..sort();
     final run = gemma.lastTrainingRun!;
     expect(run.oldestTurnAt, times.first);
     expect(run.newestTurnAt, times.last);
     expect(state.checkpoints.first.baseModel, gemma.name);
+
+    // Training is incremental: what it trained on is recorded by content and
+    // not selected again.
+    expect(gemma.trainedPairKeys, hasLength(greaterThan(0)));
+    expect(state.pipelinePairs(gemma), isEmpty);
+    // Older consultations that match only after a tag change are selected.
+    state.setTrainingTags(gemma, []);
+    final rest = state.pipelinePairs(gemma);
+    expect(rest, isNotEmpty);
+    expect(rest.every((p) => !tagged.turns.any((t) => t.id == p.turnId)), isTrue);
+    // A pair whose content changes, such as an edited Refinement, is new again.
+    final trained = state.pairs.firstWhere((p) => gemma.trainedPairKeys.contains(p.trainingKey));
+    final edited = PreferencePair(
+      id: trained.id,
+      turnId: trained.turnId,
+      prompt: trained.prompt,
+      chosen: '${trained.chosen} (edited)',
+      rejectedModelId: trained.rejectedModelId,
+      rejected: trained.rejected,
+      createdAt: DateTime.now(),
+      status: PairStatus.approved,
+    );
+    state.pairs[state.pairs.indexOf(trained)] = edited;
+    expect(state.pipelinePairs(gemma), contains(edited));
 
     // A model that is not trained has no pipeline to run.
     final qwen = state.modelById('qwen-coder')!;

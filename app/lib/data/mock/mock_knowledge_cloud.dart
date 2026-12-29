@@ -71,8 +71,9 @@ class MockKnowledgeCloudService implements KnowledgeCloudService, SampleData {
   Iterable<String> _pairsOf(String turnId) => _pairs.keys.where((k) => _pairs[k]!['turnId'] == turnId);
 
   void _rebuildPairs(Turn t) {
+    final previous = [for (final k in _pairsOf(t.id)) pairFromJson(_pairs[k]!)];
     _pairsOf(t.id).toList().forEach(_pairs.remove);
-    for (final p in preferencePairsFor(t)) {
+    for (final p in keepReviews(preferencePairsFor(t), previous)) {
       _pairs[p.id] = pairToJson(p);
     }
   }

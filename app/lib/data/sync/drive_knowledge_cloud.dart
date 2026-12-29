@@ -670,7 +670,10 @@ class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
     if (!isOpen) return fallback.updatePair(pair);
     if (!_state.pairs.any((p) => p.id == pair.id)) return;
     await _write(_consultationOfTurn(pair.turnId), [
-      (RecordKind.pairReviewed, {'pairId': pair.id, 'status': pair.status.name, 'tags': pair.tags}),
+      (
+        RecordKind.pairReviewed,
+        {'pairId': pair.id, 'status': pair.status.name, 'tags': pair.tags, 'key': pair.trainingKey},
+      ),
     ]);
   }
 

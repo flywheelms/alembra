@@ -34,6 +34,23 @@ String preferencePairId(String turnId, String rejectedModelId) => '$turnId~$reje
   return distilled.isEmpty ? null : (distilled, PairSource.distillation);
 }
 
+/// Rebuilt pairs keep their review when their content is unchanged (D87):
+/// each pair of [rebuilt] whose [PreferencePair.trainingKey] matches a pair of
+/// [previous] takes that pair's status and tags. A pair whose content changed,
+/// such as one with an edited Refinement, starts pending.
+List<PreferencePair> keepReviews(List<PreferencePair> rebuilt, Iterable<PreferencePair> previous) {
+  final byKey = {for (final p in previous) p.trainingKey: p};
+  for (final p in rebuilt) {
+    if (byKey[p.trainingKey] case final old?) {
+      p.status = old.status;
+      p.tags
+        ..clear()
+        ..addAll(old.tags);
+    }
+  }
+  return rebuilt;
+}
+
 /// The Preference Pairs of [t]: its training material ([trainingChosen]), the
 /// chosen side, against every response that finished (D47, D81). None without
 /// training material.

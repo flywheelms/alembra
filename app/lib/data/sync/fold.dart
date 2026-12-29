@@ -196,8 +196,9 @@ FoldedState fold(Iterable<SyncRecord> input) {
         final deletedAt = pairDeletedAt[p.id];
         if (deletedAt != null && madeBy.compareTo(deletedAt) < 0) continue;
         // A newer Refinement version or Distillation makes new pairs: an
-        // older review no longer applies.
-        if (reviews[p.id] case final r? when r.recordId.compareTo(madeBy) > 0) {
+        // older review no longer applies, unless it reviewed the same content
+        // (its content key matches, D87).
+        if (reviews[p.id] case final r? when r.recordId.compareTo(madeBy) > 0 || r.body['key'] == p.trainingKey) {
           final review = r.body;
           p.status = PairStatus.values.where((s) => s.name == review['status']).firstOrNull ?? p.status;
           p.tags
