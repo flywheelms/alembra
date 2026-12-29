@@ -763,16 +763,6 @@ class _SummaryBody extends StatelessWidget {
             ),
           ),
         ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            border: Border(top: BorderSide(color: theme.dividerColor)),
-          ),
-          child: Text(
-            'Model output: never training material. Highlight the elements you agree with to build your Refinement.',
-            style: theme.textTheme.labelSmall,
-          ),
-        ),
       ],
     );
   }

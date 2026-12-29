@@ -6,6 +6,7 @@
 import 'dart:convert';
 
 import 'package:alembra/data/mock/mock_knowledge_cloud.dart';
+import 'package:alembra/domain/consultation.dart';
 import 'package:alembra/domain/models.dart';
 import 'package:alembra/state/app_state.dart';
 import 'package:alembra/ui/links.dart';
@@ -405,6 +406,24 @@ void main() {
       expect(line(), '$listed of $total Consultations');
     });
 
+    testWidgets('Approve all approves every pair of a turn, then is disabled', (tester) async {
+      await pumpApp(tester, size: const Size(1600, 1600));
+      final state = appStateOf(tester);
+      final c = state.conversations.firstWhere((c) => c.turns.any((t) => state.pairsOf(t).length > 1));
+      final t = c.turns.firstWhere((t) => state.pairsOf(t).length > 1);
+      state.setPairStatus(state.pairsOf(t).first, PairStatus.excluded);
+      state.setView(AppView.consultation);
+      state.openDatasetFor(c.id);
+      await tester.pumpAndSettle();
+      final button = find.byKey(ValueKey('approve-all-${t.id}'));
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(state.pairsOf(t).every((p) => p.status == PairStatus.approved), isTrue);
+      expect(tester.widget<ButtonStyleButton>(button).onPressed, isNull);
+    });
+
     testWidgets('Delete turn asks first, then removes it from the consultation', (tester) async {
       await pumpApp(tester);
       final state = appStateOf(tester);
@@ -422,6 +441,28 @@ void main() {
       expect(c.turns, isNot(contains(t)));
       expect(find.byKey(ValueKey('dataset-turn-${t.id}')), findsNothing);
     });
+  });
+
+  test('rebuilt pairs keep their review when their content is unchanged', () {
+    PreferencePair pair(String chosen, {PairStatus status = PairStatus.pending, List<String>? tags}) => PreferencePair(
+      id: 'p',
+      turnId: 't',
+      prompt: 'Q',
+      chosen: chosen,
+      rejectedModelId: 'm',
+      rejected: 'R',
+      createdAt: DateTime(2027),
+      status: status,
+      tags: tags,
+    );
+    final old = pair('A', status: PairStatus.approved, tags: ['x']);
+    final same = keepReviews([pair('A')], [old]).single;
+    expect(same.status, PairStatus.approved);
+    expect(same.tags, ['x']);
+    expect(same.trainingKey, old.trainingKey);
+    final edited = keepReviews([pair('A, edited')], [old]).single;
+    expect(edited.status, PairStatus.pending);
+    expect(edited.trainingKey, isNot(old.trainingKey));
   });
 
   test('a tag is a field of its own: normalizeTag', () {

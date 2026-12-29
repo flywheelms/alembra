@@ -205,6 +205,11 @@ class PipelineDetail extends StatelessWidget {
                 ),
               Section(
                 title: 'Data',
+                titleAction: const HelpButton(
+                  key: Key('data-help'),
+                  tooltip: 'How the data is selected',
+                  dialog: DataHelpDialog(),
+                ),
                 child: _DataTags(model: m),
               ),
               Section(
@@ -239,6 +244,7 @@ class _DataTags extends StatelessWidget {
       for (final t in state.allConsultationTags)
         if (!chosen.contains(t)) t,
     ];
+    final next = state.pipelinePairs(m).length;
     final turns = state.pipelineTurns(m).length;
     final muted = Theme.of(context).textTheme.bodySmall;
     return Column(
@@ -282,7 +288,8 @@ class _DataTags extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           '${chosen.isEmpty ? 'All data' : 'Consultations tagged ${chosen.length == 1 ? chosen.single : 'with any of these'}'}: '
-          '${countOf(turns, 'turn')} with approved Preference Pairs.'
+          'the next run trains on ${countOf(next, 'approved Preference Pair')} not yet trained on, '
+          'from ${countOf(turns, 'turn')}.'
           '${available.isEmpty && chosen.isEmpty ? ' No consultation has a tag yet; add tags in the Dataset view.' : ''}',
           key: const Key('pipeline-data-count'),
           style: muted,
@@ -394,6 +401,11 @@ class _Checkpoints extends StatelessWidget {
       children: [
         Section(
           title: 'Checkpoints',
+          titleAction: const HelpButton(
+            key: Key('checkpoints-help'),
+            tooltip: 'What checkpoints mean',
+            dialog: CheckpointsHelpDialog(),
+          ),
           child: Column(
             children: [
               for (final c in state.checkpoints)
@@ -413,7 +425,12 @@ class _Checkpoints extends StatelessWidget {
         ),
         if (selected != null)
           Section(
-            title: 'Eval Gate · ${selected.version}',
+            title: 'Eval Gate result · ${selected.version}',
+            titleAction: const HelpButton(
+              key: Key('eval-gate-help'),
+              tooltip: 'What the Eval Gate result means',
+              dialog: EvalGateHelpDialog(),
+            ),
             trailing: const OpenQuestionBadge('Q8', tooltip: 'Eval Gate contents are open: Q8'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -437,6 +454,251 @@ class _Checkpoints extends StatelessWidget {
       ],
     );
   }
+}
+
+/// A ? beside a section heading that opens [dialog].
+class HelpButton extends StatelessWidget {
+  const HelpButton({super.key, required this.tooltip, required this.dialog});
+
+  final String tooltip;
+  final Widget dialog;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: tooltip,
+    visualDensity: VisualDensity.compact,
+    padding: EdgeInsets.zero,
+    constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+    icon: const Icon(Icons.help_outline, size: 18),
+    onPressed: () => showDialog<void>(context: context, builder: (_) => dialog),
+  );
+}
+
+/// A thorough explanation, topic by topic, with Close.
+class _HelpDialog extends StatelessWidget {
+  const _HelpDialog({super.key, required this.title, required this.topics, required this.closeKey});
+
+  final String title;
+  final List<(String, String)> topics;
+  final Key closeKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AlertDialog(
+      title: Text(title),
+      content: SizedBox(
+        width: 560,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (heading, body) in topics) ...[
+                Text(heading, style: theme.textTheme.titleSmall),
+                const SizedBox(height: 4),
+                Text(body, style: theme.textTheme.bodyMedium),
+                const SizedBox(height: 14),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [FilledButton(key: closeKey, onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+    );
+  }
+}
+
+/// What checkpoints are, how the Eval Gate decides which one serves, and how
+/// to roll back: opened by the ? beside Panel 3's Checkpoints heading.
+class CheckpointsHelpDialog extends StatelessWidget {
+  const CheckpointsHelpDialog({super.key});
+
+  static const topics = [
+    (
+      'What a checkpoint is',
+      'A checkpoint is a saved version of a model\'s trained weights. Every training run starts from the '
+          'active version and ends by saving a new one, numbered in order: v4, v5, v6, v7. Older checkpoints are '
+          'kept, so the model\'s history is never lost and any version that passed the Eval Gate can be used again.',
+    ),
+    (
+      'How a training run makes one',
+      'A run trains the model on its Training Pipeline\'s data: the turns with approved Preference Pairs in '
+          'the consultations its tags select, that it has not trained on before. Training is incremental: the '
+          'run continues from the active checkpoint, so it learns only what is new. It first teaches the model to answer as your Refinements (or, '
+          'without one, the Distilled Responses) do (QLoRA SFT), then to prefer the chosen answer over the '
+          'rejected one in each Preference Pair (DPO). The result is saved as a new checkpoint, which does not '
+          'answer anything until it passes the Eval Gate.',
+    ),
+    (
+      'The Eval Gate',
+      'Before a new checkpoint can serve, it is tested on held-out prompts: prompts set aside and never '
+          'trained on, so the test measures what the model learned rather than what it memorized. Its answers '
+          'are compared with the active checkpoint\'s, and its score is the share of comparisons it wins (the '
+          'held-out win rate). A checkpoint that passes becomes active at once; one that fails is kept, marked '
+          'rejected, and never serves. Exactly what the Eval Gate tests is still an open question (Q8).',
+    ),
+    (
+      'The active checkpoint',
+      'The active checkpoint is the version of the model that answers when you consult it. There is one per '
+          'model. The list marks it "active", and its Eval Gate shows how it scored.',
+    ),
+    (
+      'Reading the list',
+      'Each row shows the version, the base model it was trained from, its held-out win rate and how long '
+          'ago it was made. A shield with a tick means it passed the Eval Gate; a crossed shield means it '
+          'failed. Select a row to see its Eval Gate below: the base model, how many Preference Pairs it was '
+          'trained on, its win rate, the active checkpoint\'s win rate to compare, and the result.',
+    ),
+    (
+      'Rolling back',
+      'If a newer checkpoint turns out worse in use, select an older one that passed the Eval Gate and '
+          'choose "Make it active (rollback)". The model then answers with that version again. Nothing is '
+          'deleted: you can move forward again the same way. A rejected checkpoint cannot be made active.',
+    ),
+    (
+      'In this release',
+      'Training is not built yet, so runs are simulated and this list shows sample checkpoints, the same '
+          'for every model; Train now adds a sample checkpoint. Each model will have its own checkpoints once '
+          'training runs for real.',
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) => const _HelpDialog(
+    key: Key('checkpoints-help-dialog'),
+    title: 'What checkpoints mean',
+    topics: topics,
+    closeKey: Key('checkpoints-help-close'),
+  );
+}
+
+/// How a pipeline's Data selects what the next run trains on: opened by the ?
+/// beside Panel 3's Data heading.
+class DataHelpDialog extends StatelessWidget {
+  const DataHelpDialog({super.key});
+
+  static const topics = [
+    (
+      'Selecting consultations',
+      'Data is the selection criteria for consultations: which consultations this model is trained on. '
+          'With Tags set to All, every consultation counts, including ones deleted from the Consultations view '
+          'with their data kept. Choose one or more tags instead and only consultations carrying at least one '
+          'of them count. Tags are added and removed in the Dataset view.',
+    ),
+    (
+      'What in a consultation is used',
+      'Within the consultations selected, a run uses the approved Preference Pairs: the prompt, your '
+          'Refinement (or, without one, the Distilled Response of a training-eligible model) as the chosen '
+          'answer, and a model\'s response as the rejected one. Every pair starts pending and is approved or '
+          'excluded by you in the Dataset view, one at a time or with Approve all on a turn; only approved pairs '
+          'are trained on. A pair keeps its approval while its content is unchanged.',
+    ),
+    (
+      'Only what has not been trained on',
+      'Training is incremental: each run continues from the model\'s active checkpoint, which has already '
+          'learned from what earlier runs used, so that data is not processed again. The pipeline records '
+          'every pair it trains on by its content, and a run selects only approved pairs it has not trained on '
+          'yet. A model that has never been trained selects every approved pair that matches.',
+    ),
+    (
+      'What counts as new',
+      'A pair is new to the model when its content is: a turn added to an old consultation; a pair approved '
+          'after earlier runs, whatever the age of its turn; a Refinement edited after its turn was trained on, '
+          'which changes the chosen answer, once its pairs are approved again; a new Distillation; and an older '
+          'consultation that only matches after you change the tags. A pair already trained on, unchanged, is '
+          'never trained again.',
+    ),
+    (
+      'Data dates',
+      'A pair\'s data date is when its turn was made or, once refined, when its Refinement was last saved. '
+          'Last training run shows the oldest and newest data dates of what the run trained on.',
+    ),
+    (
+      'The count below the tags',
+      'The line under the tags shows what the next run would train on now: how many approved Preference '
+          'Pairs it has not trained on yet, and from how many turns.',
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) => const _HelpDialog(
+    key: Key('data-help-dialog'),
+    title: 'How the data is selected',
+    topics: topics,
+    closeKey: Key('data-help-close'),
+  );
+}
+
+/// What each row of the Eval Gate result means: opened by the ? beside its
+/// heading.
+class EvalGateHelpDialog extends StatelessWidget {
+  const EvalGateHelpDialog({super.key});
+
+  static const topics = [
+    (
+      'What the Eval Gate is',
+      'The Eval Gate is the test every new checkpoint must pass before it may answer your prompts. A training '
+          'run can make a model worse as well as better, for example by forgetting what it knew or by learning '
+          'from a few poor examples, so no checkpoint serves until it has shown, on prompts it has never seen, '
+          'that it is at least as good as the version serving now.',
+    ),
+    (
+      'Which checkpoint it shows',
+      'The heading names the checkpoint whose result this is, such as "Eval Gate result · v7". It is the '
+          'checkpoint selected in the Checkpoints list above: the newest one at first. Select another row to '
+          'see its result.',
+    ),
+    (
+      'Base model',
+      'The open-weight model the checkpoint was trained from, such as Qwen3 8B. Checkpoints trained from '
+          'different base models can still be compared, because the Eval Gate compares their answers, not '
+          'their weights.',
+    ),
+    (
+      'Trained on',
+      'How many Preference Pairs the checkpoint\'s training run used: the approved pairs in the data its '
+          'Training Pipeline selects. A large jump in win rate from very few pairs deserves a closer look.',
+    ),
+    (
+      'Held-out win rate',
+      'Held-out prompts are prompts set aside from training, so the model cannot simply have memorized their '
+          'answers. The checkpoint and the active checkpoint each answer them, and their answers are compared '
+          'in pairs. The win rate is the share of those comparisons the checkpoint wins: 0.71 means it won 71 '
+          'of every 100. When the selected checkpoint is not the active one, the active one\'s win rate is '
+          'shown below it to compare.',
+    ),
+    (
+      'Gate result',
+      'Passed means the checkpoint scored well enough to serve: when it was made, it became the active '
+          'checkpoint. "Failed — not promoted" means it did not: it is kept for the record, marked rejected, '
+          'and can never be made active.',
+    ),
+    (
+      'Rollback',
+      'When the selected checkpoint passed but is not active, a button below the result makes it active '
+          'again. Use it when a newer checkpoint turns out worse in use; nothing is deleted, so you can move '
+          'forward again the same way.',
+    ),
+    (
+      'Q8',
+      'The Q8 badge marks an open question: exactly what the Eval Gate tests, such as which prompts are held '
+          'out, how answers are compared and what win rate passes, is not decided yet.',
+    ),
+    (
+      'In this release',
+      'Training is not built yet, so these results are samples, the same for every model, and do not reflect '
+          'your data.',
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) => const _HelpDialog(
+    key: Key('eval-gate-help-dialog'),
+    title: 'What the Eval Gate result means',
+    topics: topics,
+    closeKey: Key('eval-gate-help-close'),
+  );
 }
 
 // ── The schedule, as Google Calendar's recurring event sets it ─────────────

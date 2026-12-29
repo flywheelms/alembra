@@ -97,6 +97,7 @@ void main() {
           newestTurnAt: DateTime(2027, 1, 3),
         ),
       );
+      first.updateModel(m, (x) => x.trainedPairKeys = {'k2', 'k1'});
 
       final second = AppState(fastServices(firestore: db));
       await second.load();
@@ -106,17 +107,20 @@ void main() {
       expect(llama.trainingTags, ['geography', 'spain']);
       expect(llama.lastTrainingRun?.oldestTurnAt, DateTime(2026, 12, 1));
       expect(llama.lastTrainingRun?.newestTurnAt, DateTime(2027, 1, 3));
+      expect(llama.trainedPairKeys, {'k1', 'k2'});
 
       final old = rosterModelToDoc(llama, order: 0)
         ..remove(RosterFields.trainingMode)
         ..remove(RosterFields.trainingSchedule)
         ..remove(RosterFields.trainingTags)
-        ..remove(RosterFields.lastTrainingRun);
+        ..remove(RosterFields.lastTrainingRun)
+        ..remove(RosterFields.trainedPairs);
       final read = rosterModelFromDoc('old', old);
       expect(read.trainingMode, TrainingMode.off);
       expect(read.trainingSchedule.label, 'Daily at 2:00 AM');
       expect(read.trainingTags, isEmpty);
       expect(read.lastTrainingRun, isNull);
+      expect(read.trainedPairKeys, isEmpty);
       expect(rosterModelFromDoc('odd', {...old, RosterFields.trainingMode: 'batch'}).trainingMode, TrainingMode.off);
     },
   );

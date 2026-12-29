@@ -3,7 +3,10 @@
 /// Vocabulary follows docs/CoreLexicon.md.
 library;
 
+import 'dart:convert';
 import 'dart:math';
+
+import 'package:crypto/crypto.dart';
 
 import 'distillation.dart';
 export 'distillation.dart';
@@ -120,6 +123,7 @@ class RosterModel {
     RecurrenceRule? trainingSchedule,
     List<String>? trainingTags,
     this.lastTrainingRun,
+    Set<String>? trainedPairKeys,
     this.source,
     this.providerModelId,
     this.fileSizeBytes,
@@ -129,7 +133,8 @@ class RosterModel {
     this.deviceName,
   }) : keepAlive = keepAlive ?? (llmType == LlmType.onDevice ? defaultKeepAlive : null),
        trainingSchedule = trainingSchedule ?? RecurrenceRule.nightly(DateTime.now()),
-       trainingTags = trainingTags ?? [];
+       trainingTags = trainingTags ?? [],
+       trainedPairKeys = trainedPairKeys ?? {};
 
   /// Ollama's own default: unload after five idle minutes.
   static const defaultKeepAlive = '5m';
@@ -176,6 +181,10 @@ class RosterModel {
 
   /// Its last training run, if it has had one.
   TrainingRun? lastTrainingRun;
+
+  /// The [PreferencePair.trainingKey]s of every pair it has been trained on,
+  /// over all its runs (D86).
+  Set<String> trainedPairKeys;
 
   /// Whether this model is being trained on captured data now.
   bool get isTraining => llmType.isKnowledgeCloud && trainingMode != TrainingMode.off;
@@ -643,6 +652,14 @@ class PreferencePair {
   final DateTime createdAt;
   PairStatus status;
   final List<String> tags;
+
+  /// Identifies this pair's training content: the same prompt, chosen and
+  /// rejected text always give the same key, on every device and platform,
+  /// and any change to them gives a new one. A Training Pipeline records the
+  /// keys it has trained on (D86), so a pair is trained once, and again only
+  /// when its content changes.
+  String get trainingKey =>
+      sha256.convert(utf8.encode('$prompt\u0000$chosen\u0000$rejected')).toString().substring(0, 32);
 }
 
 /// A trained model checkpoint.

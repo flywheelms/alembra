@@ -263,8 +263,9 @@ class RecurrenceRule {
   }
 }
 
-/// A model's last training run: when it ran, and the span of the turns
-/// whose data it trained on (null when it had none).
+/// A model's last training run: when it ran, and the span of the data dates
+/// of what it trained on (null when it had none). A pair's data date is when
+/// its turn was made or, once refined, when its Refinement was last saved.
 class TrainingRun {
   const TrainingRun({required this.at, this.oldestTurnAt, this.newestTurnAt});
 

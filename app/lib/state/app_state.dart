@@ -3231,9 +3231,10 @@ class AppState extends ChangeNotifier {
   /// Distilled Response (D81), the chosen side, against every response that
   /// finished. A turn with neither has none.
   void _rebuildPairsFor(Turn t) {
+    final previous = pairsOf(t);
     pairs
       ..removeWhere((p) => p.turnId == t.id)
-      ..insertAll(0, preferencePairsFor(t));
+      ..insertAll(0, keepReviews(preferencePairsFor(t), previous));
   }
 
   /// Display name for a model, respecting Blind Mode.
@@ -3356,6 +3357,16 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Approves every Preference Pair of [t] not yet approved.
+  void approveAllPairs(Turn t) {
+    for (final p in pairsOf(t)) {
+      if (p.status == PairStatus.approved) continue;
+      p.status = PairStatus.approved;
+      _persist((store) => store.updatePair(p));
+    }
+    notifyListeners();
+  }
+
   void deletePair(PreferencePair p) {
     pairs.remove(p);
     _persist((store) => store.deletePair(p.id));
@@ -3437,19 +3448,37 @@ class AppState extends ChangeNotifier {
   void setTrainingTags(RosterModel m, List<String> tags) =>
       updateModel(m, (x) => x.trainingTags = {for (final t in tags) Conversation.normalizeTag(t)}.toList()..sort());
 
-  /// The turns [m]'s pipeline trains on: those with an approved Preference
-  /// Pair, in consultations carrying any of its tags (every consultation when
-  /// it has none), kept ones included.
-  List<Turn> pipelineTurns(RosterModel m) {
-    final approved = {
-      for (final p in pairs)
-        if (p.status == PairStatus.approved && p.turnId != null) p.turnId,
-    };
-    return [
+  /// The Preference Pairs [m]'s next run trains on: the approved ones, not
+  /// on sample responses, in consultations carrying any of its tags (every
+  /// consultation when it has none), kept ones included, that it has not
+  /// trained on yet. Training is incremental (D86): each run continues from
+  /// the active checkpoint, and the pipeline records what it trained on by
+  /// content ([PreferencePair.trainingKey]), so a pair is trained once, and
+  /// again only when its content changes, such as an edited Refinement.
+  List<PreferencePair> pipelinePairs(RosterModel m) {
+    final turnIds = {
       for (final c in [...conversations, ...keptConsultations])
         if (m.trainingTags.isEmpty || c.tags.any(m.trainingTags.contains))
-          for (final t in c.turns)
-            if (approved.contains(t.id)) t,
+          for (final t in c.turns) t.id,
+    };
+    return [
+      for (final p in pairs)
+        if (p.status == PairStatus.approved &&
+            !p.sample &&
+            turnIds.contains(p.turnId) &&
+            !m.trainedPairKeys.contains(p.trainingKey))
+          p,
+    ];
+  }
+
+  /// The turns [m]'s next run trains on: those with a pair in
+  /// [pipelinePairs].
+  List<Turn> pipelineTurns(RosterModel m) {
+    final ids = {for (final p in pipelinePairs(m)) p.turnId};
+    return [
+      for (final c in [...conversations, ...keptConsultations])
+        for (final t in c.turns)
+          if (ids.contains(t.id)) t,
     ];
   }
 
@@ -3460,7 +3489,7 @@ class AppState extends ChangeNotifier {
     m ??= selectedPipeline;
     if (training || m == null || !m.isTraining) return;
     final target = m;
-    final turns = pipelineTurns(target);
+    final batch = pipelinePairs(target);
     training = true;
     trainingModelId = target.id;
     losses = [];
@@ -3473,15 +3502,15 @@ class AppState extends ChangeNotifier {
       onDone: () {
         training = false;
         trainingModelId = null;
-        final times = [for (final t in turns) t.createdAt]..sort();
-        updateModel(
-          target,
-          (x) => x.lastTrainingRun = TrainingRun(
+        final times = [for (final p in batch) p.createdAt]..sort();
+        updateModel(target, (x) {
+          x.lastTrainingRun = TrainingRun(
             at: DateTime.now(),
             oldestTurnAt: times.firstOrNull,
             newestTurnAt: times.lastOrNull,
-          ),
-        );
+          );
+          x.trainedPairKeys = {...x.trainedPairKeys, for (final p in batch) p.trainingKey};
+        });
         final next = Checkpoint(
           version: 'v${checkpoints.length + 4}',
           baseModel: target.name,

@@ -105,11 +105,14 @@ class OpenQuestionBadge extends StatelessWidget {
 
 /// A titled card section inside Panel 3.
 class Section extends StatelessWidget {
-  const Section({super.key, required this.title, required this.child, this.trailing});
+  const Section({super.key, required this.title, required this.child, this.trailing, this.titleAction});
 
   final String title;
   final Widget child;
   final Widget? trailing;
+
+  /// A small action immediately right of the title, such as a help button.
+  final Widget? titleAction;
 
   @override
   Widget build(BuildContext context) {
@@ -128,7 +131,14 @@ class Section extends StatelessWidget {
           children: [
             Row(
               children: [
-                Expanded(child: Text(title, style: theme.textTheme.titleSmall)),
+                if (titleAction == null)
+                  Expanded(child: Text(title, style: theme.textTheme.titleSmall))
+                else ...[
+                  Flexible(child: Text(title, style: theme.textTheme.titleSmall)),
+                  const SizedBox(width: 2),
+                  titleAction!,
+                  const Spacer(),
+                ],
                 ?trailing,
               ],
             ),

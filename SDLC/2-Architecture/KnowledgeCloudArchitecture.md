@@ -13,7 +13,7 @@
 Every **Roster Consultation** follows the same human-in-the-loop flywheel:
 1. One prompt fans out in parallel across the user's **Active Roster** (any mix of **Frontier Models**, **On Device Knowledge Cloud**, **Personal Knowledge Cloud**, and **Shared Knowledge Cloud** models).
 2. A **Distillation Model** (any healthy model the user picks for the turn, often their own Knowledge Cloud LLM, seeing only blind labels `A, B, C...`; D67) analyzes the responses and writes a **Distillation** of their strongest elements.
-3. The **Human in the Loop (HITL)** highlights elements from any response or the Distillation and edits them in place into a **Refinement** containing **Refined Knowledge**—along with a detailed **Contribution Record**.
+3. The **Human in the Loop (HITL)** refines the Distillation, drawing on any response, into a **Refinement** containing **Refined Knowledge**.
 4. **Capture is always on and decoupled from training (D36).** Every consultation, Refinement version, Contribution Record, and derived `(prompt, chosen, rejected)` **Preference Pair** is stored in the user's own **Google Drive** (the durable **Preference Store**), with a complete offline-capable local copy on every device.
 5. **Continual Training** learns from approved Refinements via **QLoRA SFT + DPO** (Unsloth) through an automated **Eval Gate** into the user's chosen Knowledge Cloud model(s)—on a **GPU workstation**, in **Google Cloud Platform (GCP)**, or both simultaneously (D35).
 
@@ -642,7 +642,7 @@ sequenceDiagram
     User->>CGW: POST /consultation/distillation with the Distillation Configuration version (or LGW chat for an On Device Distillation Model)
     CGW-->>User: Distillation tab (Agree, Differ, Likely Errors, Strongest Elements, Draft)
 
-    User->>User: Highlight spans across Models & Distillation -> edit Refinement tab
+    User->>User: Write the Refinement in the Refinement tab
     User->>Drive: Save refinement.saved (SFT + derived DPO Preference Pairs + Contribution Record)
 
     par Decoupled Continual Training (D35, D36)
