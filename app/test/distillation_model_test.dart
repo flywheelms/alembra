@@ -53,7 +53,7 @@ void main() {
     final first = state.selectedTurn!;
     await waitForStreams(state);
     expect(first.summaryModelId, state.distillationModel!.id);
-    expect(first.summaryTemplateVersion, '1.0');
+    expect(first.summaryTemplateVersion, '1.1');
 
     // Picking Claude for the next turn: it distills that turn, and the first keeps its own.
     final before = first.summaryModelId;
@@ -125,21 +125,21 @@ void main() {
 
   test('each Save keeps a new minor version; Raise major starts the next major (D69)', () async {
     final state = await healthyState();
-    expect(state.distillationConfig.latest.label, '1.0');
+    expect(state.distillationConfig.latest.label, '1.1');
     expect(await state.saveDistillation(), isNotNull, reason: 'nothing to save');
 
     state.editDistillation((c) => c.texts[DistillationSection.persona] = 'You distill briefly.');
     expect(state.unsavedDistillationSections, {DistillationSection.persona});
     expect(await state.saveDistillation(), isNull);
-    expect(state.distillationConfig.latest.label, '1.1');
+    expect(state.distillationConfig.latest.label, '1.2');
     expect(state.unsavedDistillationSections, isEmpty);
 
     state.editDistillation((c) => c.temperature = 0.4);
     expect(await state.saveDistillation(major: true), isNull);
-    expect(state.distillationConfig.versions.map((v) => v.label), ['1.0', '1.1', '2.0']);
+    expect(state.distillationConfig.versions.map((v) => v.label), ['1.0', '1.1', '1.2', '2.0']);
     // Every version is kept as it was saved.
-    expect(state.distillationConfig.version('1.0')!.content.temperature, 0.2);
-    expect(state.distillationConfig.version('1.1')!.content.texts[DistillationSection.persona], 'You distill briefly.');
+    expect(state.distillationConfig.version('1.1')!.content.temperature, 0.2);
+    expect(state.distillationConfig.version('1.2')!.content.texts[DistillationSection.persona], 'You distill briefly.');
   });
 
   test('an edit back to the latest version leaves no draft; Discard forgets one', () async {
@@ -160,15 +160,15 @@ void main() {
     state.editDistillation((c) => c.texts[DistillationSection.outputContract] = 'Answer in one line.');
     expect(state.distillationSaveProblem, isNotNull);
     expect(await state.saveDistillation(), isNotNull);
-    expect(state.distillationConfig.latest.label, '1.0');
+    expect(state.distillationConfig.latest.label, '1.1');
   });
 
   test('restoring an older version saves it as the next version', () async {
     final state = await healthyState();
     state.editDistillation((c) => c.name = 'Brief');
     await state.saveDistillation();
-    state.restoreDistillationVersion('1.0');
-    expect(state.distillationConfig.latest.label, '1.2');
+    state.restoreDistillationVersion('1.1');
+    expect(state.distillationConfig.latest.label, '1.3');
     expect(state.distillationConfig.latest.content.name, 'Standard');
   });
 
@@ -180,7 +180,7 @@ void main() {
     state.sendPrompt('Compare these');
     final turn = state.selectedTurn!;
     await waitForStreams(state);
-    expect(turn.summaryTemplateVersion, '1.1');
+    expect(turn.summaryTemplateVersion, '1.2');
     expect(state.distillationVersionPickedFor(turn), isNull);
     state.setDistillationVersion(turn, '1.0');
     await waitForStreams(state);
@@ -195,7 +195,7 @@ void main() {
     final config = AppConfig(distillationModelId: 'claude', distillation: distillation);
     final back = appConfigFromDoc(appConfigToDoc(config));
     expect(back.distillationModelId, 'claude');
-    expect(back.distillation.versions.map((v) => v.label), ['1.0', '1.1']);
+    expect(back.distillation.versions.map((v) => v.label), ['1.0', '1.1', '1.2']);
     expect(back.distillation.latest.content.name, 'Brief');
     expect(back.distillation.latest.content.temperature, 0.3);
     expect(back.distillation.latest.content.sameAs(distillation.latest.content), isTrue);
@@ -206,7 +206,54 @@ void main() {
       ..remove('distillationModelId');
     final defaults = appConfigFromDoc(old);
     expect(defaults.distillationModelId, isNull);
-    expect(defaults.distillation.latest.label, '1.0');
+    expect(defaults.distillation.latest.label, '1.1');
+  });
+
+  test('1.1 asks for a complete Distilled Response; 1.0 is kept as it was (D95)', () {
+    final c = DistillationConfiguration();
+    expect(c.versions.map((v) => v.label), ['1.0', '1.1']);
+    final v1 = c.version('1.0')!.content;
+    final v11 = c.latest.content;
+    expect(v11.sameAs(DistillationContent()), isTrue);
+    expect(v1.sameAs(v11), isFalse);
+    for (final s in [DistillationSection.taskDirective, DistillationSection.synthesis]) {
+      expect(v11.texts[s], isNot(v1.texts[s]));
+    }
+    expect(v11.texts[DistillationSection.synthesis], contains('Complete, not minimal'));
+    expect(v11.texts[DistillationSection.taskDirective], contains('Inventory what each response adds'));
+    expect(v1.texts[DistillationSection.synthesis], isNot(contains('Complete, not minimal')));
+    expect(
+      v1.texts[DistillationSection.outputContract],
+      contains('The standalone answer, written only after O1–O5.\n'),
+    );
+    expect(v11.texts[DistillationSection.outputContract], contains('carries in every contribution O4 lists'));
+    for (final content in [v1, v11]) {
+      for (final s in DistillationSection.values) {
+        expect(content.problemIn(s), isNull, reason: '$s');
+      }
+    }
+  });
+
+  test('a saved configuration still on the built-in 1.0 gets 1.1; an edited one is left alone (D95)', () {
+    Map<String, Object?> saved(List<DistillationContent> contents) => {
+      'versions': [
+        for (final (i, c) in contents.indexed)
+          DistillationVersion(major: 1, minor: i, savedAt: DateTime(2026, 12, 26), content: c).toJson(),
+      ],
+    };
+    final upgraded = DistillationConfiguration.fromJson(saved([DistillationContent.v1()]));
+    expect(upgraded.versions.map((v) => v.label), ['1.0', '1.1']);
+    expect(upgraded.latest.content.sameAs(DistillationContent()), isTrue);
+
+    final edited = DistillationConfiguration.fromJson(
+      saved([DistillationContent.v1(), DistillationContent(name: 'Mine')]),
+    );
+    expect(edited.versions.map((v) => v.label), ['1.0', '1.1']);
+    expect(edited.latest.content.name, 'Mine');
+
+    // Loading again adds nothing more.
+    final again = DistillationConfiguration.fromJson(upgraded.toJson());
+    expect(again.versions.map((v) => v.label), ['1.0', '1.1']);
   });
 
   test('settings saved before D69 become a version of the configuration', () {
@@ -305,7 +352,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const Key('distillation-version-label')), findsOneWidget);
-    expect(find.textContaining('Version 1.0 · Latest'), findsOneWidget);
+    expect(find.textContaining('Version 1.1 · Latest'), findsOneWidget);
 
     // Save is enabled only by a change.
     IconButton save() => tester.widget<IconButton>(find.byKey(const Key('distillation-save')));
@@ -323,7 +370,7 @@ void main() {
     expect(find.byKey(const ValueKey('distillation-unsaved-taskDirective')), findsOneWidget);
     await tester.tap(find.byKey(const Key('distillation-save')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Version 1.1 · Latest'), findsOneWidget);
+    expect(find.textContaining('Version 1.2 · Latest'), findsOneWidget);
     expect(
       state.distillationConfig.latest.content.texts[DistillationSection.taskDirective],
       'Distill in one paragraph.',

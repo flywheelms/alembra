@@ -182,7 +182,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('summary-body')), findsOneWidget);
     expect(find.byKey(const Key('distilled-response')), findsOneWidget);
-    expect(find.byKey(const Key('distillation-audit')), findsOneWidget);
+    // The tab holds only the Distilled Response, never the audit (D95).
+    expect(find.text('How this was distilled'), findsNothing);
+    expect(
+      tester.widget<SelectableText>(find.byKey(const Key('distilled-response'))).data,
+      isNot(contains('Audit of Each Response')),
+    );
     expect(find.byKey(const ValueKey('response-done')), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('section-models')));

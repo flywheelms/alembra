@@ -784,21 +784,6 @@ class _SummaryBody extends StatelessWidget {
                     ),
                   ),
                 ],
-                if (parts != null && parts.audit.isNotEmpty)
-                  Theme(
-                    data: theme.copyWith(dividerColor: Colors.transparent),
-                    child: ExpansionTile(
-                      key: const Key('distillation-audit'),
-                      tilePadding: EdgeInsets.zero,
-                      title: Text('How this was distilled', style: theme.textTheme.titleSmall),
-                      subtitle: Text(
-                        'The claims, agreements, conflicts and gaps the Distillation Model found',
-                        style: theme.textTheme.bodySmall,
-                      ),
-                      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [SelectableText(parts.audit, style: body)],
-                    ),
-                  ),
               ],
             ),
           ),
