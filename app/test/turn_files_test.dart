@@ -10,10 +10,13 @@ import 'package:alembra/data/mock/mock_repositories.dart';
 import 'package:alembra/data/repositories.dart';
 import 'package:alembra/domain/consultation.dart';
 import 'package:alembra/domain/models.dart';
+import 'package:alembra/platform/paste_image.dart';
 import 'package:alembra/state/app_state.dart';
+import 'package:crypto/crypto.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'app_state_test.dart' show loadedState, waitForStreams;
@@ -127,6 +130,103 @@ void main() {
       await state.addPendingFiles([('dot.png', png)]);
       expect(state.blindToPendingImages, isNotEmpty);
       expect(state.blindToPendingImages.every((m) => !state.seesImages(m)), isTrue);
+    });
+
+    test('the Distillation Model gets the images only when it can see them (D93)', () async {
+      final state = await loadedState();
+      await state.checkAllHealth();
+      await state.checkDeviceReadiness();
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      final gateway = state.services.gateway as MockGatewayClient;
+      for (final (model, sees) in [('gemma-12b', true), ('qwen-coder', false)]) {
+        state.newConversation();
+        await state.addPendingFiles([('dot.png', png)]);
+        state.sendPrompt('What is this?');
+        final turn = state.selectedTurn!;
+        state.setDistillationModel(turn, model);
+        await waitForStreams(state);
+        expect(turn.summaryModelId, model);
+        final request = gateway.distillationRequests.last;
+        expect(request.images, sees ? [base64Encode(png)] : isEmpty, reason: model);
+        expect(request.userMessage, contains('<image name="dot.png"/>'));
+      }
+    });
+
+    test('a Distillation Model that can see is given room for the images (D93)', () async {
+      final state = await loadedState();
+      await state.checkAllHealth();
+      await state.checkDeviceReadiness();
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      state.newConversation();
+      await state.addPendingFiles([('dot.png', png), ('dot2.png', png)]);
+      state.sendPrompt('What are these?');
+      final turn = state.selectedTurn!;
+      await waitForStreams(state);
+      final gemma = state.modelById('gemma-12b')!;
+      final qwen = state.modelById('qwen-coder')!;
+      expect(
+        state.distillationTokensFor(turn, gemma) - state.distillationTokensFor(turn, qwen),
+        2 * DistillationRequest.imageTokens,
+      );
+      expect(state.distillationTokensFor(turn), state.distillationTokensFor(turn, qwen));
+    });
+
+    test('the composer names a Distillation Model that cannot see the images', () async {
+      final state = await loadedState();
+      await state.checkAllHealth();
+      await state.checkDeviceReadiness();
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      state.newConversation();
+      state.sendPrompt('First');
+      state.setDistillationModel(state.selectedTurn!, 'qwen-coder');
+      await waitForStreams(state);
+      await state.addPendingFiles([('dot.png', png)]);
+      expect(state.blindToPendingImages.map((m) => m.id), contains('qwen-coder'));
+    });
+
+    test('Preference Pairs and the training export carry the images (D93)', () {
+      final turn = Turn(
+        id: 't1',
+        prompt: 'What is this?',
+        createdAt: DateTime(2026, 12, 29),
+        files: [TurnFile(name: 'dot.png', kind: TurnFileKind.image, image: base64Encode(png), mimeType: 'image/png')],
+        responses: [
+          ModelResponse(modelId: 'm1', blindLabel: 'A')
+            ..text = 'A square'
+            ..status = ResponseStatus.done,
+        ],
+      )..refinementVersions.add(Refinement(text: 'A single dot.', savedAt: DateTime(2026, 12, 29)));
+      final pair = preferencePairsFor(turn).single;
+      final uri = 'data:image/png;base64,${base64Encode(png)}';
+      expect(pair.images, [uri]);
+      expect(pairToTrainingJson(pair), {
+        'prompt': '<image name="dot.png"/>\n\nWhat is this?',
+        'chosen': 'A single dot.',
+        'rejected': 'A square',
+        'images': [uri],
+      });
+      expect(pairFromJson(pairToJson(pair)).images, [uri]);
+      expect(pairFromJson(pairToJson(pair)).trainingKey, pair.trainingKey);
+
+      // The images are part of the training content; a pair without any keeps
+      // the key it always had.
+      final plain = PreferencePair(
+        id: 'p',
+        prompt: pair.prompt,
+        chosen: pair.chosen,
+        rejectedModelId: 'm1',
+        rejected: pair.rejected,
+        createdAt: DateTime(2026, 12, 29),
+      );
+      expect(plain.trainingKey, isNot(pair.trainingKey));
+      expect(
+        plain.trainingKey,
+        sha256
+            .convert(utf8.encode('${plain.prompt}\u0000${plain.chosen}\u0000${plain.rejected}'))
+            .toString()
+            .substring(0, 32),
+      );
+      expect(pairToTrainingJson(plain).containsKey('images'), isFalse);
     });
 
     test('images and PDFs are stored with the turn', () {
@@ -259,6 +359,88 @@ void main() {
       expect(state.pendingFiles.map((f) => (f.name, f.text)), [('dropped.md', 'Dropped notes')]);
       expect(find.textContaining('folder is a folder'), findsOneWidget);
       expect(find.text('Drop files to add them to this turn'), findsNothing);
+    });
+
+    group('pasting an image (D94)', () {
+      // A 1×1 PNG, and a 1×1 24-bit BMP as the Windows clipboard gives.
+      final png = base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==',
+      );
+      final bmp = Uint8List.fromList([
+        0x42, 0x4d, 58, 0, 0, 0, 0, 0, 0, 0, 54, 0, 0, 0, // file header
+        40, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 24, 0, 0, 0, 0, 0, 4, 0, 0, 0, // info header
+        0x13, 0x0b, 0, 0, 0x13, 0x0b, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0x00, 0x00, 0xff, 0x00, // one red pixel, padded to four bytes
+      ]);
+
+      String? clipboardText;
+      Uint8List? clipboardPicture;
+      setUp(() {
+        clipboardText = null;
+        clipboardPicture = null;
+        final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          if (call.method == 'Clipboard.getData') return clipboardText == null ? null : {'text': clipboardText};
+          if (call.method == 'Clipboard.hasStrings') return {'value': clipboardText != null};
+          return null;
+        });
+        messenger.setMockMethodCallHandler(
+          const MethodChannel('pasteboard'),
+          (call) async => call.method == 'image' ? clipboardPicture : null,
+        );
+      });
+      tearDown(() {
+        final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        messenger.setMockMethodCallHandler(SystemChannels.platform, null);
+        messenger.setMockMethodCallHandler(const MethodChannel('pasteboard'), null);
+      });
+
+      testWidgets('a PNG, JPEG or GIF is kept; another image becomes a PNG; anything else is refused', (tester) async {
+        await tester.runAsync(() async {
+          expect(await pastedImage(png, 'a'), ('a.png', png));
+          final (name, converted) = (await pastedImage(bmp, 'b'))!;
+          expect(name, 'b.png');
+          expect(converted.sublist(0, 4), [0x89, 0x50, 0x4e, 0x47]);
+          expect(await pastedImage(Uint8List.fromList(utf8.encode('not an image')), 'c'), isNull);
+        });
+        expect(pastedImageName(DateTime(2026, 12, 29, 9, 5, 7)), 'Pasted image 09.05.07');
+        expect(pastedImageName(DateTime(2026, 12, 29, 9, 5, 7), 1), 'Pasted image 09.05.07-2');
+      });
+
+      Future<void> paste(WidgetTester tester) async {
+        await tester.tap(find.byKey(const Key('composer')));
+        await tester.pump();
+        await tester.runAsync(() async {
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+          await tester.sendKeyEvent(LogicalKeyboardKey.keyV);
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        });
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('Ctrl+V adds the clipboard\'s image to the turn, as a PNG', (tester) async {
+        await pumpApp(tester, size: const Size(1600, 1200));
+        final state = appStateOf(tester);
+        clipboardPicture = bmp;
+        await paste(tester);
+        final file = state.pendingFiles.single;
+        expect(file.kind, TurnFileKind.image);
+        expect(file.name, startsWith('Pasted image '));
+        expect(file.name, endsWith('.png'));
+        expect(file.mimeType, 'image/png');
+        expect(tester.widget<TextField>(find.byKey(const Key('composer'))).controller!.text, isEmpty);
+      });
+
+      testWidgets('Ctrl+V with text on the clipboard pastes the text', (tester) async {
+        await pumpApp(tester, size: const Size(1600, 1200));
+        final state = appStateOf(tester);
+        clipboardText = 'Pasted words';
+        clipboardPicture = png;
+        await paste(tester);
+        expect(state.pendingFiles, isEmpty);
+        expect(tester.widget<TextField>(find.byKey(const Key('composer'))).controller!.text, 'Pasted words');
+      });
     });
 
     testWidgets('the chips sit just above the prompt', (tester) async {

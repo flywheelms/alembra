@@ -2761,10 +2761,15 @@ class AppState extends ChangeNotifier {
     _ => false,
   };
 
-  /// The Active Roster's models that cannot see the next turn's images: they
-  /// get only the images' names.
-  List<RosterModel> get blindToPendingImages =>
-      pendingFiles.any((f) => f.isImage) ? [...consultRoster.where((m) => !seesImages(m))] : const [];
+  /// The Active Roster's models that cannot see the next turn's images, and
+  /// the Distillation Model when it cannot either (D93): they get only the
+  /// images' names.
+  List<RosterModel> get blindToPendingImages {
+    if (!pendingFiles.any((f) => f.isImage)) return const [];
+    final blind = [...consultRoster.where((m) => !seesImages(m))];
+    if (distillationModel case final d? when !seesImages(d) && !blind.contains(d)) blind.add(d);
+    return blind;
+  }
 
   /// Removes [file] from the next turn.
   void removePendingFile(TurnFile file) {
@@ -3044,16 +3049,17 @@ class AppState extends ChangeNotifier {
   }
 
   /// The context window [turn]'s Distillation needs: its request and the
-  /// output budget.
-  int distillationTokensFor(Turn turn) {
+  /// output budget, and its images when [model] can see them (D93).
+  int distillationTokensFor(Turn turn, [RosterModel? model]) {
     final content = _distillationContentFor(turn);
-    return _distillationRequest(turn, content).estimatedInputTokens + content.maxOutputTokens;
+    final images = model != null && seesImages(model);
+    return _distillationRequest(turn, content, images: images).estimatedInputTokens + content.maxOutputTokens;
   }
 
   /// The context window to give [m] so that it can distill [turn], or null
   /// when its window already holds it or none that fits the GPU does.
   int? distillationContextWindowFor(RosterModel m, Turn turn) {
-    final needed = distillationTokensFor(turn);
+    final needed = distillationTokensFor(turn, m);
     if (m.contextWindow >= needed) return null;
     return contextWindowAtLeast(m, needed);
   }
@@ -3061,10 +3067,9 @@ class AppState extends ChangeNotifier {
   /// The other models that could distill [turn]: candidates whose context
   /// window can hold it.
   List<RosterModel> otherDistillationModelsFor(Turn turn) {
-    final needed = distillationTokensFor(turn);
     return [
       for (final m in distillationCandidates)
-        if (m.id != turn.summaryModelId && reachableContextWindow(m) >= needed) m,
+        if (m.id != turn.summaryModelId && reachableContextWindow(m) >= distillationTokensFor(turn, m)) m,
     ];
   }
 
@@ -3102,7 +3107,7 @@ class AppState extends ChangeNotifier {
     final model = modelById(modelId);
     if (model == null || !distillationCandidates.contains(model)) return;
     _rememberDistillationModel(modelId);
-    fitContextWindow(model, atLeast: distillationTokensFor(turn));
+    fitContextWindow(model, atLeast: distillationTokensFor(turn, model));
     if (turn.summaryModelId == modelId && turn.summaryStatus != ResponseStatus.error) return;
     turn.summaryModelId = modelId;
     _distillAgain(turn);
@@ -3202,8 +3207,9 @@ class AppState extends ChangeNotifier {
   /// The request [content] makes for [turn] (§ 1.2 of the specification):
   /// finished responses only, in an order shuffled by the turn's id, so the
   /// same turn is always presented the same way. With [budget] characters,
-  /// each response is cut to its share, with a banner (C7).
-  DistillationRequest _distillationRequest(Turn turn, DistillationContent content, {int? budget}) {
+  /// each response is cut to its share, with a banner (C7). With [images], a
+  /// Distillation Model that can see gets the turn's images (D93).
+  DistillationRequest _distillationRequest(Turn turn, DistillationContent content, {int? budget, bool images = false}) {
     final done = {
       for (final r in turn.responses)
         if (r.status == ResponseStatus.done && r.text.isNotEmpty) r.blindLabel: r.text,
@@ -3224,6 +3230,7 @@ class AppState extends ChangeNotifier {
       priorTurns: _priorTurnsOf(turn),
       order: order,
       failed: turn.responses.where((r) => r.status == ResponseStatus.error).length,
+      images: images ? turn.images : const [],
     );
   }
 
@@ -3279,14 +3286,20 @@ class AppState extends ChangeNotifier {
         (turn.requestedTemplateVersion == null ? null : configuration.version(turn.requestedTemplateVersion!)) ??
         configuration.latest;
     final content = version.content;
-    var request = _distillationRequest(turn, content);
+    final sees = seesImages(model);
+    var request = _distillationRequest(turn, content, images: sees);
     fitContextWindow(model, atLeast: request.estimatedInputTokens + content.maxOutputTokens);
     // What fits: the model's context window less the output budget (C7).
     final room = model.contextWindow - content.maxOutputTokens;
     if (request.estimatedInputTokens > room) {
       if (content.overflow == OverflowPolicy.truncateWithBanner && room > 0) {
-        final fixed = _distillationRequest(turn, content, budget: 0).estimatedInputTokens;
-        request = _distillationRequest(turn, content, budget: ((room - fixed) * 4).clamp(0, 1 << 30).toInt());
+        final fixed = _distillationRequest(turn, content, budget: 0, images: sees).estimatedInputTokens;
+        request = _distillationRequest(
+          turn,
+          content,
+          budget: ((room - fixed) * 4).clamp(0, 1 << 30).toInt(),
+          images: sees,
+        );
       } else {
         turn.summaryModelId = model.id;
         return fail(

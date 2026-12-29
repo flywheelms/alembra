@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../domain/models.dart';
+import '../../platform/paste_image.dart';
 import '../../platform/pick_files.dart';
 import '../../platform/speech_input.dart';
 import '../../state/app_state.dart';
@@ -1643,11 +1644,24 @@ class _ComposerState extends State<_Composer> {
   final _controller = TextEditingController();
   late final _voice = VoiceInput(_controller);
 
+  /// The AppState of the latest build, for pastes that arrive between builds.
+  AppState? _state;
+
+  /// Stops the web's paste listener.
+  late final void Function() _stopPasteListening;
+
   @override
   void initState() {
     super.initState();
     // Consult follows the prompt's length as it is typed or dictated.
     _controller.addListener(_promptChanged);
+    // On the web, pasted images arrive with the browser's paste event (D94).
+    _stopPasteListening = listenForPastedImages(
+      () => mounted && (WorkbenchFocus.maybeOf(context)?.composer.hasFocus ?? false),
+      (images) {
+        if (_state case final state? when mounted) _pasteImages(state, images);
+      },
+    );
   }
 
   bool _longEnough = false;
@@ -1659,6 +1673,7 @@ class _ComposerState extends State<_Composer> {
 
   @override
   void dispose() {
+    _stopPasteListening();
     _voice.dispose();
     _controller.dispose();
     super.dispose();
@@ -1681,6 +1696,28 @@ class _ComposerState extends State<_Composer> {
 
   /// Picks files for the next turn and adds them, saying why any was left out.
   Future<void> _addFiles(AppState state) => _takeFiles(state, () => pickFiles(limit: AppState.maxPdfBytes), const []);
+
+  /// Adds pasted [images] to the next turn (D94), as PNG when they are not
+  /// PNG, JPEG or GIF. False when none is an image.
+  Future<bool> _pasteImages(AppState state, List<Uint8List> images) async {
+    final now = DateTime.now();
+    final named = [for (final (i, b) in images.indexed) await pastedImage(b, pastedImageName(now, i))];
+    final read = [...named.nonNulls];
+    if (read.isEmpty) return false;
+    await _takeFiles(state, () async => read, [
+      if (read.length < named.length) 'An image on the clipboard could not be read.',
+    ]);
+    return true;
+  }
+
+  /// The paste shortcut on the desktop (D94): text on the clipboard pastes
+  /// as text; otherwise an image on it is added to the turn.
+  Future<bool> _pasteFromClipboard(AppState state) async {
+    final text = await Clipboard.getData(Clipboard.kTextPlain);
+    if (text?.text?.isNotEmpty ?? false) return false;
+    final image = await clipboardImage();
+    return image != null && await _pasteImages(state, [image]);
+  }
 
   /// Files are being dragged over the composer.
   bool _dragging = false;
@@ -1762,7 +1799,7 @@ class _ComposerState extends State<_Composer> {
 
   @override
   Widget build(BuildContext context) {
-    final state = AppScope.of(context);
+    final state = _state = AppScope.of(context);
     if (state.hasReturnedPrompt) _takeReturnedPrompt(state);
     final count = state.consultRoster.length;
     final reachable = count - state.unreachableInConsultRoster.length;
@@ -1839,7 +1876,7 @@ class _ComposerState extends State<_Composer> {
                               const SizedBox(width: 6),
                               Expanded(
                                 child: Text(
-                                  '${listOfNames([for (final m in blind) m.name])} cannot see images, so '
+                                  '${listOfNames([for (final m in blind) state.consultRoster.contains(m) ? m.name : '${m.name} (the Distillation Model)'])} cannot see images, so '
                                   '${blind.length == 1 ? 'it gets' : 'they get'} only their names.',
                                   style: Theme.of(context).textTheme.bodySmall,
                                   overflow: TextOverflow.ellipsis,
@@ -1863,44 +1900,47 @@ class _ComposerState extends State<_Composer> {
                           for (final b in state.keymap.of(AppShortcut.sendPrompt).nonNulls)
                             if (!b.isChord) b.strokes.first.activator: () => _send(state),
                         },
-                        child: TextField(
-                          focusNode: WorkbenchFocus.maybeOf(context)?.composer,
-                          key: const Key('composer'),
-                          controller: _controller,
-                          minLines: 1,
-                          maxLines: 6,
-                          decoration: InputDecoration(
-                            // What is missing before Consult can be used, else
-                            // who the prompt goes to.
-                            hintText: _dragging
-                                ? 'Drop files to add them to this turn'
-                                : state.consultBlocker ??
-                                      [
-                                        count == reachable
-                                            ? 'Consult with your Active Roster (${countOf(count, 'model')})…'
-                                            : 'Consult with your Active Roster ($reachable of $count reachable)…',
-                                        if (state.keymap.first(AppShortcut.sendPrompt) case final k?) '   $k to send',
-                                      ].join(),
-                            border: const OutlineInputBorder(),
-                            // Files dragged over the composer can be dropped (D91).
-                            enabledBorder: _dragging
-                                ? OutlineInputBorder(
-                                    borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
-                                  )
-                                : null,
-                            isDense: true,
-                            suffixIcon: ListenableBuilder(
-                              listenable: _voice,
-                              builder: (context, _) =>
-                                  _VoiceButton(voice: _voice, onPressed: () => _toggleVoice(state)),
-                            ),
-                            prefixIcon: Tooltip(
-                              message: state.ragEnabled
-                                  ? 'Long-Term Memory retrieval on (Release 27.3)'
-                                  : 'Long-Term Memory retrieval off',
-                              child: IconButton(
-                                icon: Icon(state.ragEnabled ? Icons.psychology : Icons.psychology_outlined, size: 20),
-                                onPressed: state.toggleRag,
+                        child: Actions(
+                          actions: {PasteTextIntent: _PasteImageAction(() => _pasteFromClipboard(state))},
+                          child: TextField(
+                            focusNode: WorkbenchFocus.maybeOf(context)?.composer,
+                            key: const Key('composer'),
+                            controller: _controller,
+                            minLines: 1,
+                            maxLines: 6,
+                            decoration: InputDecoration(
+                              // What is missing before Consult can be used, else
+                              // who the prompt goes to.
+                              hintText: _dragging
+                                  ? 'Drop files to add them to this turn'
+                                  : state.consultBlocker ??
+                                        [
+                                          count == reachable
+                                              ? 'Consult with your Active Roster (${countOf(count, 'model')})…'
+                                              : 'Consult with your Active Roster ($reachable of $count reachable)…',
+                                          if (state.keymap.first(AppShortcut.sendPrompt) case final k?) '   $k to send',
+                                        ].join(),
+                              border: const OutlineInputBorder(),
+                              // Files dragged over the composer can be dropped (D91).
+                              enabledBorder: _dragging
+                                  ? OutlineInputBorder(
+                                      borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
+                                    )
+                                  : null,
+                              isDense: true,
+                              suffixIcon: ListenableBuilder(
+                                listenable: _voice,
+                                builder: (context, _) =>
+                                    _VoiceButton(voice: _voice, onPressed: () => _toggleVoice(state)),
+                              ),
+                              prefixIcon: Tooltip(
+                                message: state.ragEnabled
+                                    ? 'Long-Term Memory retrieval on (Release 27.3)'
+                                    : 'Long-Term Memory retrieval off',
+                                child: IconButton(
+                                  icon: Icon(state.ragEnabled ? Icons.psychology : Icons.psychology_outlined, size: 20),
+                                  onPressed: state.toggleRag,
+                                ),
                               ),
                             ),
                           ),
@@ -2089,5 +2129,23 @@ class _DeleteConsultationDialogState extends State<_DeleteConsultationDialog> {
         ),
       ],
     );
+  }
+}
+
+/// Ctrl+V or Cmd+V in the composer on the desktop (D94): [paste] adds an
+/// image from the clipboard when it holds no text; otherwise the prompt's own
+/// paste runs. The web pastes through the browser's paste event instead.
+class _PasteImageAction extends ContextAction<PasteTextIntent> {
+  _PasteImageAction(this.paste);
+
+  final Future<bool> Function() paste;
+
+  @override
+  Object? invoke(PasteTextIntent intent, [BuildContext? context]) {
+    final pasteText = callingAction;
+    paste().then((pasted) {
+      if (!pasted) pasteText?.invoke(intent);
+    });
+    return null;
   }
 }

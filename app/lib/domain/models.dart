@@ -498,6 +498,12 @@ class Turn {
 
   /// Its images, in base64, for models that can see them (D92).
   List<String> get images => [for (final f in files) ?f.image];
+
+  /// Its images as data URIs (`data:image/png;base64,…`), for training (D93).
+  List<String> get imageDataUris => [
+    for (final f in files)
+      if (f.image case final b64?) 'data:${f.mimeType ?? 'image/png'};base64,$b64',
+  ];
   final DateTime createdAt;
   final List<ModelResponse> responses;
 
@@ -749,6 +755,7 @@ class PreferencePair {
     this.sample = false,
     this.status = PairStatus.pending,
     List<String>? tags,
+    this.images = const [],
   }) : tags = tags ?? [];
 
   final String id;
@@ -767,6 +774,10 @@ class PreferencePair {
   final String rejectedModelId;
   final String rejected;
 
+  /// The turn's images as data URIs (D93): the prompt names them with
+  /// `<image name="…"/>`, in the same order.
+  final List<String> images;
+
   /// The rejected side is a sample response (Consultation K10): never
   /// training material, and left out of exports unless asked for.
   final bool sample;
@@ -778,9 +789,12 @@ class PreferencePair {
   /// rejected text always give the same key, on every device and platform,
   /// and any change to them gives a new one. A Training Pipeline records the
   /// keys it has trained on (D86), so a pair is trained once, and again only
-  /// when its content changes.
-  String get trainingKey =>
-      sha256.convert(utf8.encode('$prompt\u0000$chosen\u0000$rejected')).toString().substring(0, 32);
+  /// when its content changes. Images count too (D93); a pair without any
+  /// keeps the key it always had.
+  String get trainingKey => sha256
+      .convert(utf8.encode(['$prompt\u0000$chosen\u0000$rejected', ...images].join('\u0000')))
+      .toString()
+      .substring(0, 32);
 }
 
 /// A trained model checkpoint.

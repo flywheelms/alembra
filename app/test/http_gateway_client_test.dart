@@ -161,6 +161,23 @@ void main() {
     },
   );
 
+  test('a Distillation Model that can see gets the turn\'s images with the request (D93)', () async {
+    final r = DistillationRequest.assemble(
+      DistillationContent(),
+      turnDate: DateTime(2026, 12, 29),
+      prompt: '<image name="dot.png"/>\n\nWhat is this?',
+      responses: {'A': 'A dot'},
+      images: ['iVBORw0KGgo='],
+    );
+    await client.streamDistillation(onDevice(), r).join();
+    expect((adapter.body!['messages'] as List).single, {
+      'role': 'user',
+      'content': r.userMessage,
+      'images': ['iVBORw0KGgo='],
+    });
+    expect(r.estimatedInputTokens, greaterThan(DistillationRequest.imageTokens));
+  });
+
   test('any other Distillation Model distills in the sample Gateway', () async {
     final text = await client.streamDistillation(frontier(), request(DistillationContent())).join();
     expect(text, contains('Response A'));
