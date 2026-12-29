@@ -81,14 +81,22 @@ List<PreferencePair> preferencePairsFor(Turn t) {
 /// failed, or had not finished when the next prompt was sent) gives the
 /// model's own answer instead; one the model did not answer either is left
 /// out. With [before], only the turns before that one count, for a response
-/// tried again.
-List<ChatMessage> chatHistoryFor(Conversation c, String modelId, String prompt, {Turn? before}) => [
+/// tried again. A model that [seesImages] gets each turn's images with its
+/// prompt, and [images] with the new one (D92); others get only their names.
+List<ChatMessage> chatHistoryFor(
+  Conversation c,
+  String modelId,
+  String prompt, {
+  Turn? before,
+  List<String> images = const [],
+  bool seesImages = false,
+}) => [
   for (final t in before == null ? c.turns : c.turns.takeWhile((t) => t != before))
     if (carriedForward(t, modelId) case final answer?) ...[
-      ChatMessage(ChatRole.user, t.fullPrompt),
+      ChatMessage(ChatRole.user, t.fullPrompt, images: seesImages ? t.images : const []),
       ChatMessage(ChatRole.assistant, answer),
     ],
-  ChatMessage(ChatRole.user, prompt),
+  ChatMessage(ChatRole.user, prompt, images: seesImages ? images : const []),
 ];
 
 /// What [t] carries forward to the next turn, for [modelId] (D51): its saved

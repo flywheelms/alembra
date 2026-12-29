@@ -3,6 +3,7 @@
 /// Inventory), and a small Hugging Face catalog.
 library;
 
+import 'dart:convert';
 import '../../domain/models.dart';
 import '../../version.dart';
 import '../repositories.dart';
@@ -173,6 +174,7 @@ List<InstalledModel> mockInstalledModels() => [
     family: 'gemma3',
     kvBytesPerToken: 131072,
     maxContextWindow: 131072,
+    capabilities: {'completion', 'vision'},
   ),
   InstalledModel(
     providerModelId: 'llama4:8b',
@@ -320,6 +322,7 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
           'family': m.family,
           'kvBytesPerToken': m.kvBytesPerToken,
           'maxContextWindow': m.maxContextWindow,
+          'capabilities': [...m.capabilities],
         },
     ],
     'checkStatus': {for (final e in checkStatus.entries) e.key: e.value.name},
@@ -347,6 +350,7 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
               family: m['family'] as String?,
               kvBytesPerToken: m['kvBytesPerToken'] as int?,
               maxContextWindow: m['maxContextWindow'] as int?,
+              capabilities: {...(m['capabilities'] as List? ?? const []).cast<String>()},
             ),
         ]);
     }
@@ -752,6 +756,19 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
     ),
     _ => _clock().add(const Duration(minutes: 5)),
   };
+
+  /// A sample PDF's text: the strings its pages show (`(…) Tj`). Not a PDF
+  /// reader; enough for the review build and tests (D92).
+  @override
+  Future<(String, int)> documentText(List<int> bytes) async {
+    _requireRunning();
+    final raw = latin1.decode(bytes, allowInvalid: true);
+    if (!raw.startsWith('%PDF')) {
+      throw const LocalModelGatewayException('It could not be read as a PDF.', statusCode: 422);
+    }
+    final text = RegExp(r'\((.*?)\)\s*Tj').allMatches(raw).map((m) => m.group(1)!).join('\n\n');
+    return (text, '/Type/Page/'.allMatches(raw).length + '/Type /Page\n'.allMatches(raw).length);
+  }
 
   @override
   Future<void> unload(String providerModelId) async {

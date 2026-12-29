@@ -2629,51 +2629,142 @@ class AppState extends ChangeNotifier {
   /// The title a consultation's first prompt gives it.
   static String _titleFrom(String prompt) => prompt.length > 48 ? '${prompt.substring(0, 48)}…' : prompt;
 
-  // ── Files added to the next turn (D91) ────────────────────────────────────
+  // ── Files added to the next turn (D91, D92) ───────────────────────────────
 
   /// The most files one turn can have.
   static const maxTurnFiles = 10;
 
-  /// The largest file a turn can have, in bytes.
+  /// The largest text file a turn can have, and the most text a PDF can
+  /// give, in bytes.
   static const maxTurnFileBytes = 256 * 1024;
+
+  /// The largest image a turn can have, in bytes.
+  static const maxImageBytes = 5 * 1024 * 1024;
+
+  /// The most image bytes one turn can have, in all.
+  static const maxTurnImageBytes = 20 * 1024 * 1024;
+
+  /// The largest PDF read, in bytes, and so the most of any file read.
+  static const maxPdfBytes = 20 * 1024 * 1024;
 
   /// The files added in the composer, for the next turn.
   final List<TurnFile> pendingFiles = [];
 
-  /// Adds files read as [bytes] by name to the next turn. Only UTF-8 text files
-  /// up to [maxTurnFileBytes] are taken, at most [maxTurnFiles] in all; a file
-  /// with the name of one already added replaces it. Returns why any file was
-  /// left out, one line each.
-  List<String> addPendingFiles(List<(String, List<int>)> files) {
+  /// Adds files read as [bytes] by name to the next turn, at most
+  /// [maxTurnFiles] in all; a file with the name of one already added replaces
+  /// it. Text files (UTF-8, up to [maxTurnFileBytes]) are taken as they are;
+  /// PNG, JPEG and GIF images up to [maxImageBytes] as images; PDFs up to
+  /// [maxPdfBytes] as the text the Local Model Gateway reads from them (D92).
+  /// Returns why any file was left out, one line each.
+  Future<List<String>> addPendingFiles(List<(String, List<int>)> files) async {
     final problems = <String>[];
     for (final (name, bytes) in files) {
-      if (bytes.length > maxTurnFileBytes) {
-        problems.add('$name is larger than ${formatBytes(maxTurnFileBytes)}, the most a file can be.');
-        continue;
-      }
-      final String text;
-      try {
-        text = utf8.decode(bytes);
-      } on FormatException {
-        problems.add('$name is not a text file.');
-        continue;
-      }
-      if (text.contains('\u0000')) {
-        problems.add('$name is not a text file.');
-        continue;
-      }
+      final file = await _turnFileOf(name, bytes, problems);
+      if (file == null) continue;
       final existing = pendingFiles.indexWhere((f) => f.name == name);
-      if (existing >= 0) {
-        pendingFiles[existing] = TurnFile(name: name, text: text);
+      final imageBytes = [
+        for (final (i, f) in pendingFiles.indexed)
+          if (f.isImage && i != existing) f.size,
+      ].fold(0, (a, b) => a + b);
+      if (file.isImage && imageBytes + file.size > maxTurnImageBytes) {
+        problems.add('$name was not added: a turn\'s images can be at most ${formatBytes(maxTurnImageBytes)} in all.');
+      } else if (existing >= 0) {
+        pendingFiles[existing] = file;
       } else if (pendingFiles.length >= maxTurnFiles) {
         problems.add('$name was not added: a turn can have at most $maxTurnFiles files.');
       } else {
-        pendingFiles.add(TurnFile(name: name, text: text));
+        pendingFiles.add(file);
       }
     }
     notifyListeners();
     return problems;
   }
+
+  /// [bytes] as a turn's file, by what they start with; null, with the reason
+  /// added to [problems], when it cannot be added.
+  Future<TurnFile?> _turnFileOf(String name, List<int> bytes, List<String> problems) async {
+    bool startsWith(List<int> magic) =>
+        bytes.length >= magic.length && Iterable.generate(magic.length).every((i) => bytes[i] == magic[i]);
+    final mimeType = startsWith(const [0x89, 0x50, 0x4E, 0x47])
+        ? 'image/png'
+        : startsWith(const [0xFF, 0xD8, 0xFF])
+        ? 'image/jpeg'
+        : startsWith(const [0x47, 0x49, 0x46, 0x38])
+        ? 'image/gif'
+        : null;
+    if (mimeType != null) {
+      if (bytes.length > maxImageBytes) {
+        problems.add('$name is larger than ${formatBytes(maxImageBytes)}, the most an image can be.');
+        return null;
+      }
+      return TurnFile(name: name, kind: TurnFileKind.image, image: base64Encode(bytes), mimeType: mimeType);
+    }
+    if (startsWith(const [0x25, 0x50, 0x44, 0x46])) {
+      if (bytes.length > maxPdfBytes) {
+        problems.add('$name is larger than ${formatBytes(maxPdfBytes)}, the most a PDF can be.');
+        return null;
+      }
+      final String text;
+      final int pages;
+      try {
+        (text, pages) = await services.onDevice.documentText(bytes);
+      } on LocalModelGatewayUnreachableException {
+        problems.add('$name was not added: the Local Model Gateway reads PDFs, and it is not running.');
+        return null;
+      } on LocalModelGatewayException catch (e) {
+        problems.add(
+          e.statusCode == 404 || e.statusCode == 405
+              ? '$name was not added: update the Local Model Gateway to add PDFs.'
+              : '$name was not added. ${e.message}',
+        );
+        return null;
+      } catch (e) {
+        problems.add('$name was not added: $e');
+        return null;
+      }
+      if (text.trim().isEmpty) {
+        problems.add('$name has no text to read; it may be scanned.');
+        return null;
+      }
+      if (utf8.encode(text).length > maxTurnFileBytes) {
+        problems.add('$name has more than ${formatBytes(maxTurnFileBytes)} of text, the most a PDF can give.');
+        return null;
+      }
+      return TurnFile(name: name, kind: TurnFileKind.pdf, text: text, pages: pages);
+    }
+    if (bytes.length > maxTurnFileBytes) {
+      problems.add('$name is larger than ${formatBytes(maxTurnFileBytes)}, the most a text file can be.');
+      return null;
+    }
+    final String text;
+    try {
+      text = utf8.decode(bytes);
+    } on FormatException {
+      problems.add('$name is not a text, PDF or image file.');
+      return null;
+    }
+    if (text.contains('\u0000')) {
+      problems.add('$name is not a text, PDF or image file.');
+      return null;
+    }
+    return TurnFile(name: name, text: text);
+  }
+
+  /// Whether [m] can see images (D92): an On Device model whose Ollama
+  /// reports vision, or a Frontier Model.
+  bool seesImages(RosterModel m) => switch (m.llmType) {
+    LlmType.onDevice =>
+      (smokeTests[m.id]?.capabilities.contains('vision') ?? false) ||
+          (installedHere?.any((i) => i.providerModelId == m.providerModelId && i.capabilities.contains('vision')) ??
+              false),
+    LlmType.frontierSaas => true,
+    _ => false,
+  };
+
+  /// The Active Roster's models that cannot see the next turn's images: they
+  /// get only the images' names.
+  List<RosterModel> get blindToPendingImages =>
+      pendingFiles.any((f) => f.isImage) ? [...consultRoster.where((m) => !seesImages(m))] : const [];
 
   /// Removes [file] from the next turn.
   void removePendingFile(TurnFile file) {
@@ -2705,7 +2796,11 @@ class AppState extends ChangeNotifier {
     // thread of Refinements and Distillations, then the prompt with its files.
     final files = [...pendingFiles];
     pendingFiles.clear();
-    final histories = [for (final m in models) chatHistoryFor(c, m.id, promptWithFiles(text, files))];
+    final images = [for (final f in files) ?f.image];
+    final histories = [
+      for (final m in models)
+        chatHistoryFor(c, m.id, promptWithFiles(text, files), images: images, seesImages: seesImages(m)),
+    ];
     const labels = 'ABCDEFGHIJ';
     final turn =
         Turn(
@@ -2838,7 +2933,13 @@ class AppState extends ChangeNotifier {
       ..summaryOutOfDate = false
       ..summaryStatus = ResponseStatus.waiting;
     _consulting.add(turn.id);
-    _streamResponse(c, turn, response, model, chatHistoryFor(c, model.id, turn.fullPrompt, before: turn));
+    _streamResponse(
+      c,
+      turn,
+      response,
+      model,
+      chatHistoryFor(c, model.id, turn.fullPrompt, before: turn, images: turn.images, seesImages: seesImages(model)),
+    );
     notifyListeners();
   }
 

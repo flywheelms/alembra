@@ -96,7 +96,8 @@ The client reaches Ollama, the machine's hardware, and Hugging Face only through
 | :--- | :--- | :--- |
 | `status` | `GET /api/v1/device` | Local Model Gateway version, and this machine's id and name (D42) |
 | `hardwareProfile` | `GET /api/v1/device/hardware` | OS, CPU, RAM, GPU and VRAM (or unified memory), free disk space |
-| `listInstalled` | `GET /api/v1/device/models` | Every model in Ollama, including ones not in the Model Inventory, with its KV cache per token and longest context (`kvBytesPerToken`, `maxContextWindow`) when its architecture says |
+| `listInstalled` | `GET /api/v1/device/models` | Every model in Ollama, including ones not in the Model Inventory, with its KV cache per token and longest context (`kvBytesPerToken`, `maxContextWindow`) when its architecture says, and its `capabilities` (such as `vision`) |
+| `documentText` | `POST /api/v1/device/documents/text` | A PDF's text and page count (D92), read with `pypdf`; works under Offline Lock |
 | `runDoctor` | `GET /api/v1/device/doctor` | Every Local Device Doctor check: status, measured value, message, fix |
 | `recheck` | `POST /api/v1/device/doctor/{checkId}` | One check, run again |
 | `recommended` | `GET /api/v1/hf/recommended` | Curated starter models |

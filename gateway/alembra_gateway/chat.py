@@ -72,7 +72,7 @@ def classify(message: str) -> str:
 
 
 def ollama_body(
-    messages: list[dict[str, str]],
+    messages: list[dict[str, Any]],
     *,
     system_prompt: str | None = None,
     temperature: float | None = None,

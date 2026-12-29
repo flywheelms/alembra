@@ -57,7 +57,15 @@ Map<String, Object?> turnToJson(Turn t) => {
   'id': t.id,
   'prompt': t.prompt,
   'files': [
-    for (final f in t.files) {'name': f.name, 'text': f.text},
+    for (final f in t.files)
+      {
+        'name': f.name,
+        'kind': f.kind.name,
+        'text': f.text,
+        'image': ?f.image,
+        'mimeType': ?f.mimeType,
+        'pages': ?f.pages,
+      },
   ],
   'createdAt': _date(t.createdAt),
   'responses': [for (final r in t.responses) responseToJson(r)],
@@ -80,8 +88,15 @@ Turn turnFromJson(Map<String, Object?> j) {
     createdAt: _parse(j['createdAt'])!,
     responses: [for (final r in j['responses'] as List? ?? const []) responseFromJson(_map(r))],
     files: [
-      for (final f in j['files'] as List? ?? const [])
-        TurnFile(name: _map(f)['name']! as String, text: _map(f)['text']! as String),
+      for (final f in (j['files'] as List? ?? const []).map(_map))
+        TurnFile(
+          name: f['name']! as String,
+          kind: _enum(TurnFileKind.values, f['kind'], TurnFileKind.text),
+          text: f['text'] as String? ?? '',
+          image: f['image'] as String?,
+          mimeType: f['mimeType'] as String?,
+          pages: f['pages'] as int?,
+        ),
     ],
   );
   final summary = _map(j['summary'] ?? const <String, Object?>{});

@@ -285,6 +285,24 @@ def test_the_chat_route_streams_server_sent_events(ollama, tmp_path):
     assert sent["keep_alive"] == "30m"
 
 
+def test_images_go_to_ollama_with_their_message(ollama, tmp_path):
+    with TestClient(app_for(ollama, tmp_path), base_url="http://127.0.0.1:4001") as client:
+        r = client.post(
+            f"/api/v1/device/models/{PHI}/chat",
+            json={
+                "messages": [
+                    {"role": "user", "content": "Earlier"},
+                    {"role": "assistant", "content": "Answer"},
+                    {"role": "user", "content": "What is in it?", "images": ["aW1hZ2U="]},
+                ]
+            },
+        )
+        assert r.status_code == 200
+    sent = ollama.chat_bodies[-1]["messages"]
+    assert sent[0] == {"role": "user", "content": "Earlier"}, "no images key on a message without images"
+    assert sent[2] == {"role": "user", "content": "What is in it?", "images": ["aW1hZ2U="]}
+
+
 def test_a_failure_is_an_event_not_an_http_error(ollama, tmp_path):
     with TestClient(app_for(ollama, tmp_path), base_url="http://127.0.0.1:4001") as client:
         r = client.post("/api/v1/device/models/nope:1b/chat", json={"messages": [{"role": "user", "content": "Hi"}]})

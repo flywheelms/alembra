@@ -93,6 +93,7 @@ def test_lists_installed_models_in_the_clients_shape(gateway):
         "family": "llama",
         "kvBytesPerToken": 131072,
         "maxContextWindow": 131072,
+        "capabilities": ["completion"],
     }
     assert models[PHI]["kvBytesPerToken"] is None
     assert models[PHI]["maxContextWindow"] is None

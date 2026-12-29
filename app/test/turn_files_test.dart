@@ -5,7 +5,9 @@
 import 'dart:convert';
 
 import 'package:alembra/data/consultation_json.dart';
+import 'package:alembra/data/mock/mock_on_device.dart';
 import 'package:alembra/data/mock/mock_repositories.dart';
+import 'package:alembra/data/repositories.dart';
 import 'package:alembra/domain/consultation.dart';
 import 'package:alembra/domain/models.dart';
 import 'package:alembra/state/app_state.dart';
@@ -23,29 +25,29 @@ void main() {
   group('adding files', () {
     test('takes text files and says why others were left out', () async {
       final state = await loadedState();
-      final problems = state.addPendingFiles([
+      final problems = await state.addPendingFiles([
         textFile('notes.md', '# Notes\nUse Drive.'),
-        ('image.png', [0x89, 0x50, 0x4e, 0x47, 0xff, 0xfe, 0x00]),
+        ('blob.bin', [0xff, 0xfe, 0x00, 0x81]),
         ('nul.txt', utf8.encode('a\u0000b')),
         ('big.log', List.filled(AppState.maxTurnFileBytes + 1, 0x61)),
       ]);
       expect(state.pendingFiles.map((f) => f.name), ['notes.md']);
       expect(problems, hasLength(3));
-      expect(problems[0], 'image.png is not a text file.');
-      expect(problems[1], 'nul.txt is not a text file.');
+      expect(problems[0], 'blob.bin is not a text, PDF or image file.');
+      expect(problems[1], 'nul.txt is not a text, PDF or image file.');
       expect(problems[2], contains('big.log is larger than 256 KB'));
     });
 
     test('a file with the same name replaces the one added', () async {
       final state = await loadedState();
-      state.addPendingFiles([textFile('a.txt', 'one')]);
-      state.addPendingFiles([textFile('a.txt', 'two')]);
+      await state.addPendingFiles([textFile('a.txt', 'one')]);
+      await state.addPendingFiles([textFile('a.txt', 'two')]);
       expect(state.pendingFiles, [const TurnFile(name: 'a.txt', text: 'two')]);
     });
 
     test('at most ten files', () async {
       final state = await loadedState();
-      final problems = state.addPendingFiles([for (var i = 0; i < 11; i++) textFile('f$i.txt', '$i')]);
+      final problems = await state.addPendingFiles([for (var i = 0; i < 11; i++) textFile('f$i.txt', '$i')]);
       expect(state.pendingFiles, hasLength(AppState.maxTurnFiles));
       expect(problems.single, 'f10.txt was not added: a turn can have at most 10 files.');
       state.removePendingFile(state.pendingFiles.first);
@@ -53,11 +55,100 @@ void main() {
     });
   });
 
+  group('images and PDFs (D92)', () {
+    // A 1×1 PNG.
+    final png = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    );
+    List<int> pdf(String text) => latin1.encode('%PDF-1.4\n1 0 obj <</Type/Page/Parent 2 0 R>> ($text) Tj\n%%EOF');
+
+    test('an image is kept as an image, a PDF as its text', () async {
+      final state = await loadedState();
+      final problems = await state.addPendingFiles([('dot.png', png), ('spec.pdf', pdf('The limit is 42.'))]);
+      expect(problems, isEmpty);
+      final [image, doc] = state.pendingFiles;
+      expect(image.kind, TurnFileKind.image);
+      expect(image.mimeType, 'image/png');
+      expect(image.size, png.length);
+      expect(base64Decode(image.image!), png);
+      expect(doc.kind, TurnFileKind.pdf);
+      expect(doc.text, 'The limit is 42.');
+      expect(doc.pages, 1);
+    });
+
+    test('says why an image or PDF was left out', () async {
+      final state = await loadedState();
+      final big = [...png, ...List.filled(AppState.maxImageBytes, 0)];
+      final problems = await state.addPendingFiles([('big.png', big), ('scan.pdf', pdf(''))]);
+      expect(state.pendingFiles, isEmpty);
+      expect(problems[0], 'big.png is larger than 5.0 MB, the most an image can be.');
+      expect(problems[1], 'scan.pdf has no text to read; it may be scanned.');
+    });
+
+    test('a PDF needs the Local Model Gateway', () async {
+      final state = await loadedState();
+      final mock = state.services.onDevice as MockOnDeviceService;
+      mock.localModelGatewayState = LocalModelGatewayState.stopped;
+      final problems = await state.addPendingFiles([('spec.pdf', pdf('x'))]);
+      expect(problems.single, contains('the Local Model Gateway reads PDFs'));
+    });
+
+    test('models that can see get the images; the others only their names', () async {
+      final state = await loadedState();
+      await state.checkDeviceReadiness();
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      final gemma = state.modelById('gemma-12b')!;
+      final qwen = state.modelById('qwen-coder')!;
+      expect(state.seesImages(gemma), isTrue);
+      expect(state.seesImages(qwen), isFalse);
+      expect(state.seesImages(state.modelById('claude')!), isTrue);
+
+      final c = state.selectedConversation!;
+      final turn = Turn(
+        id: 'tx',
+        prompt: 'What is this?',
+        createdAt: DateTime(2026, 12, 28),
+        responses: [],
+        files: [TurnFile(name: 'dot.png', kind: TurnFileKind.image, image: base64Encode(png), mimeType: 'image/png')],
+      );
+      expect(turn.fullPrompt, '<image name="dot.png"/>\n\nWhat is this?');
+      final seeing = chatHistoryFor(c, gemma.id, turn.fullPrompt, images: turn.images, seesImages: true);
+      final blind = chatHistoryFor(c, qwen.id, turn.fullPrompt, images: turn.images);
+      expect(seeing.last.images, [base64Encode(png)]);
+      expect(blind.last.images, isEmpty);
+      expect(blind.last.content, contains('<image name="dot.png"/>'));
+    });
+
+    test('the composer names the models that cannot see the images', () async {
+      final state = await loadedState();
+      await state.checkDeviceReadiness();
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      expect(state.blindToPendingImages, isEmpty);
+      await state.addPendingFiles([('dot.png', png)]);
+      expect(state.blindToPendingImages, isNotEmpty);
+      expect(state.blindToPendingImages.every((m) => !state.seesImages(m)), isTrue);
+    });
+
+    test('images and PDFs are stored with the turn', () {
+      final turn = Turn(
+        id: 't1',
+        prompt: 'Read these',
+        createdAt: DateTime(2026, 12, 28),
+        responses: [],
+        files: [
+          TurnFile(name: 'dot.png', kind: TurnFileKind.image, image: base64Encode(png), mimeType: 'image/png'),
+          const TurnFile(name: 'a.pdf', kind: TurnFileKind.pdf, text: 'PDF text', pages: 3),
+        ],
+      );
+      expect(turnFromJson(turnToJson(turn)).files, turn.files);
+    });
+  });
+
   group('a turn with files', () {
     test('sends them to every model ahead of the prompt, and keeps them with the turn', () async {
       final state = await loadedState();
       final gateway = state.services.gateway as MockGatewayClient;
-      state.addPendingFiles([textFile('schema.sql', 'CREATE TABLE t (id INT);')]);
+      await state.addPendingFiles([textFile('schema.sql', 'CREATE TABLE t (id INT);')]);
       expect(state.sendPrompt('What does this schema store?'), isNull);
       final turn = state.selectedTurn!;
       expect(state.pendingFiles, isEmpty);
@@ -77,7 +168,7 @@ void main() {
 
     test('the Distillation Model sees the files with the prompt', () async {
       final state = await loadedState();
-      state.addPendingFiles([textFile('spec.md', 'The cache holds 100 items.')]);
+      await state.addPendingFiles([textFile('spec.md', 'The cache holds 100 items.')]);
       state.sendPrompt('How big is the cache?');
       await waitForStreams(state);
       final request = state.assembledDistillationPrompt(state.config.distillation.latest.content);
@@ -118,9 +209,9 @@ void main() {
 
     test('Stop hands the files back to the composer with the prompt', () async {
       final state = await loadedState();
-      state.addPendingFiles([textFile('a.txt', 'A')]);
+      await state.addPendingFiles([textFile('a.txt', 'A')]);
       state.sendPrompt('Explain a.txt');
-      state.addPendingFiles([textFile('b.txt', 'B')]);
+      await state.addPendingFiles([textFile('b.txt', 'B')]);
       expect(state.stopConsultation(), 'Explain a.txt');
       expect(state.pendingFiles.map((f) => f.name), ['a.txt', 'b.txt']);
     });
@@ -173,7 +264,7 @@ void main() {
     testWidgets('the chips sit just above the prompt', (tester) async {
       await pumpApp(tester, size: const Size(1600, 1200));
       final state = appStateOf(tester);
-      state.addPendingFiles([textFile('notes.md', 'n')]);
+      await state.addPendingFiles([textFile('notes.md', 'n')]);
       await tester.pumpAndSettle();
       final gap =
           tester.getTopLeft(find.byKey(const Key('composer'))).dy -
@@ -184,7 +275,7 @@ void main() {
     testWidgets('added files show as chips that can be removed, and stay with the turn', (tester) async {
       await pumpApp(tester, size: const Size(1600, 1200));
       final state = appStateOf(tester);
-      state.addPendingFiles([textFile('notes.md', 'Remember the cache.'), textFile('x.txt', 'x')]);
+      await state.addPendingFiles([textFile('notes.md', 'Remember the cache.'), textFile('x.txt', 'x')]);
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('pending-files')), findsOneWidget);
       await tester.tap(find.byTooltip('Remove x.txt'));
