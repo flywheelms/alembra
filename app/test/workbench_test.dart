@@ -4,8 +4,10 @@ import 'package:alembra/state/app_state.dart';
 import 'package:alembra/ui/activity_bar.dart';
 import 'package:alembra/ui/brand.dart';
 import 'package:alembra/ui/keyboard_shortcuts.dart';
+import 'package:alembra/ui/links.dart';
 import 'package:alembra/ui/settings_dialog.dart';
 import 'package:alembra/ui/views/consultation_view.dart';
+import 'package:alembra/ui/widgets/markdown_view.dart';
 import 'package:alembra/ui/workbench.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -186,7 +188,7 @@ void main() {
     // The tab holds only the Distilled Response, never the audit (D95).
     expect(find.text('How this was distilled'), findsNothing);
     expect(
-      tester.widget<SelectableText>(find.byKey(const Key('distilled-response'))).data,
+      tester.widget<MarkdownView>(find.byKey(const Key('distilled-response'))).data,
       isNot(contains('Audit of Each Response')),
     );
     expect(find.byKey(const ValueKey('response-done')), findsNothing);
@@ -625,6 +627,82 @@ void main() {
           .data,
       '300 tokens · Context window 8,192 tokens · 2,300 used (28%)',
     );
+  });
+
+  testWidgets('the Refinement is a Markdown editor: toolbar, Split and Preview, links open outside (D103)', (
+    tester,
+  ) async {
+    final opened = <String>[];
+    final before = urlOpener;
+    urlOpener = (url) async {
+      opened.add(url);
+      return true;
+    };
+    addTearDown(() => urlOpener = before);
+    await pumpApp(tester);
+    await tester.tap(find.byKey(const ValueKey('section-refinement')));
+    await tester.pumpAndSettle();
+    final editor = find.byKey(const ValueKey('refinement-editor'));
+    TextEditingController controller() => tester.widget<TextField>(editor).controller!;
+
+    // Bold wraps the selection.
+    await tester.enterText(editor, 'Madrid is the capital');
+    controller().selection = const TextSelection(baseOffset: 0, extentOffset: 6);
+    await tester.tap(find.byKey(const ValueKey('md-bold')));
+    await tester.pumpAndSettle();
+    expect(controller().text, '**Madrid** is the capital');
+
+    // A link from the dialog, at the end.
+    controller().selection = TextSelection.collapsed(offset: controller().text.length);
+    await tester.tap(find.byKey(const ValueKey('md-link')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('link-url')), 'javascript:alert(1)');
+    await tester.pump();
+    expect(tester.widget<FilledButton>(find.byKey(const ValueKey('link-insert'))).onPressed, isNull);
+    await tester.enterText(find.byKey(const ValueKey('link-url')), 'en.wikipedia.org/wiki/Madrid');
+    await tester.enterText(find.byKey(const ValueKey('link-label')), 'Wikipedia');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('link-insert')));
+    await tester.pumpAndSettle();
+    expect(controller().text, '**Madrid** is the capital[Wikipedia](https://en.wikipedia.org/wiki/Madrid)');
+
+    // Split shows the source beside its preview; Preview shows only the preview.
+    await tester.tap(find.text('Split'));
+    await tester.pumpAndSettle();
+    expect(editor, findsOneWidget);
+    final preview = find.byKey(const ValueKey('refinement-preview'));
+    expect(preview, findsOneWidget);
+    expect(tester.getCenter(preview).dx, greaterThan(tester.getCenter(editor).dx));
+    await tester.tap(find.text('Preview'));
+    await tester.pumpAndSettle();
+    expect(editor, findsNothing);
+    expect(find.descendant(of: preview, matching: find.byType(MarkdownView)), findsOneWidget);
+    final md = tester.widget<MarkdownView>(find.descendant(of: preview, matching: find.byType(MarkdownView)));
+    expect(md.data, contains('[Wikipedia](https://en.wikipedia.org/wiki/Madrid)'));
+    await openMarkdownLink('https://en.wikipedia.org/wiki/Madrid');
+    await openMarkdownLink('javascript:alert(1)');
+    expect(opened, ['https://en.wikipedia.org/wiki/Madrid']);
+
+    // A toolbar button in Preview goes back to Write.
+    await tester.tap(find.byKey(const ValueKey('md-italic')));
+    await tester.pumpAndSettle();
+    expect(editor, findsOneWidget);
+  });
+
+  testWidgets('Roster answers and the Distilled Response are shown as Markdown (D103)', (tester) async {
+    await pumpApp(tester);
+    final state = AppScope.of(tester.element(find.byType(ConsultationDetail)));
+    final r = state.selectedTurn!.responses.firstWhere((r) => r.status == ResponseStatus.done);
+    r.text = '## Heading\n\n**Bold** and a [link](https://example.com).';
+    state.selectResponse(state.selectedTurn!.responses.indexOf(r));
+    await tester.tap(find.byKey(const ValueKey('section-models')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('response-markdown')), findsWidgets);
+    expect(find.textContaining('**Bold**'), findsNothing, reason: 'rendered, not raw');
+    expect(find.textContaining('Heading', findRichText: true), findsWidgets);
+    await tester.tap(find.byKey(const ValueKey('section-summary')));
+    await tester.pumpAndSettle();
+    expect(tester.widget(find.byKey(const Key('distilled-response'))), isA<MarkdownView>());
   });
 
   testWidgets('Ctrl+Z takes back a copied-in Distillation, like any edit (D96)', (tester) async {

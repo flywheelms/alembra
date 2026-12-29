@@ -21,6 +21,8 @@ import '../voice_input.dart';
 import '../workbench.dart';
 import '../consultation_sharing.dart';
 import '../delete_turn.dart';
+import '../widgets/markdown_editing.dart';
+import '../widgets/markdown_view.dart';
 import '../widgets/common.dart';
 import '../widgets/consultation_import_icon.dart';
 import '../widgets/distillation_icon.dart';
@@ -790,7 +792,10 @@ class _SummaryBody extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SelectableText(text, key: const Key('distilled-response'), style: body),
+                if (parts != null)
+                  MarkdownView(text, key: const Key('distilled-response'), style: body)
+                else
+                  SelectableText(text, key: const Key('distilled-response'), style: body),
                 if (!stalled && turn.summaryStatus == ResponseStatus.error) ...[
                   const SizedBox(height: 12),
                   DistillationFixes(turn: turn),
@@ -825,6 +830,83 @@ class _SummaryBody extends StatelessWidget {
               style: theme.textTheme.labelSmall,
             ),
           ),
+      ],
+    );
+  }
+}
+
+enum _EditorMode { write, split, preview }
+
+/// Asks for a link's address and the text to show (D103).
+class _LinkDialog extends StatefulWidget {
+  const _LinkDialog({required this.label});
+
+  final String label;
+
+  @override
+  State<_LinkDialog> createState() => _LinkDialogState();
+}
+
+class _LinkDialogState extends State<_LinkDialog> {
+  late final _label = TextEditingController(text: widget.label);
+  final _url = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _url.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _label.dispose();
+    _url.dispose();
+    super.dispose();
+  }
+
+  void _insert() {
+    final url = normalizeLink(_url.text);
+    if (url != null) Navigator.pop(context, (_label.text, url));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final url = normalizeLink(_url.text);
+    return AlertDialog(
+      title: const Text('Insert a link'),
+      content: SizedBox(
+        width: 420,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              key: const ValueKey('link-url'),
+              controller: _url,
+              autofocus: true,
+              decoration: InputDecoration(
+                labelText: 'Address',
+                hintText: 'https://example.com/page',
+                errorText: _url.text.trim().isNotEmpty && url == null ? 'A web address or mailto: link' : null,
+              ),
+              onSubmitted: (_) => _insert(),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              key: const ValueKey('link-label'),
+              controller: _label,
+              decoration: const InputDecoration(labelText: 'Text to show', hintText: 'The address, when empty'),
+              onSubmitted: (_) => _insert(),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        FilledButton(
+          key: const ValueKey('link-insert'),
+          onPressed: url == null ? null : _insert,
+          child: const Text('Insert'),
+        ),
       ],
     );
   }
@@ -1037,6 +1119,10 @@ class _RefinementBodyState extends State<_RefinementBody> {
   /// The turn whose answer is copied in, or null for the first choice.
   String? _source;
 
+  /// Write (the Markdown source), Split (source beside its preview) or
+  /// Preview (D103).
+  var _mode = _EditorMode.write;
+
   /// What the Refinement can copy in, one entry per turn, the latest first
   /// (D96, D98): this turn's Distillation once complete, then each earlier
   /// turn's saved Refinement, or its Distillation when it has none.
@@ -1077,28 +1163,168 @@ class _RefinementBodyState extends State<_RefinementBody> {
   /// edit: on the web it goes through the browser's own editing, whose undo
   /// history the browser keeps; on the desktop through the controller, whose
   /// undo history Flutter keeps.
-  Future<void> _insert(String text) async {
+  Future<void> _insert(String text) => _apply(
+    (_, s) =>
+        (start: s.start, end: s.end, text: text, selection: TextSelection.collapsed(offset: s.start + text.length)),
+  );
+
+  /// Applies [edit], worked out from the text and the selection, as one
+  /// replacement, then selects what it says. Ctrl+Z takes it back like any
+  /// edit: on the web it goes through the browser's own editing, whose undo
+  /// history the browser keeps; on the desktop through the controller, whose
+  /// undo history Flutter keeps. In Preview it switches to Write first.
+  Future<void> _apply(MarkdownEdit Function(String text, TextSelection selection) edit) async {
+    if (_mode == _EditorMode.preview) {
+      setState(() => _mode = _EditorMode.write);
+      await SchedulerBinding.instance.endOfFrame;
+      if (!mounted) return;
+    }
     final before = _controller.selection;
     final cursor = before.isValid ? before : TextSelection.collapsed(offset: _controller.text.length);
     // Focusing the editor again selects all of it on the web and the desktop:
-    // put the cursor back first.
+    // put the selection back first.
     _editorFocus.requestFocus();
     await SchedulerBinding.instance.endOfFrame;
     if (!mounted) return;
-    _controller.selection = cursor;
+    final e = edit(_controller.text, cursor);
+    _controller.selection = TextSelection(baseOffset: e.start, extentOffset: e.end);
     if (kIsWeb) {
       await SchedulerBinding.instance.endOfFrame;
       await Future<void>.delayed(const Duration(milliseconds: 50));
-      if (!mounted || insertTextNatively(text)) return;
+      if (!mounted) return;
+      if (insertTextNatively(e.text)) {
+        await SchedulerBinding.instance.endOfFrame;
+        if (mounted && e.selection.end <= _controller.text.length) _controller.selection = e.selection;
+        return;
+      }
     }
     final value = _controller.value;
-    final start = min(cursor.start, value.text.length);
-    final end = min(cursor.end, value.text.length);
-    _controller.value = TextEditingValue(
-      text: value.text.replaceRange(start, end, text),
-      selection: TextSelection.collapsed(offset: start + text.length),
+    final start = min(e.start, value.text.length);
+    final end = min(e.end, value.text.length);
+    _controller.value = TextEditingValue(text: value.text.replaceRange(start, end, e.text), selection: e.selection);
+  }
+
+  /// Asks for a link's address and text, the selection being the text, then
+  /// inserts it as Markdown.
+  Future<void> _link() async {
+    final sel = _controller.selection;
+    final picked = sel.isValid && !sel.isCollapsed ? sel.textInside(_controller.text) : '';
+    final link = await showDialog<(String, String)>(
+      context: context,
+      builder: (_) => _LinkDialog(label: picked),
+    );
+    if (link == null || !mounted) return;
+    await _apply((text, s) => insertLink(text, s, link.$1, link.$2));
+  }
+
+  Widget _toolbar(ThemeData theme) {
+    Widget button(String key, String tooltip, IconData icon, VoidCallback onPressed) => IconButton(
+      key: ValueKey(key),
+      tooltip: tooltip,
+      visualDensity: VisualDensity.compact,
+      iconSize: 18,
+      icon: Icon(icon),
+      onPressed: onPressed,
+    );
+    return Container(
+      key: const ValueKey('refinement-toolbar'),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: theme.dividerColor)),
+      ),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          // Narrow: the formatting buttons scroll, and the modes show only icons.
+          final labels = box.maxWidth >= 720;
+          ButtonSegment<_EditorMode> segment(_EditorMode m, String label, IconData icon) => ButtonSegment(
+            value: m,
+            label: labels ? Text(label) : null,
+            tooltip: labels ? null : label,
+            icon: Icon(icon, size: 16),
+          );
+          return Row(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      button(
+                        'md-bold',
+                        'Bold',
+                        Icons.format_bold,
+                        () => _apply((t, s) => wrapSelection(t, s, '**', 'bold text')),
+                      ),
+                      button(
+                        'md-italic',
+                        'Italic',
+                        Icons.format_italic,
+                        () => _apply((t, s) => wrapSelection(t, s, '_', 'italic text')),
+                      ),
+                      button(
+                        'md-heading',
+                        'Heading',
+                        Icons.title,
+                        () => _apply((t, s) => prefixLines(t, s, '## ', existing: RegExp(r'^#{1,6} '))),
+                      ),
+                      button(
+                        'md-bullets',
+                        'Bulleted list',
+                        Icons.format_list_bulleted,
+                        () => _apply((t, s) => prefixLines(t, s, '- ')),
+                      ),
+                      button(
+                        'md-numbers',
+                        'Numbered list',
+                        Icons.format_list_numbered,
+                        () => _apply((t, s) => prefixLines(t, s, '1. ', numbered: true)),
+                      ),
+                      button('md-quote', 'Quote', Icons.format_quote, () => _apply((t, s) => prefixLines(t, s, '> '))),
+                      button(
+                        'md-code',
+                        'Inline code',
+                        Icons.code,
+                        () => _apply((t, s) => wrapSelection(t, s, '`', 'code')),
+                      ),
+                      button('md-codeblock', 'Code block', Icons.data_object, () => _apply(fenceCode)),
+                      button('md-link', 'Link', Icons.link, _link),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              SegmentedButton<_EditorMode>(
+                key: const ValueKey('refinement-mode'),
+                style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                showSelectedIcon: false,
+                segments: [
+                  segment(_EditorMode.write, 'Write', Icons.edit_outlined),
+                  segment(_EditorMode.split, 'Split', Icons.vertical_split_outlined),
+                  segment(_EditorMode.preview, 'Preview', Icons.visibility_outlined),
+                ],
+                selected: {_mode},
+                onSelectionChanged: (m) => setState(() => _mode = m.single),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
+
+  Widget _preview(ThemeData theme) => Container(
+    key: const ValueKey('refinement-preview'),
+    decoration: BoxDecoration(
+      border: Border.all(color: theme.dividerColor),
+      borderRadius: BorderRadius.circular(4),
+    ),
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(12),
+      child: _controller.text.trim().isEmpty
+          ? Text('Nothing to preview yet.', style: theme.textTheme.bodyMedium?.copyWith(color: theme.hintColor))
+          : MarkdownView(_controller.text),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -1172,21 +1398,32 @@ class _RefinementBodyState extends State<_RefinementBody> {
             ],
           ),
         ),
+        _toolbar(theme),
         Expanded(
           child: Padding(
             padding: const EdgeInsets.all(12),
-            child: TextField(
-              key: const ValueKey('refinement-editor'),
-              controller: _controller,
-              focusNode: _editorFocus,
-              expands: true,
-              maxLines: null,
-              textAlignVertical: TextAlignVertical.top,
-              style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
-              decoration: const InputDecoration(
-                hintText: 'Refined with your own knowledge and judgment.',
-                border: OutlineInputBorder(),
-              ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_mode != _EditorMode.preview)
+                  Expanded(
+                    child: TextField(
+                      key: const ValueKey('refinement-editor'),
+                      controller: _controller,
+                      focusNode: _editorFocus,
+                      expands: true,
+                      maxLines: null,
+                      textAlignVertical: TextAlignVertical.top,
+                      style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
+                      decoration: const InputDecoration(
+                        hintText: 'Refined with your own knowledge and judgment.',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                if (_mode == _EditorMode.split) const SizedBox(width: 12),
+                if (_mode != _EditorMode.write) Expanded(child: _preview(theme)),
+              ],
             ),
           ),
         ),
@@ -1465,11 +1702,10 @@ class _ResponseBody extends StatelessWidget {
                   ResponseFailureCard(response: response),
                   if (response.text.isNotEmpty) const SizedBox(height: 12),
                 ],
-                if (response.text.isNotEmpty || response.status != ResponseStatus.error)
-                  SelectableText(
-                    response.text.isEmpty ? 'Waiting for first token…' : response.text,
-                    style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
-                  ),
+                if (response.text.isNotEmpty)
+                  MarkdownView(response.text, key: const ValueKey('response-markdown'))
+                else if (response.status != ResponseStatus.error)
+                  SelectableText('Waiting for first token…', style: theme.textTheme.bodyMedium?.copyWith(height: 1.5)),
               ],
             ),
           ),

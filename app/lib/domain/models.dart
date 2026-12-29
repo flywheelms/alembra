@@ -349,6 +349,16 @@ enum DistillationFailure {
   other,
 }
 
+/// Always sent to a Roster model, after its own system prompt, so every
+/// answer can be displayed formatted (D103).
+const markdownInstruction =
+    'Format your response in Markdown: use headings, lists, tables, fenced code blocks and links where they help '
+    'the reader.';
+
+/// The system prompt a Roster model is sent: its own, then
+/// [markdownInstruction].
+String rosterSystemPrompt(String own) => [if (own.trim().isNotEmpty) own.trim(), markdownInstruction].join('\n\n');
+
 /// One piece of a streamed answer ([GatewayClient.streamCompletion]).
 sealed class CompletionEvent {
   const CompletionEvent();
