@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../delete_turn.dart';
 import '../../domain/models.dart';
 import '../../state/app_state.dart';
 import '../links.dart';
@@ -417,28 +418,6 @@ class _TurnData extends StatelessWidget {
   final Turn turn;
   final int number;
 
-  Future<void> _confirmDelete(BuildContext context, AppState state) async {
-    final go = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Delete turn $number?'),
-        content: const Text(
-          'Its prompt, responses, Distillation, Refinement and Preference Pairs are deleted on every device, '
-          'and the consultation no longer shows it. This cannot be undone.',
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(
-            key: const Key('delete-turn-confirm'),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-    if (go == true) state.deleteTurn(consultation.id, turn.id);
-  }
-
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
@@ -473,7 +452,7 @@ class _TurnData extends StatelessWidget {
         key: ValueKey('delete-turn-${turn.id}'),
         tooltip: 'Delete this turn and its data',
         icon: const Icon(Icons.delete_outline, size: 18),
-        onPressed: () => _confirmDelete(context, state),
+        onPressed: () => confirmDeleteTurn(context, state, consultation, turn, number),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

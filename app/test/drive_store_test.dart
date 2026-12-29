@@ -210,6 +210,50 @@ void main() {
       expect((await b.service.listPairs()).map((p) => p.turnId).toSet(), {'c2-t1'});
     });
 
+    test(
+      "a deleted turn is erased from every device's local copy and from Drive, leaving only its removal (D97)",
+      () async {
+        await a.start();
+        await consult(a, 'c1');
+        await a.service.appendTurn('c1', turn('c1-t2', 'And next year?'));
+        await a.service.recordResponse('c1', 'c1-t2', done('a', 'Fifteen dollars.'));
+        await a.service.updatePair(
+          (await a.service.listPairs()).firstWhere((p) => p.turnId == 'c1-t1')..status = PairStatus.approved,
+        );
+        await a.service.sync();
+        await b.start();
+        expect((await b.consultation('c1')).turns.map((t) => t.id), ['c1-t1', 'c1-t2']);
+        bool aboutT1(Map<String, dynamic> r) => '${r['body']}'.contains('c1-t1') && r['kind'] != RecordKind.turnRemoved;
+        expect(drive.contents('record').where(aboutT1), isNotEmpty);
+
+        await a.service.removeTurn('c1', 'c1-t1');
+        Future<List<SyncRecord>> held(Device d) async =>
+            (await LocalStore.open(databaseFactoryMemory, '${d.name}/account-acct')).records();
+        bool aboutTurn(SyncRecord r) =>
+            r.body['turnId'] == 'c1-t1' ||
+            (r.body['turn'] as Map?)?['id'] == 'c1-t1' ||
+            '${r.body['pairId']}'.startsWith('c1-t1~');
+        // At once on this device, before any upload.
+        expect((await held(a)).where(aboutTurn).map((r) => r.kind), [RecordKind.turnRemoved]);
+        await a.service.sync();
+        expect(drive.contents('record').where(aboutT1), isEmpty, reason: 'its files are deleted from Drive');
+        expect(drive.files.values.where((f) => f.deleted), isNotEmpty);
+        await b.service.sync();
+        expect((await held(b)).where(aboutTurn).map((r) => r.kind), [RecordKind.turnRemoved]);
+        expect((await b.consultation('c1')).turns.map((t) => t.id), ['c1-t2'], reason: 'the other turn stays');
+        expect(await b.service.listPairs(), isEmpty);
+        expect(await b.snapshot(), await a.snapshot());
+
+        // A device signing in later never sees it.
+        final c = Device(drive, 'Laptop', seed: 3);
+        await c.start();
+        expect((await c.consultation('c1')).turns.map((t) => t.id), ['c1-t2']);
+        expect((await held(c)).where(aboutTurn).map((r) => r.kind), [RecordKind.turnRemoved]);
+        await c.service.close();
+        await databaseFactoryMemory.deleteDatabase('Laptop/account-acct');
+      },
+    );
+
     test('unsent changes to a consultation deleted with its data leave the outbox, and are never uploaded', () async {
       await a.start();
       a.offline = true;

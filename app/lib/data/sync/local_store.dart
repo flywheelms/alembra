@@ -89,6 +89,12 @@ class LocalStore {
     }
   });
 
+  /// The Drive files known to hold [recordIds].
+  Future<List<String>> filesOf(Set<String> recordIds) async => [
+    for (final f in await _files.find(_db))
+      if (recordIds.contains(f.value)) f.key,
+  ];
+
   /// Erases [recordIds] from this device, with any of them still waiting in
   /// the outbox, then compacts the database so their content is not left
   /// behind: on desktop the file is rewritten without them, and on the web

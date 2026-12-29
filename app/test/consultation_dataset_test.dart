@@ -441,6 +441,44 @@ void main() {
       expect(c.turns, isNot(contains(t)));
       expect(find.byKey(ValueKey('dataset-turn-${t.id}')), findsNothing);
     });
+
+    testWidgets('Delete right of Share in Panel 3 deletes the selected turn and its data (D97)', (tester) async {
+      await pumpApp(tester, size: const Size(1600, 1200));
+      final state = appStateOf(tester);
+      final c = state.shownConversation!;
+      final t = state.selectedTurn!;
+      final number = c.turns.indexOf(t) + 1;
+      final count = c.turns.length;
+      final share = find.byKey(const Key('share-consultation'));
+      final delete = find.byKey(const Key('delete-selected-turn'));
+      final dataset = find.byKey(const Key('open-dataset'));
+      expect(tester.getCenter(delete).dx, greaterThan(tester.getCenter(share).dx));
+      expect(tester.getCenter(delete).dx, lessThan(tester.getCenter(dataset).dx));
+
+      // Cancel keeps it.
+      await tester.tap(delete);
+      await tester.pumpAndSettle();
+      expect(find.text('Delete turn $number?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(c.turns, contains(t));
+
+      expect(state.saveRefinement('My own answer, refined for this test.'), isNull);
+      expect(state.pairsOf(t), isNotEmpty);
+      await tester.pumpAndSettle();
+      await tester.tap(delete);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('delete-turn-confirm')));
+      await tester.pumpAndSettle();
+      expect(c.turns, hasLength(count - 1));
+      expect(c.turns, isNot(contains(t)));
+      expect(state.pairs.where((p) => p.turnId == t.id), isEmpty);
+      expect(state.selectedTurn, isNot(t));
+      // And from the stored data.
+      final stored = await state.services.knowledgeCloud.loadConsultation(c.id);
+      expect(stored!.turns.map((x) => x.id), isNot(contains(t.id)));
+      expect((await state.services.knowledgeCloud.listPairs()).where((p) => p.turnId == t.id), isEmpty);
+    });
   });
 
   test('rebuilt pairs keep their review when their content is unchanged', () {

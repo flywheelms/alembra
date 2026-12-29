@@ -20,6 +20,7 @@ import '../keyboard_shortcuts.dart';
 import '../voice_input.dart';
 import '../workbench.dart';
 import '../consultation_sharing.dart';
+import '../delete_turn.dart';
 import '../widgets/common.dart';
 import '../widgets/consultation_import_icon.dart';
 import '../widgets/distillation_icon.dart';
@@ -457,7 +458,23 @@ class ConsultationDetail extends StatelessWidget {
               icon: const Icon(Icons.share_outlined, size: 18),
               onPressed: () => showShareConsultation(context),
             ),
-            // Right of Share: this consultation's dataset, to review it and
+            // Right of Share: deletes the selected turn with its data (D97).
+            IconButton(
+              key: const Key('delete-selected-turn'),
+              tooltip: 'Delete this turn and its data',
+              icon: const Icon(Icons.delete_outline, size: 18),
+              onPressed: switch ((state.shownConversation, turn)) {
+                (final c?, final t?) when c.turns.contains(t) => () => confirmDeleteTurn(
+                  context,
+                  state,
+                  c,
+                  t,
+                  c.turns.indexOf(t) + 1,
+                ),
+                _ => null,
+              },
+            ),
+            // Then this consultation's dataset, to review it and
             // edit its tags (D79). The same glyph as the Dataset view's.
             IconButton(
               key: const Key('open-dataset'),
