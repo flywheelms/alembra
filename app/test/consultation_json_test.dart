@@ -108,6 +108,20 @@ void main() {
     expect(() => conversationFromJson(json), throwsFormatException);
   });
 
+  test('an imported consultation keeps who shared it; one of the user\'s own has none', () {
+    final c = fullConsultation();
+    expect(conversationFromJson(conversationToJson(c)).importedFrom, isNull);
+    expect(conversationToJson(c).containsKey('importedFrom'), isFalse);
+    final shared = conversationFromJson({
+      ...conversationToJson(c),
+      'importedFrom': {'name': 'Grace Hopper', 'email': 'grace@example.com', 'sharedAt': '2026-12-27T10:00:00.000Z'},
+    });
+    expect(shared.importedFrom!.name, 'Grace Hopper');
+    expect(shared.importedFrom!.email, 'grace@example.com');
+    expect(shared.importedFrom!.sharedAt, DateTime.utc(2026, 12, 27, 10));
+    expect(conversationToJson(conversationFromJson(conversationToJson(shared))), conversationToJson(shared));
+  });
+
   test('a consultation written before Blind Mode was kept reads as not blind', () {
     final json = conversationToJson(fullConsultation())..remove('blindMode');
     expect(conversationFromJson(json).blindMode, isFalse);

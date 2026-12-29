@@ -36,7 +36,7 @@ Future<String> consult(AppState state, String prompt, {String? title}) async {
 List<String> listed(AppState state) => [for (final c in state.datasetConsultations) c.id];
 
 void main() {
-  test('Panel 2 lists one dataset per consultation with turns, and searches descriptions, tags and prompts', () async {
+  test('Panel 2 lists one dataset per consultation with turns, searching what the Search drop-down picks', () async {
     final state = await stateOn(MockKnowledgeCloudService());
     final a = await consult(state, 'How do glaciers move?', title: 'Glaciology');
     final b = await consult(state, 'Best sourdough hydration?', title: 'Baking');
@@ -44,14 +44,45 @@ void main() {
     final empty = state.selectedConversationId!;
     expect(listed(state), containsAll([a, b]));
     expect(listed(state), isNot(contains(empty)));
+    state.addConsultationTag(b, 'Glacial pace');
 
-    state.setDatasetSearch('glacio');
+    // Description & Tags, the default.
+    expect(state.datasetSearchField, DatasetSearchField.descriptionAndTags);
+    state.setDatasetSearch('GLACI');
+    expect(listed(state), unorderedEquals([a, b]), reason: 'a description and a tag, any case');
+    state.setDatasetSearchField(DatasetSearchField.description);
     expect(listed(state), [a]);
-    state.setDatasetSearch('HYDRATION');
-    expect(listed(state), [b], reason: 'prompts, any case');
-    state.addConsultationTag(a, 'Earth Science');
-    state.setDatasetSearch('earth');
-    expect(listed(state), [a], reason: 'tags');
+    state.setDatasetSearchField(DatasetSearchField.tags);
+    expect(listed(state), [b]);
+    // Prompts only when picked, or with All.
+    state.setDatasetSearchField(DatasetSearchField.descriptionAndTags);
+    state.setDatasetSearch('hydration');
+    expect(listed(state), isEmpty);
+    state.setDatasetSearchField(DatasetSearchField.prompts);
+    expect(listed(state), [b]);
+    state.setDatasetSearch('glaci');
+    expect(listed(state), [a], reason: 'only a\'s prompt says glaciers');
+    state.setDatasetSearchField(DatasetSearchField.all);
+    expect(listed(state), unorderedEquals([a, b]));
+
+    // Import Source: who shared an imported consultation (D80).
+    final imported = Conversation(
+      id: 'imported',
+      title: 'From a colleague',
+      turns: [Turn(id: 'imported-t1', prompt: 'Q', createdAt: DateTime(2026, 12, 28), responses: [])],
+      importedFrom: ImportSource(name: 'Grace Hopper', email: 'grace@example.com', sharedAt: DateTime(2026, 12, 27)),
+    );
+    state.conversations.add(imported);
+    state.setDatasetSearchField(DatasetSearchField.importSource);
+    state.setDatasetSearch('hopper');
+    expect(listed(state), ['imported']);
+    state.setDatasetSearch('example.com');
+    expect(listed(state), ['imported'], reason: 'or the email');
+    state.setDatasetSearch('glaci');
+    expect(listed(state), isEmpty, reason: 'the user\'s own consultations have no import source');
+    state.setDatasetSearchField(DatasetSearchField.all);
+    state.setDatasetSearch('hopper');
+    expect(listed(state), ['imported'], reason: 'All includes the import source');
   });
 
   test(
@@ -332,6 +363,27 @@ void main() {
       expect(text.split('\n'), hasLength(1));
       expect((jsonDecode(text) as Map)['id'], c.id);
       expect(find.text('Exported 1 consultation as $name.'), findsOneWidget);
+    });
+
+    testWidgets('the search is two rows: a Search drop-down, then the search field', (tester) async {
+      await pumpApp(tester);
+      final state = appStateOf(tester);
+      state.setView(AppView.dataset);
+      await tester.pumpAndSettle();
+      final dropdown = find.byKey(const Key('dataset-search-field'));
+      expect(find.text('Search:'), findsOneWidget);
+      expect(tester.getTopLeft(dropdown).dy, lessThan(tester.getTopLeft(find.byKey(const Key('dataset-search'))).dy));
+      expect(find.text('Search descriptions and tags'), findsOneWidget);
+
+      await tester.tap(dropdown);
+      await tester.pumpAndSettle();
+      for (final label in ['Description', 'Tags', 'Description & Tags', 'Import Source', 'Prompts', 'All']) {
+        expect(find.text(label), findsWidgets);
+      }
+      await tester.tap(find.text('Tags').last);
+      await tester.pumpAndSettle();
+      expect(state.datasetSearchField, DatasetSearchField.tags);
+      expect(find.text('Search tags'), findsOneWidget);
     });
 
     testWidgets('Delete turn asks first, then removes it from the consultation', (tester) async {

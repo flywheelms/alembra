@@ -63,6 +63,7 @@ Defined in [`app/lib/data/consultation_json.dart`](../app/lib/data/consultation_
 | `removedAt` | string or null | When it was deleted from Alembra's lists with its data kept (D71); null when not. Such a consultation is in no tab or search, but its turns, Refinements and Preference Pairs stay and are exported |
 | `blindMode` | boolean | Blind Mode in this consultation (D53); false when missing |
 | `tags` | array of strings | Its tags (D79): trimmed, single-spaced, lower case, each once, alphabetical. Edited in the Dataset view; searched in Dataset Panel 2. Empty when missing |
+| `importedFrom` | object or absent | Who shared an imported consultation (D80): `name`, `email`, `sharedAt`. Absent for the user's own. Searched by Dataset Panel 2's **Import Source** and **All** (D83); set by Import (EP-016) |
 | `turns` | array of turns | Oldest first |
 
 ### Turn
