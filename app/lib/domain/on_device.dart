@@ -129,6 +129,7 @@ class InstalledModel {
     this.parameterSize,
     this.family,
     this.kvBytesPerToken,
+    this.maxContextWindow,
   });
 
   /// The exact Ollama name, such as `gemma3:12b` or `hf.co/unsloth/…:Q4_K_M`.
@@ -145,6 +146,10 @@ class InstalledModel {
   /// `/api/show` (layers × KV heads × head size × 2 × 2 bytes); null when
   /// not known.
   final int? kvBytesPerToken;
+
+  /// The longest context the model was trained for, from `context_length` in
+  /// Ollama `/api/show`; null when not known.
+  final int? maxContextWindow;
 }
 
 /// The result of one Local Device Doctor check. Shapes follow D40: pass is a

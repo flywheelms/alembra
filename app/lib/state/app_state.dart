@@ -1448,6 +1448,7 @@ class AppState extends ChangeNotifier {
     m.active = !m.active;
     if (m.active) m.inRosterBar = true;
     services.roster.saveModel(m);
+    if (m.active) fitContextWindow(m);
     notifyListeners();
   }
 
@@ -1462,6 +1463,7 @@ class AppState extends ChangeNotifier {
     if (!m.inRosterBar) {
       m.inRosterBar = true;
       services.roster.saveModel(m);
+      fitContextWindow(m);
       notifyListeners();
     }
     return true;
@@ -1736,12 +1738,73 @@ class AppState extends ChangeNotifier {
   }
 
   /// Sets [m]'s context window; an On Device model's estimated GPU memory
-  /// follows it (step A7).
-  void setContextWindow(RosterModel m, int contextWindow) {
+  /// follows it (step A7). A window the user picks, here or with a fix, is
+  /// [chosen]: Alembra then stops sizing it to the GPU (D90).
+  void setContextWindow(RosterModel m, int contextWindow, {bool chosen = true}) {
     updateModel(m, (x) {
       x.contextWindow = contextWindow;
+      if (chosen) x.contextWindowChosen = true;
       if (estimatedVramOf(x) case final gb?) x.vramGb = double.parse(gb.toStringAsFixed(1));
     });
+  }
+
+  /// Lets Alembra size [m]'s context window to the GPU again (D90).
+  void useLargestContextWindow(RosterModel m) {
+    updateModel(m, (x) => x.contextWindowChosen = false);
+    fitContextWindow(m);
+  }
+
+  /// [m]'s longest context, when this device's Ollama reports it.
+  int? maxContextWindowOf(RosterModel m) {
+    if (m.llmType != LlmType.onDevice || isOnOtherDevice(m)) return null;
+    return installedHere?.where((i) => i.providerModelId == m.providerModelId).firstOrNull?.maxContextWindow;
+  }
+
+  /// The context windows [m] can be set to: the usual options, up to the
+  /// longest context Ollama reports for it, and that length itself when no
+  /// option is close to it. [m]'s own window is always among them.
+  List<int> contextWindowOptionsFor(RosterModel m) {
+    final max = maxContextWindowOf(m);
+    final options = {
+      for (final c in contextWindowOptions)
+        if (max == null || c <= max) c,
+    };
+    if (max != null && (options.isEmpty || options.reduce((a, b) => a > b ? a : b) < max * 0.9)) options.add(max);
+    return (options..add(m.contextWindow)).toList()..sort();
+  }
+
+  /// The largest context window [m] can use whose estimate fits this device's
+  /// GPU (D90). Null when [m] is not an On Device model on this device, or its
+  /// size or the GPU is unknown.
+  int? largestContextWindowFor(RosterModel m) {
+    if (m.llmType != LlmType.onDevice || isOnOtherDevice(m)) return null;
+    final gpu = gpuTotalGb;
+    final size = m.fileSizeBytes;
+    if (gpu == null || size == null) return null;
+    final kv = kvBytesPerTokenOf(m);
+    return contextWindowOptionsFor(
+      m,
+    ).where((c) => estimatedVramGb(size, contextWindow: c, kvBytesPerToken: kv) <= gpu).lastOrNull;
+  }
+
+  /// The smallest context window of at least [tokens] that [m] can use and
+  /// that fits the GPU, or null when none does.
+  int? contextWindowAtLeast(RosterModel m, int tokens) {
+    final largest = largestContextWindowFor(m);
+    if (largest == null) return null;
+    return contextWindowOptionsFor(m).where((c) => c >= tokens && c <= largest).firstOrNull;
+  }
+
+  /// Starts an On Device model at the largest context window that fits the
+  /// GPU when it is put to work (D90): checked into the Model Roster,
+  /// selected, sent a prompt, or picked as the Distillation Model. A window
+  /// the user picked is kept, unless it is smaller than [atLeast], which a
+  /// Distillation needs: it then grows to the smallest that holds it.
+  void fitContextWindow(RosterModel m, {int? atLeast}) {
+    final target = m.contextWindowChosen
+        ? (atLeast != null && m.contextWindow < atLeast ? contextWindowAtLeast(m, atLeast) : null)
+        : largestContextWindowFor(m);
+    if (target != null && target != m.contextWindow) setContextWindow(m, target, chosen: m.contextWindowChosen);
   }
 
   /// The models loaded in this device's GPU memory, as last listed; null
@@ -2178,6 +2241,7 @@ class AppState extends ChangeNotifier {
     if (!t.responses.any((r) => r.status == ResponseStatus.done && r.text.isNotEmpty)) {
       t
         ..summaryStatus = ResponseStatus.error
+        ..summaryFailure = DistillationFailure.noResponses
         ..summaryError = 'No response arrived, so there is nothing to distill.';
       notifyListeners();
       return;
@@ -2570,6 +2634,9 @@ class AppState extends ChangeNotifier {
     if (error != null) return error;
     final text = prompt.trim();
     final models = consultRoster;
+    for (final m in models) {
+      fitContextWindow(m);
+    }
 
     var c = selectedConversation;
     if (c == null) {
@@ -2610,56 +2677,113 @@ class AppState extends ChangeNotifier {
     notifyListeners();
 
     for (var i = 0; i < models.length; i++) {
-      final model = models[i];
-      final response = turn.responses[i];
-      final started = DateTime.now();
-      _liveResponses.add(response);
-      final sub = services.gateway
-          .streamCompletion(model, histories[i])
-          .listen(
-            (event) {
-              switch (event) {
-                case CompletionText(:final text):
-                  response.status = ResponseStatus.streaming;
-                  response.latency ??= DateTime.now().difference(started);
-                  response.text += text;
-                  response.tokens++;
-                  consultationCost += model.costPer1kTokens / 1000 * 1.3;
-                case CompletionUsage(:final promptTokens, :final tokens, :final tokensPerSecond, :final duration):
-                  // The model's own count replaces the count of streamed pieces.
-                  response
-                    ..tokens = tokens ?? response.tokens
-                    ..promptTokens = promptTokens
-                    ..tokensPerSecond = tokensPerSecond
-                    ..duration = duration;
-              }
-              notifyListeners();
-            },
-            onError: (Object e) {
-              _liveResponses.remove(response);
-              response.status = ResponseStatus.error;
-              response.failure = e is CompletionException ? e.failure : ResponseFailure.other;
-              response.errorDetail = '$e';
-              _recordResponse(consultation, turn, response);
-              _finishIfAllArrived(turn);
-              notifyListeners();
-            },
-            onDone: () {
-              _liveResponses.remove(response);
-              if (response.status != ResponseStatus.error) response.status = ResponseStatus.done;
-              _recordResponse(consultation, turn, response);
-              _finishIfAllArrived(turn);
-              notifyListeners();
-            },
-            cancelOnError: true,
-          );
-      (_streams[turn.id] ??= []).add(sub);
+      _streamResponse(consultation, turn, turn.responses[i], models[i], histories[i]);
     }
     if (models.isEmpty) {
       turn.summaryStatus = ResponseStatus.done;
       _consulting.remove(turn.id);
     }
     return null;
+  }
+
+  /// Streams [model]'s answer to [history] into [response].
+  void _streamResponse(
+    Conversation consultation,
+    Turn turn,
+    ModelResponse response,
+    RosterModel model,
+    List<ChatMessage> history,
+  ) {
+    final started = DateTime.now();
+    _liveResponses.add(response);
+    final sub = services.gateway
+        .streamCompletion(model, history)
+        .listen(
+          (event) {
+            switch (event) {
+              case CompletionText(:final text):
+                response.status = ResponseStatus.streaming;
+                response.latency ??= DateTime.now().difference(started);
+                response.text += text;
+                response.tokens++;
+                consultationCost += model.costPer1kTokens / 1000 * 1.3;
+              case CompletionUsage(:final promptTokens, :final tokens, :final tokensPerSecond, :final duration):
+                // The model's own count replaces the count of streamed pieces.
+                response
+                  ..tokens = tokens ?? response.tokens
+                  ..promptTokens = promptTokens
+                  ..tokensPerSecond = tokensPerSecond
+                  ..duration = duration;
+            }
+            notifyListeners();
+          },
+          onError: (Object e) {
+            _liveResponses.remove(response);
+            response.status = ResponseStatus.error;
+            response.failure = e is CompletionException ? e.failure : ResponseFailure.other;
+            response.errorDetail = '$e';
+            _recordResponse(consultation, turn, response);
+            _finishIfAllArrived(turn);
+            notifyListeners();
+          },
+          onDone: () {
+            _liveResponses.remove(response);
+            if (response.status != ResponseStatus.error) response.status = ResponseStatus.done;
+            _recordResponse(consultation, turn, response);
+            _finishIfAllArrived(turn);
+            notifyListeners();
+          },
+          cancelOnError: true,
+        );
+    (_streams[turn.id] ??= []).add(sub);
+  }
+
+  /// The turn that holds [response].
+  Turn? turnOf(ModelResponse response) {
+    for (final c in [?selectedConversation, ...conversations]) {
+      for (final t in c.turns) {
+        if (t.responses.contains(response)) return t;
+      }
+    }
+    return null;
+  }
+
+  /// Whether [response]'s model can be asked again: it failed, and its model
+  /// is still in the Model Inventory and not blocked by Offline Lock.
+  bool canRetryResponse(ModelResponse response) {
+    final m = modelById(response.modelId);
+    return response.status == ResponseStatus.error && m != null && !blockedByOfflineLock(m);
+  }
+
+  /// Asks [response]'s model again after it failed, with the turns before
+  /// [turn] and the model's settings now (D90). The turn is distilled again
+  /// once the new answer is in.
+  void retryResponse(Turn turn, ModelResponse response) {
+    final c = _conversationOf(turn);
+    final model = modelById(response.modelId);
+    if (c == null || model == null || !canRetryResponse(response)) return;
+    fitContextWindow(model);
+    response
+      ..text = ''
+      ..status = ResponseStatus.waiting
+      ..tokens = 0
+      ..latency = null
+      ..promptTokens = null
+      ..tokensPerSecond = null
+      ..duration = null
+      ..failure = null
+      ..errorDetail = null
+      ..provenance = ResponseProvenance.of(model);
+    _cancelDistillation(turn.id);
+    turn
+      ..summary = ''
+      ..summaryError = null
+      ..summaryFailure = null
+      ..summaryOutOfDate = false
+      ..summaryStatus = ResponseStatus.waiting;
+    _consulting.add(turn.id);
+    _streamResponse(c, turn, response, model, chatHistoryFor(c, model.id, turn.prompt, before: turn));
+    notifyListeners();
   }
 
   /// Records [response]'s final state in the Knowledge Cloud. A response that
@@ -2712,12 +2836,97 @@ class AppState extends ChangeNotifier {
 
   /// The models that can distill a turn now: every model in the Model
   /// Inventory whose health is a solid circle (healthy), less those Offline
-  /// Lock blocks, in the Model Inventory's order on screen. Any model can be
-  /// the Distillation Model.
-  List<RosterModel> get distillationCandidates => [
-    for (final type in LlmType.values)
-      ...roster.where((m) => m.llmType == type && m.health == HealthStatus.healthy && !blockedByOfflineLock(m)),
-  ];
+  /// Lock blocks and those whose context window cannot reach what a
+  /// Distillation needs (D90), in the Model Inventory's order on screen.
+  List<RosterModel> get distillationCandidates {
+    final needed = distillationContextNeeded;
+    return [
+      for (final type in LlmType.values)
+        ...roster.where(
+          (m) =>
+              m.llmType == type &&
+              m.health == HealthStatus.healthy &&
+              !blockedByOfflineLock(m) &&
+              reachableContextWindow(m) >= needed,
+        ),
+    ];
+  }
+
+  /// Room for the responses in [distillationContextNeeded], in tokens.
+  static const distillationResponseRoom = 2048;
+
+  /// The context window a Distillation needs at least (D90): the latest
+  /// Distillation Configuration's instructions and output budget, and room
+  /// for the responses.
+  int get distillationContextNeeded {
+    final content = config.distillation.latest.content;
+    final instructions = DistillationRequest.assemble(
+      content,
+      turnDate: DateTime(2026),
+      prompt: '',
+      responses: const {},
+    ).estimatedInputTokens;
+    return instructions + content.maxOutputTokens + distillationResponseRoom;
+  }
+
+  /// The largest context window [m] can have: an On Device model's largest
+  /// that fits the GPU, when that is known and larger; otherwise its own.
+  int reachableContextWindow(RosterModel m) {
+    final largest = largestContextWindowFor(m);
+    return largest != null && largest > m.contextWindow ? largest : m.contextWindow;
+  }
+
+  /// The configuration content [turn] is distilled with.
+  DistillationContent _distillationContentFor(Turn turn) {
+    final configuration = config.distillation;
+    final version =
+        (turn.requestedTemplateVersion == null ? null : configuration.version(turn.requestedTemplateVersion!)) ??
+        (turn.summaryTemplateVersion == null ? null : configuration.version(turn.summaryTemplateVersion!)) ??
+        configuration.latest;
+    return version.content;
+  }
+
+  /// The context window [turn]'s Distillation needs: its request and the
+  /// output budget.
+  int distillationTokensFor(Turn turn) {
+    final content = _distillationContentFor(turn);
+    return _distillationRequest(turn, content).estimatedInputTokens + content.maxOutputTokens;
+  }
+
+  /// The context window to give [m] so that it can distill [turn], or null
+  /// when its window already holds it or none that fits the GPU does.
+  int? distillationContextWindowFor(RosterModel m, Turn turn) {
+    final needed = distillationTokensFor(turn);
+    if (m.contextWindow >= needed) return null;
+    return contextWindowAtLeast(m, needed);
+  }
+
+  /// The other models that could distill [turn]: candidates whose context
+  /// window can hold it.
+  List<RosterModel> otherDistillationModelsFor(Turn turn) {
+    final needed = distillationTokensFor(turn);
+    return [
+      for (final m in distillationCandidates)
+        if (m.id != turn.summaryModelId && reachableContextWindow(m) >= needed) m,
+    ];
+  }
+
+  /// Gives [turn]'s Distillation Model the context window it needs, then
+  /// distills the turn again (D90).
+  void enlargeContextWindowAndDistill(Turn turn) {
+    final m = turn.summaryModelId == null ? null : modelById(turn.summaryModelId!);
+    if (m == null) return;
+    final window = distillationContextWindowFor(m, turn);
+    if (window == null) return;
+    setContextWindow(m, window, chosen: m.contextWindowChosen);
+    retryDistillation(turn);
+  }
+
+  /// Distills [turn] again after it failed.
+  void retryDistillation(Turn turn) {
+    if (turn.summaryStatus != ResponseStatus.error) return;
+    _distillAgain(turn);
+  }
 
   /// The model that will distill the next turn (D69): the last model used to
   /// distil a turn in any consultation, while it is healthy; out of the box,
@@ -2736,6 +2945,7 @@ class AppState extends ChangeNotifier {
     final model = modelById(modelId);
     if (model == null || !distillationCandidates.contains(model)) return;
     _rememberDistillationModel(modelId);
+    fitContextWindow(model, atLeast: distillationTokensFor(turn));
     if (turn.summaryModelId == modelId && turn.summaryStatus != ResponseStatus.error) return;
     turn.summaryModelId = modelId;
     _distillAgain(turn);
@@ -2754,6 +2964,7 @@ class AppState extends ChangeNotifier {
     final model = modelById(modelId);
     if (model == null || !distillationCandidates.contains(model)) return;
     _rememberDistillationModel(modelId);
+    fitContextWindow(model, atLeast: distillationContextNeeded);
     notifyListeners();
   }
 
@@ -2798,6 +3009,7 @@ class AppState extends ChangeNotifier {
     turn
       ..summary = ''
       ..summaryError = null
+      ..summaryFailure = null
       ..summaryOutOfDate = false
       ..summaryStatus = ResponseStatus.waiting;
     notifyListeners();
@@ -2888,21 +3100,30 @@ class AppState extends ChangeNotifier {
     if (turn.summaryStatus != ResponseStatus.waiting) return;
     final picked = turn.summaryModelId == null ? null : modelById(turn.summaryModelId!);
     final model = picked != null && distillationCandidates.contains(picked) ? picked : distillationModel;
-    void fail(String why) {
+    void fail(String why, DistillationFailure failure) {
       _consulting.remove(turn.id);
       turn
         ..summaryStatus = ResponseStatus.error
+        ..summaryFailure = failure
         ..summaryError = why;
       notifyListeners();
     }
 
-    if (model == null) return fail('No model in the Model Inventory is healthy, so none can distill this turn.');
+    if (model == null) {
+      if (picked != null) turn.summaryModelId = null;
+      return fail(
+        'No model in the Model Inventory is healthy and has a large enough context window, so none can distill '
+        'this turn.',
+        DistillationFailure.noModel,
+      );
+    }
     final configuration = config.distillation;
     final version =
         (turn.requestedTemplateVersion == null ? null : configuration.version(turn.requestedTemplateVersion!)) ??
         configuration.latest;
     final content = version.content;
     var request = _distillationRequest(turn, content);
+    fitContextWindow(model, atLeast: request.estimatedInputTokens + content.maxOutputTokens);
     // What fits: the model's context window less the output budget (C7).
     final room = model.contextWindow - content.maxOutputTokens;
     if (request.estimatedInputTokens > room) {
@@ -2910,11 +3131,13 @@ class AppState extends ChangeNotifier {
         final fixed = _distillationRequest(turn, content, budget: 0).estimatedInputTokens;
         request = _distillationRequest(turn, content, budget: ((room - fixed) * 4).clamp(0, 1 << 30).toInt());
       } else {
+        turn.summaryModelId = model.id;
         return fail(
           'The responses (about ${request.estimatedInputTokens} tokens) and the output budget '
           '(${content.maxOutputTokens}) do not fit ${model.name}\'s context window (${model.contextWindow}). Pick a '
           'model with a larger context window, or lower the output budget (C9) or choose Truncate with a banner (C7) '
           'in the Distillation Configuration.',
+          DistillationFailure.overflow,
         );
       }
     }
@@ -2944,7 +3167,7 @@ class AppState extends ChangeNotifier {
           },
           onError: (Object e) {
             finish();
-            fail('${model.name} could not distill this turn: $e');
+            fail('${model.name} could not distill this turn: $e', DistillationFailure.other);
           },
           onDone: () {
             finish();
@@ -2959,7 +3182,10 @@ class AppState extends ChangeNotifier {
     _distillationTimers[turn.id] = Timer(Duration(seconds: content.timeoutSeconds), () {
       if (_distillations[turn.id] != sub) return;
       _cancelDistillation(turn.id);
-      fail('${model.name} did not finish the Distillation within ${content.timeoutSeconds} seconds (C9).');
+      fail(
+        '${model.name} did not finish the Distillation within ${content.timeoutSeconds} seconds (C9).',
+        DistillationFailure.timeout,
+      );
     });
   }
 

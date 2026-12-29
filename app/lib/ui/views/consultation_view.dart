@@ -753,6 +753,10 @@ class _SummaryBody extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SelectableText(text, key: const Key('distilled-response'), style: body),
+                if (!stalled && turn.summaryStatus == ResponseStatus.error) ...[
+                  const SizedBox(height: 12),
+                  DistillationFixes(turn: turn),
+                ],
                 if (stalled) ...[
                   const SizedBox(height: 12),
                   Align(
@@ -785,6 +789,68 @@ class _SummaryBody extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// One-click fixes for a failed Distillation (D90): a larger context window
+/// for its model when the GPU has room, another model that can hold the
+/// turn, trying again, or the Models view when no model can distill.
+class DistillationFixes extends StatelessWidget {
+  const DistillationFixes({super.key, required this.turn});
+
+  final Turn turn;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final failure = turn.summaryFailure ?? DistillationFailure.other;
+    final model = turn.summaryModelId == null ? null : state.modelById(turn.summaryModelId!);
+    final window = model == null || failure != DistillationFailure.overflow
+        ? null
+        : state.distillationContextWindowFor(model, turn);
+    final others = switch (failure) {
+      DistillationFailure.overflow ||
+      DistillationFailure.timeout ||
+      DistillationFailure.other => state.otherDistillationModelsFor(turn).take(3).toList(),
+      _ => const <RosterModel>[],
+    };
+    final actions = <Widget>[
+      if (window != null)
+        FilledButton.tonal(
+          key: const Key('distillation-fix-context'),
+          onPressed: () => state.enlargeContextWindowAndDistill(turn),
+          child: Text('Use a $window-token context window for ${model!.name}'),
+        ),
+      if (failure == DistillationFailure.timeout || failure == DistillationFailure.other)
+        FilledButton.tonal(
+          key: const Key('distillation-fix-retry'),
+          onPressed: () => state.retryDistillation(turn),
+          child: const Text('Try again'),
+        ),
+      for (final m in others)
+        OutlinedButton(
+          key: ValueKey('distillation-fix-model-${m.id}'),
+          onPressed: () => state.setDistillationModel(turn, m.id),
+          child: Text('Distill with ${m.name}'),
+        ),
+      if (failure == DistillationFailure.noModel)
+        FilledButton.tonal(
+          key: const Key('distillation-fix-models'),
+          onPressed: () => state.setView(AppView.roster),
+          child: const Text('Open Models'),
+        ),
+      if (failure == DistillationFailure.overflow)
+        OutlinedButton(
+          key: const Key('distillation-fix-configuration'),
+          onPressed: () => state.openDistillationConfiguration(section: DistillationSection.runtime),
+          child: const Text('Open the Distillation Configuration'),
+        ),
+    ];
+    if (actions.isEmpty) return const SizedBox.shrink();
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Wrap(key: const Key('distillation-fixes'), spacing: 8, runSpacing: 8, children: actions),
     );
   }
 }
@@ -864,10 +930,12 @@ class DistillationModelPicker extends StatelessWidget {
     );
     return Tooltip(
       message: candidates.isEmpty
-          ? 'No model in the Model Inventory is healthy'
+          ? 'No model in the Model Inventory is healthy and has a large enough context window'
           : turn == null
-          ? 'The model that distills your next prompt\'s answers: any healthy model in the Model Inventory'
-          : 'Any healthy model in the Model Inventory can distill this turn',
+          ? 'The model that distills your next prompt\'s answers: any healthy model in the Model Inventory whose '
+                'context window can hold a Distillation'
+          : 'Any healthy model in the Model Inventory whose context window can hold a Distillation can distill '
+                'this turn',
       child: DropdownButton<String>(
         key: Key(turn == null ? 'next-distillation-model-picker' : 'distillation-model-picker'),
         value: current,
@@ -875,7 +943,7 @@ class DistillationModelPicker extends StatelessWidget {
         isExpanded: true,
         underline: const SizedBox.shrink(),
         style: theme.textTheme.bodyMedium,
-        hint: const Text('None healthy'),
+        hint: const Text('None suitable'),
         items: [
           for (final m in candidates) item(m.id, m.name),
           if (unavailable) item(current, '${state.modelById(current)?.name ?? current} (unavailable)', enabled: false),
@@ -1124,8 +1192,9 @@ class _StatusIcon extends StatelessWidget {
   }
 }
 
-/// A failed response in plain words, with quick actions for an On Device
-/// model (step A11).
+/// A failed response in plain words, with one-click fixes (step A11, D90):
+/// *Try again* for every model, and for an On Device model the fix its
+/// failure calls for.
 class ResponseFailureCard extends StatelessWidget {
   const ResponseFailureCard({super.key, required this.response});
 
@@ -1169,7 +1238,14 @@ class ResponseFailureCard extends StatelessWidget {
 
     final lower = onDevice ? state.lowerContextWindowFor(m) : null;
     final repo = onDevice ? RegExp(r'^hf\.co/([^:]+)').firstMatch(m.providerModelId ?? '')?.group(1) : null;
+    final turn = state.turnOf(response);
     final actions = <Widget>[
+      if (turn != null && state.canRetryResponse(response))
+        FilledButton.tonal(
+          key: const Key('failure-retry'),
+          onPressed: () => state.retryResponse(turn, response),
+          child: const Text('Try again'),
+        ),
       if (onDevice)
         ...switch (failure) {
           ResponseFailure.outOfMemory => [
