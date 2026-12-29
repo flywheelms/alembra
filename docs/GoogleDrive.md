@@ -5,7 +5,7 @@
 Alembra keeps every user's data in that user's own **Google Drive**, and Google sign-in is the only account a user needs.
 * The client, on the web and on the desktop, reads and writes Drive **directly**. No Alembra server is involved, and nothing passes through the Local Model Gateway.
 * The Drive copy is the only lasting copy. Each device keeps a local copy so it can work quickly and offline. That copy can always be thrown away and rebuilt from Drive.
-* Everything is stored: consultations, Refinements, Contribution Records, Preference Pairs, analytics and configuration. The sections below say which device settings and secrets never go to Drive.
+* Everything is stored: consultations, Refinements, Preference Pairs, analytics and configuration. The sections below say which device settings and secrets never go to Drive.
 
 This document covers signing in, what is stored where, how it is laid out in Drive, and how devices stay in step. That last part is the main design problem: several devices write the same data, sometimes offline, with no server in between.
 
@@ -16,7 +16,7 @@ This document covers signing in, what is stored where, how it is laid out in Dri
 | # | Decision or proposal | Status |
 | :--- | :--- | :--- |
 | **D49** | **Google sign-in is required, and is the only authentication.** An Alembra account is a Google account. There is no Firebase account, no Alembra password, and no other identity provider. | Decided 2026-12-23 |
-| **D50** | **Google Drive is the store.** On web and desktop, the client reads and writes the user's Drive directly. This holds consultations, Refinements, Contribution Records, Preference Pairs, analytics and configuration. The Preference Store and the configuration store are both Drive (supersedes C1 and D16; partly supersedes A2). | Decided 2026-12-23 |
+| **D50** | **Google Drive is the store.** On web and desktop, the client reads and writes the user's Drive directly. This holds consultations, Refinements, Preference Pairs, analytics and configuration. The Preference Store and the configuration store are both Drive (supersedes C1 and D16; partly supersedes A2). | Decided 2026-12-23 |
 | **G1** | **A visible `Alembra` folder** in My Drive, with the `drive.file` scope: Alembra can see only the files it created, and the user can browse, download and keep the folder. Drive's hidden app folder was the alternative. It can't be browsed, and it is deleted if the user removes the app's access. | Decided 2026-12-24 |
 | **G2** | **Records that are only ever added.** Every change is a new, small JSON file that is never edited afterwards. A device's state is computed from the set of records, so two devices can never overwrite each other's files. | Decided 2026-12-24 |
 | **G3** | **Hybrid logical clocks** order the records. Where two devices change the same field, the later change wins. Turns, responses, Distillations and Refinement versions are never overwritten: all of them are kept. | Decided 2026-12-24 |
@@ -68,7 +68,7 @@ This document covers signing in, what is stored where, how it is laid out in Dri
 
 | Where | What |
 | :--- | :--- |
-| **Drive** (the only lasting copy) | Consultations, turns, responses with provenance, Distillations, Refinement versions, Contribution Records, Preference Pair reviews, and what Model Analytics records |
+| **Drive** (the only lasting copy) | Consultations, turns, responses with provenance, Distillations, Refinement versions, Preference Pair reviews, and what Model Analytics records |
 | **The device's local copy** | Everything in Drive, plus the outbox and the changes-feed position. It can always be rebuilt from Drive. It stays after signing out, unless **Erase this device's copy when signing out** is on (D74) |
 | **Firestore in the user's Google Cloud project** (D75) | The Model Inventory and the settings that follow the user: keyboard shortcuts, the Blind Mode default, the Distillation Model and Configuration, voice input, the cloud budget, and **Skip the Trash when deleting**. See [FirestoreSchema.md](FirestoreSchema.md). The device keeps a copy, so they work offline |
 | **The device only** (never synced) | The Gateway and Local Model Gateway URLs, zoom, **Erase this device's copy when signing out**, Offline Lock, zoom, window and panel sizes, per-turn view state (Consultation K9), which Panel 2 tab is shown, and the device's own name and replica id |
@@ -115,7 +115,7 @@ Every change is one record, written once and never edited.
   "replica": "r7f3k2",
   "device": "Chrome on Linux",
   "at": "2026-12-23T10:15:02.123Z",
-  "body": { "turnId": "t-…", "text": "…", "contributions": [ … ] }
+  "body": { "turnId": "t-…", "text": "…" }
 }
 ```
 
@@ -132,7 +132,7 @@ Every change is one record, written once and never edited.
 | `turn.removed` | turn | Stop withdrew the turn before its Distillation finished, or the user deleted it in the Dataset view (D79): it leaves the consultation, even if its `turn.appended` is read later, and later records about it are dropped |
 | `response.recorded` | turn, model, attempt, final state, text, tokens, timings, provenance, `sample` | All kept; per turn and model, the latest attempt is shown |
 | `summary.recorded` | turn, model, template version, text | All kept; the latest is shown |
-| `refinement.saved` | turn, text, Contribution Record | All kept as versions; the latest is current |
+| `refinement.saved` | turn, text | All kept as versions; the latest is current |
 | `refinement.deleted` | turn | Hides every version older than itself |
 | `pair.reviewed` | pair id, status, tags, content key | Latest wins. A newer Refinement or Distillation makes new pairs, so an older review no longer applies, unless its content key (`PreferencePair.trainingKey`) matches the new pair's: unchanged content keeps its review (D87) |
 | `pair.deleted` | pair id | Hides the pair, unless a newer Refinement version brings it back |
@@ -142,7 +142,7 @@ Every change is one record, written once and never edited.
 
 Each device folds the records it holds into the C1 domain objects, and every device does it in the same way:
 1. Records are de-duplicated by record id and taken in record-id order.
-2. Sets (turns, responses, Distillations, Refinement versions, contributions) are unions.
+2. Sets (turns, responses, Distillations, Refinement versions) are unions.
 3. Fields (title, pins, archive, Active, pair reviews, settings) take their latest value.
 4. Derived values are recomputed and never stored:
    * Refinement version numbers, from the order of the versions;

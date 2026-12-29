@@ -599,7 +599,12 @@ class _SectionRail extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final models = modelsStage(turn), distillation = distillationStage(turn);
+    final models = modelsStage(turn, interrupted: state.responseInterrupted),
+        distillation = distillationStage(
+          turn,
+          stalled: state.distillationStalled(turn),
+          interrupted: state.responseInterrupted,
+        );
     return _Rail(
       tabs: [
         for (final s in ConsultationSection.values)
@@ -686,8 +691,12 @@ class _SummaryBody extends StatelessWidget {
     final theme = Theme.of(context);
     final done = turn.summary.isNotEmpty;
     final parts = done ? TurnDistillationParts.parse(turn.summary) : null;
+    final stalled = state.distillationStalled(turn);
     final text = switch (turn.summaryStatus) {
       _ when parts != null => parts.distilledResponse,
+      _ when stalled =>
+        'Not distilled: the Distillation did not finish, because it failed, timed out or was interrupted by a '
+            'reload. Distill now runs it again.',
       ResponseStatus.waiting => 'The Distillation Model analyzes the responses once they have all arrived.',
       ResponseStatus.streaming => 'Analyzing…',
       ResponseStatus.error => turn.summaryError ?? 'The Distillation Model could not distill this turn.',
@@ -744,6 +753,18 @@ class _SummaryBody extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SelectableText(text, key: const Key('distilled-response'), style: body),
+                if (stalled) ...[
+                  const SizedBox(height: 12),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: FilledButton.icon(
+                      key: const Key('distill-now'),
+                      onPressed: () => state.distillNow(turn),
+                      icon: const DistillationIcon(size: 16),
+                      label: const Text('Distill now'),
+                    ),
+                  ),
+                ],
                 if (parts != null && parts.audit.isNotEmpty)
                   Theme(
                     data: theme.copyWith(dividerColor: Colors.transparent),
@@ -1087,7 +1108,7 @@ class _StatusIcon extends StatelessWidget {
   /// failed (D40).
   @override
   Widget build(BuildContext context) {
-    final stage = responseStage(response);
+    final stage = responseStage(response, interrupted: AppScope.of(context).responseInterrupted(response));
     final color = stage.color(Theme.of(context).colorScheme);
     return switch (stage) {
       ConsultationStage.idle => Icon(

@@ -14,7 +14,7 @@ Every **Roster Consultation** follows the same human-in-the-loop flywheel:
 1. One prompt fans out in parallel across the user's **Active Roster** (any mix of **Frontier Models**, **On Device Knowledge Cloud**, **Personal Knowledge Cloud**, and **Shared Knowledge Cloud** models).
 2. A **Distillation Model** (any healthy model the user picks for the turn, often their own Knowledge Cloud LLM, seeing only blind labels `A, B, C...`; D67) analyzes the responses and writes a **Distillation** of their strongest elements.
 3. The **Human in the Loop (HITL)** refines the Distillation, drawing on any response, into a **Refinement** containing **Refined Knowledge**.
-4. **Capture is always on and decoupled from training (D36).** Every consultation, Refinement version, Contribution Record, and derived `(prompt, chosen, rejected)` **Preference Pair** is stored in the user's own **Google Drive** (the durable **Preference Store**), with a complete offline-capable local copy on every device.
+4. **Capture is always on and decoupled from training (D36).** Every consultation, Refinement version, and derived `(prompt, chosen, rejected)` **Preference Pair** is stored in the user's own **Google Drive** (the durable **Preference Store**), with a complete offline-capable local copy on every device.
 5. **Continual Training** learns from approved Refinements via **QLoRA SFT + DPO** (Unsloth) through an automated **Eval Gate** into the user's chosen Knowledge Cloud model(s)—on a **GPU workstation**, in **Google Cloud Platform (GCP)**, or both simultaneously (D35).
 
 ### 1.1 One Alembra, Three Trainable Knowledge Cloud Topologies
@@ -112,9 +112,9 @@ flowchart TB
 | **Google OAuth (Desktop PKCE + Web GIS + BYO Setup)** | **Implemented (GCP org setup pending)** | `app/lib/data/auth/` (`desktop_google_auth.dart`, `web_google_auth.dart`, `configurable_auth.dart`, `google_client_checker.dart`), `tools/drive_spike.py` |
 | **Google Drive Preference Store, HLC & CRDT Sync** | **Implemented (Compaction & locks pending)** | `app/lib/data/drive/` (`drive_client.dart`, `drive_root.dart`), `app/lib/data/sync/` (`hlc.dart`, `sync_record.dart`, `fold.dart`, `local_store.dart`, `drive_knowledge_cloud.dart`) |
 | **Configuration Store (Model Inventory & App Settings)** | **Firestore in the user's Google Cloud project (D75)** | `app/lib/data/firestore/` (`FirestoreClient` over the REST API with the `datastore` scope, `ConfigSync` three-way sync); the device's copy is `mock_firestore.dart` persisted via `SharedPreferencesWithCache` |
-| **Consultation Distillation Endpoint & Highlighting/Refinement UX** | **In Progress (C5–C15)** | Domain & JSON capture complete (`consultation.dart`, `consultation_json.dart`); `POST /consultation/distillation`, Refinement diff/contributions UI pending |
+| **Consultation Distillation Endpoint & Refinement UX** | **In Progress (C5–C15)** | Domain & JSON capture complete (`consultation.dart`, `consultation_json.dart`); `POST /consultation/distillation`, Refinement diff UI pending |
 | **Workstation Local Training & `llama-server` Multi-LoRA** | **Planned (TR1–TR9)** | Specified in `ModelTraining_TaskList.md`; UI currently backed by `MockTrainingService` |
-| **Model Analytics (`AnalyticsService` & Contribution Rate)** | **Planned (AN1–AN9)** | Specified in `ModelAnalytics_TaskList.md`; status bar cost currently mocked |
+| **Model Analytics (`AnalyticsService`)** | **Planned (AN1–AN9)** | Specified in `ModelAnalytics_TaskList.md`; status bar cost currently mocked |
 | **Cloud Gateway (`--cloud`, port 4000) & Frontier Model Routing** | **Stubbed (`GET /healthz` only)** | `gateway/alembra_gateway/app.py`; client falls back to `MockGatewayClient` for non-`onDevice` models |
 | **GCP Personal & Shared Knowledge Clouds (vLLM, Unsloth, RAG)** | **Planned (27.2–27.4)** | Specified in `ProductRoadmap.md`, `Alembra_ProductVision.md`, `TechnologyStack.md`; no IaC or GCP service code yet |
 
@@ -264,19 +264,6 @@ erDiagram
         string savedAt
     }
 
-    CONTRIBUTION {
-        string id PK
-        string refinementTurnId FK
-        string source "response|summary"
-        string modelId
-        string blindLabel
-        string text
-        int start
-        int end
-        int order
-        int insertedAt
-        int survivingChars "Recalculated on save"
-    }
 
     PREFERENCE_PAIR {
         string id PK "Derived: turnId~rejectedModelId"
@@ -323,7 +310,6 @@ erDiagram
     CONSULTATION ||--o{ TURN : "contains"
     TURN ||--o{ MODEL_RESPONSE : "fans out to"
     TURN ||--o{ REFINEMENT : "versions"
-    REFINEMENT ||--o{ CONTRIBUTION : "Contribution Record"
     TURN ||--o{ PREFERENCE_PAIR : "derives via preferencePairsFor"
     ROSTER_MODEL ||--o{ MODEL_RESPONSE : "referenced by provenance"
 ```
@@ -643,7 +629,7 @@ sequenceDiagram
     CGW-->>User: Distillation tab (Agree, Differ, Likely Errors, Strongest Elements, Draft)
 
     User->>User: Write the Refinement in the Refinement tab
-    User->>Drive: Save refinement.saved (SFT + derived DPO Preference Pairs + Contribution Record)
+    User->>Drive: Save refinement.saved (SFT + derived DPO Preference Pairs)
 
     par Decoupled Continual Training (D35, D36)
         Drive-->>LocalTrain: Qualifying Refinements -> Local QLoRA SFT+DPO -> Eval Gate -> llama-server LoRA
@@ -668,17 +654,17 @@ sequenceDiagram
 ### 6.2 Model Analytics Architecture (`ModelAnalytics_TaskList.md` — Planned AN1–AN9)
 
 * **Zero Telemetry:** All analytics execute strictly inside the user's own Knowledge Cloud behind an `AnalyticsService` interface returning aggregated rows (never raw consultations).
-* **North Star Metric (M2):** Because no response is ranked best (D46), the North Star is **Contribution Rate**—the share of surviving text in saved Refinements originating from each model (computed from the **Contribution Record**), plus **Your own share** (human-authored text), comparing Knowledge Cloud LLMs against Frontier Models on blind consultations.
+* **North Star Metric (M2):** Because no response is ranked best (D46), how the North Star is measured is open (M2).
 * **Capabilities:**
   * **Cost Meter (M3 / Q12):** Per-turn, per-consultation, session/day/month spend, pre-send estimates, and optional budget warnings (On Device models report time and GPU-seconds at `$0`).
   * **Task-Type Labeling (M5):** The Distillation Model classifies each turn (`code`, `writing`, `analysis`, `research`, `other`) in the same call that produces the Distillation.
-  * **Roster Suggestions (M6 / P4):** Recommends cost- and contribution-optimal Active Rosters per task type (never auto-applied without user click).
+  * **Roster Suggestions (M6 / P4):** Recommends cost- and speed-optimal Active Rosters per task type (never auto-applied without user click).
 
 ### 6.3 Security, Secrets & Data Governance Matrix
 
 | Asset | Storage Location | Protection & Access Rule | Never Stored In |
 | :--- | :--- | :--- | :--- |
-| **Consultations, Refinements, Contribution Records, Preference Pairs** | User's Google Drive (`Alembra/`) + local `sembast` cache/outbox | Narrow `drive.file` scope; per-Google-account local DB isolation; versioned append-only records | Alembra servers (none exist in personal path) |
+| **Consultations, Refinements, Preference Pairs** | User's Google Drive (`Alembra/`) + local `sembast` cache/outbox | Narrow `drive.file` scope; per-Google-account local DB isolation; versioned append-only records | Alembra servers (none exist in personal path) |
 | **Google OAuth Refresh Token** | Desktop OS credential store (`flutter_secure_storage`: libsecret / Keychain / Credential Manager) | PKCE `S256`; revoked on sign-out | Web browser (no refresh token kept), Drive, `SharedPreferences`, logs |
 | **Hugging Face Token** | Local Model Gateway OS `keyring` (fallback `0600` file in `ALEMBRA_GATEWAY_HOME/secrets/`) | Never returned by any API route; validated server-side; blocked under Offline Lock | Flutter client, Drive, Firestore, browser storage |
 | **Frontier Model Provider API Keys** | Cloud Gateway server-side secret store (planned) | Injected server-side during LiteLLM routing; CORS handled by Gateway | Flutter client, Drive, Firestore, browser storage |

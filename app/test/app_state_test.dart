@@ -246,4 +246,43 @@ void main() {
     state.cycleCollaborationTab(1);
     expect(state.collaborationTab, CollaborationTab.pinned);
   });
+
+  test('an interrupted Distillation is not shown as running, and Distill now or a new pick runs it', () async {
+    final state = await loadedState();
+    final t = state.selectedTurn!;
+    expect(t.responses.every((r) => r.status == ResponseStatus.done || r.status == ResponseStatus.error), isTrue);
+    // As a reload leaves a turn whose Distillation failed or was cut short.
+    t
+      ..summary = ''
+      ..summaryModelId =
+          'qwen-coder' // a context window the sample responses fit
+      ..summaryStatus = ResponseStatus.waiting;
+    expect(state.distillationStalled(t), isTrue);
+    expect(state.isStreaming, isFalse);
+
+    state.distillNow(t);
+    expect(state.distillationStalled(t), isFalse, reason: t.summaryError);
+    expect(t.summaryStatus, ResponseStatus.streaming, reason: t.summaryError);
+    for (var i = 0; i < 500 && t.summaryStatus == ResponseStatus.streaming; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    expect(t.summaryStatus, ResponseStatus.done);
+    expect(t.summary, isNotEmpty);
+
+    // A response a reload cut off is interrupted, not still running.
+    final cut = t.responses.first..status = ResponseStatus.streaming;
+    expect(state.responseInterrupted(cut), isTrue);
+    expect(state.isStreaming, isFalse);
+    cut.status = ResponseStatus.done;
+
+    // Picking another Distillation Model for an interrupted turn runs it too.
+    t
+      ..summary = ''
+      ..summaryStatus = ResponseStatus.waiting;
+    final other = state.distillationCandidates.firstWhere((m) => m.id != t.summaryModelId && m.contextWindow >= 16384);
+    state.setDistillationModel(t, other.id);
+    expect(t.summaryStatus, ResponseStatus.streaming);
+    expect(t.summaryModelId, other.id);
+    state.stopStreaming();
+  });
 }

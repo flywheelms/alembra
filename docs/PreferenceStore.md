@@ -3,7 +3,7 @@
 The **Preference Store** keeps every Roster Consultation for the long term, in the user's Knowledge Cloud. For each consultation it holds:
 * every turn, and every response with its provenance;
 * the Distillation;
-* every Refinement version, with its Contribution Record;
+* every Refinement version;
 * the Preference Pairs derived from them.
 
 Capture is always on and independent of training (D36). The data can be analyzed, exported, or trained into a model configured later.
@@ -19,7 +19,7 @@ The client reaches the Preference Store only through `KnowledgeCloudService` ([`
 | The Knowledge Cloud | `info`: kind (On Device, Personal or Shared), device, where the store lives, storage used, and counts of consultations, turns, Refinements and pairs |
 | Lists | `listConsultations`: one page of a Panel 2 tab (Active, Pinned, History or Archived; Consultation K8), or of `removed`, the consultations deleted from the lists with their data kept, which only the Dataset view lists (D82), with a cursor for the next page. `loadConsultation`: a whole consultation with its turns |
 | A consultation | `createConsultation` (only once a consultation is described or sent a prompt), `renameConsultation`, `setActive`, `setPinOrder` (pin at a fractional order key, move a pin, or unpin with null), `setTag` (add or remove one tag), `removeTurn` (Stop, or Delete turn in the Dataset view), `archive`, `restore`, `remove` (from the lists, keeping its data; D71), `delete` (with its data; its Drive folder goes to the Trash for 30 days, or with `skipTrash` is deleted at once, D72; every device's local copy is erased and compacted, D73) |
-| A turn | `appendTurn` (when the prompt is sent), `recordResponse` (when a response ends), `recordSummary`, `saveRefinement` (a new version with its Contribution Record), `deleteRefinement` |
+| A turn | `appendTurn` (when the prompt is sent), `recordResponse` (when a response ends), `recordSummary`, `saveRefinement` (a new version), `deleteRefinement` |
 | Finding and exporting | `search` (prompts, responses and Refinements; archived ones when asked), `exportConsultations` (JSONL, one consultation per line) |
 | Preference Pairs | `listPairs`, `updatePair` (review status and tags), `deletePair`, `exportPairs` (training JSONL) |
 
@@ -97,7 +97,7 @@ Defined in [`app/lib/data/consultation_json.dart`](../app/lib/data/consultation_
 | :--- | :--- | :--- |
 | `version` | integer | 1, 2, 3… |
 | `text`, `savedAt` | string | |
-| `contributions` | array | The Contribution Record (D31, Consultation K6). Each entry has:<br>• `id`;<br>• `source`: `response` or `summary`;<br>• `modelId`, and `blindLabel` for a response;<br>• the highlighted `text`, with its `start` and `end` in the source;<br>• `addedAt`, and its `order`;<br>• `insertedAt`: where it was inserted in the Refinement;<br>• `survivingChars`: how much of it survives in the saved text. |
+| `contributions` | array | Unused and always empty; kept so files written so far still read (D89). |
 
 ### Preference Pair
 

@@ -36,7 +36,7 @@ Personal and Shared Knowledge Cloud training in Google Cloud comes later ([Later
 | Dataset view | Browses sample Preference Pairs, with approve and exclude. | `app/lib/ui/views/dataset_view.dart`, `PreferenceRepository` |
 | Status bar | A training progress item and its dialog (mock). | `app/lib/ui/status_bar.dart` |
 | Local Model Gateway | Hardware profile (GPU, VRAM, disk), the Doctor, the Ollama adapter, the Hugging Face catalog and token. No `llama-server` yet. | `gateway/alembra_gateway/` |
-| Captured data | Every consultation, Refinement version, Contribution Record and Preference Pair, in the Preference Store, after Consultation C3 and C4. | — |
+| Captured data | Every consultation, Refinement version and Preference Pair, in the Preference Store, after Consultation C3 and C4. | — |
 
 ---
 
@@ -118,7 +118,7 @@ Personal and Shared Knowledge Cloud training in Google Cloud comes later ([Later
 
 ### TR9. Real-device verification
 
-- [ ] **On the user's Linux machine with its GPU:** train a small model on real Refinements, pass the Eval Gate, serve the new version in a consultation, roll it back, and compare its contribution rate in Model Analytics.
+- [ ] **On the user's Linux machine with its GPU:** train a small model on real Refinements, pass the Eval Gate, serve the new version in a consultation, roll it back, and compare it in Model Analytics.
 - [ ] **Record the results** in a `ModelTraining_Verification.md`.
 
 ---
@@ -131,4 +131,3 @@ Personal and Shared Knowledge Cloud training in Google Cloud comes later ([Later
   * cloud training for machines that cannot train.
 * **Shared Knowledge Cloud training** (27.4): Data Steward review, redaction and membership (Q35).
 * **Apple silicon training** with MLX-LM.
-* **Element-level preference pairs** from the Contribution Record (Q39 *Analysis*): pairs built from the pieces the user kept or dropped, not only whole answers.

@@ -695,6 +695,10 @@ class AppState extends ChangeNotifier {
   /// Each turn's response streams, by turn id.
   final Map<String, List<StreamSubscription<Object>>> _streams = {};
 
+  /// The responses this session is streaming now. A response still waiting
+  /// or streaming that is not here was interrupted ([responseInterrupted]).
+  final Set<ModelResponse> _liveResponses = {};
+
   /// Turns sent with Consult whose Distillation has not finished: Stop can
   /// withdraw them.
   final Set<String> _consulting = {};
@@ -2145,7 +2149,40 @@ class AppState extends ChangeNotifier {
     final t = selectedTurn;
     if (t == null) return false;
     bool running(ResponseStatus s) => s == ResponseStatus.waiting || s == ResponseStatus.streaming;
-    return t.responses.any((r) => running(r.status)) || (t.responses.isNotEmpty && running(t.summaryStatus));
+    return t.responses.any((r) => running(r.status) && !responseInterrupted(r)) ||
+        (t.responses.isNotEmpty && running(t.summaryStatus) && !distillationStalled(t));
+  }
+
+  /// Whether [r] was interrupted: still waiting or streaming, but not being
+  /// streamed by this session, such as after a reload midway (a response is
+  /// stored only when it ends). Its tab shows it failed.
+  bool responseInterrupted(ModelResponse r) =>
+      (r.status == ResponseStatus.waiting || r.status == ResponseStatus.streaming) && !_liveResponses.contains(r);
+
+  /// Whether [t]'s Distillation was interrupted: every response has finished,
+  /// failed or was interrupted, yet it is still waiting and none is running.
+  /// This happens when it failed or timed out and the page was reloaded
+  /// (failures are not stored), or when a reload stopped it midway. Its tab
+  /// shows it failed, and [distillNow] runs it on the responses that arrived.
+  bool distillationStalled(Turn t) =>
+      t.summaryStatus == ResponseStatus.waiting &&
+      t.responses.isNotEmpty &&
+      t.responses.every(
+        (r) => r.status == ResponseStatus.done || r.status == ResponseStatus.error || responseInterrupted(r),
+      ) &&
+      !_distillations.containsKey(t.id);
+
+  /// Runs [t]'s interrupted Distillation now.
+  void distillNow(Turn t) {
+    if (!distillationStalled(t)) return;
+    if (!t.responses.any((r) => r.status == ResponseStatus.done && r.text.isNotEmpty)) {
+      t
+        ..summaryStatus = ResponseStatus.error
+        ..summaryError = 'No response arrived, so there is nothing to distill.';
+      notifyListeners();
+      return;
+    }
+    _runConsultation(t);
   }
 
   /// Tab positions in the Consultation panel (D29): a Model tab per response,
@@ -2576,6 +2613,7 @@ class AppState extends ChangeNotifier {
       final model = models[i];
       final response = turn.responses[i];
       final started = DateTime.now();
+      _liveResponses.add(response);
       final sub = services.gateway
           .streamCompletion(model, histories[i])
           .listen(
@@ -2598,6 +2636,7 @@ class AppState extends ChangeNotifier {
               notifyListeners();
             },
             onError: (Object e) {
+              _liveResponses.remove(response);
               response.status = ResponseStatus.error;
               response.failure = e is CompletionException ? e.failure : ResponseFailure.other;
               response.errorDetail = '$e';
@@ -2606,6 +2645,7 @@ class AppState extends ChangeNotifier {
               notifyListeners();
             },
             onDone: () {
+              _liveResponses.remove(response);
               if (response.status != ResponseStatus.error) response.status = ResponseStatus.done;
               _recordResponse(consultation, turn, response);
               _finishIfAllArrived(turn);
@@ -2750,6 +2790,8 @@ class AppState extends ChangeNotifier {
   void _distillAgain(Turn turn) {
     if (turn.summaryStatus == ResponseStatus.waiting) {
       notifyListeners();
+      // Interrupted, with every response in: run it now.
+      if (distillationStalled(turn)) _runConsultation(turn);
       return;
     }
     _cancelDistillation(turn.id);
@@ -3062,6 +3104,7 @@ class AppState extends ChangeNotifier {
       s.cancel();
     }
     _streams.clear();
+    _liveResponses.clear();
     _consulting.clear();
     for (final id in [..._distillations.keys]) {
       _cancelDistillation(id);
@@ -3132,6 +3175,7 @@ class AppState extends ChangeNotifier {
     for (final s in _streams.remove(t.id) ?? const <StreamSubscription<Object>>[]) {
       s.cancel();
     }
+    _liveResponses.removeAll(t.responses);
     _cancelDistillation(t.id);
     _consulting.remove(t.id);
     c.turns.remove(t);
