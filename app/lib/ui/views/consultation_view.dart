@@ -983,9 +983,12 @@ class DistillationModelPicker extends StatelessWidget {
 
 /// The Refinement tab: the user's own answer, refined with their own knowledge
 /// and judgment. **Copy the current Distillation** inserts this turn's
-/// Distillation at the cursor (D96); once an earlier turn has one, it reads
-/// **Copy a Distillation**, with a drop-down that starts on *Current*. It is
-/// greyed out until there is one to copy.
+/// Distillation at the cursor (D96), greyed out until there is one. Once an
+/// earlier turn has a Distillation or a saved Refinement, it reads **Copy
+/// Refinement**, beside an outlined drop-down of turns, starting on *Current
+/// Turn - …* once its Distillation is complete; an earlier turn gives its
+/// saved Refinement, *Turn n - …*, or its Distillation when it has none,
+/// labelled *Turn n Distillation - …* (D98).
 /// A saved Refinement becomes training material in place of the Distillation
 /// (D81); for now it qualifies
 /// unless it is identical to a response or to the Distillation (Q37).
@@ -1002,8 +1005,29 @@ class _RefinementBodyState extends State<_RefinementBody> {
   late final TextEditingController _controller;
   final _editorFocus = FocusNode();
 
-  /// The turn whose Distillation is copied in, or null for the latest.
-  String? _fromTurnId;
+  /// The turn whose answer is copied in, or null for the first choice.
+  String? _source;
+
+  /// What the Refinement can copy in, one entry per turn, the latest first
+  /// (D96, D98): this turn's Distillation once complete, then each earlier
+  /// turn's saved Refinement, or its Distillation when it has none.
+  static List<({String key, String label, String text})> _sources(AppState state, Turn t) {
+    final distilled = state.distillationsFor(t).toSet();
+    final refined = state.refinementsFor(t).toSet();
+    final turns = {...distilled, ...refined}.toList()
+      ..sort((a, b) => state.turnNumber(b).compareTo(state.turnNumber(a)));
+    String prompt(Turn x) => x.prompt.replaceAll('\n', ' ');
+    return [
+      for (final x in turns)
+        (
+          key: x.id,
+          label: x == t
+              ? 'Current Turn - ${prompt(x)}'
+              : 'Turn ${state.turnNumber(x)}${refined.contains(x) ? '' : ' Distillation'} - ${prompt(x)}',
+          text: refined.contains(x) ? x.refinement!.text : TurnDistillationParts.parse(x.summary).distilledResponse,
+        ),
+    ];
+  }
 
   @override
   void initState() {
@@ -1052,10 +1076,10 @@ class _RefinementBodyState extends State<_RefinementBody> {
     final state = AppScope.of(context);
     final theme = Theme.of(context);
     final t = widget.turn;
-    final distilled = state.distillationsFor(t);
-    final from = distilled.where((d) => d.id == _fromTurnId).firstOrNull ?? distilled.firstOrNull;
-    // A drop-down once an earlier turn has a Distillation to copy.
-    final choose = distilled.any((d) => d != t);
+    final sources = _sources(state, t);
+    final from = sources.where((x) => x.key == _source).firstOrNull ?? sources.firstOrNull;
+    // A drop-down once there is more to copy than this turn's Distillation.
+    final choose = sources.any((x) => x.key != t.id);
     final saved = t.refinement;
     final isSaved = saved != null && saved.text == _controller.text.trim();
     final error = state.validateRefinement(_controller.text);
@@ -1077,35 +1101,42 @@ class _RefinementBodyState extends State<_RefinementBody> {
               Tooltip(
                 message: from == null
                     ? 'Available once this turn\'s Distillation is complete'
-                    : 'Insert the Distillation at the cursor, to refine it',
+                    : 'Insert it at the cursor, to refine it',
                 child: TextButton(
-                  key: const ValueKey('copy-distillation'),
-                  onPressed: from == null
-                      ? null
-                      : () => _insert(TurnDistillationParts.parse(from.summary).distilledResponse),
-                  child: Text(choose ? 'Copy a Distillation' : 'Copy the current Distillation'),
+                  key: const ValueKey('copy-into-refinement'),
+                  onPressed: from == null ? null : () => _insert(from.text),
+                  child: Text(choose ? 'Copy Refinement' : 'Copy the current Distillation'),
                 ),
               ),
               if (choose) ...[
-                const SizedBox(width: 8),
+                const SizedBox(width: 4),
                 Flexible(
-                  child: DropdownButton<String>(
-                    key: const ValueKey('copy-distillation-turn'),
-                    value: from!.id,
-                    isDense: true,
-                    isExpanded: true,
-                    underline: const SizedBox(),
-                    items: [
-                      for (final d in distilled)
-                        DropdownMenuItem(
-                          value: d.id,
-                          child: Text(
-                            d == t ? 'Current' : 'Turn ${state.turnNumber(d)}: ${d.prompt.replaceAll('\n', ' ')}',
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 370),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: Border.all(color: theme.colorScheme.outline),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                        child: DropdownButton<String>(
+                          key: const ValueKey('copy-source'),
+                          value: from!.key,
+                          isDense: true,
+                          isExpanded: true,
+                          underline: const SizedBox(),
+                          items: [
+                            for (final x in sources)
+                              DropdownMenuItem(
+                                value: x.key,
+                                child: Text(x.label, overflow: TextOverflow.ellipsis),
+                              ),
+                          ],
+                          onChanged: (key) => setState(() => _source = key),
                         ),
-                    ],
-                    onChanged: (id) => setState(() => _fromTurnId = id),
+                      ),
+                    ),
                   ),
                 ),
               ],

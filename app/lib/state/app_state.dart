@@ -2973,6 +2973,18 @@ class AppState extends ChangeNotifier {
     ];
   }
 
+  /// The earlier turns whose saved Refinement [turn]'s Refinement can copy
+  /// in (D98), the latest first, so the previous turn's comes first.
+  List<Turn> refinementsFor(Turn turn) {
+    final turns = _conversationOf(turn)?.turns ?? [turn];
+    final i = turns.indexOf(turn);
+    if (i <= 0) return [];
+    return [
+      for (final t in turns.sublist(0, i).reversed)
+        if (t.refinement?.text.trim().isNotEmpty ?? false) t,
+    ];
+  }
+
   /// The number of [turn] in its consultation, from 1.
   int turnNumber(Turn turn) => (_conversationOf(turn)?.turns.indexOf(turn) ?? 0) + 1;
 
