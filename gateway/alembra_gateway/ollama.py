@@ -159,13 +159,14 @@ class OllamaClient:
 
         async def info(name: str) -> dict[str, Any]:
             try:
-                return (await self.show(name)).get("model_info") or {}
+                return await self.show(name)
             except OllamaError:
                 return {}
 
-        infos = await asyncio.gather(*(info(m["name"]) for m in tags))
+        shown = await asyncio.gather(*(info(m["name"]) for m in tags))
         result = []
-        for m, model_info in zip(tags, infos, strict=True):
+        for m, show in zip(tags, shown, strict=True):
+            model_info = show.get("model_info") or {}
             details = m.get("details") or {}
             result.append(
                 {
@@ -177,6 +178,8 @@ class OllamaClient:
                     "family": details.get("family") or None,
                     "kvBytesPerToken": kv_bytes_per_token(model_info),
                     "maxContextWindow": max_context_window(model_info),
+                    #: Such as `completion`, `vision`, `tools`, `thinking`.
+                    "capabilities": list(show.get("capabilities") or []),
                 }
             )
         return result

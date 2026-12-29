@@ -400,19 +400,61 @@ class CompletionException implements Exception {
 /// A file the user added to a turn for the models to reference (D91): a text
 /// file's name and contents, kept with the turn.
 class TurnFile {
-  const TurnFile({required this.name, required this.text});
+  const TurnFile({
+    required this.name,
+    this.text = '',
+    this.kind = TurnFileKind.text,
+    this.image,
+    this.mimeType,
+    this.pages,
+  });
 
   final String name;
+
+  /// A text file's contents, or a PDF's text; empty for an image.
   final String text;
+  final TurnFileKind kind;
 
-  /// Its size in bytes, as UTF-8.
-  int get size => utf8.encode(text).length;
+  /// An image's bytes, in base64 (D92).
+  final String? image;
+
+  /// An image's type, such as `image/png`.
+  final String? mimeType;
+
+  /// A PDF's page count.
+  final int? pages;
+
+  bool get isImage => kind == TurnFileKind.image;
+
+  /// Its size in bytes: an image's, or its text's as UTF-8.
+  int get size => switch (image) {
+    final b64? => b64.length * 3 ~/ 4 - (b64.endsWith('==') ? 2 : (b64.endsWith('=') ? 1 : 0)),
+    null => utf8.encode(text).length,
+  };
 
   @override
-  bool operator ==(Object other) => other is TurnFile && other.name == name && other.text == text;
+  bool operator ==(Object other) =>
+      other is TurnFile &&
+      other.name == name &&
+      other.text == text &&
+      other.kind == kind &&
+      other.image == image &&
+      other.pages == pages;
 
   @override
-  int get hashCode => Object.hash(name, text);
+  int get hashCode => Object.hash(name, text, kind, image, pages);
+}
+
+/// What a [TurnFile] is (D91, D92).
+enum TurnFileKind {
+  /// A UTF-8 text file.
+  text,
+
+  /// A PDF, kept as its text, which the Local Model Gateway reads.
+  pdf,
+
+  /// A PNG, JPEG or GIF image, which models that can see receive as an image.
+  image,
 }
 
 /// [bytes] in a short form: `812 B`, `12 KB`, `1.4 MB`.
@@ -422,11 +464,16 @@ String formatBytes(int bytes) => switch (bytes) {
   _ => '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB',
 };
 
-/// [prompt] with [files] ahead of it, each between `<file name="…">` and
-/// `</file>`, as the models, the Distillation Model and training see it.
+/// [prompt] with [files] ahead of it, as the models, the Distillation Model
+/// and training see it: a text file or a PDF's text between
+/// `<file name="…">` and `</file>`, and an image as `<image name="…"/>`, whose
+/// pixels go only to models that can see (D92).
 String promptWithFiles(String prompt, List<TurnFile> files) {
   if (files.isEmpty) return prompt;
-  final blocks = [for (final f in files) '<file name="${f.name}">\n${f.text.trimRight()}\n</file>'];
+  final blocks = [
+    for (final f in files)
+      f.isImage ? '<image name="${f.name}"/>' : '<file name="${f.name}">\n${f.text.trimRight()}\n</file>',
+  ];
   return '${blocks.join('\n\n')}\n\n$prompt';
 }
 
@@ -448,6 +495,9 @@ class Turn {
 
   /// [prompt] with its [files]: what the models were asked.
   String get fullPrompt => promptWithFiles(prompt, files);
+
+  /// Its images, in base64, for models that can see them (D92).
+  List<String> get images => [for (final f in files) ?f.image];
   final DateTime createdAt;
   final List<ModelResponse> responses;
 
@@ -921,16 +971,24 @@ enum ChatRole { user, assistant }
 
 /// One message of the conversation a model is sent.
 class ChatMessage {
-  const ChatMessage(this.role, this.content);
+  const ChatMessage(this.role, this.content, {this.images = const []});
 
   final ChatRole role;
   final String content;
 
-  @override
-  bool operator ==(Object other) => other is ChatMessage && other.role == role && other.content == content;
+  /// Images in base64 that come with the message, for a model that can see (D92).
+  final List<String> images;
 
   @override
-  int get hashCode => Object.hash(role, content);
+  bool operator ==(Object other) =>
+      other is ChatMessage &&
+      other.role == role &&
+      other.content == content &&
+      other.images.length == images.length &&
+      Iterable.generate(images.length).every((i) => other.images[i] == images[i]);
+
+  @override
+  int get hashCode => Object.hash(role, content, images.length);
 
   @override
   String toString() => '${role.name}: $content';

@@ -20,6 +20,7 @@ from . import API, __version__
 from .chat import chat_events, ollama_body
 from .device import config_dir, device_id, device_name
 from .doctor import CHECK_IDS, Doctor, DoctorContext, public_key_path
+from .documents import MAX_PDF_BYTES, DocumentError, pdf_text
 from .hardware import hardware_profile
 from .hf import HfNotFound, HfUnavailable, HuggingFace
 from .hf_registry import HfPullCompleter, pull_with_completion
@@ -226,6 +227,8 @@ class ChatMessage(BaseModel):
     #: `system`, `user` or `assistant`.
     role: str
     content: str
+    #: Base64 images for a model that can see them (D92); older clients send none.
+    images: list[str] | None = None
 
 
 class ChatRequest(BaseModel):
@@ -400,7 +403,7 @@ def _device_router(device: Device) -> APIRouter:
         the stream stops the model. It works under Offline Lock: nothing
         leaves this machine."""
         sent = ollama_body(
-            [m.model_dump() for m in body.messages],
+            [m.model_dump(exclude_none=True) for m in body.messages],
             system_prompt=body.systemPrompt,
             temperature=body.temperature,
             context_window=body.contextWindow,
@@ -415,6 +418,20 @@ def _device_router(device: Device) -> APIRouter:
                     yield _sse(e.pop("event"), e)
 
         return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
+
+    @router.post("/documents/text")
+    async def document_text(request: Request) -> dict[str, object]:
+        """The text of a PDF the user adds to a turn (D92), sent as the
+        request body: `{text, pages}`. 413 when it is too large, 422 when it
+        cannot be read. Works under Offline Lock."""
+        data = await request.body()
+        if len(data) > MAX_PDF_BYTES:
+            detail = f"The PDF is larger than {MAX_PDF_BYTES // (1024 * 1024)} MB."
+            return JSONResponse({"detail": detail}, status_code=413)  # type: ignore[return-value]
+        try:
+            return await asyncio.to_thread(pdf_text, data)
+        except DocumentError as e:
+            return JSONResponse({"detail": str(e)}, status_code=422)  # type: ignore[return-value]
 
     @router.post("/models/{name:path}/unload", status_code=204)
     async def unload(name: str) -> Response:

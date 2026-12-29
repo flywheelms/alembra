@@ -16,4 +16,6 @@ except ImportError:  # a source checkout
 #: that reports none is older than level 1.
 #:
 #: 1: chat (`POST /api/v1/device/models/{name}/chat`, step C2).
-API = 1
+#: 2: images in chat messages, PDF text (`POST /api/v1/device/documents/text`)
+#:    and each model's capabilities (D92).
+API = 2

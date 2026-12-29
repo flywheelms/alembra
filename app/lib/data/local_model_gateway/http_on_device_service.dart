@@ -59,13 +59,20 @@ class HttpOnDeviceService implements OnDeviceService, LocalModelGatewayEndpoint 
 
   static String _model(String providerModelId) => providerModelId.split('/').map(Uri.encodeComponent).join('/');
 
-  Future<T?> _request<T>(String method, String path, {Object? data, Map<String, dynamic>? query, String? what}) async {
+  Future<T?> _request<T>(
+    String method,
+    String path, {
+    Object? data,
+    Map<String, dynamic>? query,
+    String? what,
+    Map<String, Object?>? headers,
+  }) async {
     try {
       final r = await _dio.request<T>(
         path,
         data: data,
         queryParameters: query,
-        options: Options(method: method),
+        options: Options(method: method, headers: headers),
       );
       return r.data;
     } catch (e) {
@@ -73,8 +80,14 @@ class HttpOnDeviceService implements OnDeviceService, LocalModelGatewayEndpoint 
     }
   }
 
-  Future<Map<String, dynamic>> _object(String method, String path, {Object? data, String? what}) async =>
-      (await _request<Map<String, dynamic>>(method, path, data: data, what: what)) ?? const {};
+  Future<Map<String, dynamic>> _object(
+    String method,
+    String path, {
+    Object? data,
+    String? what,
+    Map<String, Object?>? headers,
+  }) async =>
+      (await _request<Map<String, dynamic>>(method, path, data: data, what: what, headers: headers)) ?? const {};
 
   Future<List<Map<String, dynamic>>> _list(String path, {Map<String, dynamic>? query, String? what}) async =>
       ((await _request<List<dynamic>>('GET', path, query: query, what: what)) ?? const []).cast<Map<String, dynamic>>();
@@ -222,7 +235,13 @@ class HttpOnDeviceService implements OnDeviceService, LocalModelGatewayEndpoint 
       '/api/v1/device/models/${_model(providerModelId)}/chat',
       data: {
         'messages': [
-          for (final m in messages) {'role': m.role.name, 'content': m.content},
+          for (final m in messages)
+            {
+              'role': m.role.name,
+              'content': m.content,
+              // Older Local Model Gateways ignore images (D92).
+              if (m.images.isNotEmpty) 'images': m.images,
+            },
         ],
         'systemPrompt': ?systemPrompt,
         'temperature': ?temperature,
@@ -352,6 +371,18 @@ class HttpOnDeviceService implements OnDeviceService, LocalModelGatewayEndpoint 
       _request<void>('POST', '/api/v1/device/models/${_model(providerModelId)}/unload');
 
   @override
+  Future<(String, int)> documentText(List<int> bytes) async {
+    final j = await _object(
+      'POST',
+      '/api/v1/device/documents/text',
+      data: Stream.fromIterable([bytes]),
+      what: 'reading a PDF',
+      headers: {Headers.contentTypeHeader: 'application/pdf', Headers.contentLengthHeader: bytes.length},
+    );
+    return (j['text'] as String? ?? '', (j['pages'] as num?)?.toInt() ?? 0);
+  }
+
+  @override
   Future<void> startOllama() => _request<void>('POST', '/api/v1/device/ollama/start');
 
   @override
@@ -421,6 +452,7 @@ InstalledModel installedFromJson(Map<String, dynamic> j) => InstalledModel(
   family: j['family'] as String?,
   kvBytesPerToken: (j['kvBytesPerToken'] as num?)?.toInt(),
   maxContextWindow: (j['maxContextWindow'] as num?)?.toInt(),
+  capabilities: {...(j['capabilities'] as List? ?? const []).cast<String>()},
 );
 
 DoctorCheck checkFromJson(Map<String, dynamic> j) => DoctorCheck(

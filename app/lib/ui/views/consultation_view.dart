@@ -1680,8 +1680,7 @@ class _ComposerState extends State<_Composer> {
   }
 
   /// Picks files for the next turn and adds them, saying why any was left out.
-  Future<void> _addFiles(AppState state) =>
-      _takeFiles(state, () => pickFiles(limit: AppState.maxTurnFileBytes), const []);
+  Future<void> _addFiles(AppState state) => _takeFiles(state, () => pickFiles(limit: AppState.maxPdfBytes), const []);
 
   /// Files are being dragged over the composer.
   bool _dragging = false;
@@ -1694,7 +1693,7 @@ class _ComposerState extends State<_Composer> {
     ];
     return _takeFiles(
       state,
-      () => readFiles([...items.where((i) => i is! DropItemDirectory)], limit: AppState.maxTurnFileBytes),
+      () => readFiles([...items.where((i) => i is! DropItemDirectory)], limit: AppState.maxPdfBytes),
       folders,
     );
   }
@@ -1713,8 +1712,9 @@ class _ComposerState extends State<_Composer> {
       if (mounted) showMockSnack(context, 'The files could not be opened: $e');
       return;
     }
+    final added = files.isEmpty ? const <String>[] : await state.addPendingFiles(files);
     if (!mounted) return;
-    final all = [...problems, if (files.isNotEmpty) ...state.addPendingFiles(files)];
+    final all = [...problems, ...added];
     if (all.isNotEmpty) showMockSnack(context, all.join('\n'));
     if (files.isNotEmpty) WorkbenchFocus.maybeOf(context)?.composer.requestFocus();
   }
@@ -1809,7 +1809,7 @@ class _ComposerState extends State<_Composer> {
                     child: const ListTile(
                       leading: Icon(Icons.attach_file),
                       title: Text('Add files…'),
-                      subtitle: Text('Text files for the models to reference'),
+                      subtitle: Text('Text, PDF and image files for the models to reference'),
                       contentPadding: EdgeInsets.zero,
                     ),
                   ),
@@ -1829,6 +1829,25 @@ class _ComposerState extends State<_Composer> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (state.blindToPendingImages case final blind when blind.isNotEmpty)
+                        Padding(
+                          key: const Key('blind-to-images'),
+                          padding: const EdgeInsets.only(bottom: 3),
+                          child: Row(
+                            children: [
+                              const SolidTriangle(size: 12),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  '${listOfNames([for (final m in blind) m.name])} cannot see images, so '
+                                  '${blind.length == 1 ? 'it gets' : 'they get'} only their names.',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       if (state.pendingFiles.isNotEmpty) ...[
                         TextFieldTapRegion(
                           child: TurnFileChips(

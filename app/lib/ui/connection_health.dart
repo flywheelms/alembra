@@ -7,7 +7,8 @@ import '../domain/models.dart';
 import '../state/app_state.dart';
 
 /// "ABC", "ABC and XYZ", or "ABC, XYZ, and DEF".
-String _names(List<String> names) => switch (names.length) {
+/// [names] as a list in words: `A`, `A and B`, `A, B, and C`.
+String listOfNames(List<String> names) => switch (names.length) {
   1 => names.single,
   2 => '${names[0]} and ${names[1]}',
   _ => '${names.sublist(0, names.length - 1).join(', ')}, and ${names.last}',
@@ -16,7 +17,7 @@ String _names(List<String> names) => switch (names.length) {
 /// Asked when Consult finds some of the Active Roster unreachable.
 String unreachableConsultMessage(List<String> names) => names.length == 1
     ? 'The ${names.single} model is unreachable. Remove from the Active Roster and continue?'
-    : 'The ${_names(names)} models are unreachable. Remove from the Active Roster and continue?';
+    : 'The ${listOfNames(names)} models are unreachable. Remove from the Active Roster and continue?';
 
 /// Shown when Consult finds the whole Active Roster unreachable.
 const noModelsReachableMessage = 'No models are reachable. Consultation is not available.';

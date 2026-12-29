@@ -72,7 +72,7 @@ Defined in [`app/lib/data/consultation_json.dart`](../app/lib/data/consultation_
 | :--- | :--- | :--- |
 | `schemaVersion` | integer | `1` |
 | `id`, `prompt`, `createdAt` | string | |
-| `files` | array | The files added to the turn (D91), each `{name, text}`, in the order added; absent reads as none. The models, the Distillation Model and training see them ahead of the prompt, each between `<file name="…">` and `</file>` |
+| `files` | array | The files added to the turn (D91, D92), in the order added; absent reads as none. Each has `name`, `kind` (`text`, `pdf` or `image`; absent reads as `text`) and `text` (a text file's contents or a PDF's text); an image also has `image` (its bytes in base64) and `mimeType`, and a PDF `pages`. The models, the Distillation Model and training see a text file or PDF's text between `<file name="…">` and `</file>` and an image as `<image name="…"/>`, ahead of the prompt; only models that can see get the images themselves |
 | `responses` | array of responses | In the Active Roster order when the prompt was sent |
 | `summary` | object | `text`, `status` (`waiting`, `streaming`, `done`, `error`), `modelId` (the Distillation Model picked for this turn; D67), `templateVersion` (the version of the Distillation Model settings it was given, such as `v2`), `governance` (`trainingEligible` or `ragOnly`: the governance of the model that wrote it, which decides whether it can train, D81; absent reads as `ragOnly`), `outOfDate` (a response arrived or was retried after it ran) |
 | `refinementVersions` | array of Refinements | Oldest first; only the latest is training material |

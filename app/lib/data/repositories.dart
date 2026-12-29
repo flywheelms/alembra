@@ -105,6 +105,11 @@ abstract interface class OnDeviceService {
   /// `POST /api/v1/device/models/{name}/unload`
   Future<void> unload(String providerModelId);
 
+  /// A PDF's text and page count, read by the Local Model Gateway (D92).
+  /// Throws when it cannot be read, with the reason.
+  /// `POST /api/v1/device/documents/text`
+  Future<(String, int)> documentText(List<int> bytes);
+
   /// Starts Ollama as the user (`ollama serve`). Throws when that is not
   /// possible, for example when Ollama runs as a system service, which needs
   /// a command the user runs themselves. `POST /api/v1/device/ollama/start`
