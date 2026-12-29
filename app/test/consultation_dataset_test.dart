@@ -426,6 +426,58 @@ void main() {
       expect(tester.widget<ButtonStyleButton>(button).onPressed, isNull);
     });
 
+    testWidgets('a pair reads which answer it prefers, opens side by side, and ? explains pairs', (tester) async {
+      await pumpApp(tester, size: const Size(1600, 1600));
+      final state = appStateOf(tester);
+      final c = state.conversations.firstWhere((c) => c.turns.any((t) => state.pairsOf(t).isNotEmpty));
+      final t = c.turns.firstWhere((t) => state.pairsOf(t).isNotEmpty);
+      final p = state.pairsOf(t).first;
+      final model = state.modelById(p.rejectedModelId)?.name ?? p.rejectedModelId;
+      final chosen = p.source == PairSource.refinement ? 'Your Refinement' : 'The Distillation';
+      state.setView(AppView.consultation);
+      state.openDatasetFor(c.id);
+      await tester.pumpAndSettle();
+      final toggle = find.byKey(ValueKey('pair-toggle-${p.id}'));
+      await tester.ensureVisible(toggle);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: toggle, matching: find.text("$chosen preferred over $model's response")),
+        findsOneWidget,
+      );
+      expect(find.textContaining(' › '), findsNothing);
+
+      // Side by side: the preferred answer on the left, the rejected response on the right.
+      final compare = find.byKey(ValueKey('pair-compare-${p.id}'));
+      expect(compare, findsNothing);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(compare, findsOneWidget);
+      final left = find.descendant(of: compare, matching: find.textContaining('Preferred: '));
+      final right = find.descendant(of: compare, matching: find.text("Rejected: $model's response"));
+      expect(tester.getCenter(left).dx, lessThan(tester.getCenter(right).dx));
+      final texts = tester
+          .widgetList<SelectableText>(find.descendant(of: compare, matching: find.byType(SelectableText)))
+          .map((w) => w.data)
+          .toList();
+      expect(texts, [p.chosen, p.rejected]);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(compare, findsNothing);
+
+      // The ? right of Approve all explains how pairs work.
+      final help = find.byKey(ValueKey('pairs-help-${t.id}'));
+      final approveAll = find.byKey(ValueKey('approve-all-${t.id}'));
+      expect(tester.getCenter(help).dx, greaterThan(tester.getCenter(approveAll).dx));
+      await tester.tap(help);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('pairs-help-dialog')), findsOneWidget);
+      expect(find.text('Where the pairs come from'), findsOneWidget);
+      expect(find.text('Approve, Exclude and Delete'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('pairs-help-close')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('pairs-help-dialog')), findsNothing);
+    });
+
     testWidgets('Delete turn asks first, then removes it from the consultation', (tester) async {
       await pumpApp(tester);
       final state = appStateOf(tester);
