@@ -961,7 +961,10 @@ class DistillationModelPicker extends StatelessWidget {
 }
 
 /// The Refinement tab: the user's own answer, refined with their own knowledge
-/// and judgment. It can start from the Distillation or a response, or from scratch.
+/// and judgment. **Copy the current Distillation** inserts this turn's
+/// Distillation at the cursor (D96); once an earlier turn has one, it reads
+/// **Copy a Distillation**, with a drop-down that starts on *Current*. It is
+/// greyed out until there is one to copy.
 /// A saved Refinement becomes training material in place of the Distillation
 /// (D81); for now it qualifies
 /// unless it is identical to a response or to the Distillation (Q37).
@@ -976,11 +979,10 @@ class _RefinementBody extends StatefulWidget {
 
 class _RefinementBodyState extends State<_RefinementBody> {
   late final TextEditingController _controller;
+  final _editorFocus = FocusNode();
 
-  /// What "Start from" copies: [summarySource], or a response's model id.
-  String? _source;
-
-  static const summarySource = 'summary';
+  /// The turn whose Distillation is copied in, or null for the latest.
+  String? _fromTurnId;
 
   @override
   void initState() {
@@ -992,18 +994,22 @@ class _RefinementBodyState extends State<_RefinementBody> {
   @override
   void dispose() {
     _controller.dispose();
+    _editorFocus.dispose();
     super.dispose();
   }
 
-  /// The text "Start from" would copy, or null when [_source] has none yet.
-  String? _sourceText(Turn t) {
-    if (_source == summarySource) {
-      return t.summaryStatus == ResponseStatus.done && t.summary.isNotEmpty
-          ? TurnDistillationParts.parse(t.summary).distilledResponse
-          : null;
-    }
-    final r = t.responses.where((r) => r.modelId == _source && r.status == ResponseStatus.done).firstOrNull;
-    return r?.text;
+  /// Inserts [text] at the cursor, in place of any selection; at the end when
+  /// the editor has no cursor yet (D96).
+  void _insert(String text) {
+    final value = _controller.value;
+    final sel = value.selection;
+    final start = sel.isValid ? sel.start : value.text.length;
+    final end = sel.isValid ? sel.end : value.text.length;
+    _controller.value = TextEditingValue(
+      text: value.text.replaceRange(start, end, text),
+      selection: TextSelection.collapsed(offset: start + text.length),
+    );
+    _editorFocus.requestFocus();
   }
 
   @override
@@ -1011,9 +1017,10 @@ class _RefinementBodyState extends State<_RefinementBody> {
     final state = AppScope.of(context);
     final theme = Theme.of(context);
     final t = widget.turn;
-    final finished = t.responses.where((r) => r.status == ResponseStatus.done).toList();
-    final summaryReady = t.summaryStatus == ResponseStatus.done && t.summary.isNotEmpty;
-    final sourceText = _sourceText(t);
+    final distilled = state.distillationsFor(t);
+    final from = distilled.where((d) => d.id == _fromTurnId).firstOrNull ?? distilled.firstOrNull;
+    // A drop-down once an earlier turn has a Distillation to copy.
+    final choose = distilled.any((d) => d != t);
     final saved = t.refinement;
     final isSaved = saved != null && saved.text == _controller.text.trim();
     final error = state.validateRefinement(_controller.text);
@@ -1032,36 +1039,42 @@ class _RefinementBodyState extends State<_RefinementBody> {
             children: [
               RefinementIcon(size: 18, saved: t.refinement != null),
               const SizedBox(width: 6),
-              const Text('Start from'),
-              const SizedBox(width: 8),
-              Flexible(
-                child: DropdownButton<String>(
-                  key: const ValueKey('refinement-source'),
-                  value: _source,
-                  hint: const Text('the Distillation or a response'),
-                  isDense: true,
-                  isExpanded: true,
-                  underline: const SizedBox(),
-                  items: [
-                    if (summaryReady) const DropdownMenuItem(value: summarySource, child: Text('Distillation')),
-                    for (final r in finished)
-                      DropdownMenuItem(
-                        value: r.modelId,
-                        child: Text(state.responseLabel(r), overflow: TextOverflow.ellipsis),
-                      ),
-                  ],
-                  onChanged: (id) => setState(() => _source = id),
-                ),
-              ),
-              const SizedBox(width: 8),
               Tooltip(
-                message: 'Replace your text with the chosen text, to refine it',
+                message: from == null
+                    ? 'Available once this turn\'s Distillation is complete'
+                    : 'Insert the Distillation at the cursor, to refine it',
                 child: TextButton(
-                  key: const ValueKey('refinement-start-from'),
-                  onPressed: sourceText == null ? null : () => _controller.text = sourceText,
-                  child: const Text('Copy in'),
+                  key: const ValueKey('copy-distillation'),
+                  onPressed: from == null
+                      ? null
+                      : () => _insert(TurnDistillationParts.parse(from.summary).distilledResponse),
+                  child: Text(choose ? 'Copy a Distillation' : 'Copy the current Distillation'),
                 ),
               ),
+              if (choose) ...[
+                const SizedBox(width: 8),
+                Flexible(
+                  child: DropdownButton<String>(
+                    key: const ValueKey('copy-distillation-turn'),
+                    value: from!.id,
+                    isDense: true,
+                    isExpanded: true,
+                    underline: const SizedBox(),
+                    items: [
+                      for (final d in distilled)
+                        DropdownMenuItem(
+                          value: d.id,
+                          child: Text(
+                            d == t ? 'Current' : 'Turn ${state.turnNumber(d)}: ${d.prompt.replaceAll('\n', ' ')}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: (id) => setState(() => _fromTurnId = id),
+                  ),
+                ),
+              ] else
+                const Spacer(),
               const OpenQuestionBadge(
                 'Q37',
                 tooltip: 'For now a Refinement qualifies unless it is identical to a response or the Distillation: Q37',
@@ -1075,13 +1088,13 @@ class _RefinementBodyState extends State<_RefinementBody> {
             child: TextField(
               key: const ValueKey('refinement-editor'),
               controller: _controller,
+              focusNode: _editorFocus,
               expands: true,
               maxLines: null,
               textAlignVertical: TextAlignVertical.top,
               style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
               decoration: const InputDecoration(
-                hintText:
-                    'Your own answer, refined with your own knowledge and judgment: build on the Distillation or any response, or write it from scratch.',
+                hintText: 'Refined with your own knowledge and judgment.',
                 border: OutlineInputBorder(),
               ),
             ),

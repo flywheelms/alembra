@@ -426,12 +426,11 @@ void main() {
     expect(save().onPressed, isNull);
     expect(find.textContaining('The Refinement is empty'), findsOneWidget);
 
-    // Copying in the Distillation as it is cannot be saved: it must be refined first.
-    await tester.tap(find.byKey(const ValueKey('refinement-source')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Distillation').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('refinement-start-from')));
+    // The Distillation as it is cannot be saved: it must be refined first.
+    await tester.enterText(
+      find.byKey(const ValueKey('refinement-editor')),
+      TurnDistillationParts.parse(turn.summary).distilledResponse,
+    );
     await tester.pump();
     expect(save().onPressed, isNull);
     expect(find.textContaining('Distillation as it is'), findsOneWidget);
@@ -444,6 +443,80 @@ void main() {
     expect(turn.refinement!.text, 'My own, better answer.');
     expect(state.pairs.where((p) => p.turnId == turn.id), hasLength(turn.responses.length));
     expect(find.textContaining('Saved: training material'), findsOneWidget);
+  });
+
+  testWidgets('Copy the current or a Distillation, at the cursor (D96)', (tester) async {
+    await pumpApp(tester);
+    final state = AppScope.of(tester.element(find.byType(ConsultationDetail)));
+    final button = find.byKey(const ValueKey('copy-distillation'));
+    final picker = find.byKey(const ValueKey('copy-distillation-turn'));
+    final editor = find.byKey(const ValueKey('refinement-editor'));
+    TextEditingController controller() => tester.widget<TextField>(editor).controller!;
+    bool enabled() => tester.widget<TextButton>(button).onPressed != null;
+    // Pumps briefly, not to settle: settling would let the streams finish.
+    Future<void> openRefinement() async {
+      await tester.tap(find.byKey(const ValueKey('section-refinement')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    Future<void> finish() async {
+      for (var i = 0; i < 200 && (state.isStreaming || state.selectedTurn!.summaryStatus != ResponseStatus.done); i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.pumpAndSettle();
+    }
+
+    // Turn 1, before its Distillation is complete: the button is greyed out.
+    state.newConversation();
+    state.sendPrompt('First question about caching');
+    await tester.pump();
+    await openRefinement();
+    final first = state.selectedTurn!;
+    expect(first.summaryStatus, isNot(ResponseStatus.done));
+    expect(button, findsOneWidget);
+    expect(enabled(), isFalse);
+    expect(find.text('Copy the current Distillation'), findsOneWidget);
+    expect(find.text('Start from'), findsNothing);
+
+    // Once it is complete, it copies this turn's Distillation in at the cursor.
+    await finish();
+    expect(enabled(), isTrue);
+    expect(picker, findsNothing);
+    final distilled1 = TurnDistillationParts.parse(first.summary).distilledResponse;
+    await tester.enterText(editor, 'Top\n\nBottom');
+    controller().selection = const TextSelection.collapsed(offset: 4); // after "Top\n"
+    await tester.tap(button);
+    await tester.pump();
+    expect(controller().text, 'Top\n$distilled1\nBottom');
+    expect(controller().selection.baseOffset, 4 + distilled1.length);
+
+    // Turn 2, before its Distillation: it can copy only the first turn's.
+    state.sendPrompt('Second question about queues');
+    await tester.pump();
+    await openRefinement();
+    final second = state.selectedTurn!;
+    expect(state.distillationsFor(second), [first]);
+    expect(enabled(), isTrue);
+    expect(find.text('Copy a Distillation'), findsOneWidget);
+    expect(picker, findsOneWidget);
+    expect(tester.widget<DropdownButton<String>>(picker).value, first.id, reason: 'the current is not complete yet');
+
+    // Once it is complete: Current is added and picked.
+    await finish();
+    expect(state.distillationsFor(second), [second, first]);
+    expect(picker, findsOneWidget);
+    expect(tester.widget<DropdownButton<String>>(picker).value, second.id);
+    expect(find.text('Current'), findsWidgets);
+    expect(find.text('Copy a Distillation'), findsOneWidget);
+    await tester.tap(picker);
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Turn 1: First question').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(editor, '');
+    await tester.tap(button);
+    await tester.pump();
+    expect(controller().text, distilled1);
   });
 
   testWidgets('Split-Grid View shows only the models; choosing it from Distillation returns to Models', (tester) async {

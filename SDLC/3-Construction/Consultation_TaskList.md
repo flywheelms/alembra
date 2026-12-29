@@ -104,7 +104,7 @@ Proposed 2026-12-23. **K** numbers are local to this list; each becomes a D-numb
   - Update CoreLexicon (Refined Winner becomes Refinement; drop Winner and Loser).
   - Update Alembra_ProductVision, ProductRoadmap (EP-004, EP-005), UX_Layout, BrandGuidelines (Memory Amber), TechnologyStack, FirestoreSchema, README and app/README.
   - In OutstandingQuestions, record K1, K2 and K3 as D46, D47 and D48; resolve Q3; reduce Q19 to the Blind Mode markers; reword Q4, Q5, Q8, Q25, Q32, Q34, Q35, Q37 to Q39, Q43, P1 and P3; mark B1, D15, D28 and D30 as superseded where D46 to D48 change them.
-- [x] **Refinement tab, interim:** it starts empty, with **Start from** to copy in the Distillation or a finished response; saving pairs the Refinement against every finished response, and pairs are rebuilt when a late response finishes. C8 builds the full editor.
+- [x] **Refinement tab, interim:** it starts empty, with a button (D96) to insert a Distillation at the cursor; saving pairs the Refinement against every finished response, and pairs are rebuilt when a late response finishes. C8 builds the full editor.
 - [x] **Check:** `grep -ri winner` finds nothing in `app/` or `docs/` except the history in the Resolved table.
 
 ### C1. The contract *(K4, K10, K11)*
@@ -260,7 +260,7 @@ Proposed 2026-12-23. **K** numbers are local to this list; each becomes a D-numb
 
 ### C8. Editing the Refinement *(K2, K3)*
 
-- [ ] **Starting points:** it starts empty, with **Start from the Distillation's draft** (copies the *Draft* section) and **Start from a response**. Writing from scratch is just as valid.
+- [x] **Starting points** *(D96)*: it starts empty. A button inserts a Distilled Response at the cursor, in place of any selection: **Copy the current Distillation** while only this turn's can be copied (greyed out until it is complete), else **Copy a Distillation** with a drop-down of **Current** (picked once complete) and the earlier turns', latest first (`AppState.distillationsFor`). Responses are no longer copied in. Writing from scratch is just as valid. Tests: `workbench_test.dart`.
 - [ ] **Saving:**
   - a draft is autosaved locally while typing;
   - **Save** creates a new version in the Preference Store;

@@ -2959,6 +2959,23 @@ class AppState extends ChangeNotifier {
   /// The consultation that holds [turn].
   Conversation? _conversationOf(Turn turn) => conversations.where((c) => c.turns.contains(turn)).firstOrNull;
 
+  /// The turns whose Distillation [turn]'s Refinement can copy in (D96):
+  /// that turn and the earlier ones in its consultation, with a finished
+  /// Distillation, the latest first, so this turn's comes first once it is
+  /// complete.
+  List<Turn> distillationsFor(Turn turn) {
+    final turns = _conversationOf(turn)?.turns ?? [turn];
+    final i = turns.indexOf(turn);
+    final upTo = i < 0 ? [turn] : turns.sublist(0, i + 1);
+    return [
+      for (final t in upTo.reversed)
+        if (t.summaryStatus == ResponseStatus.done && t.summary.trim().isNotEmpty) t,
+    ];
+  }
+
+  /// The number of [turn] in its consultation, from 1.
+  int turnNumber(Turn turn) => (_conversationOf(turn)?.turns.indexOf(turn) ?? 0) + 1;
+
   void _recordSummary(Turn turn) {
     final c = _conversationOf(turn);
     if (c == null) return;
