@@ -286,7 +286,7 @@ Proposed 2026-12-23. **K** numbers are local to this list; each becomes a D-numb
 - [x] **Where the files go:** stored with the turn (`Turn.files`, the capture format's `files`); every model gets them ahead of the prompt (`Turn.fullPrompt`), and so do the Distillation Model, later turns' shared thread and the turn's Preference Pairs.
 - [x] Tests: `turn_files_test.dart`.
 - [ ] **More kinds of context:** images and PDFs for models that read them, pasted text, a folder, a URL, Long-Term Memory sources.
-- [ ] **Dropping files** onto the composer.
+- [x] **Dropping files** onto the composer (`desktop_drop`, on the desktop and the web): the prompt is outlined while files are dragged over it; a folder is left out, with a note. The chips sit just above the prompt.
 
 ### C10. Model Collaboration: Active, Pinned and Archived *(K8, D52)*
 

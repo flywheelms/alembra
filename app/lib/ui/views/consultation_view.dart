@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -1679,18 +1680,43 @@ class _ComposerState extends State<_Composer> {
   }
 
   /// Picks files for the next turn and adds them, saying why any was left out.
-  Future<void> _addFiles(AppState state) async {
-    final List<(String, List<int>)> picked;
+  Future<void> _addFiles(AppState state) =>
+      _takeFiles(state, () => pickFiles(limit: AppState.maxTurnFileBytes), const []);
+
+  /// Files are being dragged over the composer.
+  bool _dragging = false;
+
+  /// Adds files dropped onto the composer; a folder is left out.
+  Future<void> _dropFiles(AppState state, List<DropItem> items) {
+    final folders = [
+      for (final i in items)
+        if (i is DropItemDirectory) '${i.name} is a folder; drop the files in it instead.',
+    ];
+    return _takeFiles(
+      state,
+      () => readFiles([...items.where((i) => i is! DropItemDirectory)], limit: AppState.maxTurnFileBytes),
+      folders,
+    );
+  }
+
+  /// Adds the files [read] returns to the next turn, saying why any was left
+  /// out, after [problems] found earlier.
+  Future<void> _takeFiles(
+    AppState state,
+    Future<List<(String, List<int>)>> Function() read,
+    List<String> problems,
+  ) async {
+    final List<(String, List<int>)> files;
     try {
-      picked = await pickFiles(limit: AppState.maxTurnFileBytes);
+      files = await read();
     } catch (e) {
       if (mounted) showMockSnack(context, 'The files could not be opened: $e');
       return;
     }
-    if (!mounted || picked.isEmpty) return;
-    final problems = state.addPendingFiles(picked);
-    if (problems.isNotEmpty) showMockSnack(context, problems.join('\n'));
-    WorkbenchFocus.maybeOf(context)?.composer.requestFocus();
+    if (!mounted) return;
+    final all = [...problems, if (files.isNotEmpty) ...state.addPendingFiles(files)];
+    if (all.isNotEmpty) showMockSnack(context, all.join('\n'));
+    if (files.isNotEmpty) WorkbenchFocus.maybeOf(context)?.composer.requestFocus();
   }
 
   /// True while Consult checks the Active Roster's connections.
@@ -1768,17 +1794,6 @@ class _ComposerState extends State<_Composer> {
                 ],
               ),
             ),
-          if (state.pendingFiles.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6, left: 48),
-              child: TextFieldTapRegion(
-                child: TurnFileChips(
-                  key: const Key('pending-files'),
-                  files: state.pendingFiles,
-                  onRemove: state.removePendingFile,
-                ),
-              ),
-            ),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -1802,44 +1817,77 @@ class _ComposerState extends State<_Composer> {
               ),
               const SizedBox(width: 4),
               Expanded(
-                child: CallbackShortcuts(
-                  bindings: {
-                    for (final b in state.keymap.of(AppShortcut.sendPrompt).nonNulls)
-                      if (!b.isChord) b.strokes.first.activator: () => _send(state),
+                child: DropTarget(
+                  key: const Key('composer-drop'),
+                  onDragEntered: (_) => setState(() => _dragging = true),
+                  onDragExited: (_) => setState(() => _dragging = false),
+                  onDragDone: (details) {
+                    setState(() => _dragging = false);
+                    _dropFiles(state, details.files);
                   },
-                  child: TextField(
-                    focusNode: WorkbenchFocus.maybeOf(context)?.composer,
-                    key: const Key('composer'),
-                    controller: _controller,
-                    minLines: 1,
-                    maxLines: 6,
-                    decoration: InputDecoration(
-                      // What is missing before Consult can be used, else
-                      // who the prompt goes to.
-                      hintText:
-                          state.consultBlocker ??
-                          [
-                            count == reachable
-                                ? 'Consult with your Active Roster (${countOf(count, 'model')})…'
-                                : 'Consult with your Active Roster ($reachable of $count reachable)…',
-                            if (state.keymap.first(AppShortcut.sendPrompt) case final k?) '   $k to send',
-                          ].join(),
-                      border: const OutlineInputBorder(),
-                      isDense: true,
-                      suffixIcon: ListenableBuilder(
-                        listenable: _voice,
-                        builder: (context, _) => _VoiceButton(voice: _voice, onPressed: () => _toggleVoice(state)),
-                      ),
-                      prefixIcon: Tooltip(
-                        message: state.ragEnabled
-                            ? 'Long-Term Memory retrieval on (Release 27.3)'
-                            : 'Long-Term Memory retrieval off',
-                        child: IconButton(
-                          icon: Icon(state.ragEnabled ? Icons.psychology : Icons.psychology_outlined, size: 20),
-                          onPressed: state.toggleRag,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (state.pendingFiles.isNotEmpty) ...[
+                        TextFieldTapRegion(
+                          child: TurnFileChips(
+                            key: const Key('pending-files'),
+                            files: state.pendingFiles,
+                            onRemove: state.removePendingFile,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                      ],
+                      CallbackShortcuts(
+                        bindings: {
+                          for (final b in state.keymap.of(AppShortcut.sendPrompt).nonNulls)
+                            if (!b.isChord) b.strokes.first.activator: () => _send(state),
+                        },
+                        child: TextField(
+                          focusNode: WorkbenchFocus.maybeOf(context)?.composer,
+                          key: const Key('composer'),
+                          controller: _controller,
+                          minLines: 1,
+                          maxLines: 6,
+                          decoration: InputDecoration(
+                            // What is missing before Consult can be used, else
+                            // who the prompt goes to.
+                            hintText: _dragging
+                                ? 'Drop files to add them to this turn'
+                                : state.consultBlocker ??
+                                      [
+                                        count == reachable
+                                            ? 'Consult with your Active Roster (${countOf(count, 'model')})…'
+                                            : 'Consult with your Active Roster ($reachable of $count reachable)…',
+                                        if (state.keymap.first(AppShortcut.sendPrompt) case final k?) '   $k to send',
+                                      ].join(),
+                            border: const OutlineInputBorder(),
+                            // Files dragged over the composer can be dropped (D91).
+                            enabledBorder: _dragging
+                                ? OutlineInputBorder(
+                                    borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
+                                  )
+                                : null,
+                            isDense: true,
+                            suffixIcon: ListenableBuilder(
+                              listenable: _voice,
+                              builder: (context, _) =>
+                                  _VoiceButton(voice: _voice, onPressed: () => _toggleVoice(state)),
+                            ),
+                            prefixIcon: Tooltip(
+                              message: state.ragEnabled
+                                  ? 'Long-Term Memory retrieval on (Release 27.3)'
+                                  : 'Long-Term Memory retrieval off',
+                              child: IconButton(
+                                icon: Icon(state.ragEnabled ? Icons.psychology : Icons.psychology_outlined, size: 20),
+                                onPressed: state.toggleRag,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
               ),
