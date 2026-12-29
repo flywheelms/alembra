@@ -192,11 +192,12 @@ Keeping the invariant instructions in the system message lets providers cache th
   2. **Steps, in order:**
      1. Read the prompt to identify its requirements, ambiguities, constraints and hidden assumptions.
      2. Extract each response's key claims, recommendations, code or data, and value judgments, one response at a time.
-     3. Audit each response against C4 and C5.
+     3. Audit each response against C4 and C5. Split a compound sentence into its separate claims and check every superlative, ranking, number and date on its own: one true claim never vouches for the one beside it (1.1, D95).
      4. Compare claims across the responses to find where they agree, how strongly, and where they meaningfully disagree, with plausible root causes.
      5. Look for blind spots or outdated assumptions the responses share before trusting their agreement.
-     6. Write the Distilled Response (C6) **only after** steps 1–5.
-     7. Write the telemetry block, matching the findings already written.
+     6. Inventory what each response adds beyond the direct answer and beyond the others: further facts, context, reasons, examples, caveats, steps or code. Keep each item that survived the audit; correct or drop each that did not (1.1, D95).
+     7. Write the Distilled Response (C6) **only after** steps 1–6, carrying in every item kept in step 6.
+     8. Write the telemetry block, matching the findings already written.
   3. **Completeness:** audit *every* response supplied. Never skip, merge or ignore a weaker or dissenting one.
   4. **Separation:** criticism, labels and audit tables stay in the audit sections. The Distilled Response stays clean and standalone.
 * **Failure prevented:** a small model summarizing before it audits, so that it misses contradictions and repeats the loudest error, or silently dropping one of four or five responses.
@@ -266,6 +267,7 @@ Keeping the invariant instructions in the system message lets providers cache th
 * **Purpose:** governs how the **Distilled Response** is written, keeping the *auditor's* rules apart from the *writer's*.
 * **Where:** a row in the **Prompt Specification** group; edited in Panel 3. A Markdown rules block, with optional compact controls: *Audience*, *Register*, *Length* (`Concise`, `Balanced`, `Comprehensive`), and *Uncertainty markers* (`Clean standalone`, `Inline uncertainty markers`, `Source-cited`).
 * **Required elements:**
+  0. **Complete, not minimal (1.1, D95):** answer the prompt directly first, then add every verified, relevant item any response contributes, merged without repetition. The Distilled Response is at least as informative as the most informative response, and more informative when the responses add different things; a simple question still gets the extra context the responses supplied. Only items that survived the audit are carried in: what the audit found to be misinformation or a hallucination is corrected or dropped, and what is unverified is qualified. Version 1.0 asked for a *proportionate* answer, which a Distillation Model read as permission to cut a simple question's answer to one line, losing what each response added; that is also what makes a Distillation worth training on.
   1. **Resolving conflicts:**
      * A verifiable factual error: drop the wrong claim entirely. Never split the difference or hedge a falsehood into parity.
      * A legitimate trade-off or ambiguity: set out the decision criteria and recommend a path conditionally, rather than erasing valid options.
@@ -273,7 +275,7 @@ Keeping the invariant instructions in the system message lets providers cache th
   2. **Best of each, not an average:** combine complementary strengths (Response A's correct architecture, Response C's edge case, Response D's code fix) into one coherent structure, rather than stitching paragraphs together.
   3. **Standalone:** unless an unresolved dispute requires it, do **not** mention "Response A", "the responses", "three of the models" or "the audit" in the Distilled Response. The user should be able to use it as it is, as the starting point for their Refinement.
   4. **Voice and format:**
-     * refined, direct, authoritative and proportionate, with no throat-clearing, sycophancy or openers such as "Here is the distilled response:";
+     * refined, direct and authoritative, with concise sentences but never a shorter answer (brevity that drops a verified item is a failure), and with no throat-clearing, sycophancy or openers such as "Here is the distilled response:";
      * calibrated certainty: crisp on settled facts and logic, measured (*likely*, *typically*, ranges) on estimates, forecasts and unverified specifics;
      * structure that fits the content: prose for an argument, tables for comparisons, numbered steps for sequences, fenced code blocks for code.
   5. **Nothing valuable lost:** never drop a crucial constraint, warning, edge case, exact parameter from the prompt, or working code found in one strong minority response because the others left it out.
@@ -388,7 +390,7 @@ follow_up_verification_recommended: <true|false>
 * **Parsing and display:**
   * The `<!-- O1 -->` … `<!-- O7 -->` comments are the stable anchors. The client finds sections by them, so a user can reword a heading without breaking the display.
   * The client, or the Gateway, recounts O7's flags from O4. The model's counts are advisory until checked.
-  * O6 is written after the audit but **shown first** in the Distillation tab. O1–O5 sit below it as collapsible sections ("How this was distilled"), and O7 feeds Model Analytics rather than being shown as text.
+  * O6 is written after the audit but **shown first** in the Distillation tab. O1–O5 are kept in the stored Turn Distillation but not shown in the tab (D95), and O7 feeds Model Analytics rather than being shown as text.
   * `task_type` is Model Analytics' task label (M5), written in the same call.
   * `overall_confidence` is confidence in the Distilled Response, not a grade of any response (D46).
 * **Failure prevented:** unparseable walls of text, audits that merge or skip responses, a summary written before errors are checked, and a broken display when the user rewords a heading.
@@ -462,6 +464,12 @@ Personal and Shared Knowledge Cloud models use the column that matches their siz
 * **Default model:** the last model used in any consultation; out of the box, the first model in the Model Inventory (§ 1.3). This replaces D67's *Knowledge Cloud models first*.
 * **Blind Mode is only about the user interface.** The Distillation Model is always blind, whether Blind Mode is on or off (§ 0.2, § 0.3, C7).
 * *Base model* is kept for its existing meaning (Re-Hydration), not used for the Distillation Model.
+
+### Version 1.1 of the built-in configuration (D95)
+
+* **A complete Distilled Response.** C3 gains a step that inventories what each response adds and keeps each item that survived the audit; C6 gains *Complete, not minimal* and *Verified only*, and drops *proportionate*; O6 says to carry in every contribution O4 lists. The description reads *Audit every response, then distill everything of value in them, verified, into one complete answer.*
+* **Versions:** the built-in configuration now has 1.0, kept as it was so the turns it made can be reproduced, and 1.1, the new latest. A saved configuration whose latest version is still the built-in 1.0 gets 1.1 when it loads; one the user has edited and saved is left alone, and **Reset** on a section gives the 1.1 text.
+* **The Distillation tab** shows only the Distilled Response (O6); the audit (O1–O5) is no longer shown there, and O7 still feeds Model Analytics. The audit stays in the stored Turn Distillation.
 
 ### Draft 3 → Draft 4
 

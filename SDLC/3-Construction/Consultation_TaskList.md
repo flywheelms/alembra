@@ -104,7 +104,7 @@ Proposed 2026-12-23. **K** numbers are local to this list; each becomes a D-numb
   - Update CoreLexicon (Refined Winner becomes Refinement; drop Winner and Loser).
   - Update Alembra_ProductVision, ProductRoadmap (EP-004, EP-005), UX_Layout, BrandGuidelines (Memory Amber), TechnologyStack, FirestoreSchema, README and app/README.
   - In OutstandingQuestions, record K1, K2 and K3 as D46, D47 and D48; resolve Q3; reduce Q19 to the Blind Mode markers; reword Q4, Q5, Q8, Q25, Q32, Q34, Q35, Q37 to Q39, Q43, P1 and P3; mark B1, D15, D28 and D30 as superseded where D46 to D48 change them.
-- [x] **Refinement tab, interim:** it starts empty, with **Start from** to copy in the Distillation or a finished response; saving pairs the Refinement against every finished response, and pairs are rebuilt when a late response finishes. C8 builds the full editor.
+- [x] **Refinement tab, interim:** it starts empty, with a button (D96) to insert a Distillation at the cursor; saving pairs the Refinement against every finished response, and pairs are rebuilt when a late response finishes. C8 builds the full editor.
 - [x] **Check:** `grep -ri winner` finds nothing in `app/` or `docs/` except the history in the Resolved table.
 
 ### C1. The contract *(K4, K10, K11)*
@@ -246,6 +246,7 @@ Proposed 2026-12-23. **K** numbers are local to this list; each becomes a D-numb
 - [x] **Default Distillation Model** *(D69)*: the last model used in any consultation; out of the box, the first model in the Model Inventory, or the first healthy one after it.
 - [x] **Only suitable Distillation Models** *(D90)*: the drop-downs leave out a model whose context window cannot hold a Distillation (the instructions, the output budget and 2048 tokens for responses); an On Device model counts at the largest window that fits the GPU, and is grown to what the turn needs when picked or run.
 - [x] **One-click fixes for failures** *(D90)*: **Try again** on any failed response (asks the model again, then distills the turn again); in the Distillation tab, a larger context window for the model when the GPU has room, **Distill with** another model that can hold the turn, **Try again**, **Open the Distillation Configuration**, or **Open Models**, by failure kind (`DistillationFailure`). Tests: `model_fixes_test.dart`.
+- [x] **Distillation Configuration 1.1: a complete Distilled Response** *(D95)*: C3 inventories what each response adds and keeps what survived the audit; C6 asks for an answer at least as informative as the most informative response (*Complete, not minimal*, *Verified only*); O6 carries in every contribution O4 lists. The built-in configuration keeps 1.0 and adds 1.1 as the latest (`DistillationConfiguration.builtIn`); a saved configuration still on the built-in 1.0 gets 1.1 when it loads. C3 also splits compound claims and checks each superlative, ranking, number and date on its own. The Distillation tab shows only the Distilled Response; the audit is kept in the stored Turn Distillation. Tests: `distillation_model_test.dart`, `workbench_test.dart`.
 - [ ] **`POST /consultation/distillation`:** a Gateway route that takes the settings and the blind-labeled responses, so a Personal Knowledge Cloud distills the same way. The default instructions ship with the client, and the user's edited version is sent with each Distillation.
 - [ ] **States:**
   - waiting for *n* responses, with the time left before it runs;
@@ -259,7 +260,7 @@ Proposed 2026-12-23. **K** numbers are local to this list; each becomes a D-numb
 
 ### C8. Editing the Refinement *(K2, K3)*
 
-- [ ] **Starting points:** it starts empty, with **Start from the Distillation's draft** (copies the *Draft* section) and **Start from a response**. Writing from scratch is just as valid.
+- [x] **Starting points** *(D96)*: it starts empty. A button inserts a Distilled Response at the cursor, in place of any selection, and Ctrl+Z takes it back (on the web through the browser's `insertText` editing command, whose undo history the browser keeps; on the desktop through the controller, `platform/insert_text*.dart`): **Copy the current Distillation** while only this turn's can be copied (greyed out until it is complete), else **Copy a Distillation** with a drop-down of **Current** (picked once complete) and the earlier turns', latest first (`AppState.distillationsFor`). Responses are no longer copied in. Writing from scratch is just as valid. Tests: `workbench_test.dart`.
 - [ ] **Saving:**
   - a draft is autosaved locally while typing;
   - **Save** creates a new version in the Preference Store;

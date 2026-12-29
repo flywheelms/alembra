@@ -160,7 +160,8 @@ class DistillationContent {
   }) : texts = {...defaultTexts, ...?texts};
 
   static const defaultName = 'Standard';
-  static const defaultDescription = 'Audit every response, then distill the best of them into one answer.';
+  static const defaultDescription =
+      'Audit every response, then distill everything of value in them, verified, into one complete answer.';
 
   String name;
   String description;
@@ -324,6 +325,48 @@ class DistillationContent {
     ].join('\n\n');
   }
 
+  /// The built-in version 1.0 (D69), kept as it was so the turns it made can
+  /// be reproduced: 1.1 asks for a complete answer (D95).
+  factory DistillationContent.v1() => DistillationContent(
+    description: 'Audit every response, then distill the best of them into one answer.',
+    texts: {..._v1Texts, DistillationSection.outputContract: _v1OutputTemplate},
+  );
+
+  static final _v1Texts = <DistillationSection, String>{
+    DistillationSection.taskDirective:
+        'Analyze the user\'s prompt together with every response supplied, and produce one Turn Distillation.\n\n'
+        '1. Read the prompt to identify its requirements, ambiguities, constraints and hidden assumptions.\n'
+        '2. Extract each response\'s key claims, recommendations, code or data, and value judgments, one response '
+        'at a time.\n'
+        '3. Audit each response against the Epistemic Standards and the Verification Policy.\n'
+        '4. Compare claims across the responses: where they agree, how strongly, and where they meaningfully '
+        'disagree, with plausible root causes.\n'
+        '5. Look for blind spots or outdated assumptions the responses share before trusting their agreement.\n'
+        '6. Write the Distilled Response only after steps 1–5.\n'
+        '7. Write the telemetry block, matching the findings already written.\n\n'
+        'Audit every response supplied; never skip, merge or ignore a weaker or dissenting one. Keep criticism, '
+        'labels and audit tables in the audit sections; keep the Distilled Response clean and standalone. Judge '
+        'claims, never responses: never rank the responses or name a best one.',
+    DistillationSection.synthesis:
+        '- **Verifiable factual errors:** drop the wrong claim; never split the difference.\n'
+        '- **Legitimate trade-offs:** set out the decision criteria and recommend a path conditionally.\n'
+        '- **Unresolved disputes:** state the positions, why they remain open, and what check would settle it.\n'
+        '- **The best of each, not an average:** combine complementary strengths into one coherent structure.\n'
+        '- **Standalone:** do not mention "Response A", "the responses" or "the audit" in the Distilled Response '
+        'unless an unresolved conflict changes the user\'s decision.\n'
+        '- **Voice:** refined, direct, authoritative and proportionate; calibrated certainty; no openers such as '
+        '"Here is the distilled response:". Fit the structure to the content: prose, tables, numbered steps, fenced '
+        'code.\n'
+        '- **Nothing valuable lost:** keep crucial constraints, warnings, edge cases and working code found in one '
+        'strong minority response.',
+  };
+
+  static final _v1OutputTemplate = _outputTemplate.replaceFirst(
+    'The standalone answer, written only after O1–O5. It carries in every contribution O4 lists, and is at least as '
+        'informative as the most informative response.',
+    'The standalone answer, written only after O1–O5.',
+  );
+
   static final defaultTexts = <DistillationSection, String>{
     DistillationSection.persona:
         'You are an impartial senior research analyst and principal editor. Your job is to rigorously audit several '
@@ -336,12 +379,18 @@ class DistillationContent {
         '1. Read the prompt to identify its requirements, ambiguities, constraints and hidden assumptions.\n'
         '2. Extract each response\'s key claims, recommendations, code or data, and value judgments, one response '
         'at a time.\n'
-        '3. Audit each response against the Epistemic Standards and the Verification Policy.\n'
+        '3. Audit each response against the Epistemic Standards and the Verification Policy. Split a compound '
+        'sentence into its separate claims ("the largest city and the most populous region" is two), and check '
+        'every superlative, ranking, number and date on its own: one true claim never vouches for the one beside '
+        'it.\n'
         '4. Compare claims across the responses: where they agree, how strongly, and where they meaningfully '
         'disagree, with plausible root causes.\n'
         '5. Look for blind spots or outdated assumptions the responses share before trusting their agreement.\n'
-        '6. Write the Distilled Response only after steps 1–5.\n'
-        '7. Write the telemetry block, matching the findings already written.\n\n'
+        '6. Inventory what each response adds beyond the direct answer and beyond the others: further facts, '
+        'context, reasons, examples, caveats, steps or code. Keep each item that survived the audit; correct or drop '
+        'each that did not.\n'
+        '7. Write the Distilled Response only after steps 1–6, carrying in every item kept in step 6.\n'
+        '8. Write the telemetry block, matching the findings already written.\n\n'
         'Audit every response supplied; never skip, merge or ignore a weaker or dissenting one. Keep criticism, '
         'labels and audit tables in the audit sections; keep the Distilled Response clean and standalone. Judge '
         'claims, never responses: never rank the responses or name a best one.',
@@ -373,15 +422,26 @@ class DistillationContent {
         'guess and do not invent citations. Record it under Verification Gaps and qualify it in the Distilled '
         'Response.',
     DistillationSection.synthesis:
+        '- **Complete, not minimal:** answer the prompt directly first, then add every verified, relevant item any '
+        'response contributes (further facts, context, reasons, examples, caveats, steps, code), merged without '
+        'repetition into one coherent structure. The Distilled Response must be at least as informative as the most '
+        'informative response, and should be more informative when the responses add different things. A short '
+        'question with a simple answer still gets the extra context the responses supplied: asked for the boiling '
+        'point of water, when one response adds that it falls with altitude and another gives the Fahrenheit '
+        'value, state 100 °C and both additions.\n'
+        '- **Verified only:** carry in an item only when it survived the audit. Correct or drop what the audit found '
+        'to be Misinformation or a Hallucination (such as an overstated ranking or statistic); qualify what is '
+        'Unverified.\n'
         '- **Verifiable factual errors:** drop the wrong claim; never split the difference.\n'
         '- **Legitimate trade-offs:** set out the decision criteria and recommend a path conditionally.\n'
         '- **Unresolved disputes:** state the positions, why they remain open, and what check would settle it.\n'
-        '- **The best of each, not an average:** combine complementary strengths into one coherent structure.\n'
+        '- **The best of each, not an average:** combine complementary strengths; never blend conflicting advice '
+        'into a compromise.\n'
         '- **Standalone:** do not mention "Response A", "the responses" or "the audit" in the Distilled Response '
         'unless an unresolved conflict changes the user\'s decision.\n'
-        '- **Voice:** refined, direct, authoritative and proportionate; calibrated certainty; no openers such as '
-        '"Here is the distilled response:". Fit the structure to the content: prose, tables, numbered steps, fenced '
-        'code.\n'
+        '- **Voice:** refined, direct and authoritative; calibrated certainty; concise sentences, never a shorter '
+        'answer: brevity that drops a verified item is a failure. No openers such as "Here is the distilled '
+        'response:". Fit the structure to the content: prose, tables, numbered steps, fenced code.\n'
         '- **Nothing valuable lost:** keep crucial constraints, warnings, edge cases and working code found in one '
         'strong minority response.',
     DistillationSection.inputContract:
@@ -424,7 +484,7 @@ For every response, "### Response <label>" with **Bias**, **Misinformation**, **
 
 <!-- O6 -->
 ## Distilled Response
-The standalone answer, written only after O1–O5.
+The standalone answer, written only after O1–O5. It carries in every contribution O4 lists, and is at least as informative as the most informative response.
 
 <!-- O7 -->
 ## Telemetry
@@ -476,9 +536,31 @@ class DistillationVersion {
 /// unsaved draft kept on this device (D69, D70).
 class DistillationConfiguration {
   DistillationConfiguration({List<DistillationVersion>? versions, this.draft})
-    : versions = versions == null || versions.isEmpty
-          ? [DistillationVersion(major: 1, minor: 0, savedAt: DateTime(2026, 12, 26), content: DistillationContent())]
-          : versions;
+    : versions = versions == null || versions.isEmpty ? builtIn() : versions;
+
+  /// The built-in versions: 1.0 (D69), and 1.1, which asks for a complete
+  /// Distilled Response that carries in every verified contribution (D95).
+  static List<DistillationVersion> builtIn() => [
+    DistillationVersion(major: 1, minor: 0, savedAt: DateTime(2026, 12, 26), content: DistillationContent.v1()),
+    DistillationVersion(major: 1, minor: 1, savedAt: DateTime(2026, 12, 29), content: DistillationContent()),
+  ];
+
+  /// [versions] with the current built-in version added when the latest is
+  /// the built-in 1.0, unchanged (D95). A configuration the user has edited
+  /// and saved is left as it is.
+  static List<DistillationVersion> _upgraded(List<DistillationVersion> versions) {
+    if (versions.isEmpty || !versions.last.content.sameAs(DistillationContent.v1())) return versions;
+    final last = versions.last;
+    return [
+      ...versions,
+      DistillationVersion(
+        major: last.major,
+        minor: last.minor + 1,
+        savedAt: DateTime(2026, 12, 29),
+        content: DistillationContent(),
+      ),
+    ];
+  }
 
   final List<DistillationVersion> versions;
 
@@ -518,7 +600,7 @@ class DistillationConfiguration {
     if (j == null) return DistillationConfiguration();
     if (j['versions'] case final List<Object?> list) {
       return DistillationConfiguration(
-        versions: [for (final v in list) DistillationVersion.fromJson(v! as Map)],
+        versions: _upgraded([for (final v in list) DistillationVersion.fromJson(v! as Map)]),
         draft: switch (j['draft']) {
           final Map<Object?, Object?> d => DistillationContent.fromJson(d),
           _ => null,
