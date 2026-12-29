@@ -32,7 +32,9 @@ abstract final class RosterFields {
   static const active = 'active';
   static const costPer1kTokens = 'costPer1kTokens';
   static const trainingMode = 'trainingMode';
-  static const batchSchedule = 'batchSchedule';
+  static const trainingSchedule = 'trainingSchedule';
+  static const trainingTags = 'trainingTags';
+  static const lastTrainingRun = 'lastTrainingRun';
 
   // On Device Knowledge Cloud only; null for other categories.
   static const source = 'source';
@@ -63,7 +65,9 @@ Map<String, Object?> rosterModelToDoc(RosterModel m, {required int order}) => {
   RosterFields.active: m.active,
   RosterFields.costPer1kTokens: m.costPer1kTokens,
   RosterFields.trainingMode: m.trainingMode.name,
-  RosterFields.batchSchedule: m.batchSchedule.name,
+  RosterFields.trainingSchedule: m.trainingSchedule.toJson(),
+  RosterFields.trainingTags: [...m.trainingTags],
+  RosterFields.lastTrainingRun: m.lastTrainingRun?.toJson(),
   RosterFields.source: m.source?.name,
   RosterFields.providerModelId: m.providerModelId,
   RosterFields.fileSizeBytes: m.fileSizeBytes,
@@ -93,9 +97,16 @@ RosterModel rosterModelFromDoc(String id, Map<String, Object?> d) {
     active: d[RosterFields.active]! as bool,
     costPer1kTokens: (d[RosterFields.costPer1kTokens]! as num).toDouble(),
     health: HealthStatus.unknown,
-    // Documents written before training modes default to not training.
-    trainingMode: TrainingMode.values.byName(d[RosterFields.trainingMode] as String? ?? TrainingMode.off.name),
-    batchSchedule: BatchSchedule.values.byName(d[RosterFields.batchSchedule] as String? ?? BatchSchedule.nightly.name),
+    // A missing or unknown training mode reads as not training.
+    trainingMode:
+        TrainingMode.values.where((t) => t.name == d[RosterFields.trainingMode]).firstOrNull ?? TrainingMode.off,
+    trainingSchedule: switch (d[RosterFields.trainingSchedule]) {
+      final Map<String, Object?> j => RecurrenceRule.fromJson(j, now: DateTime.now()),
+      final Map j => RecurrenceRule.fromJson(j.cast<String, Object?>(), now: DateTime.now()),
+      _ => null,
+    },
+    trainingTags: [for (final t in (d[RosterFields.trainingTags] as List?) ?? const []) '$t'],
+    lastTrainingRun: TrainingRun.fromJson(d[RosterFields.lastTrainingRun]),
     // On Device fields are missing in documents written before step A1: an On
     // Device model then reads as imported from Ollama, kept loaded for Ollama's
     // default time, on an unrecorded device (claimed by the first device whose

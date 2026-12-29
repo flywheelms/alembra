@@ -126,7 +126,7 @@ void main() {
     testWidgets('warns first when the model is being trained', (tester) async {
       await openRemove(tester, 'gemma-12b');
       expect(find.byKey(const Key('remove-training-warning')), findsOneWidget);
-      expect(find.textContaining('trained in batches (nightly)'), findsOneWidget);
+      expect(find.textContaining('trained periodically (Daily at 2:00 AM)'), findsOneWidget);
     });
 
     testWidgets("a model on another device is removed without touching that device's weights", (tester) async {

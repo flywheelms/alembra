@@ -39,7 +39,7 @@ extension AppViewInfo on AppView {
     AppView.consultation => 'Roster Consultation',
     AppView.distillation => 'Distillation Configuration',
     AppView.dataset => 'Dataset',
-    AppView.training => 'Knowledge Cloud Training',
+    AppView.training => 'Training Pipelines',
     AppView.memory => 'Long-Term Memory',
     AppView.stewardship => 'Data Steward Review',
     AppView.account => 'Account',
@@ -753,9 +753,13 @@ class AppState extends ChangeNotifier {
   List<Checkpoint> checkpoints = [];
   bool training = false;
   List<double> losses = [];
-  bool scheduleOvernight = true;
-  int trainEveryNPairs = 250;
   String? selectedCheckpointVersion;
+
+  /// The model whose Training Pipeline Training Panel 3 shows (D84).
+  String? selectedPipelineId;
+
+  /// The model the current training run trains.
+  String? trainingModelId;
   StreamSubscription<double>? _trainSub;
   static const trainingSteps = 60;
 
@@ -981,11 +985,11 @@ class AppState extends ChangeNotifier {
   List<RosterModel> get trainingModels => roster.where((m) => m.isTraining).toList();
 
   /// Sets whether, and how, [m] is trained. A Frontier Model cannot be trained.
-  void setTrainingMode(RosterModel m, TrainingMode mode, {BatchSchedule? schedule}) {
+  void setTrainingMode(RosterModel m, TrainingMode mode, {RecurrenceRule? schedule}) {
     if (!m.llmType.isKnowledgeCloud && mode != TrainingMode.off) return;
     updateModel(m, (x) {
       x.trainingMode = mode;
-      if (schedule != null) x.batchSchedule = schedule;
+      if (schedule != null) x.trainingSchedule = schedule;
     });
   }
 
@@ -3401,9 +3405,64 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void trainNow() {
-    if (training) return;
+  // ── Training Pipelines (D84) ─────────────────────────────────────────────
+
+  /// The Knowledge Cloud categories Training Panel 2 groups pipelines by, in
+  /// the Model Inventory's order; Frontier Models are never trained.
+  static final pipelineLocations = [
+    for (final t in LlmType.values)
+      if (t.isKnowledgeCloud) t,
+  ];
+
+  /// The pipeline Training Panel 3 shows: the selected one while it is still
+  /// trained, else the first.
+  RosterModel? get selectedPipeline =>
+      trainingModels.where((m) => m.id == selectedPipelineId).firstOrNull ?? trainingModels.firstOrNull;
+
+  void selectPipeline(String id) {
+    selectedPipelineId = id;
+    notifyListeners();
+  }
+
+  /// Opens the Training Pipelines view on [m]'s pipeline.
+  void openPipelineFor(RosterModel m) {
+    selectedPipelineId = m.id;
+    if (view != AppView.training) setView(AppView.training);
+    notifyListeners();
+  }
+
+  void setTrainingSchedule(RosterModel m, RecurrenceRule rule) => updateModel(m, (x) => x.trainingSchedule = rule);
+
+  /// Sets the tags whose consultations [m] trains on; none means all data.
+  void setTrainingTags(RosterModel m, List<String> tags) =>
+      updateModel(m, (x) => x.trainingTags = {for (final t in tags) Conversation.normalizeTag(t)}.toList()..sort());
+
+  /// The turns [m]'s pipeline trains on: those with an approved Preference
+  /// Pair, in consultations carrying any of its tags (every consultation when
+  /// it has none), kept ones included.
+  List<Turn> pipelineTurns(RosterModel m) {
+    final approved = {
+      for (final p in pairs)
+        if (p.status == PairStatus.approved && p.turnId != null) p.turnId,
+    };
+    return [
+      for (final c in [...conversations, ...keptConsultations])
+        if (m.trainingTags.isEmpty || c.tags.any(m.trainingTags.contains))
+          for (final t in c.turns)
+            if (approved.contains(t.id)) t,
+    ];
+  }
+
+  /// Trains [m], by default the selected pipeline's model, now. When the run
+  /// finishes it is recorded as [m]'s last training run, with the span of
+  /// the turns it trained on.
+  void trainNow([RosterModel? m]) {
+    m ??= selectedPipeline;
+    if (training || m == null || !m.isTraining) return;
+    final target = m;
+    final turns = pipelineTurns(target);
     training = true;
+    trainingModelId = target.id;
     losses = [];
     notifyListeners();
     _trainSub = services.training.train().listen(
@@ -3413,9 +3472,19 @@ class AppState extends ChangeNotifier {
       },
       onDone: () {
         training = false;
+        trainingModelId = null;
+        final times = [for (final t in turns) t.createdAt]..sort();
+        updateModel(
+          target,
+          (x) => x.lastTrainingRun = TrainingRun(
+            at: DateTime.now(),
+            oldestTurnAt: times.firstOrNull,
+            newestTurnAt: times.lastOrNull,
+          ),
+        );
         final next = Checkpoint(
           version: 'v${checkpoints.length + 4}',
-          baseModel: activeCheckpoint?.baseModel ?? 'Qwen3 8B',
+          baseModel: target.name,
           createdAt: DateTime.now(),
           pairCount: approvedPairCount + 1240,
           evalScore: 0.74,
@@ -3435,6 +3504,7 @@ class AppState extends ChangeNotifier {
   void cancelTraining() {
     _trainSub?.cancel();
     training = false;
+    trainingModelId = null;
     notifyListeners();
   }
 
@@ -3444,16 +3514,6 @@ class AppState extends ChangeNotifier {
       x.active = false;
     }
     c.active = true;
-    notifyListeners();
-  }
-
-  void setScheduleOvernight(bool v) {
-    scheduleOvernight = v;
-    notifyListeners();
-  }
-
-  void setTrainEveryNPairs(int n) {
-    trainEveryNPairs = n;
     notifyListeners();
   }
 

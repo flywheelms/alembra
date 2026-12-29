@@ -46,7 +46,7 @@ class _WorkbenchState extends State<Workbench> {
     AppView.consultation => (const ConversationTree(), const ConsultationDetail()),
     AppView.distillation => (const DistillationList(), const DistillationDetail()),
     AppView.dataset => (const DatasetList(), const DatasetDetail()),
-    AppView.training => (const CheckpointList(), const TrainingDetail()),
+    AppView.training => (const PipelineList(), const PipelineDetail()),
     AppView.memory => (const MemorySourceList(), const MemoryDetail()),
     AppView.stewardship => (const StewardQueue(), const StewardDetail()),
     AppView.account => (const AccountList(), const AccountDetail()),

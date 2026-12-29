@@ -31,8 +31,8 @@ Personal and Shared Knowledge Cloud training in Google Cloud comes later ([Later
 
 | Area | Today | File |
 | :--- | :--- | :--- |
-| Training Mode | Stored on each Knowledge Cloud model (`trainingMode`, `batchSchedule`); shown in the Model Inventory as ∞ or a repeating calendar. Nothing runs. | `app/lib/domain/models.dart`, [FirestoreSchema.md](../../docs/FirestoreSchema.md) |
-| Training view | Checkpoints and a **Train now** progress bar, on sample data. | `app/lib/ui/views/training_view.dart`, `TrainingService` |
+| Training Mode | Stored on each Knowledge Cloud model (`trainingMode`: off, continuous or periodic); shown in the Model Inventory and Training Pipelines Panel 2 as ∞ or a repeating calendar. | `app/lib/domain/models.dart`, [FirestoreSchema.md](../../docs/FirestoreSchema.md) |
+| Training Pipelines view | One Training Pipeline per trained model (D84): Panel 2 lists the trained models by location; Panel 3 sets the type, a Google Calendar style schedule (`RecurrenceRule`, with its next run), the data tags, and shows the last run with the span of its turn data; **Train now** records a run (`AppState.trainNow`, `pipelineTurns`). The run itself, its loss curve and checkpoints are still simulated (`TrainingService`). Stored on the model: `trainingSchedule`, `trainingTags`, `lastTrainingRun`. *Tests: `test/training_pipelines_test.dart`, `test/recurrence_rule_test.dart`, `test/training_modes_test.dart`.* | `app/lib/ui/views/training_view.dart`, `app/lib/domain/training_pipeline.dart` |
 | Dataset view | Browses sample Preference Pairs, with approve and exclude. | `app/lib/ui/views/dataset_view.dart`, `PreferenceRepository` |
 | Status bar | A training progress item and its dialog (mock). | `app/lib/ui/status_bar.dart` |
 | Local Model Gateway | Hardware profile (GPU, VRAM, disk), the Doctor, the Ollama adapter, the Hugging Face catalog and token. No `llama-server` yet. | `gateway/alembra_gateway/` |

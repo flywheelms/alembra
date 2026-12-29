@@ -56,6 +56,11 @@ List<RosterModel> mockRoster() => [
     active: true,
     systemPrompt: 'You are my personal assistant, trained on my Refinements.',
     trainingMode: TrainingMode.continuous,
+    lastTrainingRun: TrainingRun(
+      at: DateTime(2026, 12, 27, 2),
+      oldestTurnAt: DateTime(2026, 12, 20, 9, 14),
+      newestTurnAt: DateTime(2026, 12, 26, 18, 42),
+    ),
   ),
   RosterModel(
     id: 'gemma-12b',
@@ -64,7 +69,7 @@ List<RosterModel> mockRoster() => [
     llmType: LlmType.onDevice,
     quantization: 'Q5_K_M',
     vramGb: 9.8,
-    trainingMode: TrainingMode.batch,
+    trainingMode: TrainingMode.periodic,
     source: ModelSource.huggingFace,
     providerModelId: 'hf.co/bartowski/google_gemma-3-12b-it-GGUF:Q5_K_M',
     fileSizeBytes: 8445000000,
@@ -152,8 +157,9 @@ List<RosterModel> mockRoster() => [
     llmType: LlmType.sharedKnowledgeCloud,
     contextWindow: 32768,
     inRosterBar: true,
-    trainingMode: TrainingMode.batch,
-    batchSchedule: BatchSchedule.weekly,
+    trainingMode: TrainingMode.periodic,
+    // Weekly on Sunday at 3:00 AM.
+    trainingSchedule: RecurrenceRule(start: DateTime(2027, 1, 3, 3), unit: RepeatUnit.week),
   ),
 ];
 

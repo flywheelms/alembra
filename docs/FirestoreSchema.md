@@ -35,8 +35,10 @@ Firestore holds **configuration only**. Secrets (provider API keys) stay in the 
 | `inRosterBar` | boolean | Checked in the Roster column of the Model Inventory: in the Model Roster. Only a reachable model can be checked; an offline one is unchecked |
 | `active` | boolean | Selected in the Model Roster: in the Active Roster. Only true when `inRosterBar` is true |
 | `costPer1kTokens` | number | Estimated cost; 0 for self-hosted models |
-| `trainingMode` | string | Whether, and how, the model is trained (D36): `off`, `continuous`, or `batch`. Always `off` for Frontier Models. Missing in older documents, which read as `off`. |
-| `batchSchedule` | string | When a `batch` model is trained: `nightly`, `weekly`, or `whenEnoughData`. |
+| `trainingMode` | string | Whether, and how, the model is trained (D36): `off`, `continuous`, or `periodic`. Always `off` for Frontier Models. Missing or unknown reads as `off`. |
+| `trainingSchedule` | map | Its Training Pipeline's schedule when `periodic` (D84), as a Google Calendar recurring event: `start` (ISO 8601 date and time of the first run, and every run's time of day), `interval` (1 or more), `unit` (`day`, `week`, `month` or `year`), `weekdays` (1 = Monday to 7 = Sunday, for weeks), `monthlyBy` (`dayOfMonth` or `weekdayOfMonth`), `end` (`never`, `onDate` or `afterCount`), `until` (ISO 8601, when `onDate`), `count` (when `afterCount`). Missing reads as daily at 2:00 AM from tomorrow. |
+| `trainingTags` | array of strings | The tags whose consultations its Training Pipeline trains on, lower case; empty means all data. |
+| `lastTrainingRun` | map or null | Its last training run: `at`, and `oldestTurnAt` and `newestTurnAt`, the oldest and newest turn it trained on (ISO 8601; absent when it had no turn data). |
 | `source` | string or null | On Device only: where the model came from: `ollamaLibrary`, `huggingFace`, or `imported` (already in Ollama, added by the scan). Null for other categories. An On Device document without it reads as `imported`. |
 | `providerModelId` | string or null | On Device only: the exact Ollama name, such as `gemma3:12b` or `hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q4_K_M` |
 | `fileSizeBytes` | integer or null | On Device only: size on disk |
@@ -65,7 +67,9 @@ Example:
   "active": true,
   "costPer1kTokens": 0.015,
   "trainingMode": "off",
-  "batchSchedule": "nightly",
+  "trainingSchedule": {"start": "2026-12-29T02:00:00.000", "interval": 1, "unit": "day", "weekdays": [2], "monthlyBy": "dayOfMonth", "end": "never", "count": 10},
+  "trainingTags": [],
+  "lastTrainingRun": null,
   "order": 3
 }
 ```

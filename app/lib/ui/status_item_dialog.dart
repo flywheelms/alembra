@@ -221,8 +221,7 @@ class StatusItemDialog extends StatelessWidget {
         subtitle: Text('${m.llmType.label} · ${m.trainingLabel}'),
         onTap: () {
           _closeDialogs(context);
-          state.setView(AppView.roster);
-          state.selectModel(m.id);
+          state.openPipelineFor(m);
         },
       ),
     const SizedBox(height: 8),
@@ -242,7 +241,7 @@ class StatusItemDialog extends StatelessWidget {
           state.setView(AppView.training);
         },
         icon: const Icon(Icons.model_training, size: 16),
-        label: const Text('Open Knowledge Cloud Training'),
+        label: const Text('Open Training Pipelines'),
       ),
     ]),
   ];
