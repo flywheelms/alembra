@@ -56,6 +56,9 @@ Map<String, Object?> turnToJson(Turn t) => {
   'schemaVersion': consultationSchemaVersion,
   'id': t.id,
   'prompt': t.prompt,
+  'files': [
+    for (final f in t.files) {'name': f.name, 'text': f.text},
+  ],
   'createdAt': _date(t.createdAt),
   'responses': [for (final r in t.responses) responseToJson(r)],
   'summary': {
@@ -76,6 +79,10 @@ Turn turnFromJson(Map<String, Object?> j) {
     prompt: j['prompt']! as String,
     createdAt: _parse(j['createdAt'])!,
     responses: [for (final r in j['responses'] as List? ?? const []) responseFromJson(_map(r))],
+    files: [
+      for (final f in j['files'] as List? ?? const [])
+        TurnFile(name: _map(f)['name']! as String, text: _map(f)['text']! as String),
+    ],
   );
   final summary = _map(j['summary'] ?? const <String, Object?>{});
   t

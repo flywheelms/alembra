@@ -63,7 +63,7 @@ List<PreferencePair> preferencePairsFor(Turn t) {
       PreferencePair(
         id: preferencePairId(t.id, r.modelId),
         turnId: t.id,
-        prompt: t.prompt,
+        prompt: t.fullPrompt,
         chosen: text,
         source: source,
         rejectedModelId: r.modelId,
@@ -85,7 +85,7 @@ List<PreferencePair> preferencePairsFor(Turn t) {
 List<ChatMessage> chatHistoryFor(Conversation c, String modelId, String prompt, {Turn? before}) => [
   for (final t in before == null ? c.turns : c.turns.takeWhile((t) => t != before))
     if (carriedForward(t, modelId) case final answer?) ...[
-      ChatMessage(ChatRole.user, t.prompt),
+      ChatMessage(ChatRole.user, t.fullPrompt),
       ChatMessage(ChatRole.assistant, answer),
     ],
   ChatMessage(ChatRole.user, prompt),
