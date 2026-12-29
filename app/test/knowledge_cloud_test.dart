@@ -32,7 +32,7 @@ class RecordingGateway implements GatewayClient {
   bool isSample(RosterModel model) => inner.isSample(model);
 
   @override
-  Stream<String> streamDistillation(RosterModel model, DistillationRequest request) =>
+  Stream<CompletionEvent> streamDistillation(RosterModel model, DistillationRequest request) =>
       inner.streamDistillation(model, request);
 
   @override

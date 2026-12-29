@@ -3208,7 +3208,7 @@ class AppState extends ChangeNotifier {
   }
 
   /// Each turn's running Distillation and its timeout, by turn id.
-  final Map<String, StreamSubscription<String>> _distillations = {};
+  final Map<String, StreamSubscription<CompletionEvent>> _distillations = {};
   final Map<String, Timer> _distillationTimers = {};
 
   void _cancelDistillation(String turnId) {
@@ -3347,8 +3347,11 @@ class AppState extends ChangeNotifier {
       ..summaryTemplateVersion = version.label
       ..requestedTemplateVersion = null
       ..summaryError = null
+      ..summaryTokens = null
+      ..summaryPromptTokens = null
+      ..summaryContextWindow = model.contextWindow
       ..summaryStatus = ResponseStatus.streaming;
-    late final StreamSubscription<String> sub;
+    late final StreamSubscription<CompletionEvent> sub;
     void finish() {
       if (_distillations[turn.id] == sub) {
         _distillations.remove(turn.id);
@@ -3359,9 +3362,18 @@ class AppState extends ChangeNotifier {
     sub = services.gateway
         .streamDistillation(model, request)
         .listen(
-          (token) {
-            turn.summary += token;
-            consultationCost += model.costPer1kTokens / 1000;
+          (event) {
+            switch (event) {
+              case CompletionText(:final text):
+                turn.summary += text;
+                turn.summaryTokens = (turn.summaryTokens ?? 0) + 1;
+                consultationCost += model.costPer1kTokens / 1000;
+              case CompletionUsage(:final promptTokens, :final tokens):
+                // The model's own count replaces the count of streamed pieces.
+                turn
+                  ..summaryTokens = tokens ?? turn.summaryTokens
+                  ..summaryPromptTokens = promptTokens;
+            }
             notifyListeners();
           },
           onError: (Object e) {

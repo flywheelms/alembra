@@ -35,7 +35,8 @@ abstract interface class GatewayClient {
   /// keyed by blind label (A, B, C...), so it never reveals which model wrote
   /// which response. Any model can be the Distillation Model (D67). A failure
   /// is a [CompletionException].
-  Stream<String> streamDistillation(RosterModel model, DistillationRequest request);
+  /// The Distillation's text, then the model's usage when it reports it.
+  Stream<CompletionEvent> streamDistillation(RosterModel model, DistillationRequest request);
 
   /// Checks that the model's provider is reachable.
   Future<HealthStatus> checkHealth(RosterModel model);

@@ -591,6 +591,42 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  test('context window details: its size, then how much was used', () {
+    expect(contextWindowDetails(8192, 3000, 410), ' · Context window 8,192 tokens · 3,410 used (42%)');
+    expect(contextWindowDetails(128000, null, 410), ' · Context window 128,000 tokens');
+    expect(contextWindowDetails(null, 3000, 410), '');
+  });
+
+  testWidgets('finished answers and the Distillation show their context window after the tokens', (tester) async {
+    await pumpApp(tester);
+    final state = AppScope.of(tester.element(find.byType(ConsultationDetail)));
+    final turn = state.selectedTurn!;
+    final r = turn.responses.firstWhere((r) => r.status == ResponseStatus.done);
+    final window = r.provenance?.contextWindow ?? state.modelById(r.modelId)!.contextWindow;
+    r
+      ..tokens = 400
+      ..promptTokens = 1000;
+    turn
+      ..summaryTokens = 300
+      ..summaryPromptTokens = 2000
+      ..summaryContextWindow = 8192;
+    state.selectResponse(turn.responses.indexOf(r));
+    await tester.tap(find.byKey(const ValueKey('section-models')));
+    await tester.pumpAndSettle();
+    final used = (1400 * 100 / window).round();
+    expect(find.textContaining('400 tokens · Context window '), findsWidgets);
+    expect(find.textContaining('1,400 used ($used%)'), findsWidgets);
+
+    await tester.tap(find.byKey(const ValueKey('section-summary')));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<Text>(find.descendant(of: find.byKey(const Key('distillation-details')), matching: find.byType(Text)))
+          .data,
+      '300 tokens · Context window 8,192 tokens · 2,300 used (28%)',
+    );
+  });
+
   testWidgets('Ctrl+Z takes back a copied-in Distillation, like any edit (D96)', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.linux;
     try {

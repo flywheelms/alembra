@@ -811,9 +811,36 @@ class _SummaryBody extends StatelessWidget {
             ),
           ),
         ),
+        if (turn.summaryStatus == ResponseStatus.done && turn.summaryTokens != null)
+          Container(
+            key: const Key('distillation-details'),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: theme.dividerColor)),
+            ),
+            child: Text(
+              '${turn.summaryTokens} tokens'
+              '${contextWindowDetails(turn.summaryContextWindow, turn.summaryPromptTokens, turn.summaryTokens!)}',
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelSmall,
+            ),
+          ),
       ],
     );
   }
+}
+
+/// The context window details after a finished answer's token details: its
+/// size and, when the model reported the prompt it read, how much of it the
+/// prompt and the answer used: ` · Context window 8,192 tokens · 3,410 used
+/// (42%)`. Empty when the size is not known.
+String contextWindowDetails(int? window, int? promptTokens, int tokens) {
+  if (window == null || window <= 0) return '';
+  String grouped(int n) => n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ',');
+  final size = ' · Context window ${grouped(window)} tokens';
+  if (promptTokens == null) return size;
+  final used = promptTokens + tokens;
+  return '$size · ${grouped(used)} used (${(used * 100 / window).round()}%)';
 }
 
 /// One-click fixes for a failed Distillation (D90): a larger context window
@@ -1456,7 +1483,8 @@ class _ResponseBody extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'First token $latency · ${response.tokens} tokens',
+                  'First token $latency · ${response.tokens} tokens'
+                  '${response.status == ResponseStatus.done ? contextWindowDetails(response.provenance?.contextWindow ?? state.modelById(response.modelId)?.contextWindow, response.promptTokens, response.tokens) : ''}',
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelSmall,
                 ),

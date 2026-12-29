@@ -144,7 +144,10 @@ FoldedState fold(Iterable<SyncRecord> input) {
             ..summaryTemplateVersion = s['templateVersion'] as String?
             ..summaryGovernance =
                 Governance.values.where((v) => v.name == s['governance']).firstOrNull ?? Governance.ragOnly
-            ..summaryOutOfDate = s['outOfDate'] as bool? ?? false;
+            ..summaryOutOfDate = s['outOfDate'] as bool? ?? false
+            ..summaryTokens = s['tokens'] as int?
+            ..summaryPromptTokens = s['promptTokens'] as int?
+            ..summaryContextWindow = s['contextWindow'] as int?;
           lastSummary[t.id] = r.recordId;
           touch(cid!, r.at);
         case RecordKind.refinementSaved:

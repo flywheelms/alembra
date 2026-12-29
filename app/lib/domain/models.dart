@@ -539,6 +539,13 @@ class Turn {
   /// A response arrived or was retried after the Distillation ran.
   bool summaryOutOfDate = false;
 
+  /// The Distillation's tokens, the tokens of the prompt its model read, and
+  /// the context window it ran with, when the model reports them. Null until
+  /// it has run, and for Distillations made before they were recorded.
+  int? summaryTokens;
+  int? summaryPromptTokens;
+  int? summaryContextWindow;
+
   /// Every saved version of the user's Refinement, oldest first. Only the
   /// latest is training material.
   final List<Refinement> refinementVersions = [];
