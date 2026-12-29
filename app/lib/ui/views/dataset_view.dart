@@ -110,7 +110,8 @@ class _DatasetListState extends State<DatasetList> {
           child: Align(
             alignment: Alignment.centerLeft,
             child: Text(
-              '${state.approvedPairCount} approved of ${countOf(state.pairs.length, 'Preference Pair')}',
+              '${shown.length} of ${countOf(state.datasetTotal, 'Consultation')}',
+              key: const Key('dataset-count'),
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),

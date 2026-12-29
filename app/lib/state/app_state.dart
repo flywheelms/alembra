@@ -742,6 +742,10 @@ class AppState extends ChangeNotifier {
   /// Consultation panel; editing the search lists all again.
   String? datasetScopeId;
 
+  /// How many datasets there are in all, listed or not: every consultation
+  /// with turns, kept ones included.
+  int get datasetTotal => [...conversations, ...keptConsultations].where((c) => c.turns.isNotEmpty).length;
+
   /// The consultation whose dataset Dataset Panel 3 shows.
   String? selectedDatasetId;
 

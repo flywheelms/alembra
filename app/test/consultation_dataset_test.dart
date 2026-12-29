@@ -386,6 +386,25 @@ void main() {
       expect(find.text('Search tags'), findsOneWidget);
     });
 
+    testWidgets('the count line reads how many consultations are listed, of all of them', (tester) async {
+      await pumpApp(tester);
+      final state = appStateOf(tester);
+      state.setView(AppView.dataset);
+      await tester.pumpAndSettle();
+      final total = state.datasetTotal;
+      expect(total, greaterThan(1));
+      String line() => tester.widget<Text>(find.byKey(const Key('dataset-count'))).data!;
+      expect(line(), '$total of $total Consultations');
+
+      final one = state.datasetConsultations.first;
+      state.setDatasetSearchField(DatasetSearchField.prompts);
+      state.setDatasetSearch(one.turns.first.prompt);
+      await tester.pumpAndSettle();
+      final listed = state.datasetConsultations.length;
+      expect(listed, lessThan(total));
+      expect(line(), '$listed of $total Consultations');
+    });
+
     testWidgets('Delete turn asks first, then removes it from the consultation', (tester) async {
       await pumpApp(tester);
       final state = appStateOf(tester);
