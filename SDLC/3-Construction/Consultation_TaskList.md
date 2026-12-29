@@ -260,7 +260,7 @@ Proposed 2026-12-23. **K** numbers are local to this list; each becomes a D-numb
 
 ### C8. Editing the Refinement *(K2, K3)*
 
-- [x] **Starting points** *(D96)*: it starts empty. A button inserts a Distilled Response at the cursor, in place of any selection: **Copy the current Distillation** while only this turn's can be copied (greyed out until it is complete), else **Copy a Distillation** with a drop-down of **Current** (picked once complete) and the earlier turns', latest first (`AppState.distillationsFor`). Responses are no longer copied in. Writing from scratch is just as valid. Tests: `workbench_test.dart`.
+- [x] **Starting points** *(D96)*: it starts empty. A button inserts a Distilled Response at the cursor, in place of any selection, and Ctrl+Z takes it back (on the web through the browser's `insertText` editing command, whose undo history the browser keeps; on the desktop through the controller, `platform/insert_text*.dart`): **Copy the current Distillation** while only this turn's can be copied (greyed out until it is complete), else **Copy a Distillation** with a drop-down of **Current** (picked once complete) and the earlier turns', latest first (`AppState.distillationsFor`). Responses are no longer copied in. Writing from scratch is just as valid. Tests: `workbench_test.dart`.
 - [ ] **Saving:**
   - a draft is autosaved locally while typing;
   - **Save** creates a new version in the Preference Store;

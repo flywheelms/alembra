@@ -488,6 +488,7 @@ void main() {
     controller().selection = const TextSelection.collapsed(offset: 4); // after "Top\n"
     await tester.tap(button);
     await tester.pump();
+    await tester.pump();
     expect(controller().text, 'Top\n$distilled1\nBottom');
     expect(controller().selection.baseOffset, 4 + distilled1.length);
 
@@ -516,7 +517,37 @@ void main() {
     await tester.enterText(editor, '');
     await tester.tap(button);
     await tester.pump();
+    await tester.pump();
     expect(controller().text, distilled1);
+  });
+
+  testWidgets('Ctrl+Z takes back a copied-in Distillation, like any edit (D96)', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    try {
+      await pumpApp(tester);
+      final state = AppScope.of(tester.element(find.byType(ConsultationDetail)));
+      expect(state.selectedTurn!.summaryStatus, ResponseStatus.done);
+      await tester.tap(find.byKey(const ValueKey('section-refinement')));
+      await tester.pumpAndSettle();
+      final editor = find.byKey(const ValueKey('refinement-editor'));
+      TextEditingController controller() => tester.widget<TextField>(editor).controller!;
+      await tester.tap(editor);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.enterText(editor, 'Typed');
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.byKey(const ValueKey('copy-distillation')));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(controller().text, startsWith('Typed'));
+      expect(controller().text.length, greaterThan('Typed'.length));
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pump(const Duration(seconds: 1));
+      expect(controller().text, 'Typed');
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
   });
 
   testWidgets('Split-Grid View shows only the models; choosing it from Distillation returns to Models', (tester) async {

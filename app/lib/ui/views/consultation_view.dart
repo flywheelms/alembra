@@ -1,10 +1,14 @@
 import 'dart:async';
+import 'dart:math' show min;
 
 import 'package:desktop_drop/desktop_drop.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import '../../domain/models.dart';
+import '../../platform/insert_text.dart';
 import '../../platform/paste_image.dart';
 import '../../platform/pick_files.dart';
 import '../../platform/speech_input.dart';
@@ -999,17 +1003,31 @@ class _RefinementBodyState extends State<_RefinementBody> {
   }
 
   /// Inserts [text] at the cursor, in place of any selection; at the end when
-  /// the editor has no cursor yet (D96).
-  void _insert(String text) {
+  /// the editor has had no cursor yet (D96). Ctrl+Z takes it back like any
+  /// edit: on the web it goes through the browser's own editing, whose undo
+  /// history the browser keeps; on the desktop through the controller, whose
+  /// undo history Flutter keeps.
+  Future<void> _insert(String text) async {
+    final before = _controller.selection;
+    final cursor = before.isValid ? before : TextSelection.collapsed(offset: _controller.text.length);
+    // Focusing the editor again selects all of it on the web and the desktop:
+    // put the cursor back first.
+    _editorFocus.requestFocus();
+    await SchedulerBinding.instance.endOfFrame;
+    if (!mounted) return;
+    _controller.selection = cursor;
+    if (kIsWeb) {
+      await SchedulerBinding.instance.endOfFrame;
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      if (!mounted || insertTextNatively(text)) return;
+    }
     final value = _controller.value;
-    final sel = value.selection;
-    final start = sel.isValid ? sel.start : value.text.length;
-    final end = sel.isValid ? sel.end : value.text.length;
+    final start = min(cursor.start, value.text.length);
+    final end = min(cursor.end, value.text.length);
     _controller.value = TextEditingValue(
       text: value.text.replaceRange(start, end, text),
       selection: TextSelection.collapsed(offset: start + text.length),
     );
-    _editorFocus.requestFocus();
   }
 
   @override
@@ -1073,12 +1091,7 @@ class _RefinementBodyState extends State<_RefinementBody> {
                     onChanged: (id) => setState(() => _fromTurnId = id),
                   ),
                 ),
-              ] else
-                const Spacer(),
-              const OpenQuestionBadge(
-                'Q37',
-                tooltip: 'For now a Refinement qualifies unless it is identical to a response or the Distillation: Q37',
-              ),
+              ],
             ],
           ),
         ),
