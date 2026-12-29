@@ -36,7 +36,10 @@ Conversation fullConsultation() {
     ..summaryStatus = ResponseStatus.done
     ..summaryModelId = 'gemma-12b'
     ..summaryTemplateVersion = '1'
-    ..summaryOutOfDate = true;
+    ..summaryOutOfDate = true
+    ..summaryTokens = 310
+    ..summaryPromptTokens = 2900
+    ..summaryContextWindow = 8192;
   turn.addRefinementVersion('First', savedAt: at.add(const Duration(minutes: 1)));
   turn.addRefinementVersion(
     'Use a repository, behind an interface.',
@@ -92,6 +95,7 @@ void main() {
     expect(t.responses.last.failure, ResponseFailure.timeout);
     expect(t.responses.last.sample, isTrue);
     expect(t.summaryOutOfDate, isTrue);
+    expect([t.summaryTokens, t.summaryPromptTokens, t.summaryContextWindow], [310, 2900, 8192]);
     expect(t.refinementVersions.map((r) => r.version), [1, 2]);
     expect(t.refinement!.contributions.single.survivingChars, 16);
   });

@@ -84,6 +84,12 @@ const conversation = [
   ChatMessage(ChatRole.user, 'And of Italy?'),
 ];
 
+/// The text of a Distillation stream.
+Future<String> _text(Stream<CompletionEvent> events) async => [
+  await for (final e in events)
+    if (e is CompletionText) e.text,
+].join();
+
 void main() {
   late ChatAdapter adapter;
   late HttpGatewayClient client;
@@ -140,7 +146,7 @@ void main() {
     () async {
       final content = DistillationContent(temperature: 0.1, topP: 0.8, maxOutputTokens: 4096);
       final r = request(content);
-      final text = await client.streamDistillation(onDevice(systemPrompt: 'Be brief.'), r).join();
+      final text = await _text(client.streamDistillation(onDevice(systemPrompt: 'Be brief.'), r));
       expect(text, 'Rome');
       expect(adapter.request!.uri.path, '/api/v1/device/models/hf.co/unsloth/phi-4-GGUF%3AQ4_K_M/chat');
       expect(adapter.body, {
@@ -169,7 +175,7 @@ void main() {
       responses: {'A': 'A dot'},
       images: ['iVBORw0KGgo='],
     );
-    await client.streamDistillation(onDevice(), r).join();
+    await _text(client.streamDistillation(onDevice(), r));
     expect((adapter.body!['messages'] as List).single, {
       'role': 'user',
       'content': r.userMessage,
@@ -179,7 +185,7 @@ void main() {
   });
 
   test('any other Distillation Model distills in the sample Gateway', () async {
-    final text = await client.streamDistillation(frontier(), request(DistillationContent())).join();
+    final text = await _text(client.streamDistillation(frontier(), request(DistillationContent())));
     expect(text, contains('Response A'));
     expect(adapter.request, isNull);
   });

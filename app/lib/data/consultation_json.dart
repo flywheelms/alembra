@@ -76,6 +76,9 @@ Map<String, Object?> turnToJson(Turn t) => {
     'templateVersion': t.summaryTemplateVersion,
     'governance': t.summaryGovernance.name,
     'outOfDate': t.summaryOutOfDate,
+    'tokens': ?t.summaryTokens,
+    'promptTokens': ?t.summaryPromptTokens,
+    'contextWindow': ?t.summaryContextWindow,
   },
   'refinementVersions': [for (final r in t.refinementVersions) refinementToJson(r)],
 };
@@ -106,7 +109,10 @@ Turn turnFromJson(Map<String, Object?> j) {
     ..summaryModelId = summary['modelId'] as String?
     ..summaryTemplateVersion = summary['templateVersion'] as String?
     ..summaryGovernance = _enum(Governance.values, summary['governance'], Governance.ragOnly)
-    ..summaryOutOfDate = summary['outOfDate'] as bool? ?? false;
+    ..summaryOutOfDate = summary['outOfDate'] as bool? ?? false
+    ..summaryTokens = summary['tokens'] as int?
+    ..summaryPromptTokens = summary['promptTokens'] as int?
+    ..summaryContextWindow = summary['contextWindow'] as int?;
   t.refinementVersions.addAll([
     for (final r in j['refinementVersions'] as List? ?? const []) refinementFromJson(_map(r)),
   ]);

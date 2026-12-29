@@ -44,20 +44,17 @@ class HttpGatewayClient implements GatewayClient {
   /// place of its own (D70), and the turn's images when it can see them
   /// (D93); any other model still distills in the sample Gateway.
   @override
-  Stream<String> streamDistillation(RosterModel model, DistillationRequest request) => servesLocally(model)
-      ? localModelGateway
-            .chat(
-              model.providerModelId!,
-              [ChatMessage(ChatRole.user, request.userMessage, images: request.images)],
-              systemPrompt: request.systemMessage,
-              temperature: request.temperature,
-              topP: request.topP,
-              maxTokens: request.maxOutputTokens,
-              contextWindow: model.contextWindow,
-              keepAlive: model.keepAlive,
-            )
-            .where((e) => e is CompletionText)
-            .map((e) => (e as CompletionText).text)
+  Stream<CompletionEvent> streamDistillation(RosterModel model, DistillationRequest request) => servesLocally(model)
+      ? localModelGateway.chat(
+          model.providerModelId!,
+          [ChatMessage(ChatRole.user, request.userMessage, images: request.images)],
+          systemPrompt: request.systemMessage,
+          temperature: request.temperature,
+          topP: request.topP,
+          maxTokens: request.maxOutputTokens,
+          contextWindow: model.contextWindow,
+          keepAlive: model.keepAlive,
+        )
       : fallback.streamDistillation(model, request);
 
   @override
