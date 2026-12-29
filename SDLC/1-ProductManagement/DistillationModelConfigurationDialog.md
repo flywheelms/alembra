@@ -409,7 +409,7 @@ follow_up_verification_recommended: <true|false>
     * *Pass 1, audit:* writes O1–O5 only.
     * *Pass 2, synthesis:* reads only the prompt and pass 1's claims and conflicts, then writes O6, with a fresh context free of the refuted drafts.
   * **Timeout and fallback:** after the timeout, the next healthy model in an ordered fallback list distills the turn instead. The turn records the model that actually wrote the Turn Distillation. A fallback is never used under Offline Lock unless it is an On Device model.
-* **Training:** without a saved Refinement, a turn's Distilled Response is its training material, unless a RAG-only model, such as a Frontier Model, wrote it (D81; this replaces D47's rule that a Distillation never trains). Draft 1's *Training-signal tagging* toggle stays removed: the turn records the governance of the model that distilled it. What a Distillation contributed to a Refinement is kept in the Contribution Record (K6), and Model Analytics measures how much of the Distilled Response survives (M-series).
+* **Training:** without a saved Refinement, a turn's Distilled Response is its training material, unless a RAG-only model, such as a Frontier Model, wrote it (D81; this replaces D47's rule that a Distillation never trains). Draft 1's *Training-signal tagging* toggle stays removed: the turn records the governance of the model that distilled it. Model Analytics measures how much of the Distilled Response survives in the Refinement (M-series).
 * **Failure prevented:** half-finished documents, runaway thinking, unnoticed self-preference when a model judges its own work, and brittle failures when the user picks a compact local model.
 
 ---

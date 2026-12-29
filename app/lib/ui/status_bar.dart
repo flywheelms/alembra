@@ -272,8 +272,8 @@ StatusEntry _cloudCostEntry(AppState state) {
     barKey: const Key('cloud-cost-status'),
     shown: state.hasPersonalKnowledgeCloud && (cost != null || budget != null),
     icon: Icons.cloud_outlined,
-    iconColor: over ? AlembraColors.overBudget : null,
-    textColor: over ? AlembraColors.overBudget : null,
+    iconColor: over ? AlembraColors.red : null,
+    textColor: over ? AlembraColors.red : null,
     name: 'Cloud cost',
     text: switch ((cost, budget)) {
       (final c?, final b?) => 'Cloud ${formatDollars(c.monthToDate)} / ${formatDollars(b)}',

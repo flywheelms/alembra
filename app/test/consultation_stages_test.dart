@@ -67,4 +67,17 @@ void main() {
     expect(modelsStage(turn), ConsultationStage.complete);
     expect(distillationStage(turn), ConsultationStage.complete);
   });
+
+  test('an interrupted response, and an interrupted Distillation, show they failed', () {
+    final r = ModelResponse(modelId: 'm', blindLabel: 'A')..status = ResponseStatus.streaming;
+    expect(responseStage(r), ConsultationStage.working);
+    expect(responseStage(r, interrupted: true), ConsultationStage.failed);
+    final t = turnWith([ResponseStatus.done, ResponseStatus.streaming]);
+    expect(modelsStage(t), ConsultationStage.working);
+    expect(modelsStage(t, interrupted: (x) => x.status == ResponseStatus.streaming), ConsultationStage.complete);
+    expect(
+      distillationStage(turnWith([ResponseStatus.done, ResponseStatus.done]), stalled: true),
+      ConsultationStage.failed,
+    );
+  });
 }

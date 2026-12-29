@@ -32,7 +32,6 @@
 | Responses | Model and provenance, tokens, time to first token, tokens per second, latency, failure kind, `sample` | Consultation C2, C4 |
 | Distillations | Distillation Model, template version, time, whether it was out of date or regenerated | Consultation C7 |
 | Refinement versions | Text, starting point (empty, the Distillation's draft, or a response), versions, time spent | Consultation C8 |
-| Contribution Record | Each addition's source, text, order, and how much survives in the saved Refinement | Consultation C9 |
 | Model Inventory | `LLM_type`, cost per token, quantization, device | Firestore |
 | Status bar | Today's running Consultation cost (mock) | `app/lib/ui/status_bar.dart` |
 
@@ -43,11 +42,11 @@
 | # | Question | Proposal |
 | :--- | :--- | :--- |
 | **M1** | **Where analytics are computed** | In the Knowledge Cloud, over the Preference Store, behind an `AnalyticsService` interface: SQL in the Local Model Gateway now, and the same API from a Personal Knowledge Cloud later. The client only draws the results. |
-| **M2** | **A North Star without Winners** (K1 removes the Winner, so *win rate* no longer exists) | **Contribution Rate** *(concept adopted 2026-12-23; how it is determined is still to be decided)*. One candidate: the share of a saved Refinement's surviving text that came from each model, measured from the Contribution Record. The North Star becomes **the contribution rate of the user's own Knowledge Cloud models against Frontier Models**, measured on blind consultations once Blind Mode exists (Q7).<br>• Also reported: how often a response or the Distillation was the starting point, and **your own share**, the text in the Refinement that came from no source.<br>• Update the Product Vision, the roadmap's *blind win-rate tracking* and the lexicon to match. |
+| **M2** | **A North Star without Winners** (K1 removes the Winner, so *win rate* no longer exists) | **Open.** Contribution Rate is dropped with highlighting (D89). The North Star still compares the user's own Knowledge Cloud models against Frontier Models on blind consultations once Blind Mode exists (Q7); how it is measured is to be decided.<br>• Also reported: how often a response or the Distillation was the starting point. |
 | **M3** | **The cost meter** (Q12) | • **What is counted:** the cost of every response and Distillation, from its input and output tokens and the model's price. On Device models cost nothing in money, but their time and GPU-seconds are shown.<br>• **Where it is shown:**<br>&nbsp;&nbsp;◦ per turn, in Panel 3's turn header;<br>&nbsp;&nbsp;◦ per consultation, in Panel 2;<br>&nbsp;&nbsp;◦ per session, day and month, in the status bar's cost dialog (D34).<br>• **Before sending:** an estimate for the Active Roster is shown before Consult.<br>• **Budgets:** optional daily and monthly budgets in Settings warn before a prompt would exceed them.<br>• **Sample answers:** their costs are labeled *estimate (sample)*. |
 | **M4** | **Where reports live** | A new **Analytics** view in Panel 1:<br>• Panel 2 lists the reports;<br>• Panel 3 shows the selected report, with filters for date range, models, model categories, task types, archived consultations and sample responses.<br>Charts follow one consistent, monochrome-friendly style that keeps the `LLM_type` colors' meaning (BrandGuidelines §4). |
 | **M5** | **Task types** | For per-task reports and roster suggestions:<br>• The Distillation Model labels each turn with a task type (code, writing, analysis, research, other) in the same call that writes the Distillation.<br>• The user can change the label.<br>• A consultation's type is the most common type among its turns. |
-| **M6** | **Roster suggestions** (P4) | From contribution rate, cost and speed by task type, Alembra suggests an Active Roster for a new prompt. Eventually it suggests answering with On Device and Knowledge Cloud models first, consulting Frontier Models only on request. Suggestions are never applied without the user's click. |
+| **M6** | **Roster suggestions** (P4) | From cost and speed by task type, Alembra suggests an Active Roster for a new prompt. Eventually it suggests answering with On Device and Knowledge Cloud models first, consulting Frontier Models only on request. Suggestions are never applied without the user's click. |
 
 ---
 
@@ -57,7 +56,6 @@
 
 - [ ] Record the confirmed ideas in the decision log.
 - [ ] Redefine the North Star in [Alembra_ProductVision.md](../../docs/Alembra_ProductVision.md).
-- [ ] Add **Contribution Rate** and **Your own share** to [CoreLexicon.md](../../docs/CoreLexicon.md).
 - [ ] Add an epic to the roadmap.
 
 ### AN1. The analytics contract and queries *(M1)*
@@ -88,11 +86,9 @@
 - [ ] **For On Device models:** load times and GPU memory, by device.
 - [ ] **Trends** over time.
 
-### AN5. Contributions *(M2)*
+### AN5. Starting points and the Distillation's value *(M2)*
 
-- [ ] **Decide how Contribution Rate is determined** (M2), then report it per model and per category.
 - [ ] **Starting points:** how often each response and the Distillation was the starting point.
-- [ ] **Your own share** of each Refinement.
 - [ ] **The Distillation's value:** how much of its draft survives, by Distillation Model and template version. This tells which model and template to use for the Distillation.
 
 ### AN6. Task types *(M5)*
@@ -102,13 +98,13 @@
 
 ### AN7. The North Star *(M2)*
 
-- [ ] **The trend** of the user's own Knowledge Cloud models' contribution rate against Frontier Models, overall and by task type.
+- [ ] **Decide the measure** (M2), then show **the trend** of the user's own Knowledge Cloud models against Frontier Models, overall and by task type.
 - [ ] **Blind consultations only,** once Blind Mode exists (Q7).
 - [ ] **After training:** once [Model Training](ModelTraining_TaskList.md) exists, each trained version is marked on the trend.
 
 ### AN8. Roster suggestions *(M6)*
 
-- [ ] **A suggestion** above the Model Roster for the prompt's likely task type, with the reason given (contribution, cost, speed).
+- [ ] **A suggestion** above the Model Roster for the prompt's likely task type, with the reason given (cost, speed).
 - [ ] **One click** applies it.
 
 ### AN9. Verification
@@ -122,6 +118,6 @@
 
 * **Disagreement map:** for each turn, where the models disagreed, from the Distillation's *Where they differ* section. Over time, this shows which topics need the user's judgment most.
 * **Time to refine:** how long Refinements take, and whether starting from the Distillation saves time.
-* **Quality signals for training:** turns with a large *Your own share* are likely the most valuable training data. The Dataset view could sort by it ([ModelTraining_TaskList.md](ModelTraining_TaskList.md)).
+* **Quality signals for training:** turns whose Refinement differs most from the Distillation and the responses are likely the most valuable training data. The Dataset view could sort by it ([ModelTraining_TaskList.md](ModelTraining_TaskList.md)).
 * **Spend by provider route:** direct versus via an aggregator (Q30), once Frontier Models are real.
 * **A weekly digest** in the app: what was consulted, what it cost, and how the user's own models are doing.
