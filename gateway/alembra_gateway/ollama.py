@@ -72,6 +72,14 @@ def kv_bytes_per_token(model_info: dict[str, Any]) -> int | None:
     return result or None
 
 
+def max_context_window(model_info: dict[str, Any]) -> int | None:
+    """The longest context a model was trained for, from `<arch>.context_length`
+    in `/api/show`. Null when the architecture does not say."""
+    arch = model_info.get("general.architecture")
+    value = model_info.get(f"{arch}.context_length") if arch else None
+    return value if isinstance(value, int) and value > 0 else None
+
+
 def _parse_time(value: str | None) -> datetime | None:
     if not value:
         return None
@@ -149,15 +157,15 @@ class OllamaClient:
         """Every model in Ollama, as the client's `InstalledModel`."""
         tags = (await self._request("GET", "/api/tags")).json().get("models", [])
 
-        async def kv(name: str) -> int | None:
+        async def info(name: str) -> dict[str, Any]:
             try:
-                return kv_bytes_per_token((await self.show(name)).get("model_info") or {})
+                return (await self.show(name)).get("model_info") or {}
             except OllamaError:
-                return None
+                return {}
 
-        kvs = await asyncio.gather(*(kv(m["name"]) for m in tags))
+        infos = await asyncio.gather(*(info(m["name"]) for m in tags))
         result = []
-        for m, kv_bytes in zip(tags, kvs, strict=True):
+        for m, model_info in zip(tags, infos, strict=True):
             details = m.get("details") or {}
             result.append(
                 {
@@ -167,7 +175,8 @@ class OllamaClient:
                     "quantization": details.get("quantization_level") or None,
                     "parameterSize": details.get("parameter_size") or None,
                     "family": details.get("family") or None,
-                    "kvBytesPerToken": kv_bytes,
+                    "kvBytesPerToken": kv_bytes_per_token(model_info),
+                    "maxContextWindow": max_context_window(model_info),
                 }
             )
         return result

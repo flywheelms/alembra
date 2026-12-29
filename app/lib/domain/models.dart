@@ -112,6 +112,7 @@ class RosterModel {
     this.governance = Governance.trainingEligible,
     this.temperature = 0.7,
     this.contextWindow = 8192,
+    this.contextWindowChosen = false,
     this.systemPrompt = '',
     this.quantization,
     this.vramGb,
@@ -150,6 +151,10 @@ class RosterModel {
   Governance governance;
   double temperature;
   int contextWindow;
+
+  /// The user picked [contextWindow] themselves, so Alembra no longer sizes it
+  /// to the GPU when the model is put to work (D90).
+  bool contextWindowChosen;
   String systemPrompt;
   final String? quantization;
 
@@ -326,6 +331,24 @@ enum ResponseFailure {
   other,
 }
 
+/// Why a turn's Distillation failed, for the fixes its tab offers.
+enum DistillationFailure {
+  /// No model in the Model Inventory is healthy.
+  noModel,
+
+  /// No response arrived, so there is nothing to distill.
+  noResponses,
+
+  /// The responses and the output budget do not fit the model's context window.
+  overflow,
+
+  /// The model did not finish within the configured time.
+  timeout,
+
+  /// Anything else, such as an error from the model.
+  other,
+}
+
 /// One piece of a streamed answer ([GatewayClient.streamCompletion]).
 sealed class CompletionEvent {
   const CompletionEvent();
@@ -403,6 +426,9 @@ class Turn {
 
   /// Why the Distillation failed, while [summaryStatus] is an error. Not stored.
   String? summaryError;
+
+  /// What kind of failure [summaryError] is, for its fixes. Not stored.
+  DistillationFailure? summaryFailure;
 
   /// The Distillation Configuration version picked for this turn, until it
   /// runs; null is *Latest* (D69). Not stored: the turn stores the version it

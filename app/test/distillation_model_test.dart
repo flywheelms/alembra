@@ -24,7 +24,9 @@ void main() {
   test('every healthy model, and only a healthy one, can distill', () async {
     final state = await healthyState();
     final ids = state.distillationCandidates.map((m) => m.id).toSet();
-    expect(ids, containsAll(['claude', 'meta-muse', 'alembra-personal', 'qwen-coder']));
+    expect(ids, containsAll(['claude', 'meta-muse', 'qwen-coder', 'gemma-12b']));
+    // Healthy, but its 8192-token window cannot hold a Distillation (D90).
+    expect(ids, isNot(contains('alembra-personal')));
     // Unreachable (a solid square) and offline (an empty circle) models cannot.
     expect(ids, isNot(contains('openai-gpt')));
     expect(ids, isNot(contains('team-llm')));

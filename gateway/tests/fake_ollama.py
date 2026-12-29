@@ -16,6 +16,7 @@ LLAMA_INFO = {
     "llama.attention.head_count": 32,
     "llama.attention.head_count_kv": 8,
     "llama.embedding_length": 4096,
+    "llama.context_length": 131072,
 }
 
 

@@ -80,9 +80,10 @@ List<PreferencePair> preferencePairsFor(Turn t) {
 /// turn, or, without one, its Distillation. A turn with neither (the Distillation
 /// failed, or had not finished when the next prompt was sent) gives the
 /// model's own answer instead; one the model did not answer either is left
-/// out.
-List<ChatMessage> chatHistoryFor(Conversation c, String modelId, String prompt) => [
-  for (final t in c.turns)
+/// out. With [before], only the turns before that one count, for a response
+/// tried again.
+List<ChatMessage> chatHistoryFor(Conversation c, String modelId, String prompt, {Turn? before}) => [
+  for (final t in before == null ? c.turns : c.turns.takeWhile((t) => t != before))
     if (carriedForward(t, modelId) case final answer?) ...[
       ChatMessage(ChatRole.user, t.prompt),
       ChatMessage(ChatRole.assistant, answer),

@@ -29,6 +29,7 @@ Firestore holds **configuration only**. Secrets (provider API keys) stay in the 
 | `governance` | string | BYOM Governance: `trainingEligible` or `ragOnly` |
 | `temperature` | number | |
 | `contextWindow` | integer | Tokens |
+| `contextWindowChosen` | boolean | The user picked `contextWindow`, so it is not sized to the GPU when the model is put to work (D90). Missing reads as false |
 | `systemPrompt` | string | May be empty |
 | `quantization` | string or null | Knowledge Cloud and On Device models, such as `Q4_K_M`; for On Device, as Ollama reports it |
 | `vramGb` | number or null | Estimated GPU memory in GB. For an On Device model it is recomputed when its context window changes, from its size and context window (see [HuggingFace_Integration.md](HuggingFace_Integration.md#4-hardware-profiling--vram-fit-heuristic)) |

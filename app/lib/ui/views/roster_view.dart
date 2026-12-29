@@ -952,7 +952,8 @@ class _ModelSettingsState extends State<_ModelSettings> {
       HealthStatus.checking => 'Checking…',
       HealthStatus.unknown => 'Not tested',
     };
-    const contextOptions = contextWindowOptions;
+    final contextOptions = state.contextWindowOptionsFor(m);
+    final largest = state.largestContextWindowFor(m);
     return DetailBody(
       children: [
         if (state.installOffers.contains(m.id)) ...[InstallOffer(model: m), const SizedBox(height: 16)],
@@ -1028,13 +1029,37 @@ class _ModelSettingsState extends State<_ModelSettings> {
                 onChanged: (v) => state.updateModel(m, (x) => x.temperature = v),
               ),
               DropdownButtonFormField<int>(
-                initialValue: contextOptions.contains(m.contextWindow) ? m.contextWindow : contextOptions.first,
+                // Rebuilt when the window changes elsewhere, such as fitting the GPU.
+                key: ValueKey('context-window-${m.id}-${m.contextWindow}'),
+                initialValue: m.contextWindow,
                 decoration: const InputDecoration(labelText: 'Context window (tokens)', border: OutlineInputBorder()),
                 items: [for (final c in contextOptions) DropdownMenuItem(value: c, child: Text('$c'))],
                 onChanged: (v) {
                   if (v != null) state.setContextWindow(m, v);
                 },
               ),
+              if (largest != null) ...[
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        m.contextWindowChosen
+                            ? 'Chosen by you. The largest that fits the GPU is $largest tokens.'
+                            : 'The largest that fits the GPU, set when the model is put to work.',
+                        key: const Key('context-window-note'),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                    if (m.contextWindowChosen)
+                      TextButton(
+                        key: const Key('use-largest-context-window'),
+                        onPressed: () => state.useLargestContextWindow(m),
+                        child: const Text('Fit the GPU'),
+                      ),
+                  ],
+                ),
+              ],
               if (m.llmType == LlmType.onDevice && m.fileSizeBytes != null) ...[
                 const SizedBox(height: 6),
                 _VramEstimate(model: m),

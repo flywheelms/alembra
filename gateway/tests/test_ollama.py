@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from alembra_gateway.app import create_app
-from alembra_gateway.ollama import OllamaError, PullTracker, kv_bytes_per_token
+from alembra_gateway.ollama import OllamaError, PullTracker, kv_bytes_per_token, max_context_window
 from alembra_gateway.settings import Settings
 
 from .fake_ollama import LLAMA_INFO, FakeOllama
@@ -71,6 +71,12 @@ def test_kv_cache_unknown_without_the_architecture():
     assert kv_bytes_per_token({"general.architecture": "llama"}) is None
 
 
+def test_max_context_window_from_the_architecture():
+    assert max_context_window(LLAMA_INFO) == 131072
+    assert max_context_window({}) is None
+    assert max_context_window({"general.architecture": "llama"}) is None
+
+
 # Installed models -----------------------------------------------------------
 
 
@@ -86,8 +92,10 @@ def test_lists_installed_models_in_the_clients_shape(gateway):
         "parameterSize": "8.0B",
         "family": "llama",
         "kvBytesPerToken": 131072,
+        "maxContextWindow": 131072,
     }
     assert models[PHI]["kvBytesPerToken"] is None
+    assert models[PHI]["maxContextWindow"] is None
 
 
 def test_ollama_down_is_a_503(gateway, ollama):

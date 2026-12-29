@@ -420,6 +420,7 @@ InstalledModel installedFromJson(Map<String, dynamic> j) => InstalledModel(
   parameterSize: j['parameterSize'] as String?,
   family: j['family'] as String?,
   kvBytesPerToken: (j['kvBytesPerToken'] as num?)?.toInt(),
+  maxContextWindow: (j['maxContextWindow'] as num?)?.toInt(),
 );
 
 DoctorCheck checkFromJson(Map<String, dynamic> j) => DoctorCheck(

@@ -25,6 +25,7 @@ abstract final class RosterFields {
   static const governance = 'governance';
   static const temperature = 'temperature';
   static const contextWindow = 'contextWindow';
+  static const contextWindowChosen = 'contextWindowChosen';
   static const systemPrompt = 'systemPrompt';
   static const quantization = 'quantization';
   static const vramGb = 'vramGb';
@@ -59,6 +60,7 @@ Map<String, Object?> rosterModelToDoc(RosterModel m, {required int order}) => {
   RosterFields.governance: m.governance.name,
   RosterFields.temperature: m.temperature,
   RosterFields.contextWindow: m.contextWindow,
+  RosterFields.contextWindowChosen: m.contextWindowChosen,
   RosterFields.systemPrompt: m.systemPrompt,
   RosterFields.quantization: m.quantization,
   RosterFields.vramGb: m.vramGb,
@@ -92,6 +94,7 @@ RosterModel rosterModelFromDoc(String id, Map<String, Object?> d) {
     governance: Governance.values.byName(d[RosterFields.governance]! as String),
     temperature: (d[RosterFields.temperature]! as num).toDouble(),
     contextWindow: d[RosterFields.contextWindow]! as int,
+    contextWindowChosen: d[RosterFields.contextWindowChosen] == true,
     systemPrompt: d[RosterFields.systemPrompt]! as String,
     quantization: d[RosterFields.quantization] as String?,
     vramGb: (d[RosterFields.vramGb] as num?)?.toDouble(),
