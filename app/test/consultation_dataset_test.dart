@@ -171,18 +171,20 @@ void main() {
   });
 
   group('the views', () {
-    testWidgets('Consultation Panel 3\'s Dataset button opens its dataset, where tags are edited', (tester) async {
+    testWidgets('Dataset, right of Share on a consultation\'s row, opens its dataset, where tags are edited (D100)', (
+      tester,
+    ) async {
       await pumpApp(tester);
       final state = appStateOf(tester);
       final c = state.shownConversation!;
       expect(c.turns, isNotEmpty);
-      // Right of Delete.
-      final delete = tester.getCenter(find.byKey(const Key('delete-selected-turn')));
-      final dataset = tester.getCenter(find.byKey(const Key('open-dataset')));
-      expect(dataset.dx, greaterThan(delete.dx));
-      expect((dataset.dy - delete.dy).abs(), lessThan(2));
+      expect(find.byKey(const Key('open-dataset')), findsNothing, reason: 'no longer in Panel 3');
+      final share = tester.getCenter(find.byKey(Key('share-${c.id}')));
+      final dataset = tester.getCenter(find.byKey(Key('dataset-${c.id}')));
+      expect(dataset.dx, greaterThan(share.dx));
+      expect((dataset.dy - share.dy).abs(), lessThan(2));
 
-      await tester.tap(find.byKey(const Key('open-dataset')));
+      await tester.tap(find.byKey(Key('dataset-${c.id}')));
       await tester.pumpAndSettle();
       expect(state.view, AppView.dataset);
       expect(tester.widget<TextField>(find.byKey(const Key('dataset-search'))).controller!.text, c.displayTitle);
@@ -450,9 +452,7 @@ void main() {
       final number = c.turns.indexOf(t) + 1;
       final count = c.turns.length;
       final delete = find.byKey(const Key('delete-selected-turn'));
-      final dataset = find.byKey(const Key('open-dataset'));
       expect(find.byKey(const Key('share-consultation')), findsNothing, reason: 'Share is on the row in Panel 2');
-      expect(tester.getCenter(delete).dx, lessThan(tester.getCenter(dataset).dx));
 
       // Cancel keeps it.
       await tester.tap(delete);

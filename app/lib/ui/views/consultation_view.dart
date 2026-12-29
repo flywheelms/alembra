@@ -134,6 +134,15 @@ class _ConversationTreeState extends State<ConversationTree> {
               Icons.share_outlined,
               () => showShareConsultation(context),
             ),
+          // Then its dataset, to review it and edit its tags (D79, D100). The
+          // same glyph as the Dataset view's.
+          if (c.turns.isNotEmpty)
+            _action(
+              'dataset-${c.id}',
+              'Review this consultation\'s dataset and tags',
+              Icons.dataset_outlined,
+              () => state.openDatasetFor(c.id),
+            ),
           // Right of the pin; archived ones have it after Restore.
           if (!c.isArchived) _action('delete-${c.id}', 'Delete', Icons.delete_outline, () => _confirmDelete(state, c)),
           if (state.canPinOrArchive(c))
@@ -476,16 +485,6 @@ class ConsultationDetail extends StatelessWidget {
                 ),
                 _ => null,
               },
-            ),
-            // Then this consultation's dataset, to review it and
-            // edit its tags (D79). The same glyph as the Dataset view's.
-            IconButton(
-              key: const Key('open-dataset'),
-              tooltip: 'Review this consultation\'s dataset and tags',
-              icon: const Icon(Icons.dataset_outlined, size: 18),
-              onPressed: (state.shownConversation?.turns.isEmpty ?? true)
-                  ? null
-                  : () => state.openDatasetFor(state.shownConversation!.id),
             ),
             IconButton(
               tooltip: state.blindMode ? 'Blind Mode on: show model names' : 'Blind Mode off: hide model names',
