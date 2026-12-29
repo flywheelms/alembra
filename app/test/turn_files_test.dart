@@ -9,6 +9,8 @@ import 'package:alembra/data/mock/mock_repositories.dart';
 import 'package:alembra/domain/consultation.dart';
 import 'package:alembra/domain/models.dart';
 import 'package:alembra/state/app_state.dart';
+import 'package:desktop_drop/desktop_drop.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -136,6 +138,47 @@ void main() {
         tester.getCenter(find.byKey(const Key('add-context'))).dx,
         lessThan(tester.getTopLeft(find.byKey(const Key('composer'))).dx),
       );
+    });
+
+    testWidgets('files dropped onto the composer are added; a folder is not', (tester) async {
+      await pumpApp(tester, size: const Size(1600, 1200));
+      final state = appStateOf(tester);
+      final drop = tester.widget<DropTarget>(find.byKey(const Key('composer-drop')));
+      drop.onDragEntered!(DropEventDetails(localPosition: Offset.zero, globalPosition: Offset.zero));
+      await tester.pump();
+      expect(find.text('Drop files to add them to this turn'), findsOneWidget);
+      await tester.runAsync(() async {
+        drop.onDragDone!(
+          DropDoneDetails(
+            files: [
+              DropItemFile.fromData(
+                Uint8List.fromList(utf8.encode('Dropped notes')),
+                name: 'dropped.md',
+                path: '/tmp/dropped.md',
+              ),
+              DropItemDirectory('/tmp/folder', const [], name: 'folder'),
+            ],
+            localPosition: Offset.zero,
+            globalPosition: Offset.zero,
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await tester.pumpAndSettle();
+      expect(state.pendingFiles.map((f) => (f.name, f.text)), [('dropped.md', 'Dropped notes')]);
+      expect(find.textContaining('folder is a folder'), findsOneWidget);
+      expect(find.text('Drop files to add them to this turn'), findsNothing);
+    });
+
+    testWidgets('the chips sit just above the prompt', (tester) async {
+      await pumpApp(tester, size: const Size(1600, 1200));
+      final state = appStateOf(tester);
+      state.addPendingFiles([textFile('notes.md', 'n')]);
+      await tester.pumpAndSettle();
+      final gap =
+          tester.getTopLeft(find.byKey(const Key('composer'))).dy -
+          tester.getBottomLeft(find.byKey(const Key('pending-files'))).dy;
+      expect(gap, inInclusiveRange(0, 6));
     });
 
     testWidgets('added files show as chips that can be removed, and stay with the turn', (tester) async {
