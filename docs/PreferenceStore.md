@@ -21,7 +21,7 @@ The client reaches the Preference Store only through `KnowledgeCloudService` ([`
 | A consultation | `createConsultation` (only once a consultation is described or sent a prompt), `renameConsultation`, `setActive`, `setPinOrder` (pin at a fractional order key, move a pin, or unpin with null), `setTag` (add or remove one tag), `removeTurn` (Stop, or Delete turn in the Dataset view), `archive`, `restore`, `remove` (from the lists, keeping its data; D71), `delete` (with its data; its Drive folder goes to the Trash for 30 days, or with `skipTrash` is deleted at once, D72; every device's local copy is erased and compacted, D73) |
 | A turn | `appendTurn` (when the prompt is sent), `recordResponse` (when a response ends), `recordSummary`, `saveRefinement` (a new version), `deleteRefinement` |
 | Finding and exporting | `search` (prompts, responses and Refinements; archived ones when asked), `exportConsultations` (JSONL, one consultation per line) |
-| Preference Pairs | `listPairs`, `updatePair` (review status and tags), `deletePair`, `exportPairs` (training JSONL) |
+| Preference Pairs | `listPairs`, `updatePair` (review status and tags), `deletePair`, `exportPairs` (training JSONL: `prompt`, `chosen`, `rejected`, and for a turn with images `images`, data URIs in the order the prompt's `<image name="…"/>` markers name them, D93) |
 
 These rules apply to every implementation:
 

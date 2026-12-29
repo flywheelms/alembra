@@ -224,6 +224,7 @@ Map<String, Object?> pairToJson(PreferencePair p) => {
   'status': p.status.name,
   'tags': p.tags,
   'sample': p.sample,
+  if (p.images.isNotEmpty) 'images': p.images,
 };
 
 PreferencePair pairFromJson(Map<String, Object?> j) {
@@ -240,15 +241,19 @@ PreferencePair pairFromJson(Map<String, Object?> j) {
     status: _enum(PairStatus.values, j['status'], PairStatus.pending),
     tags: [for (final t in j['tags'] as List? ?? const []) t as String],
     sample: j['sample'] as bool? ?? false,
+    images: [for (final i in j['images'] as List? ?? const []) i as String],
   );
 }
 
 /// A Preference Pair as one line of the training JSONL: the common DPO
-/// fields, `prompt`, `chosen` and `rejected`.
+/// fields, `prompt`, `chosen` and `rejected`, and, for a turn with images,
+/// `images`: data URIs in the order the prompt's `<image name="…"/>` markers
+/// name them (D93), the column vision DPO trainers read.
 Map<String, Object?> pairToTrainingJson(PreferencePair p) => {
   'prompt': p.prompt,
   'chosen': p.chosen,
   'rejected': p.rejected,
+  if (p.images.isNotEmpty) 'images': p.images,
 };
 
 void _checkVersion(Map<String, Object?> j) {

@@ -28,6 +28,9 @@ class MockGatewayClient implements GatewayClient {
   /// The messages each model was sent, in order, for tests to check.
   final List<List<ChatMessage>> requests = [];
 
+  /// The Distillation requests, in order, for tests to check.
+  final List<DistillationRequest> distillationRequests = [];
+
   @override
   Stream<CompletionEvent> streamCompletion(RosterModel model, List<ChatMessage> messages) async* {
     requests.add(messages);
@@ -66,6 +69,7 @@ class MockGatewayClient implements GatewayClient {
 
   @override
   Stream<String> streamDistillation(RosterModel model, DistillationRequest request) async* {
+    distillationRequests.add(request);
     final words = mockSummaryFor(request.prompt, request.responses).split(' ');
     await Future<void>.delayed(tokenInterval * 3);
     for (var i = 0; i < words.length; i++) {

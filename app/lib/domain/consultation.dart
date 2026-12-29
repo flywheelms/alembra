@@ -70,6 +70,7 @@ List<PreferencePair> preferencePairsFor(Turn t) {
         rejected: r.text,
         createdAt: t.refinement?.savedAt ?? t.createdAt,
         sample: r.sample,
+        images: t.imageDataUris,
       ),
   ];
 }

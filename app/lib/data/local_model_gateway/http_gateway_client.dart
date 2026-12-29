@@ -41,14 +41,14 @@ class HttpGatewayClient implements GatewayClient {
 
   /// An On Device model distills through the Local Model Gateway, with the
   /// Distillation Configuration's system message and runtime parameters in
-  /// place of its own (D70); any other model still distills in the sample
-  /// Gateway.
+  /// place of its own (D70), and the turn's images when it can see them
+  /// (D93); any other model still distills in the sample Gateway.
   @override
   Stream<String> streamDistillation(RosterModel model, DistillationRequest request) => servesLocally(model)
       ? localModelGateway
             .chat(
               model.providerModelId!,
-              [ChatMessage(ChatRole.user, request.userMessage)],
+              [ChatMessage(ChatRole.user, request.userMessage, images: request.images)],
               systemPrompt: request.systemMessage,
               temperature: request.temperature,
               topP: request.topP,

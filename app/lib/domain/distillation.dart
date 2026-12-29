@@ -594,6 +594,7 @@ class DistillationRequest {
     required this.temperature,
     required this.topP,
     required this.maxOutputTokens,
+    this.images = const [],
   });
 
   /// The turn's prompt and its responses by blind label, for clients that
@@ -607,6 +608,15 @@ class DistillationRequest {
   final double topP;
   final int maxOutputTokens;
 
+  /// The turn's images, in base64, for a Distillation Model that can see them
+  /// (D93); the user message names each with `<image name="…"/>`.
+  final List<String> images;
+
+  /// What one image is reckoned to cost in tokens: vision models differ
+  /// (Gemma 3 uses 256; Mistral Small more for a large image), so this errs
+  /// high.
+  static const imageTokens = 1024;
+
   /// Assembles [content]'s request for a turn (§ 1.2).
   factory DistillationRequest.assemble(
     DistillationContent content, {
@@ -616,7 +626,9 @@ class DistillationRequest {
     List<(String, String)> priorTurns = const [],
     List<String>? order,
     int failed = 0,
+    List<String> images = const [],
   }) => DistillationRequest(
+    images: images,
     prompt: prompt,
     responses: responses,
     systemMessage: content.systemMessage(),
@@ -633,8 +645,9 @@ class DistillationRequest {
     maxOutputTokens: content.maxOutputTokens,
   );
 
-  /// A rough token count: four characters a token.
-  int get estimatedInputTokens => ((systemMessage.length + userMessage.length) / 4).ceil();
+  /// A rough token count: four characters a token, and [imageTokens] an image.
+  int get estimatedInputTokens =>
+      ((systemMessage.length + userMessage.length) / 4).ceil() + images.length * imageTokens;
 }
 
 /// Whether the Distillation Model of [t] also answered it: the Self-Judge
