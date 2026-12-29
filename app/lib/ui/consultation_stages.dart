@@ -19,14 +19,14 @@ enum ConsultationStage {
   /// Complete: green.
   complete,
 
-  /// Failed: the theme's error color, with a square for a response.
+  /// Failed or interrupted: Alembra Red, with a square for a response.
   failed;
 
   Color color(ColorScheme scheme) => switch (this) {
     idle => scheme.onSurface,
     working => AlembraColors.memory,
     complete => AlembraColors.local,
-    failed => scheme.error,
+    failed => AlembraColors.red,
   };
 }
 

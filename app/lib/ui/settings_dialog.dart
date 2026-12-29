@@ -181,7 +181,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                                 TextSpan(
                                   text: formatDollars(cost.monthToDate),
                                   style: over
-                                      ? const TextStyle(color: AlembraColors.overBudget, fontWeight: FontWeight.w600)
+                                      ? const TextStyle(color: AlembraColors.red, fontWeight: FontWeight.w600)
                                       : null,
                                 ),
                                 if (budgetValid && budget != null) TextSpan(text: ' of ${formatDollars(budget)}'),

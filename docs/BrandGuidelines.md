@@ -82,6 +82,9 @@ Every model in the Model Inventory has a model category, stored as its `LLM_type
 | `alembra-team` | Team Cobalt | `#2F62F0` | **Shared Knowledge Cloud** models (fills) |
 | `alembra-memory` | Memory Amber | `#F7AA2A` | Reserved for retained memory, saved Refinements, and primary actions such as **Consult**; the app's seed color. Never use it for a model category |
 | `alembra-memory-deep` | Memory Amber Deep | `#CF7A0A` | The drop's second facet; amber on light backgrounds |
+| `alembra-red` | Alembra Red | `#FF0033` | **The brand red, and the color of every error:** the theme's error color, so solid error squares, failed or interrupted consultation steps (a response's square, the Models and Distillation icons), the Local Device Doctor's problems, failed smoke tests and error text all use it, as do costs that have passed their budget. A deep, saturated red, kept distinct from Frontier Coral. Never use it for a model category |
+| `alembra-red-deep` | Alembra Red Deep | `#5C0012` | The background of error banners |
+| `alembra-red-pale` | Alembra Red Pale | `#FFD6DC` | Text and icons on Alembra Red Deep (10.9:1) |
 | `alembra-ink` | Ink | `#0F172A` | Dark surfaces; wordmark on light backgrounds |
 | `alembra-paper` | Paper | `#FFFFFF` | Light surfaces; wordmark on dark backgrounds |
 | `alembra-mist` | Mist | `#94A3B8` | Secondary text on Ink |

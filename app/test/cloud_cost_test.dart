@@ -44,7 +44,7 @@ void main() {
     // The sample Model Inventory has a Personal Knowledge Cloud model.
     expect(state.hasPersonalKnowledgeCloud, isTrue);
     expect(find.text(r'Cloud $30.48 this month'), findsOneWidget);
-    expect(_barText(tester).style?.color, isNot(AlembraColors.overBudget));
+    expect(_barText(tester).style?.color, isNot(AlembraColors.red));
 
     await state.saveConfig(state.config.copy()..cloudBudget = 80);
     await tester.pump();
@@ -54,7 +54,7 @@ void main() {
     await state.saveConfig(state.config.copy()..cloudBudget = 25);
     await tester.pump();
     expect(state.overCloudBudget, isTrue);
-    expect(_barText(tester).style?.color, AlembraColors.overBudget);
+    expect(_barText(tester).style?.color, AlembraColors.red);
 
     // Its details show by how much, in red.
     await tester.ensureVisible(find.byKey(const Key('cloud-cost-status')));
@@ -66,7 +66,7 @@ void main() {
     final month = tester.widget<SelectableText>(
       find.descendant(of: find.byKey(const Key('cloud-cost-month')), matching: find.byType(SelectableText)),
     );
-    expect(month.style?.color, AlembraColors.overBudget);
+    expect(month.style?.color, AlembraColors.red);
   });
 
   testWidgets('the cost is hidden without a Personal Knowledge Cloud', (tester) async {

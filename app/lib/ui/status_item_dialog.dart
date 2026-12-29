@@ -348,7 +348,7 @@ class StatusItemDialog extends StatelessWidget {
         'This month so far',
         cost == null ? 'Not known yet' : formatDollars(cost.monthToDate),
         key: const Key('cloud-cost-month'),
-        valueColor: over ? AlembraColors.overBudget : null,
+        valueColor: over ? AlembraColors.red : null,
       ),
       InfoRow('Cloud budget', budget == null ? 'Not set' : '${formatDollars(budget)} a month'),
       if (cost != null && budget != null && budget > 0)
@@ -357,7 +357,7 @@ class StatusItemDialog extends StatelessWidget {
           over
               ? '${formatDollars(cost.monthToDate - budget)} (${(cost.monthToDate * 100 / budget).round()}% of budget)'
               : '${formatDollars(budget - cost.monthToDate)} (${(cost.monthToDate * 100 / budget).round()}% used)',
-          valueColor: over ? AlembraColors.overBudget : null,
+          valueColor: over ? AlembraColors.red : null,
         ),
       if (cost != null) InfoRow('Updated', TimeOfDay.fromDateTime(cost.asOf).format(context)),
       if (state.cloudCostError case final error?) InfoRow('Last update failed', error),

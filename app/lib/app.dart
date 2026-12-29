@@ -15,7 +15,14 @@ const _seed = AlembraColors.memory;
 /// Alembra is dark only: the Roster Palette's chip and outline colors are
 /// specified for dark surfaces (docs/BrandGuidelines.md, section 8).
 ThemeData _theme() {
-  final scheme = ColorScheme.fromSeed(seedColor: _seed, brightness: Brightness.dark);
+  // Every error shows in Alembra Red, the brand red; error banners use a
+  // deep shade of it with a pale tint for their text.
+  final scheme = ColorScheme.fromSeed(seedColor: _seed, brightness: Brightness.dark).copyWith(
+    error: AlembraColors.red,
+    onError: AlembraColors.paper,
+    errorContainer: AlembraColors.redDeep,
+    onErrorContainer: AlembraColors.redPale,
+  );
   return ThemeData(
     colorScheme: scheme,
     useMaterial3: true,

@@ -36,9 +36,16 @@ abstract final class AlembraColors {
   /// Off-white: unselected Active Roster chip labels on dark surfaces.
   static const offWhite = Color(0xFFF8FAFC);
 
-  /// Over budget: a cost that has passed its budget. Brighter than Frontier
-  /// Coral, so it reads as a warning, not a model category.
-  static const overBudget = Color(0xFFFF5252);
+  /// Alembra Red, the brand red: every error (the theme's error color), a
+  /// consultation step that failed or was interrupted, and a cost that has
+  /// passed its budget. A deep, saturated red, distinct from Frontier Coral.
+  static const red = Color(0xFFFF0033);
+
+  /// Alembra Red, deep: the background of error banners.
+  static const redDeep = Color(0xFF5C0012);
+
+  /// Alembra Red, pale: text and icons on [redDeep].
+  static const redPale = Color(0xFFFFD6DC);
 }
 
 extension LlmTypeBrand on LlmType {
