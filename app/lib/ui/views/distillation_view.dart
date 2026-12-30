@@ -230,6 +230,29 @@ class _VersionBlock extends StatelessWidget {
               key: const Key('distillation-unsaved'),
               style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.primary),
             ),
+          // The header's Save and Discard, spelled out where the changes are counted.
+          if (!older && unsaved > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  FilledButton.icon(
+                    key: const Key('distillation-save-button'),
+                    onPressed: problem == null ? () => saveDistillation(context) : null,
+                    icon: const Icon(Icons.save_outlined, size: 16),
+                    label: Text('Save as Custom ${config.nextCustomNumber}'),
+                  ),
+                  TextButton.icon(
+                    key: const Key('distillation-discard-button'),
+                    onPressed: () => _confirmDiscard(context, unsaved),
+                    icon: const Icon(Icons.undo, size: 16),
+                    label: const Text('Discard changes'),
+                  ),
+                ],
+              ),
+            ),
           if (!older && problem != null)
             Padding(
               padding: const EdgeInsets.only(top: 4),
@@ -246,6 +269,27 @@ class _VersionBlock extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Asks before discarding the unsaved changes in [sections] sections.
+Future<void> _confirmDiscard(BuildContext context, int sections) async {
+  final state = AppScope.of(context);
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Discard your changes?'),
+      content: Text('The unsaved changes in ${countOf(sections, 'section')} are lost.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep editing')),
+        FilledButton(
+          key: const Key('distillation-discard-confirm'),
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('Discard'),
+        ),
+      ],
+    ),
+  );
+  if (ok == true) state.discardDistillationDraft();
 }
 
 /// Tells a standard version (comes with Alembra) from a custom one (yours)

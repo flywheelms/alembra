@@ -481,11 +481,56 @@ void main() {
     expect(state.unsavedDistillationSections, {DistillationSection.taskDirective});
 
     // The assembled prompt shows what the model is sent.
-    await tester.ensureVisible(find.byKey(const Key('distillation-row-assembled')));
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('distillation-row-assembled')),
+      100,
+      scrollable: find
+          .ancestor(of: find.byKey(const ValueKey('distillation-row-taskDirective')), matching: find.byType(Scrollable))
+          .first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('distillation-row-assembled')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('distillation-system-message')), findsOneWidget);
+  });
+
+  testWidgets('labeled Save and Discard buttons sit below the unsaved-changes line', (tester) async {
+    await pumpApp(tester);
+    await openView(tester, 'Model Inventory');
+    await tester.tap(find.byKey(const Key('inventory-distillation-settings')));
+    await tester.pumpAndSettle();
+    final state = AppScope.of(tester.element(find.byType(Scaffold).first));
+    expect(find.byKey(const Key('distillation-save-button')), findsNothing);
+    expect(find.byKey(const Key('distillation-discard-button')), findsNothing);
+
+    Future<void> edit() async {
+      await tester.tap(find.byKey(const ValueKey('distillation-row-taskDirective')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('distillation-section-text')), 'Distill in one paragraph.');
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    await edit();
+    expect(find.text('Save as Custom 1'), findsOneWidget);
+    // Discard asks first; Keep editing keeps the change.
+    await tester.tap(find.byKey(const Key('distillation-discard-button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Discard your changes?'), findsOneWidget);
+    await tester.tap(find.text('Keep editing'));
+    await tester.pumpAndSettle();
+    expect(state.unsavedDistillationSections, isNotEmpty);
+    await tester.tap(find.byKey(const Key('distillation-discard-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('distillation-discard-confirm')));
+    await tester.pumpAndSettle();
+    expect(state.unsavedDistillationSections, isEmpty);
+    expect(find.byKey(const Key('distillation-save-button')), findsNothing);
+
+    await edit();
+    await tester.tap(find.byKey(const Key('distillation-save-button')));
+    await tester.pumpAndSettle();
+    expect(state.distillationConfig.current.id, 'C1');
+    expect(state.unsavedDistillationSections, isEmpty);
   });
 
   testWidgets('the runtime section edits the sampling, and an older version is read-only', (tester) async {
