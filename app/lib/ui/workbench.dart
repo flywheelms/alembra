@@ -152,7 +152,10 @@ class _WorkbenchState extends State<Workbench> {
 
   void _focusSideScope() {
     _sideScope.requestFocus();
-    if (_sideScope.focusedChild == null) _sideScope.nextFocus();
+    if (_sideScope.focusedChild != null) return;
+    // In Consultation, the list, so its arrow keys work at once.
+    final list = ConversationTree.listFocus;
+    list != null && list.context != null ? list.requestFocus() : _sideScope.nextFocus();
   }
 
   /// Whether Panel 2 has focus; otherwise the vertical-tab shortcuts act on Panel 3.
