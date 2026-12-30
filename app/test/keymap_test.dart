@@ -139,6 +139,9 @@ void main() {
     expect(web.hintBelow('C', AppShortcut.showConsultation), 'C\nCtrl+Shift+O');
     expect(desktop.hint('T', AppShortcut.showTraining), 'T (Ctrl+Shift+T)');
     expect(web.hint('T', AppShortcut.showTraining), 'T (Ctrl+Shift+R)');
+    // Chrome opens a new window on Ctrl+N; Ctrl+Alt+N, VS Code for the Web's key, reaches the app.
+    expect(desktop.hint('New conversation', AppShortcut.newConversation), 'New conversation (Ctrl+N)');
+    expect(web.hint('New conversation', AppShortcut.newConversation), 'New conversation (Ctrl+Alt+N)');
     // Other shortcuts are unchanged.
     expect(web.hintBelow('M', AppShortcut.showRoster), 'M\nCtrl+Shift+M');
     // A user's own keys: the first key Chrome does not keep, else the first.

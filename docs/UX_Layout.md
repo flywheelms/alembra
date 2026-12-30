@@ -263,7 +263,7 @@ Settings > Keyboard Shortcuts (or `Ctrl+K Ctrl+S`) shows the current list in the
 | `Ctrl+S` | Save the Distillation Configuration as a new version (in that view only) | Save |
 | `Ctrl+Shift+T`, `Ctrl+Shift+R` | Show Training Pipelines (Chrome keeps `Ctrl+Shift+T` to reopen a closed tab; `R` is the second letter of t**R**aining) | *(Alembra)* |
 | `Ctrl+Shift+A` | Show Account (Chrome may keep it for its tab search) | *(Alembra)* |
-| `Ctrl+N` | New conversation | New Untitled Text File |
+| `Ctrl+N`, `Ctrl+Alt+N` | New conversation (in the browser, where Chrome keeps `Ctrl+N` for a new window, tooltips and the empty list show `Ctrl+Alt+N`, VS Code for the Web's key for the same command) | New Untitled Text File |
 | `Ctrl+Enter` | Send prompt | *(Alembra)* |
 | `Escape` | Stop (the button above **Consult**) | *(Alembra)* |
 | `Alt+1` … `Alt+9` | Show response 1–9 | Open Editor at Index |
