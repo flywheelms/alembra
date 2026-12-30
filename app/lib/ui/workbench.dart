@@ -153,8 +153,12 @@ class _WorkbenchState extends State<Workbench> {
   void _focusSideScope() {
     _sideScope.requestFocus();
     if (_sideScope.focusedChild != null) return;
-    // In Consultation, the list, so its arrow keys work at once.
-    final list = ConversationTree.listFocus;
+    // The view's list (Consultations, or the configuration's sections), so
+    // its arrow keys work at once.
+    final list = switch (AppScope.of(context).view) {
+      AppView.distillation => DistillationList.listFocus,
+      _ => ConversationTree.listFocus,
+    };
     list != null && list.context != null ? list.requestFocus() : _sideScope.nextFocus();
   }
 

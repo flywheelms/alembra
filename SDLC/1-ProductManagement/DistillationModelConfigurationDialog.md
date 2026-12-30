@@ -88,7 +88,7 @@ The configuration has grown to nine sections, a version history and model-tier d
 * **Reset section to default** (the built-in preset's content for this section only);
 * **Compare with…**, which shows this section beside the same section in another version.
 
-**Saving.** Edits to any number of sections are one draft. **Save** turns the whole draft into **one new version** (§ C1); there is no per-section version. The draft is kept on this device, like an unsaved editor in VS Code, until it is saved or discarded, even if the user leaves the view or closes the app. **Keys:** `Ctrl+2` and `Ctrl+3` focus the panels, as in every view; the arrow keys move between rows; Enter opens a section in Panel 3.
+**Saving.** Edits to any number of sections are one draft. **Save** turns the whole draft into **one new version** (§ C1); there is no per-section version. The draft is kept on this device, like an unsaved editor in VS Code, until it is saved or discarded, even if the user leaves the view or closes the app. **Keys:** `Ctrl+2` and `Ctrl+3` focus the panels, as in every view; Up and Down move the focus through C1–C9 and *Assembled prompt*, and Panel 3 follows the focus; opening the view from the keyboard puts the focus on the rows.
 
 ### 1.1 The sections, and where they are edited
 
