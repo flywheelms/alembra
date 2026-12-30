@@ -12,7 +12,9 @@
 [![Python](https://img.shields.io/badge/Backend-Python_%7C_FastAPI_%7C_Unsloth-3776AB.svg)](https://github.com/unslothai/unsloth)
 [![Your Accounts](https://img.shields.io/badge/Data-Your_Own_Accounts-2EA44F.svg)](docs/Alembra_ProductVision.md#5-ownership--zero-lock-in)
 
-**Alembra** is a **Knowledge Distillation & Refinement Environment**: what an IDE is to code, Alembra is to knowledge. It is a Flutter app, for desktop and the web, that runs **Roster Consultations** across your **Active Roster** of Frontier Models, On Device Knowledge Cloud, and Knowledge Cloud LLMs, distills the best elements of their answers, and lets you, the Human in the Loop, refine that Distillation into **Refined Knowledge**, which continually trains the models you choose to train in your own **Knowledge Cloud**: your **Distillation Model**, which writes the Distillations, and any other models you configure there.
+**Alembra** is the **consumer-grade Knowledge Distillation & Refinement Environment**: any person, team or organization can create and train a **special-purpose model of their own** that captures and refines their **intellectual property**, with no ML team, no labeling project and no GPU cluster. Your everyday work is the training data.
+
+What an IDE is to code, Alembra is to knowledge. It is a Flutter app, for desktop and the web, that runs **Roster Consultations** across your **Active Roster** of Frontier Models, On Device Knowledge Cloud, and Knowledge Cloud LLMs, distills the best elements of their answers, and lets you, the Human in the Loop, refine that Distillation into **Refined Knowledge**, which continually trains the models you choose to train in your own **Knowledge Cloud**: your **Distillation Model**, which writes the Distillations, and any other models you configure there.
 
 ---
 
@@ -21,6 +23,8 @@
 Relying exclusively on frontier SaaS AI leaves your workflows vulnerable to outages, pricing shifts, and data lock-in, and every chat starts from zero: the knowledge you create when you weigh the answers, correct them and add what only you know is thrown away.
 
 **Alembra's objective is the discovery and creation of Refined Knowledge, leveraging the experience and wisdom of the Human in the Loop (HITL).** Several models propose answers; your model distills the best elements of each into a Distillation; you refine it with your own knowledge and judgment. The result is better than any model's answer, and it is what your own model learns from, so its next Distillation starts closer to what you would write. A turn you do not refine trains your model on its Distillation instead, unless a Frontier Model wrote it: Frontier Model answers are always reference-only.
+
+**Consumer-grade means anyone can build a model that knows what they know.** Training a model has meant data scientists, labeling projects and GPU clusters, so the knowledge that makes a person, team or organization valuable stayed in people's heads and in rented chats. In Alembra you ask, compare and refine; each saved Refinement becomes Preference Pairs you review, and your Knowledge Cloud trains, tests and deploys a special-purpose model on them, in accounts you own. Training arrives with Knowledge Clouds (see the roadmap); today's build already captures your Refinements and Preference Pairs.
 
 **Alembra decouples your accumulated intelligence from any single vendor or set of model weights.** Your everyday prompting becomes a zero-friction knowledge flywheel: your context goes into RAG memory and your judgment into a portable preference dataset, which continually trains your **Knowledge Cloud LLM**, for you alone or shared across your team.
 
