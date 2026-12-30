@@ -486,11 +486,10 @@ class AppState extends ChangeNotifier {
   /// Rereads consultations and pairs, after another device's changes arrive
   /// or the account changes. A turn still answering here keeps its live
   /// object, so its stream goes on showing; a new consultation not stored
-  /// yet stays.
+  /// yet stays. A turn another device is answering is not live here: it is
+  /// replaced, so its answers show as that device records them.
   Future<void> _reloadKnowledge() async {
-    bool live(Turn t) =>
-        t.summaryStatus == ResponseStatus.streaming ||
-        t.responses.any((r) => r.status == ResponseStatus.waiting || r.status == ResponseStatus.streaming);
+    bool live(Turn t) => _distillations.containsKey(t.id) || t.responses.any(_liveResponses.contains);
     final liveTurns = {
       for (final c in conversations)
         for (final t in c.turns)

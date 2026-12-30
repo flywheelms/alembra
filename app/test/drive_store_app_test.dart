@@ -92,6 +92,33 @@ void main() {
       await settle();
       expect(find.text('Renamed elsewhere'), findsWidgets);
 
+      // A turn another device is still answering arrives midway, then its
+      // answer arrives: the answer shows, not a response stuck waiting.
+      final turn = Turn(
+        id: 't-remote',
+        prompt: 'what is the capital of Spain',
+        createdAt: DateTime(2026, 12, 29),
+        responses: [ModelResponse(modelId: 'm1', blindLabel: 'A')],
+      );
+      await tester.runAsync(() async {
+        await other.appendTurn('remote', turn);
+        await other.sync();
+      });
+      await settle();
+      Turn shown() => state.conversations.firstWhere((c) => c.id == 'remote').turns.single;
+      expect(shown().responses.single.status, ResponseStatus.waiting);
+      expect(state.responseInterrupted(shown().responses.single), isTrue);
+      final answer = ModelResponse(modelId: 'm1', blindLabel: 'A')
+        ..text = 'Madrid'
+        ..status = ResponseStatus.done;
+      await tester.runAsync(() async {
+        await other.recordResponse('remote', 't-remote', answer);
+        await other.sync();
+      });
+      await settle();
+      expect(shown().responses.single.status, ResponseStatus.done);
+      expect(shown().responses.single.text, 'Madrid');
+
       await tester.runAsync(() async {
         await here.close();
         await other.close();
