@@ -62,13 +62,14 @@ The configuration has grown to nine sections, a version history and model-tier d
 
 **Panel 2: the version and the sections.** From top to bottom:
 
-1. **Header:** *DISTILLATION CONFIGURATION*, with **Save** (`Ctrl+S`) and **Discard**, enabled only while there are unsaved changes.
+1. **Header:** *DISTILLATION CONFIGURATION*, with no buttons. Save and Discard are in the version block, where the changes are counted.
 2. **Version block:**
    * the version shown, with a **STANDARD** or **CUSTOM** badge, such as *Standard 1.2 · in use · comes with Alembra* or *Custom 3 · in use · saved 30 Dec*, then where a custom version came from (*From Standard 1.2*) and the profile's name (D106);
    * a **Version** drop-down listing every version, custom ones first, newest first. Choosing another shows its sections **read-only**, with **Use … for new turns**;
    * **Compare…**, which compares the version shown with another, section by section, and marks each changed row;
    * **Use Standard (latest)**, while new turns use another version, and a quiet note when a newer standard version is available than the one in use came from, with **Compare**;
-   * *Unsaved changes in 2 sections*, while there are any, with labeled buttons below it: **Save as Custom N** (the number the new version gets; disabled while a check finds a problem) and **Discard changes**, which asks first. They repeat the header's icon-only Save and Discard where the changes are counted.
+   * *Unsaved changes in 2 sections*, while there are any, with labeled buttons below it: **Save as Custom N** (`Ctrl+S`; the number the new version gets; disabled while a check finds a problem) and **Discard changes**, which asks first.
+   * Under the buttons for using a version, a standard version reads *Standard configurations are read-only.* and *Edit the configuration to create a new configuration.*; the custom version in use reads *Save keeps your edits as the next custom version.*, and an older custom version *Read-only: versions never change.*
 3. **A row for each section**, in three groups that replace the earlier page's tabs:
    * **Profile & Scope:** C1 Profile & Version;
    * **Prompt Specification:** C2 Persona, C3 Task Directive, C4 Epistemic Standards & Evaluation Rubric, C5 Verification & Grounding Policy, C6 Synthesis & Editorial Rules, C7 Input Contract & Context Bindings, C8 Output Contract;
