@@ -218,7 +218,12 @@ class _ConversationTreeState extends State<ConversationTree> {
                     ? Padding(
                         padding: const EdgeInsets.all(16),
                         child: Text(
-                          _empty[tab]!,
+                          switch ((tab, state.keymap.first(AppShortcut.newConversation))) {
+                            // Names the key, following the user's own keymap.
+                            (CollaborationTab.active, final key?) =>
+                              'No consultations yet. Start one with the button above or ${key.label}.',
+                            _ => _empty[tab]!,
+                          },
                           key: const Key('collaboration-empty'),
                           style: const TextStyle(fontStyle: FontStyle.italic),
                         ),

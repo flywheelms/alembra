@@ -290,6 +290,19 @@ void main() {
       expect(c.isArchived, isFalse);
     });
 
+    testWidgets('an empty Active list names the key for a new consultation', (tester) async {
+      await pumpApp(tester);
+      final state = appStateOf(tester);
+      for (final c in state.consultationsIn(CollaborationTab.active).toList()) {
+        state.deleteConsultation(c.id);
+      }
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Text>(find.byKey(const Key('collaboration-empty'))).data,
+        'No consultations yet. Start one with the button above or Ctrl+N.',
+      );
+    });
+
     testWidgets('pin and unpin: Pinned lists what is pinned', (tester) async {
       await pumpApp(tester);
       final state = appStateOf(tester);
