@@ -482,12 +482,15 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const Key('distillation-version-label')), findsOneWidget);
-    expect(find.textContaining('Standard 1.2 · in use'), findsWidgets);
+    expect(find.textContaining('· default'), findsNothing, reason: 'the default is named only at the top');
     expect(find.byKey(const Key('distillation-kind-standard')), findsOneWidget);
     // Line 2 says where the version comes from, and nothing more.
     String origin() => tester.widget<Text>(find.byKey(const Key('distillation-version-origin'))).data!;
     expect(origin(), 'Comes with Alembra');
-    expect(tester.widget<Text>(find.byKey(const Key('distillation-version-label'))).data, 'Standard 1.2 · in use');
+    expect(tester.widget<Text>(find.byKey(const Key('distillation-version-label'))).data, 'Standard 1.2');
+    Finder inDefaultPicker(String text) =>
+        find.descendant(of: find.byKey(const Key('distillation-default-picker')), matching: find.text(text));
+    expect(inDefaultPicker('Standard (latest) · 1.2'), findsOneWidget);
 
     // A standard version says it is read-only; Save shows only with a change.
     expect(
@@ -509,10 +512,10 @@ void main() {
     expect(find.byKey(const ValueKey('distillation-unsaved-taskDirective')), findsOneWidget);
     await tester.tap(find.byKey(const Key('distillation-save-button')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Custom 1 · in use'), findsWidgets);
+    expect(find.textContaining('Custom 1 · saved'), findsOneWidget);
     expect(find.byKey(const Key('distillation-kind-custom')), findsOneWidget);
     expect(origin(), 'From Standard 1.2');
-    expect(find.byKey(const Key('distillation-use-latest-standard')), findsOneWidget);
+    expect(inDefaultPicker('Custom 1 · from Standard 1.2'), findsOneWidget);
     expect(find.text('Save keeps your edits as the next custom version.'), findsOneWidget);
     expect(
       state.distillationConfig.current.content.texts[DistillationSection.taskDirective],
@@ -619,8 +622,42 @@ void main() {
     expect(find.text('Imported as Custom 2 · from Standard 1.2.'), findsOneWidget);
     expect(state.viewedDistillationVersion, 'C2');
     expect(state.distillationConfig.current.id, 'C1');
-    expect(find.byKey(const Key('distillation-use')), findsOneWidget);
   });
+
+  testWidgets(
+    'the default for new turns is picked at the top of Panel 2, asking first when there are unsaved changes',
+    (tester) async {
+      await pumpApp(tester);
+      final state = AppScope.of(tester.element(find.byType(Scaffold).first));
+      state.openDistillationConfiguration();
+      await tester.pumpAndSettle();
+      Future<void> pick(String item) async {
+        await tester.tap(find.byKey(const Key('distillation-default-picker')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(ValueKey('distillation-default-$item')).last);
+        await tester.pumpAndSettle();
+      }
+
+      await pick('1.0');
+      expect((state.distillationConfig.pinned, state.distillationConfig.current.id), ('1.0', '1.0'));
+      expect(state.viewingOlderDistillation, isFalse, reason: 'the version block shows the new default');
+
+      // With unsaved changes, Keep editing keeps them and the default.
+      state.editDistillation((c) => c.temperature = 0.5);
+      await tester.pumpAndSettle();
+      await pick('latest');
+      expect(find.text('Change the default?'), findsOneWidget);
+      await tester.tap(find.text('Keep editing'));
+      await tester.pumpAndSettle();
+      expect(state.distillationConfig.current.id, '1.0');
+      expect(state.unsavedDistillationSections, isNotEmpty);
+      await pick('latest');
+      await tester.tap(find.byKey(const Key('distillation-default-confirm')));
+      await tester.pumpAndSettle();
+      expect(state.distillationConfig.followsLatestStandard, isTrue);
+      expect(state.unsavedDistillationSections, isEmpty);
+    },
+  );
 
   testWidgets('the runtime section edits the sampling, and an older version is read-only', (tester) async {
     await pumpApp(tester);
@@ -634,8 +671,7 @@ void main() {
     state.openDistillationConfiguration(version: '1.0', section: DistillationSection.persona);
     await tester.pumpAndSettle();
     expect(find.textContaining('Read-only'), findsWidgets);
-    expect(find.byKey(const Key('distillation-use')), findsOneWidget);
-    expect(find.text('Use Standard 1.0 for new turns'), findsOneWidget);
+    expect(find.byKey(const Key('distillation-use')), findsNothing);
     expect(tester.widget<TextField>(find.byKey(const Key('distillation-section-text'))).readOnly, isTrue);
   });
 

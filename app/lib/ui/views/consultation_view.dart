@@ -1168,14 +1168,14 @@ class DistillationVersionPicker extends StatelessWidget {
     // A version this device does not have, such as a newer standard one.
     final unknown = picked != null && config.version(picked) == null ? picked : null;
     final caveat = turn == null ? null : state.distillationVersionCaveat(turn);
-    final inUse = config.followsLatestStandard ? 'Standard (latest) · ${current.id}' : '${current.label} · in use';
+    final inUse = config.followsLatestStandard ? 'Standard (latest) · ${current.id}' : '${current.label} · default';
     final others = [...config.customs.reversed, ...config.standards.reversed].where((v) => v.id != current.id);
     return Tooltip(
       message: [
         if (picked == null)
-          'The version in use: ${current.describedAs}'
+          'The default version: ${current.describedAs}'
         else if (config.version(picked) case final v?)
-          '${v.describedAs}; the version in use is ${current.label}',
+          '${v.describedAs}; the default is ${current.label}',
         ?caveat,
       ].join('\n'),
       child: DropdownButton<String?>(

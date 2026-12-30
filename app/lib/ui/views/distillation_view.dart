@@ -140,6 +140,8 @@ class _DistillationListState extends State<DistillationList> {
         Expanded(
           child: ListView(
             children: [
+              const _DefaultPicker(),
+              const Divider(height: 1),
               const _VersionBlock(),
               Focus(
                 key: const Key('distillation-list-focus'),
@@ -216,7 +218,7 @@ class _VersionBlock extends StatelessWidget {
           DropdownMenuItem(
             key: ValueKey('$keyPrefix-${v.id}'),
             value: v.id,
-            child: Text([v.describedAs, if (v.id == current.id) 'in use'].join(' · '), overflow: TextOverflow.ellipsis),
+            child: Text(v.describedAs, overflow: TextOverflow.ellipsis),
           ),
     ];
     return Container(
@@ -235,11 +237,7 @@ class _VersionBlock extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  [
-                    shown.label,
-                    if (shown.id == current.id) 'in use',
-                    if (!shown.isStandard) 'saved ${_day(shown.savedAt)}',
-                  ].join(' · '),
+                  [shown.label, if (!shown.isStandard) 'saved ${_day(shown.savedAt)}'].join(' · '),
                   key: const Key('distillation-version-label'),
                   style: theme.textTheme.titleSmall,
                   overflow: TextOverflow.ellipsis,
@@ -268,10 +266,7 @@ class _VersionBlock extends StatelessWidget {
                   isDense: true,
                   value: older ? shown.id : null,
                   items: [
-                    DropdownMenuItem(
-                      value: null,
-                      child: Text('${current.label} · in use', overflow: TextOverflow.ellipsis),
-                    ),
+                    DropdownMenuItem(value: null, child: Text(current.label, overflow: TextOverflow.ellipsis)),
                     ...versionItems('distillation-version', skip: current.id),
                   ],
                   onChanged: state.viewDistillationVersion,
@@ -300,20 +295,6 @@ class _VersionBlock extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          if (older)
-            FilledButton.tonalIcon(
-              key: const Key('distillation-use'),
-              onPressed: () => state.useDistillationVersion(shown.id),
-              icon: const Icon(Icons.check, size: 16),
-              label: Text('Use ${shown.label} for new turns'),
-            )
-          else if (!config.followsLatestStandard)
-            TextButton.icon(
-              key: const Key('distillation-use-latest-standard'),
-              onPressed: () => state.useDistillationVersion(null),
-              icon: const Icon(Icons.update, size: 16),
-              label: Text('Use Standard (latest) · ${config.latestStandard.id}'),
-            ),
           if (newer != null && !older)
             Padding(
               key: const Key('distillation-newer-standard'),
@@ -395,6 +376,84 @@ class _VersionBlock extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The version new turns use, at the top of Panel 2 where it is always seen,
+/// and changed in one pick: *Standard (latest)*, which follows each new
+/// standard version, or any other version. Below it, the version block edits.
+class _DefaultPicker extends StatelessWidget {
+  const _DefaultPicker();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final theme = Theme.of(context);
+    final config = state.distillationConfig;
+    final latest = config.latestStandard;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'DEFAULT FOR NEW TURNS',
+            style: theme.textTheme.labelSmall?.copyWith(letterSpacing: 0.8, color: theme.colorScheme.onSurfaceVariant),
+          ),
+          DropdownButton<String?>(
+            key: const Key('distillation-default-picker'),
+            isExpanded: true,
+            // A version pinned to the latest standard shows as Standard (latest).
+            value: config.pinned == latest.id ? null : config.pinned,
+            style: theme.textTheme.titleSmall,
+            items: [
+              DropdownMenuItem(
+                key: const ValueKey('distillation-default-latest'),
+                value: null,
+                child: Text('Standard (latest) · ${latest.id}', overflow: TextOverflow.ellipsis),
+              ),
+              for (final v in [...config.customs.reversed, ...config.standards.reversed])
+                if (v.id != latest.id)
+                  DropdownMenuItem(
+                    key: ValueKey('distillation-default-${v.id}'),
+                    value: v.id,
+                    child: Text(v.describedAs, overflow: TextOverflow.ellipsis),
+                  ),
+            ],
+            onChanged: (id) => _changeDefault(context, id),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Makes [id] the default for new turns, or *Standard (latest)* when null.
+/// The draft edits the default, so unsaved changes are discarded, after asking.
+Future<void> _changeDefault(BuildContext context, String? id) async {
+  final state = AppScope.of(context);
+  if (id == state.distillationConfig.pinned) return;
+  final unsaved = state.unsavedDistillationSections.length;
+  if (unsaved > 0) {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Change the default?'),
+        content: Text(
+          'The unsaved changes in ${countOf(unsaved, 'section')} are lost. Save them first to keep them as a custom version.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep editing')),
+          FilledButton(
+            key: const Key('distillation-default-confirm'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Change the default'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+  }
+  await state.useDistillationVersion(id);
 }
 
 /// Labeled buttons small enough for Panel 2's header.
