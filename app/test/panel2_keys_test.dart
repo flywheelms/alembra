@@ -117,4 +117,49 @@ void main() {
     await press(tester, LogicalKeyboardKey.arrowDown);
     expect(state.selectedTurnId, c.turns[1].id);
   });
+
+  testWidgets(
+    'in the Distillation Configuration, Down and Up move through C1–C9 and Assembled prompt, and Panel 3 follows',
+    (tester) async {
+      await pumpApp(tester);
+      final state = appStateOf(tester);
+      state.openDistillationConfiguration(section: DistillationSection.profile);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('distillation-row-profile')));
+      await tester.pumpAndSettle();
+
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expect(state.distillationSection, DistillationSection.persona);
+      expect(find.byKey(const ValueKey('distillation-editor-persona')), findsOneWidget);
+      // Up at C1 stays.
+      await press(tester, LogicalKeyboardKey.arrowUp);
+      await press(tester, LogicalKeyboardKey.arrowUp);
+      expect(state.distillationSection, DistillationSection.profile);
+      expect(state.assembledPromptOpen, isFalse);
+
+      // Down past C9 opens the assembled prompt, and stays there.
+      for (var i = 0; i < DistillationSection.values.length + 1; i++) {
+        await press(tester, LogicalKeyboardKey.arrowDown);
+      }
+      expect(state.assembledPromptOpen, isTrue);
+      expect(find.byKey(const Key('distillation-system-message')), findsOneWidget);
+      await press(tester, LogicalKeyboardKey.arrowUp);
+      expect((state.assembledPromptOpen, state.distillationSection), (false, DistillationSection.runtime));
+    },
+  );
+
+  testWidgets('opening the Distillation Configuration from the keyboard puts the focus on its rows', (tester) async {
+    await pumpApp(tester);
+    final state = appStateOf(tester);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyG);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(state.view, AppView.distillation);
+    final from = state.distillationSection.index;
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    expect(state.distillationSection.index, from + 1);
+  });
 }

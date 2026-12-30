@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../domain/models.dart';
 import '../../keymap/keymap.dart';
@@ -16,8 +17,93 @@ String _day(DateTime t) => '${t.day} ${_months[t.month - 1]}';
 
 // ── Panel 2: the version and the sections ──────────────────────────────────
 
-class DistillationList extends StatelessWidget {
+class DistillationList extends StatefulWidget {
   const DistillationList({super.key});
+
+  /// The rows' focus node while the view is shown: focusing Panel 2 from the
+  /// keyboard lands on it, so the arrow keys work at once.
+  static FocusNode? get listFocus => _DistillationListState._shown?._listFocus;
+
+  @override
+  State<DistillationList> createState() => _DistillationListState();
+}
+
+class _DistillationListState extends State<DistillationList> {
+  static _DistillationListState? _shown;
+
+  /// Takes Up and Down: they move the focus through C1–C9 and *Assembled
+  /// prompt*, and Panel 3 follows. The focused row is the selected one.
+  final _listFocus = FocusNode(debugLabel: 'distillation-list');
+
+  final _rowKeys = <String, GlobalKey>{};
+
+  GlobalKey _rowKey(String row) => _rowKeys.putIfAbsent(row, GlobalKey.new);
+
+  @override
+  void initState() {
+    super.initState();
+    _shown = this;
+  }
+
+  @override
+  void dispose() {
+    if (_shown == this) _shown = null;
+    _listFocus.dispose();
+    super.dispose();
+  }
+
+  /// The rows in order: each section's name, then `assembled`.
+  static final _rows = [for (final s in DistillationSection.values) s.name, 'assembled'];
+
+  static String _selectedRow(AppState state) =>
+      state.assembledPromptOpen ? 'assembled' : state.distillationSection.name;
+
+  KeyEventResult _onKey(KeyEvent event, AppState state) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) return KeyEventResult.ignored;
+    final keys = HardwareKeyboard.instance;
+    if (keys.isControlPressed || keys.isAltPressed || keys.isMetaPressed || keys.isShiftPressed) {
+      return KeyEventResult.ignored;
+    }
+    final i = _rows.indexOf(_selectedRow(state));
+    final int to;
+    switch (event.logicalKey) {
+      case LogicalKeyboardKey.arrowUp:
+        to = i - 1;
+      case LogicalKeyboardKey.arrowDown:
+        to = i + 1;
+      default:
+        return KeyEventResult.ignored;
+    }
+    if (to < 0 || to >= _rows.length) return KeyEventResult.handled;
+    _open(state, _rows[to]);
+    // Scrolls just enough to show the row: down to its end, up to its start.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final context = _rowKeys[_rows[to]]?.currentContext;
+      if (context == null || !context.mounted) return;
+      Scrollable.ensureVisible(
+        context,
+        alignmentPolicy: to > i
+            ? ScrollPositionAlignmentPolicy.keepVisibleAtEnd
+            : ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      );
+    });
+    return KeyEventResult.handled;
+  }
+
+  static void _open(AppState state, String row) => row == 'assembled'
+      ? state.openAssembledPrompt()
+      : state.selectDistillationSection(DistillationSection.values.byName(row));
+
+  /// A click opens the row and puts the keyboard focus on it.
+  void _click(AppState state, String row) {
+    _open(state, row);
+    _listFocus.requestFocus();
+  }
+
+  /// The keyboard focus ring, on the selected row while the rows have focus.
+  BoxDecoration? _ring(AppState state, String row) => _listFocus.hasFocus && row == _selectedRow(state)
+      ? BoxDecoration(border: Border.all(color: Theme.of(context).colorScheme.primary))
+      : null;
 
   @override
   Widget build(BuildContext context) {
@@ -51,20 +137,43 @@ class DistillationList extends StatelessWidget {
           child: ListView(
             children: [
               const _VersionBlock(),
-              for (final group in DistillationGroup.values) ...[
-                _GroupHeader(group.label),
-                for (final s in DistillationSection.values.where((s) => s.group == group))
-                  _SectionRow(section: s, unsaved: unsaved.contains(s)),
-              ],
-              const Divider(height: 16),
-              ListTile(
-                key: const Key('distillation-row-assembled'),
-                dense: true,
-                selected: state.assembledPromptOpen,
-                leading: const Icon(Icons.receipt_long_outlined, size: 18),
-                title: const Text('Assembled prompt'),
-                subtitle: const Text('What the model is sent, for the selected turn'),
-                onTap: state.openAssembledPrompt,
+              Focus(
+                key: const Key('distillation-list-focus'),
+                focusNode: _listFocus,
+                onFocusChange: (_) => setState(() {}),
+                onKeyEvent: (_, event) => _onKey(event, state),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final group in DistillationGroup.values) ...[
+                      _GroupHeader(group.label),
+                      for (final s in DistillationSection.values.where((s) => s.group == group))
+                        Container(
+                          key: _rowKey(s.name),
+                          decoration: _ring(state, s.name),
+                          child: _SectionRow(
+                            section: s,
+                            unsaved: unsaved.contains(s),
+                            onTap: () => _click(state, s.name),
+                          ),
+                        ),
+                    ],
+                    const Divider(height: 16),
+                    Container(
+                      key: _rowKey('assembled'),
+                      decoration: _ring(state, 'assembled'),
+                      child: ListTile(
+                        key: const Key('distillation-row-assembled'),
+                        dense: true,
+                        selected: state.assembledPromptOpen,
+                        leading: const Icon(Icons.receipt_long_outlined, size: 18),
+                        title: const Text('Assembled prompt'),
+                        subtitle: const Text('What the model is sent, for the selected turn'),
+                        onTap: () => _click(state, 'assembled'),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -380,10 +489,11 @@ class _GroupHeader extends StatelessWidget {
 }
 
 class _SectionRow extends StatelessWidget {
-  const _SectionRow({required this.section, required this.unsaved});
+  const _SectionRow({required this.section, required this.unsaved, required this.onTap});
 
   final DistillationSection section;
   final bool unsaved;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -438,7 +548,7 @@ class _SectionRow extends StatelessWidget {
               ),
           ],
         ),
-        onTap: () => state.selectDistillationSection(section),
+        onTap: onTap,
       ),
     );
   }
