@@ -829,8 +829,11 @@ class _SummaryBody extends StatelessWidget {
               border: Border(top: BorderSide(color: theme.dividerColor)),
             ),
             child: Text(
-              '${turn.summaryTokens} tokens'
-              '${contextWindowDetails(turn.summaryContextWindow, turn.summaryPromptTokens, turn.summaryTokens!)}',
+              tokenDetails(
+                turn.summaryTokens!,
+                window: turn.summaryContextWindow,
+                promptTokens: turn.summaryPromptTokens,
+              ),
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.labelSmall,
             ),
@@ -917,17 +920,21 @@ class _LinkDialogState extends State<_LinkDialog> {
   }
 }
 
-/// The context window details after a finished answer's token details: its
-/// size and, when the model reported the prompt it read, how much of it the
-/// prompt and the answer used: ` · Context window 8,192 tokens · 3,410 used
-/// (42%)`. Empty when the size is not known.
-String contextWindowDetails(int? window, int? promptTokens, int tokens) {
-  if (window == null || window <= 0) return '';
+/// An answer's token line (D102): what the model wrote and, once finished,
+/// the context window it ran with and how it was used, what it read plus
+/// what it wrote: `Wrote 1,267 tokens · Context window 32,768 tokens: read
+/// 3,264 + wrote 1,267 = 4,531 used (14%)`. The split is left out when the
+/// model did not report what it read, and the window when its size is not
+/// known.
+String tokenDetails(int tokens, {int? window, int? promptTokens}) {
   String grouped(int n) => n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ',');
-  final size = ' · Context window ${grouped(window)} tokens';
+  final wrote = 'Wrote ${grouped(tokens)} tokens';
+  if (window == null || window <= 0) return wrote;
+  final size = '$wrote · Context window ${grouped(window)} tokens';
   if (promptTokens == null) return size;
   final used = promptTokens + tokens;
-  return '$size · ${grouped(used)} used (${(used * 100 / window).round()}%)';
+  return '$size: read ${grouped(promptTokens)} + wrote ${grouped(tokens)} = ${grouped(used)} used '
+      '(${(used * 100 / window).round()}%)';
 }
 
 /// One-click fixes for a failed Distillation (D90): a larger context window
@@ -1724,8 +1731,12 @@ class _ResponseBody extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'First token $latency · ${response.tokens} tokens'
-                  '${response.status == ResponseStatus.done ? contextWindowDetails(response.provenance?.contextWindow ?? state.modelById(response.modelId)?.contextWindow, response.promptTokens, response.tokens) : ''}',
+                  'First token $latency · ${tokenDetails(
+                    response.tokens,
+                    // Only a finished answer has its window and what it read.
+                    window: response.status == ResponseStatus.done ? response.provenance?.contextWindow ?? state.modelById(response.modelId)?.contextWindow : null,
+                    promptTokens: response.status == ResponseStatus.done ? response.promptTokens : null,
+                  )}',
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelSmall,
                 ),

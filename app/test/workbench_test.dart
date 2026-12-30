@@ -606,10 +606,13 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  test('context window details: its size, then how much was used', () {
-    expect(contextWindowDetails(8192, 3000, 410), ' · Context window 8,192 tokens · 3,410 used (42%)');
-    expect(contextWindowDetails(128000, null, 410), ' · Context window 128,000 tokens');
-    expect(contextWindowDetails(null, 3000, 410), '');
+  test('the token line: what was written, then the context window, read plus written', () {
+    expect(
+      tokenDetails(1267, window: 32768, promptTokens: 3264),
+      'Wrote 1,267 tokens · Context window 32,768 tokens: read 3,264 + wrote 1,267 = 4,531 used (14%)',
+    );
+    expect(tokenDetails(410, window: 128000), 'Wrote 410 tokens · Context window 128,000 tokens');
+    expect(tokenDetails(410, promptTokens: 3000), 'Wrote 410 tokens');
   });
 
   testWidgets('finished answers and the Distillation show their context window after the tokens', (tester) async {
@@ -629,8 +632,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('section-models')));
     await tester.pumpAndSettle();
     final used = (1400 * 100 / window).round();
-    expect(find.textContaining('400 tokens · Context window '), findsWidgets);
-    expect(find.textContaining('1,400 used ($used%)'), findsWidgets);
+    expect(find.textContaining('Wrote 400 tokens · Context window '), findsWidgets);
+    expect(find.textContaining(': read 1,000 + wrote 400 = 1,400 used ($used%)'), findsWidgets);
 
     await tester.tap(find.byKey(const ValueKey('section-summary')));
     await tester.pumpAndSettle();
@@ -638,7 +641,7 @@ void main() {
       tester
           .widget<Text>(find.descendant(of: find.byKey(const Key('distillation-details')), matching: find.byType(Text)))
           .data,
-      '300 tokens · Context window 8,192 tokens · 2,300 used (28%)',
+      'Wrote 300 tokens · Context window 8,192 tokens: read 2,000 + wrote 300 = 2,300 used (28%)',
     );
   });
 
