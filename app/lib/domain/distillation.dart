@@ -606,6 +606,9 @@ enum DistillationKind {
   custom,
 }
 
+/// What a shared Distillation Configuration file says it is (D108).
+const distillationFileFormat = 'alembra.distillation-configuration';
+
 /// One version of the Distillation Configuration: a standard version that
 /// comes with Alembra, or a custom version the user saved. A version never
 /// changes once it exists (D69, D106).
@@ -770,6 +773,52 @@ class DistillationConfiguration {
     pinned = v.id;
     draft = null;
     return v;
+  }
+
+  /// A file another Alembra user can import (D108): version [v]'s content,
+  /// with the standard version it comes from and its fingerprint. Custom
+  /// numbers are the user's own, so the file names none to keep.
+  String exportFile(DistillationVersion v) => const JsonEncoder.withIndent('  ').convert({
+    'format': distillationFileFormat,
+    'formatVersion': 1,
+    'exportedAs': v.label,
+    'standard': standardOf(v)?.id,
+    'fingerprint': v.fingerprint,
+    'content': v.content.toJson(),
+  });
+
+  /// Adds the configuration in [file], from [exportFile], as the next custom
+  /// version, based on the standard version it names when this build has it.
+  /// New turns keep the version they use. A version with the same content is
+  /// returned instead of adding another. Throws a [FormatException] for a
+  /// file that is not one, or whose content fails a section's check.
+  ({DistillationVersion version, bool added}) importFile(String file, {DateTime? at}) {
+    final Map<Object?, Object?> j;
+    final DistillationContent content;
+    try {
+      j = jsonDecode(file) as Map<Object?, Object?>;
+      if (j['format'] != distillationFileFormat) throw const FormatException();
+      content = DistillationContent.fromJson(j['content']! as Map<Object?, Object?>);
+    } on Object {
+      throw const FormatException('This is not an Alembra Distillation Configuration file.');
+    }
+    if ((j['formatVersion'] as num? ?? 1) > 1) {
+      throw const FormatException('This file is from a newer Alembra: update Alembra to import it.');
+    }
+    for (final s in DistillationSection.values) {
+      if (content.problemIn(s) case final p?) throw FormatException('${s.number}: $p');
+    }
+    final same = versions.where((v) => v.fingerprint == content.fingerprint).firstOrNull;
+    if (same != null) return (version: same, added: false);
+    final standard = j['standard'] is String ? version(j['standard']! as String) : null;
+    final v = DistillationVersion.custom(
+      number: nextCustomNumber,
+      basedOn: standard?.isStandard == true ? standard!.id : null,
+      savedAt: at ?? DateTime.now(),
+      content: content,
+    );
+    customs.add(v);
+    return (version: v, added: true);
   }
 
   /// Makes new turns use version [id], or *Standard (latest)* when null.

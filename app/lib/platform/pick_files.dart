@@ -17,3 +17,17 @@ Future<List<(String, List<int>)>> readFiles(List<XFile> files, {required int lim
       await f.openRead(0, min(await f.length(), limit + 1)).fold<List<int>>([], (all, part) => all..addAll(part)),
     ),
 ];
+
+/// Lets the user pick one text file with one of [extensions], such as a
+/// shared configuration (D108), and reads it. Null when the user cancels.
+/// Throws a [FormatException] for a file larger than [limit] bytes.
+Future<String?> pickTextFile({required String label, required List<String> extensions, int limit = 1 << 20}) async {
+  final f = await openFile(
+    acceptedTypeGroups: [
+      XTypeGroup(label: label, extensions: extensions, uniformTypeIdentifiers: const ['public.json']),
+    ],
+  );
+  if (f == null) return null;
+  if (await f.length() > limit) throw const FormatException('That file is too large to be a configuration.');
+  return f.readAsString();
+}

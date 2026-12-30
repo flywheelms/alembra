@@ -8,6 +8,7 @@ import 'package:alembra/data/mock/mock_data.dart';
 import 'package:alembra/domain/models.dart';
 import 'package:alembra/state/app_state.dart';
 import 'package:alembra/ui/activity_bar.dart';
+import 'package:alembra/ui/links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -21,6 +22,39 @@ Future<AppState> healthyState() async {
 }
 
 void main() {
+  test('a custom version exports to a file another user imports as their next custom version (D108)', () {
+    final mine = DistillationConfiguration();
+    mine.save(DistillationContent(texts: {DistillationSection.taskDirective: 'Distill in one paragraph.'}));
+    mine.save(DistillationContent(texts: {DistillationSection.taskDirective: 'Distill in two paragraphs.'}));
+    final file = mine.exportFile(mine.current);
+    expect(file, contains('"format": "alembra.distillation-configuration"'));
+    expect(file, contains('"standard": "1.2"'));
+
+    final theirs = DistillationConfiguration();
+    theirs.save(DistillationContent(texts: {DistillationSection.taskDirective: 'Their own.'}));
+    final r = theirs.importFile(file);
+    expect(r.added, isTrue);
+    expect(r.version.id, 'C2');
+    expect(r.version.basedOn, '1.2');
+    expect(r.version.fingerprint, mine.current.fingerprint);
+    expect(theirs.current.id, 'C1', reason: 'new turns keep their version');
+    // Importing it again finds the version already there.
+    final again = theirs.importFile(file);
+    expect((again.added, again.version.id), (false, 'C2'));
+    expect(theirs.customs, hasLength(2));
+
+    expect(() => theirs.importFile('{"format": "something else"}'), throwsFormatException);
+    expect(() => theirs.importFile('not json'), throwsFormatException);
+    expect(
+      () => theirs.importFile(file.replaceFirst('"formatVersion": 1', '"formatVersion": 2')),
+      throwsA(isA<FormatException>().having((e) => e.message, 'message', contains('newer Alembra'))),
+    );
+    expect(
+      () => theirs.importFile(file.replaceFirst(RegExp(r'"maxOutputTokens": \d+'), '"maxOutputTokens": 10')),
+      throwsA(isA<FormatException>().having((e) => e.message, 'message', startsWith('C9:'))),
+    );
+  });
+
   test('every healthy model, and only a healthy one, can distill', () async {
     final state = await healthyState();
     final ids = state.distillationCandidates.map((m) => m.id).toSet();
@@ -536,6 +570,49 @@ void main() {
     await tester.pumpAndSettle();
     expect(state.distillationConfig.current.id, 'C1');
     expect(state.unsavedDistillationSections, isEmpty);
+  });
+
+  testWidgets('Export is enabled only for a custom version; Import is always enabled (D108)', (tester) async {
+    await pumpApp(tester);
+    await openView(tester, 'Model Inventory');
+    await tester.tap(find.byKey(const Key('inventory-distillation-settings')));
+    await tester.pumpAndSettle();
+    final state = AppScope.of(tester.element(find.byType(Scaffold).first));
+    IconButton button(String key) => tester.widget<IconButton>(find.byKey(Key(key)));
+    expect(button('distillation-export').onPressed, isNull);
+    expect(button('distillation-import').onPressed, isNotNull);
+
+    state.distillationConfig.draft = DistillationContent(
+      texts: {DistillationSection.taskDirective: 'Distill in one paragraph.'},
+    );
+    await state.saveDistillation();
+    await tester.pumpAndSettle();
+    expect(button('distillation-export').onPressed, isNotNull);
+
+    final saver = textFileSaver;
+    final picker = configurationFilePicker;
+    addTearDown(() {
+      textFileSaver = saver;
+      configurationFilePicker = picker;
+    });
+    String? saved;
+    textFileSaver = (name, text) async {
+      expect(name, 'alembra-distillation-custom-1.json');
+      saved = text;
+      return name;
+    };
+    await tester.tap(find.byKey(const Key('distillation-export')));
+    await tester.pumpAndSettle();
+    expect(find.text('Exported Custom 1 to alembra-distillation-custom-1.json.'), findsOneWidget);
+
+    // Someone else's edit of it comes back as Custom 2, shown but not yet used.
+    configurationFilePicker = () async => saved!.replaceFirst('Distill in one paragraph.', 'Distill in a table.');
+    await tester.tap(find.byKey(const Key('distillation-import')));
+    await tester.pumpAndSettle();
+    expect(find.text('Imported as Custom 2 · from Standard 1.2.'), findsOneWidget);
+    expect(state.viewedDistillationVersion, 'C2');
+    expect(state.distillationConfig.current.id, 'C1');
+    expect(find.byKey(const Key('distillation-use')), findsOneWidget);
   });
 
   testWidgets('the runtime section edits the sampling, and an older version is read-only', (tester) async {

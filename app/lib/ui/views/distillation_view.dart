@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../domain/models.dart';
 import '../../keymap/keymap.dart';
 import '../../state/app_state.dart';
+import '../links.dart';
 import '../widgets/common.dart';
 
 /// The Distillation Configuration view (D70; the specification's § 1.0):
@@ -22,9 +23,30 @@ class DistillationList extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final unsaved = state.unsavedDistillationSections;
+    final shown = state.distillationShownVersion;
     return Column(
       children: [
-        const PanelHeader(title: 'Distillation Configuration'),
+        PanelHeader(
+          title: 'Distillation Configuration',
+          actions: [
+            IconButton(
+              key: const Key('distillation-import'),
+              tooltip: 'Import a configuration file as a new custom version',
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.file_open_outlined, size: 18),
+              onPressed: () => _importDistillation(context),
+            ),
+            IconButton(
+              key: const Key('distillation-export'),
+              tooltip: shown.isStandard
+                  ? 'Export a custom version to share it; standard versions come with Alembra'
+                  : 'Export ${shown.label} to a file, to share it',
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.ios_share, size: 18),
+              onPressed: shown.isStandard ? null : () => _exportDistillation(context, shown),
+            ),
+          ],
+        ),
         Expanded(
           child: ListView(
             children: [
@@ -255,6 +277,38 @@ class _VersionBlock extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Saves version [v] as a file another Alembra user can import (D108).
+Future<void> _exportDistillation(BuildContext context, DistillationVersion v) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final file = AppScope.of(context).distillationConfig.exportFile(v);
+  final where = await textFileSaver('alembra-distillation-custom-${v.number}.json', file);
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(content: Text(where == null ? 'Could not save the file.' : 'Exported ${v.label} to $where.')),
+    );
+}
+
+/// Picks a configuration file and imports it as a new custom version (D108).
+Future<void> _importDistillation(BuildContext context) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final state = AppScope.of(context);
+  final String? file;
+  try {
+    file = await configurationFilePicker();
+  } on FormatException catch (e) {
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(e.message)));
+    return;
+  }
+  if (file == null) return;
+  final said = await state.importDistillation(file);
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(said)));
 }
 
 /// Asks before discarding the unsaved changes in [sections] sections.
