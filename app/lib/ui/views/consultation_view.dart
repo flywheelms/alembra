@@ -765,15 +765,17 @@ class _SummaryBody extends StatelessWidget {
                 visualDensity: VisualDensity.compact,
                 iconSize: 16,
                 icon: const DistillationIcon(size: 16),
-                onPressed: () => state.openDistillationConfiguration(version: distillationVersionLabel(used)),
+                onPressed: () => state.openDistillationConfiguration(version: distillationVersionId(used)),
               ),
               Text('Distillation Model', style: theme.textTheme.labelMedium),
               const SizedBox(width: 8),
-              Flexible(flex: 3, child: DistillationModelPicker(turn: turn)),
+              // The pickers take about 4/5 of the width they would share
+              // with the Spacer below at flex 3, 2 and 1: 12, 8 and 10.
+              Flexible(flex: 12, child: DistillationModelPicker(turn: turn)),
               const SizedBox(width: 12),
               Text('Configuration', style: theme.textTheme.labelMedium),
               const SizedBox(width: 8),
-              Flexible(flex: 2, child: DistillationVersionPicker(turn: turn)),
+              Flexible(flex: 8, child: DistillationVersionPicker(turn: turn)),
               const SizedBox(width: 8),
               if (isSelfJudge(turn))
                 const Tooltip(
@@ -786,7 +788,7 @@ class _SummaryBody extends StatelessWidget {
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                 ),
-              const Spacer(),
+              const Spacer(flex: 10),
               const OpenQuestionBadge('Q38', tooltip: 'When the Distillation Model runs: Q38'),
             ],
           ),
@@ -999,10 +1001,9 @@ class DistillationFixes extends StatelessWidget {
   }
 }
 
-/// A recorded configuration version as a label: `N.N`, or the legacy `vN`
-/// read as `N.0`. Null for anything else, such as a sample's.
-/// Picks the configuration version that distills a turn: *Latest*, or any
-/// saved version (D69). The turn records the version it actually used.
+/// Picks the configuration version that distills a turn (D69, D106): the
+/// version in use (*Standard (latest)* unless another is chosen), or any
+/// other standard or custom version. The turn records the version it used.
 class DistillationVersionPicker extends StatelessWidget {
   const DistillationVersionPicker({super.key, this.turn});
 
@@ -1015,33 +1016,45 @@ class DistillationVersionPicker extends StatelessWidget {
     final theme = Theme.of(context);
     final config = state.config.distillation;
     final turn = this.turn;
+    final current = config.current;
     final picked = turn == null ? state.nextDistillationVersion : state.distillationVersionPickedFor(turn);
-    final value = picked != null && config.version(picked) != null ? picked : null;
+    // A version this device does not have, such as a newer standard one.
+    final unknown = picked != null && config.version(picked) == null ? picked : null;
+    final caveat = turn == null ? null : state.distillationVersionCaveat(turn);
+    final inUse = config.followsLatestStandard ? 'Standard (latest) · ${current.id}' : '${current.label} · in use';
+    final others = [...config.customs.reversed, ...config.standards.reversed].where((v) => v.id != current.id);
     return Tooltip(
-      message: value == null
-          ? 'The latest configuration version (${config.latest.label})'
-          : 'An older configuration version: the latest is ${config.latest.label}',
+      message: [
+        if (picked == null)
+          'The version in use: ${current.describedAs}'
+        else if (config.version(picked) case final v?)
+          '${v.describedAs}; the version in use is ${current.label}',
+        ?caveat,
+      ].join('\n'),
       child: DropdownButton<String?>(
         key: Key(turn == null ? 'next-distillation-version-picker' : 'distillation-version-dropdown'),
-        value: value,
+        value: picked,
         isDense: true,
         isExpanded: true,
         underline: const SizedBox.shrink(),
         style: theme.textTheme.bodyMedium,
         items: [
-          DropdownMenuItem(
-            value: null,
-            child: Text('Latest (${config.latest.label})', overflow: TextOverflow.ellipsis),
-          ),
-          for (final v in config.versions.reversed.skip(1))
+          DropdownMenuItem(value: null, child: Text(inUse, overflow: TextOverflow.ellipsis)),
+          for (final v in others)
             DropdownMenuItem(
-              key: ValueKey('distillation-version-option-${v.label}'),
-              value: v.label,
-              child: Text('${v.label} · older', overflow: TextOverflow.ellipsis),
+              key: ValueKey('distillation-version-option-${v.id}'),
+              value: v.id,
+              child: Text(v.label, overflow: TextOverflow.ellipsis),
+            ),
+          if (unknown != null)
+            DropdownMenuItem(
+              key: const ValueKey('distillation-version-option-unknown'),
+              value: unknown,
+              enabled: false,
+              child: Text(distillationVersionMissingLabel(unknown), overflow: TextOverflow.ellipsis),
             ),
         ],
-        onChanged: (label) =>
-            turn == null ? state.setNextDistillationVersion(label) : state.setDistillationVersion(turn, label),
+        onChanged: (id) => turn == null ? state.setNextDistillationVersion(id) : state.setDistillationVersion(turn, id),
       ),
     );
   }

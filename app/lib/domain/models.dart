@@ -533,7 +533,14 @@ class Turn {
   /// Picked for each turn in the Distillation tab (D67), and part of the
   /// consultation's history.
   String? summaryModelId;
+
+  /// The configuration version's id: `1.2` for a standard version, `C3` for
+  /// a custom one (D106).
   String? summaryTemplateVersion;
+
+  /// The fingerprint of that version's content, so an id that means other
+  /// content on another device can be told apart (D106).
+  String? summaryTemplateFingerprint;
 
   /// Why the Distillation failed, while [summaryStatus] is an error. Not stored.
   String? summaryError;
@@ -542,7 +549,7 @@ class Turn {
   DistillationFailure? summaryFailure;
 
   /// The Distillation Configuration version picked for this turn, until it
-  /// runs; null is *Latest* (D69). Not stored: the turn stores the version it
+  /// runs; null is the version new turns use (D69, D106). Not stored: the turn stores the version it
   /// used, [summaryTemplateVersion].
   String? requestedTemplateVersion;
 

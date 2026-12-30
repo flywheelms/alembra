@@ -4,6 +4,8 @@
 /// Specified in SDLC/1-ProductManagement/DistillationModelConfigurationDialog.md.
 library;
 
+import 'dart:convert';
+
 import 'models.dart';
 
 /// The Distillation Configuration view's Panel 2 groups.
@@ -205,6 +207,20 @@ class DistillationContent {
 
   bool sameAs(DistillationContent other) => DistillationSection.values.every((s) => sameSection(other, s));
 
+  /// A short fingerprint of the whole content (FNV-1a), recorded with each
+  /// turn so a version id that means different content on two devices can be
+  /// told apart (D106).
+  String get fingerprint {
+    var h = 0x811c9dc5;
+    for (final unit in jsonEncode(toJson()).codeUnits) {
+      // The FNV prime is 2^24 + 0x193: multiplied in two parts, so no step
+      // passes 2^53 and the web, where numbers are doubles, gets the same.
+      final x = h ^ unit;
+      h = (((x << 24) & 0xffffffff) + x * 0x193) & 0xffffffff;
+    }
+    return h.toRadixString(16).padLeft(8, '0');
+  }
+
   /// Sets [section] to the built-in default.
   void resetSection(DistillationSection section) {
     final d = DistillationContent();
@@ -340,6 +356,57 @@ class DistillationContent {
     texts: {..._v1Texts, DistillationSection.outputContract: _v1OutputTemplate},
   );
 
+  /// The built-in version 1.1 (D95), kept as it was so the turns it made can
+  /// be reproduced: 1.2 checks the inventory of contributions (D105).
+  factory DistillationContent.v1_1() =>
+      DistillationContent(texts: {..._v11Texts, DistillationSection.outputContract: _v11OutputTemplate});
+
+  static final _v11Texts = <DistillationSection, String>{
+    DistillationSection.taskDirective:
+        'Analyze the user\'s prompt together with every response supplied, and produce one Turn Distillation.\n\n'
+        '1. Read the prompt to identify its requirements, ambiguities, constraints and hidden assumptions.\n'
+        '2. Extract each response\'s key claims, recommendations, code or data, and value judgments, one response '
+        'at a time.\n'
+        '3. Audit each response against the Epistemic Standards and the Verification Policy. Split a compound '
+        'sentence into its separate claims ("the largest city and the most populous region" is two), and check '
+        'every superlative, ranking, number and date on its own: one true claim never vouches for the one beside '
+        'it.\n'
+        '4. Compare claims across the responses: where they agree, how strongly, and where they meaningfully '
+        'disagree, with plausible root causes.\n'
+        '5. Look for blind spots or outdated assumptions the responses share before trusting their agreement.\n'
+        '6. Inventory what each response adds beyond the direct answer and beyond the others: further facts, '
+        'context, reasons, examples, caveats, steps or code. Keep each item that survived the audit; correct or drop '
+        'each that did not.\n'
+        '7. Write the Distilled Response only after steps 1–6, carrying in every item kept in step 6.\n'
+        '8. Write the telemetry block, matching the findings already written.\n\n'
+        'Audit every response supplied; never skip, merge or ignore a weaker or dissenting one. Keep criticism, '
+        'labels and audit tables in the audit sections; keep the Distilled Response clean and standalone. Judge '
+        'claims, never responses: never rank the responses or name a best one.',
+    DistillationSection.synthesis:
+        '- **Complete, not minimal:** answer the prompt directly first, then add every verified, relevant item any '
+        'response contributes (further facts, context, reasons, examples, caveats, steps, code), merged without '
+        'repetition into one coherent structure. The Distilled Response must be at least as informative as the most '
+        'informative response, and should be more informative when the responses add different things. A short '
+        'question with a simple answer still gets the extra context the responses supplied: asked for the boiling '
+        'point of water, when one response adds that it falls with altitude and another gives the Fahrenheit '
+        'value, state 100 °C and both additions.\n'
+        '- **Verified only:** carry in an item only when it survived the audit. Correct or drop what the audit found '
+        'to be Misinformation or a Hallucination (such as an overstated ranking or statistic); qualify what is '
+        'Unverified.\n'
+        '- **Verifiable factual errors:** drop the wrong claim; never split the difference.\n'
+        '- **Legitimate trade-offs:** set out the decision criteria and recommend a path conditionally.\n'
+        '- **Unresolved disputes:** state the positions, why they remain open, and what check would settle it.\n'
+        '- **The best of each, not an average:** combine complementary strengths; never blend conflicting advice '
+        'into a compromise.\n'
+        '- **Standalone:** do not mention "Response A", "the responses" or "the audit" in the Distilled Response '
+        'unless an unresolved conflict changes the user\'s decision.\n'
+        '- **Voice:** refined, direct and authoritative; calibrated certainty; concise sentences, never a shorter '
+        'answer: brevity that drops a verified item is a failure. No openers such as "Here is the distilled '
+        'response:". Fit the structure to the content: prose, tables, numbered steps, fenced code.\n'
+        '- **Nothing valuable lost:** keep crucial constraints, warnings, edge cases and working code found in one '
+        'strong minority response.',
+  };
+
   static final _v1Texts = <DistillationSection, String>{
     DistillationSection.taskDirective:
         'Analyze the user\'s prompt together with every response supplied, and produce one Turn Distillation.\n\n'
@@ -369,7 +436,7 @@ class DistillationContent {
         'strong minority response.',
   };
 
-  static final _v1OutputTemplate = _outputTemplate.replaceFirst(
+  static final _v1OutputTemplate = _v11OutputTemplate.replaceFirst(
     'The standalone answer, written only after O1–O5. It carries in every contribution O4 lists, and is at least as '
         'informative as the most informative response.',
     'The standalone answer, written only after O1–O5.',
@@ -394,11 +461,14 @@ class DistillationContent {
         '4. Compare claims across the responses: where they agree, how strongly, and where they meaningfully '
         'disagree, with plausible root causes.\n'
         '5. Look for blind spots or outdated assumptions the responses share before trusting their agreement.\n'
-        '6. Inventory what each response adds beyond the direct answer and beyond the others: further facts, '
-        'context, reasons, examples, caveats, steps or code. Keep each item that survived the audit; correct or drop '
-        'each that did not.\n'
-        '7. Write the Distilled Response only after steps 1–6, carrying in every item kept in step 6.\n'
-        '8. Write the telemetry block, matching the findings already written.\n\n'
+        '6. Inventory what each response adds, one item per bullet: the direct answer once, then every distinct '
+        'fact, figure, date, name, reason, example, caveat, step, link, table row or piece of code beyond it. Keep '
+        'each item that survived the audit; correct or drop each that did not.\n'
+        '7. Check the inventory before writing the answer. It is incomplete, and must be redone, when a list holds '
+        'only the direct answer while its response says more, or when two responses that say different things have '
+        'the same list.\n'
+        '8. Write the Distilled Response only after steps 1–7, carrying in every item kept in step 6.\n'
+        '9. Write the telemetry block, matching the findings already written.\n\n'
         'Audit every response supplied; never skip, merge or ignore a weaker or dissenting one. Keep criticism, '
         'labels and audit tables in the audit sections; keep the Distilled Response clean and standalone. Judge '
         'claims, never responses: never rank the responses or name a best one.',
@@ -436,7 +506,9 @@ class DistillationContent {
         'informative response, and should be more informative when the responses add different things. A short '
         'question with a simple answer still gets the extra context the responses supplied: asked for the boiling '
         'point of water, when one response adds that it falls with altitude and another gives the Fahrenheit '
-        'value, state 100 °C and both additions.\n'
+        'value, state 100 °C and both additions. Asked for the capital of a country, when one response adds its '
+        'population, landmarks and a table of key facts and another adds when and why it became the capital, give '
+        'the capital and all of those. A one-sentence Distilled Response is wrong whenever a response says more.\n'
         '- **Verified only:** carry in an item only when it survived the audit. Correct or drop what the audit found '
         'to be Misinformation or a Hallucination (such as an overstated ranking or statistic); qualify what is '
         'Unverified.\n'
@@ -461,7 +533,18 @@ class DistillationContent {
     DistillationSection.outputContract: _outputTemplate,
   };
 
-  static const _outputTemplate =
+  static final _outputTemplate = _v11OutputTemplate
+      .replaceFirst(
+        '**Contributions carried into the Distilled Response**. Never grade a response as a whole.',
+        '**Contributions carried into the Distilled Response** (one bullet per item: the direct answer, then each fact, figure, name, reason, example, caveat, step, link or table the response adds; never only the direct answer when the response says more). Never grade a response as a whole.',
+      )
+      .replaceFirst(
+        'The standalone answer, written only after O1–O5. It carries in every contribution O4 lists, and is at least as informative as the most informative response.',
+        'The standalone answer, written only after O1–O5. It carries in every contribution O4 lists, and is at least as informative as the most informative response: never a single sentence when a response says more.',
+      );
+
+  /// The output contract of 1.1, kept as it was.
+  static const _v11OutputTemplate =
       '''Write Markdown with exactly these sections, in this order, each starting with its anchor comment:
 
 <!-- O1 -->
@@ -512,107 +595,238 @@ follow_up_verification_recommended: <true|false>
 ```''';
 }
 
-/// One saved version of the Distillation Configuration. A saved version never
-/// changes (D69).
-class DistillationVersion {
-  DistillationVersion({required this.major, required this.minor, required this.savedAt, required this.content});
+/// Who a configuration version belongs to (D106).
+enum DistillationKind {
+  /// Comes with Alembra: read-only, never stored in the user's settings, and
+  /// numbered by Alembra only (`1.2`).
+  standard,
 
-  final int major;
-  final int minor;
+  /// Made by the user, by saving an edit: stored in their settings, and
+  /// numbered in its own sequence (`C3`), so it never takes a standard number.
+  custom,
+}
+
+/// One version of the Distillation Configuration: a standard version that
+/// comes with Alembra, or a custom version the user saved. A version never
+/// changes once it exists (D69, D106).
+class DistillationVersion {
+  DistillationVersion.standard({
+    required int this.major,
+    required int this.minor,
+    required this.savedAt,
+    required this.content,
+  }) : kind = DistillationKind.standard,
+       number = null,
+       basedOn = null;
+
+  DistillationVersion.custom({
+    required int this.number,
+    required this.basedOn,
+    required this.savedAt,
+    required this.content,
+  }) : kind = DistillationKind.custom,
+       major = null,
+       minor = null;
+
+  final DistillationKind kind;
+
+  /// A standard version's number: a new major changes the output contract
+  /// the client reads; a new minor changes the wording.
+  final int? major;
+  final int? minor;
+
+  /// A custom version's number, in the custom sequence.
+  final int? number;
+
+  /// The id of the version a custom version was edited from.
+  final String? basedOn;
+
   final DateTime savedAt;
   final DistillationContent content;
 
-  /// Such as `2.3`; what each turn records.
-  String get label => '$major.$minor';
+  bool get isStandard => kind == DistillationKind.standard;
 
+  /// What a turn records: `1.2` for a standard version, `C3` for a custom one.
+  String get id => isStandard ? '$major.$minor' : 'C$number';
+
+  /// Such as *Standard 1.2* or *Custom 3*.
+  String get label => distillationVersionTitle(id)!;
+
+  /// The label, with where a custom version came from: *Custom 3 · from
+  /// Standard 1.2*.
+  String get describedAs => switch (basedOn) {
+    final b? => '$label · from ${distillationVersionTitle(b) ?? b}',
+    null => label,
+  };
+
+  /// The fingerprint of [content], recorded with each turn.
+  String get fingerprint => content.fingerprint;
+
+  /// Only custom versions are stored.
   Map<String, Object?> toJson() => {
-    'major': major,
-    'minor': minor,
+    'number': number,
+    'basedOn': basedOn,
     'savedAt': savedAt.toIso8601String(),
     'content': content.toJson(),
   };
 
-  static DistillationVersion fromJson(Map<Object?, Object?> j) => DistillationVersion(
-    major: j['major'] as int,
-    minor: j['minor'] as int,
+  static DistillationVersion fromJson(Map<Object?, Object?> j) => DistillationVersion.custom(
+    number: j['number'] as int,
+    basedOn: j['basedOn'] as String?,
     savedAt: DateTime.parse(j['savedAt'] as String),
     content: DistillationContent.fromJson(j['content'] as Map),
   );
 }
 
-/// The Distillation Configuration: every saved version, oldest first, and the
-/// unsaved draft kept on this device (D69, D70).
+/// The Distillation Configuration (D69, D70, D106): the standard versions
+/// that come with this build of Alembra, the user's custom versions, which
+/// version new turns use, and the unsaved draft kept on this device.
 class DistillationConfiguration {
-  DistillationConfiguration({List<DistillationVersion>? versions, this.draft})
-    : versions = versions == null || versions.isEmpty ? builtIn() : versions;
-
-  /// The built-in versions: 1.0 (D69), and 1.1, which asks for a complete
-  /// Distilled Response that carries in every verified contribution (D95).
-  static List<DistillationVersion> builtIn() => [
-    DistillationVersion(major: 1, minor: 0, savedAt: DateTime(2026, 12, 26), content: DistillationContent.v1()),
-    DistillationVersion(major: 1, minor: 1, savedAt: DateTime(2026, 12, 29), content: DistillationContent()),
-  ];
-
-  /// [versions] with the current built-in version added when the latest is
-  /// the built-in 1.0, unchanged (D95). A configuration the user has edited
-  /// and saved is left as it is.
-  static List<DistillationVersion> _upgraded(List<DistillationVersion> versions) {
-    if (versions.isEmpty || !versions.last.content.sameAs(DistillationContent.v1())) return versions;
-    final last = versions.last;
-    return [
-      ...versions,
-      DistillationVersion(
-        major: last.major,
-        minor: last.minor + 1,
-        savedAt: DateTime(2026, 12, 29),
-        content: DistillationContent(),
-      ),
-    ];
+  DistillationConfiguration({List<DistillationVersion>? customs, this.pinned, this.draft}) : customs = customs ?? [] {
+    if (pinned != null && version(pinned!) == null) pinned = null;
   }
 
-  final List<DistillationVersion> versions;
+  /// The standard versions, oldest first: 1.0 (D69); 1.1, which asks for a
+  /// complete Distilled Response that carries in every verified contribution
+  /// (D95); and 1.2, which lists every contribution item by item and checks
+  /// that list before writing the answer (D105). They come with the app and
+  /// are never stored.
+  static final List<DistillationVersion> builtInStandards = List.unmodifiable([
+    DistillationVersion.standard(
+      major: 1,
+      minor: 0,
+      savedAt: DateTime(2026, 12, 26),
+      content: DistillationContent.v1(),
+    ),
+    DistillationVersion.standard(
+      major: 1,
+      minor: 1,
+      savedAt: DateTime(2026, 12, 29),
+      content: DistillationContent.v1_1(),
+    ),
+    DistillationVersion.standard(major: 1, minor: 2, savedAt: DateTime(2026, 12, 30), content: DistillationContent()),
+  ]);
 
-  /// Unsaved edits to the latest version, or null.
+  /// The standard versions this build of Alembra has.
+  List<DistillationVersion> get standards => builtInStandards;
+
+  /// The user's custom versions, oldest first.
+  final List<DistillationVersion> customs;
+
+  /// The version new turns use, or null for *Standard (latest)*, which moves
+  /// to each new standard version by itself.
+  String? pinned;
+
+  /// Unsaved edits to [current], or null.
   DistillationContent? draft;
 
-  DistillationVersion get latest => versions.last;
+  /// Every version: the standard ones, then the custom ones.
+  List<DistillationVersion> get versions => [...standards, ...customs];
 
-  DistillationVersion? version(String label) => versions.where((v) => v.label == label).firstOrNull;
+  DistillationVersion get latestStandard => standards.last;
 
-  /// Saves [content] as a new version: the next minor, or with [major] the
-  /// next major with minor 0. Clears the draft.
-  DistillationVersion save(DistillationContent content, {bool major = false, DateTime? at}) {
-    final v = DistillationVersion(
-      major: major ? latest.major + 1 : latest.major,
-      minor: major ? 0 : latest.minor + 1,
+  /// The version new turns use, and the one the draft edits.
+  DistillationVersion get current => (pinned == null ? null : version(pinned!)) ?? latestStandard;
+
+  /// Whether new turns follow *Standard (latest)*.
+  bool get followsLatestStandard => pinned == null;
+
+  DistillationVersion? version(String id) => versions.where((v) => v.id == id).firstOrNull;
+
+  /// The standard version [v] comes from: itself, or the one its custom
+  /// chain started from.
+  DistillationVersion? standardOf(DistillationVersion v) {
+    var at = v;
+    for (var i = 0; i <= customs.length && !at.isStandard; i++) {
+      final from = at.basedOn == null ? null : version(at.basedOn!);
+      if (from == null) return null;
+      at = from;
+    }
+    return at.isStandard ? at : null;
+  }
+
+  /// A newer standard version than the one [current] comes from, when new
+  /// turns use a custom version or a pinned older standard; otherwise null.
+  DistillationVersion? get newerStandard {
+    if (followsLatestStandard) return null;
+    final from = standardOf(current);
+    return from == null || from.id == latestStandard.id ? null : latestStandard;
+  }
+
+  /// Saves [content] as the next custom version, edited from [current], and
+  /// makes new turns use it. Clears the draft.
+  DistillationVersion save(DistillationContent content, {DateTime? at}) {
+    final next = customs.fold(0, (n, v) => v.number! > n ? v.number! : n) + 1;
+    final v = DistillationVersion.custom(
+      number: next,
+      basedOn: current.id,
       savedAt: at ?? DateTime.now(),
       content: content.copy(),
     );
-    versions.add(v);
+    customs.add(v);
+    pinned = v.id;
     draft = null;
     return v;
   }
 
-  DistillationConfiguration copy() => DistillationConfiguration(versions: List.of(versions), draft: draft?.copy());
+  /// Makes new turns use version [id], or *Standard (latest)* when null.
+  /// Clears the draft, which edited the version used before.
+  void use(String? id) {
+    if (id != null && version(id) == null) return;
+    pinned = id == latestStandard.id ? null : id;
+    draft = null;
+  }
+
+  DistillationConfiguration copy() =>
+      DistillationConfiguration(customs: List.of(customs), pinned: pinned, draft: draft?.copy());
 
   Map<String, Object?> toJson() => {
-    'versions': [for (final v in versions) v.toJson()],
+    'customs': [for (final v in customs) v.toJson()],
+    'pinned': pinned,
     'draft': draft?.toJson(),
   };
 
-  /// Reads [j], including the single-text settings saved before D70
-  /// (`instructions`, `temperature`, a whole-number `version`): that version
-  /// N becomes `N.0`, with the defaults, keeping custom instructions as the
-  /// Task Directive and the temperature.
+  /// Reads [j]. Settings saved before D106 kept one sequence of versions
+  /// (`versions`): a version the same as a standard one is that standard
+  /// version, and every other becomes the next custom version. Settings
+  /// saved before D70 kept one text (`instructions`, `temperature`): a
+  /// change from the defaults becomes Custom 1.
   static DistillationConfiguration fromJson(Map<Object?, Object?>? j) {
     if (j == null) return DistillationConfiguration();
-    if (j['versions'] case final List<Object?> list) {
+    DistillationContent? draftOf(Object? d) => d is Map<Object?, Object?> ? DistillationContent.fromJson(d) : null;
+    if (j['customs'] case final List<Object?> list) {
       return DistillationConfiguration(
-        versions: _upgraded([for (final v in list) DistillationVersion.fromJson(v! as Map)]),
-        draft: switch (j['draft']) {
-          final Map<Object?, Object?> d => DistillationContent.fromJson(d),
-          _ => null,
-        },
+        customs: [for (final v in list) DistillationVersion.fromJson(v! as Map)],
+        pinned: j['pinned'] as String?,
+        draft: draftOf(j['draft']),
+      );
+    }
+    if (j['versions'] case final List<Object?> list) {
+      final customs = <DistillationVersion>[];
+      String? from;
+      for (final raw in list) {
+        final m = raw! as Map;
+        final content = DistillationContent.fromJson(m['content'] as Map);
+        final standard = builtInStandards.where((s) => s.content.sameAs(content)).firstOrNull;
+        if (standard != null) {
+          from = standard.id;
+          continue;
+        }
+        final v = DistillationVersion.custom(
+          number: customs.length + 1,
+          basedOn: from,
+          savedAt: DateTime.tryParse(m['savedAt'] as String? ?? '') ?? DateTime(2026, 12, 26),
+          content: content,
+        );
+        customs.add(v);
+        from = v.id;
+      }
+      final lastWasCustom = from != null && from.startsWith('C');
+      return DistillationConfiguration(
+        customs: customs,
+        pinned: lastWasCustom ? from : null,
+        // The draft edited the old latest; it is kept only when that is still what new turns use.
+        draft: lastWasCustom || from == builtInStandards.last.id ? draftOf(j['draft']) : null,
       );
     }
     final content = DistillationContent();
@@ -620,16 +834,14 @@ class DistillationConfiguration {
       content.texts[DistillationSection.taskDirective] = text;
     }
     if (j['temperature'] case final num t) content.temperature = t.toDouble();
-    return DistillationConfiguration(
-      versions: [
-        DistillationVersion(
-          major: j['version'] as int? ?? 1,
-          minor: 0,
-          savedAt: DateTime(2026, 12, 26),
-          content: content,
-        ),
-      ],
+    if (content.sameAs(DistillationContent())) return DistillationConfiguration();
+    final custom = DistillationVersion.custom(
+      number: 1,
+      basedOn: builtInStandards.last.id,
+      savedAt: DateTime(2026, 12, 26),
+      content: content,
     );
+    return DistillationConfiguration(customs: [custom], pinned: custom.id);
   }
 
   static const _legacyDefault = 'You are the Distillation Model in Alembra.';
@@ -744,10 +956,29 @@ class DistillationRequest {
 /// badge (C9).
 bool isSelfJudge(Turn t) => t.summaryModelId != null && t.responses.any((r) => r.modelId == t.summaryModelId);
 
-/// The Distillation Configuration version a turn recorded, as a label such
-/// as `1.0` (D69); an older `v2` reads as `2.0`. Null when unknown.
-String? distillationVersionLabel(String? v) => switch (v) {
+/// The Distillation Configuration version a turn recorded, as an id (D69,
+/// D106): `1.2` for a standard version, `C3` for a custom one; an older `v2`
+/// reads as `2.0`. Null when unknown.
+String? distillationVersionId(String? v) => switch (v) {
   final v? when RegExp(r'^\d+\.\d+$').hasMatch(v) => v,
+  final v? when RegExp(r'^C\d+$').hasMatch(v) => v,
   final v? when RegExp(r'^v\d+$').hasMatch(v) => '${v.substring(1)}.0',
   _ => null,
+};
+
+/// A version id as people read it: *Standard 1.2*, or *Custom 3*. Null when
+/// unknown.
+String? distillationVersionTitle(String? v) => switch (distillationVersionId(v)) {
+  final id? when id.startsWith('C') => 'Custom ${id.substring(1)}',
+  final id? => 'Standard $id',
+  null => null,
+};
+
+/// A version this device does not have, as people read it: a newer standard
+/// version needs a newer Alembra; a custom version was saved on another
+/// device and has not arrived, or was lost to a newer change there.
+String distillationVersionMissingLabel(String id) => switch (distillationVersionTitle(id)) {
+  final t? when id.startsWith('C') => '$t (not on this device)',
+  final t? => '$t (needs a newer Alembra)',
+  null => id,
 };

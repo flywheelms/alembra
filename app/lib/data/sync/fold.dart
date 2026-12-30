@@ -142,6 +142,7 @@ FoldedState fold(Iterable<SyncRecord> input) {
                 ResponseStatus.values.where((v) => v.name == s['status']).firstOrNull ?? ResponseStatus.done
             ..summaryModelId = s['modelId'] as String?
             ..summaryTemplateVersion = s['templateVersion'] as String?
+            ..summaryTemplateFingerprint = s['templateFingerprint'] as String?
             ..summaryGovernance =
                 Governance.values.where((v) => v.name == s['governance']).firstOrNull ?? Governance.ragOnly
             ..summaryOutOfDate = s['outOfDate'] as bool? ?? false

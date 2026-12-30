@@ -74,6 +74,7 @@ Map<String, Object?> turnToJson(Turn t) => {
     'status': t.summaryStatus.name,
     'modelId': t.summaryModelId,
     'templateVersion': t.summaryTemplateVersion,
+    'templateFingerprint': ?t.summaryTemplateFingerprint,
     'governance': t.summaryGovernance.name,
     'outOfDate': t.summaryOutOfDate,
     'tokens': ?t.summaryTokens,
@@ -108,6 +109,7 @@ Turn turnFromJson(Map<String, Object?> j) {
     ..summaryStatus = _enum(ResponseStatus.values, summary['status'], ResponseStatus.waiting)
     ..summaryModelId = summary['modelId'] as String?
     ..summaryTemplateVersion = summary['templateVersion'] as String?
+    ..summaryTemplateFingerprint = summary['templateFingerprint'] as String?
     ..summaryGovernance = _enum(Governance.values, summary['governance'], Governance.ragOnly)
     ..summaryOutOfDate = summary['outOfDate'] as bool? ?? false
     ..summaryTokens = summary['tokens'] as int?
