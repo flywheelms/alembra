@@ -57,7 +57,7 @@ The configuration has grown to nine sections, a version history and model-tier d
 
 **Panel 1.** A **Distillation Configuration** glyph (the Distillation tab's glyph), placed directly below Roster Consultation, Release 27.1. Its tooltip is *Distillation Configuration · Release 27.1* over its key, `Ctrl+Shift+G`: VS Code's Show Source Control, a view that also saves and compares versions. `Ctrl+Shift+D` is Dataset's, and `Ctrl+Shift+L` is VS Code's Select All Occurrences, which Alembra never gives another meaning. The view also opens from:
 * the Model Inventory's Panel 2 header (the button that opened the settings page until now);
-* the Distillation glyph in the Distillation tab, which opens it **at the version that turn used**;
+* the Distillation glyph in the Distillation tab, right of the turn's **Configuration** drop-down, which opens it **at the version that turn used** (its tooltip names it, such as *Open Standard 1.1 in the Distillation Configuration*);
 * the command palette: `Distillation Configuration: Show`, and `Distillation Configuration: Open section…`.
 
 **Panel 2: the version and the sections.** From top to bottom:
