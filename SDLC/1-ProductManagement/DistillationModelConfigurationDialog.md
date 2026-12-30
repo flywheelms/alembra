@@ -68,7 +68,7 @@ The configuration has grown to nine sections, a version history and model-tier d
    * a **Version** drop-down listing every version, custom ones first, newest first. Choosing another shows its sections **read-only**, with **Use … for new turns**;
    * **Compare…**, which compares the version shown with another, section by section, and marks each changed row;
    * **Use Standard (latest)**, while new turns use another version, and a quiet note when a newer standard version is available than the one in use came from, with **Compare**;
-   * *Unsaved changes in 2 sections*, while there are any.
+   * *Unsaved changes in 2 sections*, while there are any, with labeled buttons below it: **Save as Custom N** (the number the new version gets; disabled while a check finds a problem) and **Discard changes**, which asks first. They repeat the header's icon-only Save and Discard where the changes are counted.
 3. **A row for each section**, in three groups that replace the earlier page's tabs:
    * **Profile & Scope:** C1 Profile & Version;
    * **Prompt Specification:** C2 Persona, C3 Task Directive, C4 Epistemic Standards & Evaluation Rubric, C5 Verification & Grounding Policy, C6 Synthesis & Editorial Rules, C7 Input Contract & Context Bindings, C8 Output Contract;

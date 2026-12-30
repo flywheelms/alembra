@@ -753,10 +753,13 @@ class DistillationConfiguration {
     return from == null || from.id == latestStandard.id ? null : latestStandard;
   }
 
+  /// The number the next custom version gets.
+  int get nextCustomNumber => customs.fold(0, (n, v) => v.number! > n ? v.number! : n) + 1;
+
   /// Saves [content] as the next custom version, edited from [current], and
   /// makes new turns use it. Clears the draft.
   DistillationVersion save(DistillationContent content, {DateTime? at}) {
-    final next = customs.fold(0, (n, v) => v.number! > n ? v.number! : n) + 1;
+    final next = nextCustomNumber;
     final v = DistillationVersion.custom(
       number: next,
       basedOn: current.id,
