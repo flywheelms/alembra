@@ -47,6 +47,7 @@ dependencies:
   file_selector: ^1.1.0
   desktop_drop: ^0.8.4
   pasteboard: ^0.6.2
+  flutter_markdown_plus: ^1.2.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -126,7 +126,7 @@ void main() {
         {'role': 'assistant', 'content': 'Paris.'},
         {'role': 'user', 'content': 'And of Italy?'},
       ],
-      'systemPrompt': 'Be brief.',
+      'systemPrompt': 'Be brief.\n\n$markdownInstruction',
       'temperature': 0.2,
       'contextWindow': 16384,
       'keepAlive': '30m',
@@ -190,9 +190,9 @@ void main() {
     expect(adapter.request, isNull);
   });
 
-  test('an empty system prompt is not sent', () async {
+  test('a Roster model is always asked for Markdown, even with no system prompt of its own (D103)', () async {
     await client.streamCompletion(onDevice(), conversation).toList();
-    expect(adapter.body!.containsKey('systemPrompt'), isFalse);
+    expect(adapter.body!['systemPrompt'], markdownInstruction);
   });
 
   for (final (name, failure) in [

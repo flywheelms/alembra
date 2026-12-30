@@ -28,7 +28,7 @@ class HttpGatewayClient implements GatewayClient {
       ? localModelGateway.chat(
           model.providerModelId!,
           messages,
-          systemPrompt: model.systemPrompt.trim().isEmpty ? null : model.systemPrompt,
+          systemPrompt: rosterSystemPrompt(model.systemPrompt),
           temperature: model.temperature,
           contextWindow: model.contextWindow,
           keepAlive: model.keepAlive,
