@@ -902,25 +902,30 @@ class _SummaryBody extends StatelessWidget {
           color: theme.colorScheme.surfaceContainerLow,
           child: Row(
             children: [
-              // The Distillation glyph opens the configuration this turn used.
+              const Padding(padding: EdgeInsetsDirectional.only(start: 10, end: 8), child: DistillationIcon(size: 16)),
+              Text('Distillation Model', style: theme.textTheme.labelMedium),
+              const SizedBox(width: 8),
+              // Of the width the pickers and the Spacer below share: the
+              // model 60, the configuration 32 and the Spacer 58 parts.
+              Flexible(flex: 60, child: DistillationModelPicker(turn: turn)),
+              const SizedBox(width: 12),
+              Text('Configuration', style: theme.textTheme.labelMedium),
+              const SizedBox(width: 8),
+              Flexible(flex: 32, child: DistillationVersionPicker(turn: turn)),
+              // The Distillation glyph opens the version this turn used in
+              // the Distillation Configuration view.
               IconButton(
                 key: const Key('open-distillation-settings'),
-                tooltip: 'Distillation Configuration',
+                tooltip: switch (distillationVersionTitle(used)) {
+                  final v? => 'Open $v in the Distillation Configuration',
+                  null => 'Open the Distillation Configuration',
+                },
                 visualDensity: VisualDensity.compact,
                 iconSize: 16,
                 icon: const DistillationIcon(size: 16),
                 onPressed: () => state.openDistillationConfiguration(version: distillationVersionId(used)),
               ),
-              Text('Distillation Model', style: theme.textTheme.labelMedium),
-              const SizedBox(width: 8),
-              // The pickers take about 4/5 of the width they would share
-              // with the Spacer below at flex 3, 2 and 1: 12, 8 and 10.
-              Flexible(flex: 12, child: DistillationModelPicker(turn: turn)),
-              const SizedBox(width: 12),
-              Text('Configuration', style: theme.textTheme.labelMedium),
-              const SizedBox(width: 8),
-              Flexible(flex: 8, child: DistillationVersionPicker(turn: turn)),
-              const SizedBox(width: 8),
+              const SizedBox(width: 4),
               if (isSelfJudge(turn))
                 const Tooltip(
                   message:
@@ -932,7 +937,7 @@ class _SummaryBody extends StatelessWidget {
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                 ),
-              const Spacer(flex: 10),
+              const Spacer(flex: 58),
               const OpenQuestionBadge('Q38', tooltip: 'When the Distillation Model runs: Q38'),
             ],
           ),

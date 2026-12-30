@@ -505,6 +505,27 @@ void main() {
     expect(tester.widget<TextField>(find.byKey(const Key('distillation-section-text'))).readOnly, isTrue);
   });
 
+  testWidgets('the Distillation glyph right of the Configuration picker opens the version the turn used', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    final state = AppScope.of(tester.element(find.byType(Scaffold).first));
+    state.selectedTurn!.summaryTemplateVersion = '1.1';
+    await tester.tap(find.byKey(const ValueKey('section-summary')));
+    await tester.pumpAndSettle();
+    final glyph = find.byKey(const Key('open-distillation-settings'));
+    expect(
+      tester.getCenter(glyph).dx,
+      greaterThan(tester.getCenter(find.byKey(const Key('distillation-version-dropdown'))).dx),
+    );
+    expect(tester.widget<IconButton>(glyph).tooltip, 'Open Standard 1.1 in the Distillation Configuration');
+    await tester.tap(glyph);
+    await tester.pumpAndSettle();
+    expect(state.view, AppView.distillation);
+    expect(state.viewedDistillationVersion, '1.1');
+    expect(find.textContaining('Standard 1.1'), findsWidgets);
+  });
+
   testWidgets('the Distillation tab picks the Distillation Model from the healthy models', (tester) async {
     await pumpApp(tester);
     await tester.tap(find.byKey(const ValueKey('section-summary')));
