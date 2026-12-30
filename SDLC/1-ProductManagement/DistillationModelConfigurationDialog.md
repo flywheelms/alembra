@@ -62,7 +62,9 @@ The configuration has grown to nine sections, a version history and model-tier d
 
 **Panel 2: the version and the sections.** From top to bottom:
 
-1. **Header:** *DISTILLATION CONFIGURATION*, with no buttons. Save and Discard are in the version block, where the changes are counted.
+1. **Header:** *DISTILLATION CONFIGURATION*, with **Import** and **Export** for sharing configurations (D108). Save and Discard are in the version block, where the changes are counted.
+   * **Export**, enabled only while a custom version is shown, saves it as `alembra-distillation-custom-N.json` (a download on the web, the Downloads folder on the desktop). The file holds the content, the standard version it comes from and its fingerprint, but no custom number: those are each user's own.
+   * **Import**, always enabled, so a user with only standard versions can import one, adds the file as the next custom version (*Custom 4 · from Standard 1.2*) and shows it with **Use … for new turns**; new turns keep their version until then. A file whose content is already a version is not added again; a file from a newer Alembra, or whose content fails a section's check, is refused with the reason.
 2. **Version block:**
    * the version shown, with a **STANDARD** or **CUSTOM** badge, such as *Standard 1.2 · in use · comes with Alembra* or *Custom 3 · in use · saved 30 Dec*, then where a custom version came from (*From Standard 1.2*) and the profile's name (D106);
    * a **Version** drop-down listing every version, custom ones first, newest first. Choosing another shows its sections **read-only**, with **Use … for new turns**;
