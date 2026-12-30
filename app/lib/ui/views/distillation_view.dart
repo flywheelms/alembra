@@ -24,25 +24,7 @@ class DistillationList extends StatelessWidget {
     final unsaved = state.unsavedDistillationSections;
     return Column(
       children: [
-        PanelHeader(
-          title: 'Distillation Configuration',
-          actions: [
-            IconButton(
-              key: const Key('distillation-discard'),
-              tooltip: 'Discard unsaved changes',
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.undo, size: 18),
-              onPressed: unsaved.isEmpty ? null : state.discardDistillationDraft,
-            ),
-            IconButton(
-              key: const Key('distillation-save'),
-              tooltip: state.keymap.hintBelow('Save as a new custom version', AppShortcut.saveDistillation),
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.save_outlined, size: 18),
-              onPressed: unsaved.isEmpty ? null : () => saveDistillation(context),
-            ),
-          ],
-        ),
+        const PanelHeader(title: 'Distillation Configuration'),
         Expanded(
           child: ListView(
             children: [
@@ -216,11 +198,12 @@ class _VersionBlock extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-              older
+              shown.isStandard
+                  ? 'Standard configurations are read-only.\nEdit the configuration to create a new configuration.'
+                  : older
                   ? 'Read-only: versions never change.'
-                  : shown.isStandard
-                  ? 'Standard versions come with Alembra and never change: Save keeps your edits as a custom version.'
                   : 'Save keeps your edits as the next custom version.',
+              key: const Key('distillation-version-help'),
               style: muted,
             ),
           ),
@@ -230,7 +213,7 @@ class _VersionBlock extends StatelessWidget {
               key: const Key('distillation-unsaved'),
               style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.primary),
             ),
-          // The header's Save and Discard, spelled out where the changes are counted.
+          // Save lives here, where the changes are counted, not in the header.
           if (!older && unsaved > 0)
             Padding(
               padding: const EdgeInsets.only(top: 6),
@@ -238,11 +221,14 @@ class _VersionBlock extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 4,
                 children: [
-                  FilledButton.icon(
-                    key: const Key('distillation-save-button'),
-                    onPressed: problem == null ? () => saveDistillation(context) : null,
-                    icon: const Icon(Icons.save_outlined, size: 16),
-                    label: Text('Save as Custom ${config.nextCustomNumber}'),
+                  Tooltip(
+                    message: state.keymap.hint('Save as a new custom version', AppShortcut.saveDistillation),
+                    child: FilledButton.icon(
+                      key: const Key('distillation-save-button'),
+                      onPressed: problem == null ? () => saveDistillation(context) : null,
+                      icon: const Icon(Icons.save_outlined, size: 16),
+                      label: Text('Save as Custom ${config.nextCustomNumber}'),
+                    ),
                   ),
                   TextButton.icon(
                     key: const Key('distillation-discard-button'),

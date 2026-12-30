@@ -451,9 +451,13 @@ void main() {
     expect(find.textContaining('Standard 1.2 · in use'), findsWidgets);
     expect(find.byKey(const Key('distillation-kind-standard')), findsOneWidget);
 
-    // Save is enabled only by a change.
-    IconButton save() => tester.widget<IconButton>(find.byKey(const Key('distillation-save')));
-    expect(save().onPressed, isNull);
+    // A standard version says it is read-only; Save shows only with a change.
+    expect(
+      find.text('Standard configurations are read-only.\nEdit the configuration to create a new configuration.'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('distillation-save')), findsNothing);
+    expect(find.byKey(const Key('distillation-save-button')), findsNothing);
     await tester.tap(find.byKey(const ValueKey('distillation-row-taskDirective')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('distillation-editor-taskDirective')), findsOneWidget);
@@ -463,13 +467,14 @@ void main() {
     );
     await tester.enterText(find.byKey(const Key('distillation-section-text')), 'Distill in one paragraph.');
     await tester.pump(const Duration(milliseconds: 500));
-    expect(save().onPressed, isNotNull);
+    expect(find.byKey(const Key('distillation-save-button')), findsOneWidget);
     expect(find.byKey(const ValueKey('distillation-unsaved-taskDirective')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('distillation-save')));
+    await tester.tap(find.byKey(const Key('distillation-save-button')));
     await tester.pumpAndSettle();
     expect(find.textContaining('Custom 1 · in use'), findsWidgets);
     expect(find.byKey(const Key('distillation-kind-custom')), findsOneWidget);
     expect(find.byKey(const Key('distillation-use-latest-standard')), findsOneWidget);
+    expect(find.text('Save keeps your edits as the next custom version.'), findsOneWidget);
     expect(
       state.distillationConfig.current.content.texts[DistillationSection.taskDirective],
       'Distill in one paragraph.',
