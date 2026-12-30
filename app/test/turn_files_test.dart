@@ -271,7 +271,7 @@ void main() {
       await state.addPendingFiles([textFile('spec.md', 'The cache holds 100 items.')]);
       state.sendPrompt('How big is the cache?');
       await waitForStreams(state);
-      final request = state.assembledDistillationPrompt(state.config.distillation.latest.content);
+      final request = state.assembledDistillationPrompt(state.config.distillation.current.content);
       expect(request.userMessage, contains('The cache holds 100 items.'));
     });
 

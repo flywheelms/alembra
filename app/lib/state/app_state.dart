@@ -3049,7 +3049,7 @@ class AppState extends ChangeNotifier {
   /// Distillation Configuration's instructions and output budget, and room
   /// for the responses.
   int get distillationContextNeeded {
-    final content = config.distillation.latest.content;
+    final content = config.distillation.current.content;
     final instructions = DistillationRequest.assemble(
       content,
       turnDate: DateTime(2026),
@@ -3072,7 +3072,7 @@ class AppState extends ChangeNotifier {
     final version =
         (turn.requestedTemplateVersion == null ? null : configuration.version(turn.requestedTemplateVersion!)) ??
         (turn.summaryTemplateVersion == null ? null : configuration.version(turn.summaryTemplateVersion!)) ??
-        configuration.latest;
+        configuration.current;
     return version.content;
   }
 
@@ -3144,7 +3144,7 @@ class AppState extends ChangeNotifier {
   /// The configuration version that will distill the next turn, picked above
   /// the Model Roster: null is *Latest* (D69). Kept for this session.
   String? get nextDistillationVersion => switch (_nextDistillationVersion) {
-    final v? when config.distillation.version(v) != null && v != config.distillation.latest.label => v,
+    final v? when config.distillation.version(v) != null && v != config.distillation.current.id => v,
     _ => null,
   };
   String? _nextDistillationVersion;
@@ -3169,8 +3169,23 @@ class AppState extends ChangeNotifier {
   /// null is *Latest* (D69).
   String? distillationVersionPickedFor(Turn turn) {
     if (turn.requestedTemplateVersion case final v?) return v;
-    final used = turn.summaryTemplateVersion;
-    return used == null || used == config.distillation.latest.label ? null : used;
+    final used = distillationVersionId(turn.summaryTemplateVersion);
+    return used == null || used == config.distillation.current.id ? null : used;
+  }
+
+  /// What to know about the version [turn] recorded, or null: this device
+  /// does not have it, or it has the same id with other content, such as a
+  /// custom version saved on two devices at once (D106).
+  String? distillationVersionCaveat(Turn turn) {
+    final id = distillationVersionId(turn.summaryTemplateVersion);
+    if (id == null) return null;
+    final v = config.distillation.version(id);
+    if (v == null) return 'This turn was distilled with ${distillationVersionMissingLabel(id)}.';
+    final used = turn.summaryTemplateFingerprint;
+    if (used != null && used != v.fingerprint) {
+      return 'This turn was distilled with a ${v.label} whose content differs from ${v.label} on this device.';
+    }
+    return null;
   }
 
   /// Picks the configuration version [label] for [turn], or *Latest* when
@@ -3312,7 +3327,7 @@ class AppState extends ChangeNotifier {
     final configuration = config.distillation;
     final version =
         (turn.requestedTemplateVersion == null ? null : configuration.version(turn.requestedTemplateVersion!)) ??
-        configuration.latest;
+        configuration.current;
     final content = version.content;
     final sees = seesImages(model);
     var request = _distillationRequest(turn, content, images: sees);
@@ -3343,7 +3358,8 @@ class AppState extends ChangeNotifier {
     turn
       ..summaryModelId = model.id
       ..summaryGovernance = model.governance
-      ..summaryTemplateVersion = version.label
+      ..summaryTemplateVersion = version.id
+      ..summaryTemplateFingerprint = version.fingerprint
       ..requestedTemplateVersion = null
       ..summaryError = null
       ..summaryTokens = null
@@ -3417,13 +3433,13 @@ class AppState extends ChangeNotifier {
 
   /// An older version is shown, read-only.
   bool get viewingOlderDistillation =>
-      viewedDistillationVersion != null && viewedDistillationVersion != distillationConfig.latest.label;
+      viewedDistillationVersion != null && viewedDistillationVersion != distillationConfig.current.id;
 
   /// What the view shows: an older version, or the draft, or the latest.
   DistillationContent get distillationShown {
     final c = distillationConfig;
     if (viewingOlderDistillation) return c.version(viewedDistillationVersion!)!.content;
-    return c.draft ?? c.latest.content;
+    return c.draft ?? c.current.content;
   }
 
   DistillationContent? get comparedDistillation =>
@@ -3435,7 +3451,7 @@ class AppState extends ChangeNotifier {
     if (draft == null) return const {};
     return {
       for (final s in DistillationSection.values)
-        if (!draft.sameSection(distillationConfig.latest.content, s)) s,
+        if (!draft.sameSection(distillationConfig.current.content, s)) s,
     };
   }
 
@@ -3479,9 +3495,9 @@ class AppState extends ChangeNotifier {
   void editDistillation(void Function(DistillationContent c) change) {
     if (viewingOlderDistillation) return;
     final c = distillationConfig;
-    final draft = (c.draft ?? c.latest.content).copy();
+    final draft = (c.draft ?? c.current.content).copy();
     change(draft);
-    c.draft = draft.sameAs(c.latest.content) ? null : draft;
+    c.draft = draft.sameAs(c.current.content) ? null : draft;
     notifyListeners();
     _saveDistillationDraftSoon();
   }
@@ -3503,14 +3519,14 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
-  /// Saves the draft as a new version: the next minor, or with [major] the
-  /// next major (D69). With [major], the latest is saved again even without
-  /// changes. Returns an error, or null.
-  Future<String?> saveDistillation({bool major = false}) async {
+  /// Saves the draft as the next custom version, which new turns then use
+  /// (D106). Returns an error, or null.
+  Future<String?> saveDistillation() async {
     final c = distillationConfig;
-    if (c.draft == null && !major) return 'Nothing to save.';
+    final draft = c.draft;
+    if (draft == null) return 'Nothing to save.';
     if (distillationSaveProblem case final p?) return p;
-    c.save(c.draft ?? c.latest.content, major: major);
+    c.save(draft);
     viewedDistillationVersion = null;
     _draftSave?.cancel();
     await services.config.save(config);
@@ -3525,12 +3541,13 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Saves an older version's content as the new latest version.
-  Future<void> restoreDistillationVersion(String label) async {
-    final v = distillationConfig.version(label);
-    if (v == null) return;
-    distillationConfig.save(v.content);
+  /// Makes new turns use version [id], or *Standard (latest)* when null
+  /// (D106). An unsaved draft of the version used before is discarded.
+  Future<void> useDistillationVersion(String? id) async {
+    if (id != null && distillationConfig.version(id) == null) return;
+    distillationConfig.use(id);
     viewedDistillationVersion = null;
+    _draftSave?.cancel();
     await services.config.save(config);
     notifyListeners();
   }

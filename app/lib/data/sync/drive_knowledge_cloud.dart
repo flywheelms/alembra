@@ -664,6 +664,7 @@ class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
             'status': turn.summaryStatus.name,
             'modelId': turn.summaryModelId,
             'templateVersion': turn.summaryTemplateVersion,
+            'templateFingerprint': ?turn.summaryTemplateFingerprint,
             'governance': turn.summaryGovernance.name,
             'tokens': ?turn.summaryTokens,
             'promptTokens': ?turn.summaryPromptTokens,

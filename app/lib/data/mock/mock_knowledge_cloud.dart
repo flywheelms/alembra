@@ -211,6 +211,7 @@ class MockKnowledgeCloudService implements KnowledgeCloudService, SampleData {
       ..summaryStatus = turn.summaryStatus
       ..summaryModelId = turn.summaryModelId
       ..summaryTemplateVersion = turn.summaryTemplateVersion
+      ..summaryTemplateFingerprint = turn.summaryTemplateFingerprint
       ..summaryGovernance = turn.summaryGovernance
       ..summaryOutOfDate = turn.summaryOutOfDate;
   });

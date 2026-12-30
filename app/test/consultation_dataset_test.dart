@@ -199,7 +199,9 @@ void main() {
       expect(
         find.descendant(
           of: find.byKey(ValueKey('dataset-turn-${t.id}')),
-          matching: find.text('Distillation · ${state.modelById(t.summaryModelId!)!.name} · Configuration 1.0'),
+          matching: find.text(
+            'Distillation · ${state.modelById(t.summaryModelId!)!.name} · Configuration Standard 1.0',
+          ),
         ),
         findsOneWidget,
       );

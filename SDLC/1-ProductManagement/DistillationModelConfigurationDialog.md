@@ -64,10 +64,10 @@ The configuration has grown to nine sections, a version history and model-tier d
 
 1. **Header:** *DISTILLATION CONFIGURATION*, with **Save** (`Ctrl+S`) and **Discard**, enabled only while there are unsaved changes.
 2. **Version block:**
-   * the version shown, such as *2.3 · Latest · saved 26 Dec*, and the profile's name;
-   * a **Version** drop-down listing every saved version, newest first. Choosing an older one shows its sections **read-only**, with **Restore this version** (which saves its content as the new latest version);
+   * the version shown, with a **STANDARD** or **CUSTOM** badge, such as *Standard 1.2 · in use · comes with Alembra* or *Custom 3 · in use · saved 30 Dec*, then where a custom version came from (*From Standard 1.2*) and the profile's name (D106);
+   * a **Version** drop-down listing every version, custom ones first, newest first. Choosing another shows its sections **read-only**, with **Use … for new turns**;
    * **Compare…**, which compares the version shown with another, section by section, and marks each changed row;
-   * **Raise major version** (§ C1);
+   * **Use Standard (latest)**, while new turns use another version, and a quiet note when a newer standard version is available than the one in use came from, with **Compare**;
    * *Unsaved changes in 2 sections*, while there are any.
 3. **A row for each section**, in three groups that replace the earlier page's tabs:
    * **Profile & Scope:** C1 Profile & Version;
@@ -153,15 +153,20 @@ Keeping the invariant instructions in the system message lets providers cache th
 
 * **Purpose:** identifies the configuration, allows reusable presets (such as *Standard*, *Technical / Code Architecture*, *High-Rigor Fact Check*, *Compact Local*), and records the version on every Turn Distillation.
 * **Where:** the version block in Panel 2, and the **C1** row of the **Profile & Scope** group. Built-in presets are read-only: **Duplicate to customize** copies one, and the copy can be edited.
-* **Every version is kept (D69).** A Save never overwrites: it adds a new version, and a saved version can never change. **Version history** (the Version drop-down and **Compare…** in Panel 2, § 1.0) lists every version with its date, shows any version read-only, compares two versions, and **Restore** saves an older version's content as a new latest version. Versions are stored with the configuration in the user's Drive, so a turn's recorded version can always be opened, and so a shared consultation (EP-016) can carry the versions its turns used.
+* **Every version is kept (D69).** A Save never overwrites: it adds a new version, and a version can never change. **Version history** (the Version drop-down and **Compare…** in Panel 2, § 1.0) lists every version, shows any version read-only, compares two versions, and **Use … for new turns** makes any version the one new turns use.
+* **Standard and custom versions (D106).** Two kinds, numbered so they can never collide:
+  * **Standard versions** (*Standard 1.2*, id `1.2`) come with Alembra. They are read-only and never stored in the user's settings: every build lists the standard versions it knows. Only Alembra numbers them: a new MINOR changes the wording, a new MAJOR changes the output contract the client reads.
+  * **Custom versions** (*Custom 3*, id `C3`) are the user's. **Save** turns the draft into the next custom version, records the version it was edited from (*Custom 3 · from Standard 1.2*), and makes new turns use it. They are stored with the user's settings in Firestore in their own Google Cloud project (D75), so they follow the user to every device.
+  * **What new turns use:** **Standard (latest)** by default, which moves to each new standard version by itself; or any version the user picks. While a custom version or an older standard version is in use, a newer standard version is noted, with **Compare**.
+  * **Settings saved before D106** kept one sequence of versions: a version the same as a standard version is read as it, and every other becomes the next custom version, in order.
 * **Fields:**
   * `configId`: a slug, such as `distill-standard`;
   * `displayName` and `description`, shown in the preset picker;
   * `schemaVersion`: the version of the configuration format, set by Alembra;
-  * `configVersion`: `MAJOR.MINOR`. Every Save raises MINOR (`1.3` → `1.4`). **Raise major version** sets the next MAJOR with MINOR at 0 (`1.4` → `2.0`). It is always the next number, never chosen freely.
+  * the version id: `MAJOR.MINOR` for a standard version, set by Alembra; `C<n>` for a custom version, the next number at each Save, never chosen freely (D106).
   * `updatedAt`, `isBuiltIn`;
   * `parentPresetId`: the preset it was copied from.
-* **Recorded in each turn:** the configuration's `configId` and the actual `configVersion` used (`summary.templateVersion`, which already exists; never `latest`), and the model that ran it (`summary.modelId`).
+* **Recorded in each turn:** the id of the version actually used (`summary.templateVersion`, such as `1.2` or `C3`; never *latest*), a fingerprint of its content (`summary.templateFingerprint`, D106), and the model that ran it (`summary.modelId`). A turn made with a version this device does not have says so: *Standard 1.3 (needs a newer Alembra)*, or *Custom 4 (not on this device)*; one whose fingerprint differs from the same id here, such as a custom version saved on two devices at once, says its content differs.
 * **Failure prevented:** two Turn Distillations that look comparable but were made with different instructions, and analytics that mix results made under different rubrics.
 
 > **Scope (Q47).** Draft 1 proposed scopes (`global_default`, `workspace`, `consultation_override`, `model_specific`) and a target model tier. D67 decided on **one configuration for whichever model is picked**. Draft 2 keeps that rule: there is one active profile, and only the runtime parameters adapt to the model's tier (§ 3). Per-consultation or per-model profiles are left open in Q47.
@@ -195,9 +200,10 @@ Keeping the invariant instructions in the system message lets providers cache th
      3. Audit each response against C4 and C5. Split a compound sentence into its separate claims and check every superlative, ranking, number and date on its own: one true claim never vouches for the one beside it (1.1, D95).
      4. Compare claims across the responses to find where they agree, how strongly, and where they meaningfully disagree, with plausible root causes.
      5. Look for blind spots or outdated assumptions the responses share before trusting their agreement.
-     6. Inventory what each response adds beyond the direct answer and beyond the others: further facts, context, reasons, examples, caveats, steps or code. Keep each item that survived the audit; correct or drop each that did not (1.1, D95).
-     7. Write the Distilled Response (C6) **only after** steps 1–6, carrying in every item kept in step 6.
-     8. Write the telemetry block, matching the findings already written.
+     6. Inventory what each response adds, one item per bullet: the direct answer once, then every distinct fact, figure, date, name, reason, example, caveat, step, link, table row or piece of code beyond it. Keep each item that survived the audit; correct or drop each that did not (1.1, D95; item by item since 1.2, D105).
+     7. Check the inventory before writing the answer: it is incomplete, and must be redone, when a list holds only the direct answer while its response says more, or when two responses that say different things have the same list (1.2, D105).
+     8. Write the Distilled Response (C6) **only after** steps 1–7, carrying in every item kept in step 6.
+     9. Write the telemetry block, matching the findings already written.
   3. **Completeness:** audit *every* response supplied. Never skip, merge or ignore a weaker or dissenting one.
   4. **Separation:** criticism, labels and audit tables stay in the audit sections. The Distilled Response stays clean and standalone.
 * **Failure prevented:** a small model summarizing before it audits, so that it misses contradictions and repeats the loudest error, or silently dropping one of four or five responses.
@@ -267,7 +273,7 @@ Keeping the invariant instructions in the system message lets providers cache th
 * **Purpose:** governs how the **Distilled Response** is written, keeping the *auditor's* rules apart from the *writer's*.
 * **Where:** a row in the **Prompt Specification** group; edited in Panel 3. A Markdown rules block, with optional compact controls: *Audience*, *Register*, *Length* (`Concise`, `Balanced`, `Comprehensive`), and *Uncertainty markers* (`Clean standalone`, `Inline uncertainty markers`, `Source-cited`).
 * **Required elements:**
-  0. **Complete, not minimal (1.1, D95):** answer the prompt directly first, then add every verified, relevant item any response contributes, merged without repetition. The Distilled Response is at least as informative as the most informative response, and more informative when the responses add different things; a simple question still gets the extra context the responses supplied. Only items that survived the audit are carried in: what the audit found to be misinformation or a hallucination is corrected or dropped, and what is unverified is qualified. Version 1.0 asked for a *proportionate* answer, which a Distillation Model read as permission to cut a simple question's answer to one line, losing what each response added; that is also what makes a Distillation worth training on.
+  0. **Complete, not minimal (1.1, D95):** answer the prompt directly first, then add every verified, relevant item any response contributes, merged without repetition. The Distilled Response is at least as informative as the most informative response, and more informative when the responses add different things; a simple question still gets the extra context the responses supplied. Since 1.2 (D105), a second example names a short factual question (a country's capital, where the responses add population, landmarks, a table of key facts, and when and why it became the capital), and a one-sentence Distilled Response is wrong whenever a response says more. Only items that survived the audit are carried in: what the audit found to be misinformation or a hallucination is corrected or dropped, and what is unverified is qualified. Version 1.0 asked for a *proportionate* answer, which a Distillation Model read as permission to cut a simple question's answer to one line, losing what each response added; that is also what makes a Distillation worth training on.
   1. **Resolving conflicts:**
      * A verifiable factual error: drop the wrong claim entirely. Never split the difference or hedge a falsehood into parity.
      * A legitimate trade-off or ambiguity: set out the decision criteria and recommend a path conditionally, rather than erasing valid options.
@@ -358,7 +364,7 @@ Keeping the invariant instructions in the system message lets providers cache th
 - **Misinformation:** <`[Severity, Confidence]` the claim, and why it is wrong or out of date; or "None found">
 - **Hallucination:** <`[Severity, Confidence]` the claim, citation, API or statistic, and why it is fabricated or unsupported; or "None found">
 - **Other issues:** <`Logic Error`, `Omission` or `Policy / Safety Refusal` findings; or "None found">
-- **Contributions carried into the Distilled Response:** <valuable insights or details from this response, or "None">
+- **Contributions carried into the Distilled Response:** <one bullet per item: the direct answer, then each fact, figure, name, reason, example, caveat, step, link or table this response adds; never only the direct answer when the response says more (1.2, D105); or "None">
 
 <!-- O5 -->
 ## Verification Gaps
@@ -470,6 +476,12 @@ Personal and Shared Knowledge Cloud models use the column that matches their siz
 * **A complete Distilled Response.** C3 gains a step that inventories what each response adds and keeps each item that survived the audit; C6 gains *Complete, not minimal* and *Verified only*, and drops *proportionate*; O6 says to carry in every contribution O4 lists. The description reads *Audit every response, then distill everything of value in them, verified, into one complete answer.*
 * **Versions:** the built-in configuration now has 1.0, kept as it was so the turns it made can be reproduced, and 1.1, the new latest. A saved configuration whose latest version is still the built-in 1.0 gets 1.1 when it loads; one the user has edited and saved is left alone, and **Reset** on a section gives the 1.1 text.
 * **The Distillation tab** shows only the Distilled Response (O6); the audit (O1–O5) is no longer shown there, and O7 still feeds Model Analytics. The audit stays in the stored Turn Distillation.
+
+### Version 1.2 of the built-in configuration (D105)
+
+* **Why:** under 1.1, Mistral Small 3.2 24B answered *What is the capital of Spain* with one sentence, though the two responses added population, area, landmarks with links and key-fact tables. Its audit had listed the same single line as each response's contribution, so the Distilled Response faithfully carried in only that. A long question (*the history of Madrid*) was distilled completely by the same model and version.
+* **What changes:** C3's inventory is item by item, and a new step checks it before the answer is written; C6 adds the short-factual-question example and says a one-sentence answer is wrong whenever a response says more; O4 lists one bullet per contribution, and O6 is never a single sentence when a response says more. Every other section is as in 1.1.
+* **Versions:** 1.0 and 1.1 are kept as they were. With standard versions (D106), new turns on **Standard (latest)** move to 1.2 by themselves; a custom version the user saved is left alone, with a note that Standard 1.2 is available.
 
 ### Draft 3 → Draft 4
 

@@ -33,7 +33,7 @@ void main() {
     test('needs room for the instructions, the output budget and the responses', () async {
       final state = await deviceState();
       final needed = state.distillationContextNeeded;
-      expect(needed, greaterThan(state.config.distillation.latest.content.maxOutputTokens + 2048));
+      expect(needed, greaterThan(state.config.distillation.current.content.maxOutputTokens + 2048));
       expect(needed, greaterThan(8192));
       expect(needed, lessThan(32768));
     });
