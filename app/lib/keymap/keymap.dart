@@ -178,10 +178,13 @@ enum AppShortcut {
     category: ShortcutCategory.consultation,
     action: 'New conversation',
     description: 'Start a new conversation in the Consultation view.',
-    defaultKeys: ['ctrl+n'],
+    // Chrome keeps Ctrl+N for a new window. Ctrl+Alt+N is VS Code for the
+    // Web's key for the same command, and reaches the app in a browser tab.
+    defaultKeys: ['ctrl+n', 'ctrl+alt+n'],
     command: 'workbench.action.files.newUntitledFile',
     vsCodeAction: 'New Untitled Text File',
     browserMayCapture: true,
+    browserKeeps: ['ctrl+n'],
   ),
   sendPrompt(
     category: ShortcutCategory.consultation,
