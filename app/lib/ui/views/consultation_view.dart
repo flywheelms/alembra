@@ -35,12 +35,134 @@ import 'add_on_device_model.dart' show showAddOnDeviceModel;
 class ConversationTree extends StatefulWidget {
   const ConversationTree({super.key});
 
+  /// The list's focus node while the tree is shown: focusing Panel 2 from
+  /// the keyboard lands on it, so the arrow keys work at once.
+  static FocusNode? get listFocus => _ConversationTreeState._shown?._listFocus;
+
   @override
   State<ConversationTree> createState() => _ConversationTreeState();
 }
 
 class _ConversationTreeState extends State<ConversationTree> {
   final _collapsed = <String>{};
+
+  static _ConversationTreeState? _shown;
+
+  /// Takes the arrow keys: Up and Down move the focus through the rows
+  /// shown, opening a turn in Panel 3 and leaving Panel 3 as it is on a
+  /// consultation (Down onto an expanded one goes on to its first turn); Left collapses the focused row's consultation, Right
+  /// expands it, and Enter or Space opens the row.
+  final _listFocus = FocusNode(debugLabel: 'consultation-list');
+
+  /// The row with the keyboard focus: `c:<consultation>` or
+  /// `t:<consultation>:<turn>`. Null follows the selection.
+  String? _cursor;
+
+  final _rowKeys = <String, GlobalKey>{};
+
+  GlobalKey _rowKey(String row) => _rowKeys.putIfAbsent(row, GlobalKey.new);
+
+  @override
+  void initState() {
+    super.initState();
+    _shown = this;
+  }
+
+  @override
+  void dispose() {
+    if (_shown == this) _shown = null;
+    _listFocus.dispose();
+    super.dispose();
+  }
+
+  /// The rows shown, in order: each consultation, then its turns unless
+  /// it is collapsed.
+  List<String> _rows(List<Conversation> shown) => [
+    for (final c in shown) ...[
+      'c:${c.id}',
+      if (!_collapsed.contains(c.id))
+        for (final t in c.turns) 't:${c.id}:${t.id}',
+    ],
+  ];
+
+  /// The focused row: [_cursor] while it is shown, otherwise the selected
+  /// turn, its consultation, or the first row.
+  String? _focusedRow(AppState state, List<String> rows) {
+    if (rows.contains(_cursor)) return _cursor;
+    final c = state.selectedConversationId;
+    final turn = 't:$c:${state.selectedTurnId}';
+    if (rows.contains(turn)) return turn;
+    if (rows.contains('c:$c')) return 'c:$c';
+    return rows.firstOrNull;
+  }
+
+  static String _consultationOf(String row) => row.split(':')[1];
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event, AppState state, List<Conversation> shown) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) return KeyEventResult.ignored;
+    final keys = HardwareKeyboard.instance;
+    if (keys.isControlPressed || keys.isAltPressed || keys.isMetaPressed || keys.isShiftPressed) {
+      return KeyEventResult.ignored;
+    }
+    final rows = _rows(shown);
+    final row = _focusedRow(state, rows);
+    if (row == null) return KeyEventResult.ignored;
+    final i = rows.indexOf(row);
+    final cid = _consultationOf(row);
+    // Scrolls just enough to show the row: down to its end, up to its start.
+    // Moving onto a turn opens it in Panel 3; onto a consultation, Panel 3
+    // keeps what it shows.
+    void focus(String r, {bool down = false, bool open = true}) {
+      setState(() => _cursor = r);
+      final to = r.split(':');
+      if (open && to.first == 't') state.selectTurn(to[1], to[2]);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final context = _rowKeys[r]?.currentContext;
+        if (context == null || !context.mounted) return;
+        Scrollable.ensureVisible(
+          context,
+          alignmentPolicy: down
+              ? ScrollPositionAlignmentPolicy.keepVisibleAtEnd
+              : ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+        );
+      });
+    }
+
+    switch (event.logicalKey) {
+      case LogicalKeyboardKey.arrowUp:
+        if (i > 0) focus(rows[i - 1]);
+      case LogicalKeyboardKey.arrowDown:
+        if (i < rows.length - 1) {
+          // Down onto an expanded consultation goes on to its first turn.
+          final next = rows[i + 1];
+          final skip =
+              next.startsWith('c:') && i + 2 < rows.length && rows[i + 2].startsWith('t:${_consultationOf(next)}:');
+          focus(skip ? rows[i + 2] : next, down: true);
+        }
+      case LogicalKeyboardKey.arrowLeft:
+        setState(() => _collapsed.add(cid));
+        focus('c:$cid', open: false);
+      case LogicalKeyboardKey.arrowRight:
+        setState(() => _collapsed.remove(cid));
+      case LogicalKeyboardKey.enter || LogicalKeyboardKey.numpadEnter || LogicalKeyboardKey.space:
+        final parts = row.split(':');
+        parts.first == 't' ? state.selectTurn(cid, parts[2]) : state.selectConversation(cid);
+      default:
+        return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
+
+  /// A click puts the keyboard focus on the row clicked.
+  void _focusRow(String row) {
+    setState(() => _cursor = row);
+    _listFocus.requestFocus();
+  }
+
+  /// The keyboard focus ring, on the focused row while the list has focus.
+  BoxDecoration? _ring(String row, String? focused) => _listFocus.hasFocus && row == focused
+      ? BoxDecoration(border: Border.all(color: Theme.of(context).colorScheme.primary))
+      : null;
 
   static const _icons = {
     CollaborationTab.active: Icons.forum_outlined,
@@ -75,105 +197,120 @@ class _ConversationTreeState extends State<ConversationTree> {
 
   /// One consultation in the list: its row, then its turns unless collapsed.
   /// In Pinned, a handle at the row's start drags it to another place.
-  Widget _item(AppState state, Conversation c, int index, {bool reorderable = false}) => Column(
+  Widget _item(AppState state, Conversation c, int index, String? focused, {bool reorderable = false}) => Column(
     key: ValueKey('consultation-${c.id}'),
     crossAxisAlignment: CrossAxisAlignment.stretch,
     mainAxisSize: MainAxisSize.min,
     children: [
-      Row(
-        key: ValueKey('consultation-row-${c.id}'),
-        children: [
-          if (reorderable)
-            ReorderableDragStartListener(
-              index: index,
-              child: Tooltip(
-                message: 'Drag to reorder',
-                child: MouseRegion(
-                  cursor: SystemMouseCursors.grab,
-                  child: Padding(
-                    key: Key('drag-${c.id}'),
-                    padding: const EdgeInsets.only(left: 4),
-                    child: const Icon(Icons.drag_indicator, size: 16),
+      Container(
+        key: _rowKey('c:${c.id}'),
+        decoration: _ring('c:${c.id}', focused),
+        child: Row(
+          key: ValueKey('consultation-row-${c.id}'),
+          children: [
+            if (reorderable)
+              ReorderableDragStartListener(
+                index: index,
+                child: Tooltip(
+                  message: 'Drag to reorder',
+                  child: MouseRegion(
+                    cursor: SystemMouseCursors.grab,
+                    child: Padding(
+                      key: Key('drag-${c.id}'),
+                      padding: const EdgeInsets.only(left: 4),
+                      child: const Icon(Icons.drag_indicator, size: 16),
+                    ),
+                  ),
+                ),
+              ),
+            Expanded(
+              child: InkWell(
+                onTap: () {
+                  setState(() => _collapsed.contains(c.id) ? _collapsed.remove(c.id) : _collapsed.add(c.id));
+                  _focusRow('c:${c.id}');
+                },
+                onDoubleTap: () => state.selectConversation(c.id),
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 6, right: 2, top: 2, bottom: 2),
+                  child: Row(
+                    children: [
+                      Icon(_collapsed.contains(c.id) ? Icons.chevron_right : Icons.expand_more, size: 18),
+                      const Icon(Icons.forum_outlined, size: 16),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          c.displayTitle,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontWeight: c.id == state.selectedConversationId ? FontWeight.w600 : FontWeight.normal,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
             ),
-          Expanded(
-            child: InkWell(
-              onTap: () => setState(() => _collapsed.contains(c.id) ? _collapsed.remove(c.id) : _collapsed.add(c.id)),
-              onDoubleTap: () => state.selectConversation(c.id),
-              child: Padding(
-                padding: const EdgeInsets.only(left: 6, right: 2, top: 2, bottom: 2),
-                child: Row(
-                  children: [
-                    Icon(_collapsed.contains(c.id) ? Icons.chevron_right : Icons.expand_more, size: 18),
-                    const Icon(Icons.forum_outlined, size: 16),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        c.displayTitle,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontWeight: c.id == state.selectedConversationId ? FontWeight.w600 : FontWeight.normal,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+            if (c.pinnedOrder != null || state.canPinOrArchive(c))
+              c.pinnedOrder == null
+                  ? _action('pin-${c.id}', 'Pin', Icons.push_pin_outlined, () => state.togglePin(c.id))
+                  : _action('unpin-${c.id}', 'Unpin', Icons.push_pin, () => state.togglePin(c.id)),
+            // Right of the pin: Share passes on the whole consultation, not one
+            // turn, so it sits on the consultation's row (D99).
+            if (c.turns.isNotEmpty)
+              _action(
+                'share-${c.id}',
+                'Share this consultation',
+                Icons.share_outlined,
+                () => showShareConsultation(context),
               ),
-            ),
-          ),
-          if (c.pinnedOrder != null || state.canPinOrArchive(c))
-            c.pinnedOrder == null
-                ? _action('pin-${c.id}', 'Pin', Icons.push_pin_outlined, () => state.togglePin(c.id))
-                : _action('unpin-${c.id}', 'Unpin', Icons.push_pin, () => state.togglePin(c.id)),
-          // Right of the pin: Share passes on the whole consultation, not one
-          // turn, so it sits on the consultation's row (D99).
-          if (c.turns.isNotEmpty)
-            _action(
-              'share-${c.id}',
-              'Share this consultation',
-              Icons.share_outlined,
-              () => showShareConsultation(context),
-            ),
-          // Then its dataset, to review it and edit its tags (D79, D100). The
-          // same glyph as the Dataset view's.
-          if (c.turns.isNotEmpty)
-            _action(
-              'dataset-${c.id}',
-              'Review this consultation\'s dataset and tags',
-              Icons.dataset_outlined,
-              () => state.openDatasetFor(c.id),
-            ),
-          // Right of the pin; archived ones have it after Restore.
-          if (!c.isArchived) _action('delete-${c.id}', 'Delete', Icons.delete_outline, () => _confirmDelete(state, c)),
-          if (state.canPinOrArchive(c))
-            _action('archive-${c.id}', 'Archive', Icons.archive_outlined, () => state.archiveConsultation(c.id))
-          else if (c.isArchived) ...[
-            _action('restore-${c.id}', 'Restore', Icons.unarchive_outlined, () => state.restoreConsultation(c.id)),
-            _action('delete-${c.id}', 'Delete', Icons.delete_outline, () => _confirmDelete(state, c)),
+            // Then its dataset, to review it and edit its tags (D79, D100). The
+            // same glyph as the Dataset view's.
+            if (c.turns.isNotEmpty)
+              _action(
+                'dataset-${c.id}',
+                'Review this consultation\'s dataset and tags',
+                Icons.dataset_outlined,
+                () => state.openDatasetFor(c.id),
+              ),
+            // Right of the pin; archived ones have it after Restore.
+            if (!c.isArchived)
+              _action('delete-${c.id}', 'Delete', Icons.delete_outline, () => _confirmDelete(state, c)),
+            if (state.canPinOrArchive(c))
+              _action('archive-${c.id}', 'Archive', Icons.archive_outlined, () => state.archiveConsultation(c.id))
+            else if (c.isArchived) ...[
+              _action('restore-${c.id}', 'Restore', Icons.unarchive_outlined, () => state.restoreConsultation(c.id)),
+              _action('delete-${c.id}', 'Delete', Icons.delete_outline, () => _confirmDelete(state, c)),
+            ],
+            const SizedBox(width: 2),
           ],
-          const SizedBox(width: 2),
-        ],
+        ),
       ),
       if (!_collapsed.contains(c.id))
         for (final t in c.turns)
-          ListTile(
-            dense: true,
-            selected: t.id == state.selectedTurnId,
-            contentPadding: const EdgeInsets.only(left: 40, right: 10),
-            title: Text(t.prompt, maxLines: 2, overflow: TextOverflow.ellipsis),
-            subtitle: Text(
-              [
-                countOf(t.responses.length, 'response'),
-                if (t.refinement != null) 'refined',
-                formatAgo(t.createdAt),
-              ].join(' · '),
+          Container(
+            key: _rowKey('t:${c.id}:${t.id}'),
+            decoration: _ring('t:${c.id}:${t.id}', focused),
+            child: ListTile(
+              dense: true,
+              selected: t.id == state.selectedTurnId,
+              contentPadding: const EdgeInsets.only(left: 40, right: 10),
+              title: Text(t.prompt, maxLines: 2, overflow: TextOverflow.ellipsis),
+              subtitle: Text(
+                [
+                  countOf(t.responses.length, 'response'),
+                  if (t.refinement != null) 'refined',
+                  formatAgo(t.createdAt),
+                ].join(' · '),
+              ),
+              trailing: t.refinement != null
+                  ? const Tooltip(message: 'Refinement saved', child: RefinementIcon(size: 16, saved: true))
+                  : null,
+              onTap: () {
+                state.selectTurn(c.id, t.id);
+                _focusRow('t:${c.id}:${t.id}');
+              },
             ),
-            trailing: t.refinement != null
-                ? const Tooltip(message: 'Refinement saved', child: RefinementIcon(size: 16, saved: true))
-                : null,
-            onTap: () => state.selectTurn(c.id, t.id),
           ),
       if (!_collapsed.contains(c.id) && c.turns.isEmpty)
         const Padding(
@@ -188,6 +325,7 @@ class _ConversationTreeState extends State<ConversationTree> {
     final state = AppScope.of(context);
     final tab = state.collaborationTab;
     final shown = state.consultationsIn(tab);
+    final focused = _focusedRow(state, _rows(shown));
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -214,31 +352,36 @@ class _ConversationTreeState extends State<ConversationTree> {
                 ],
               ),
               Expanded(
-                child: shown.isEmpty
-                    ? Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text(
-                          switch ((tab, state.keymap.first(AppShortcut.newConversation))) {
-                            // Names the key, following the user's own keymap.
-                            (CollaborationTab.active, final key?) =>
-                              'No consultations yet. Start one with the button above or ${key.label}.',
-                            _ => _empty[tab]!,
-                          },
-                          key: const Key('collaboration-empty'),
-                          style: const TextStyle(fontStyle: FontStyle.italic),
-                        ),
-                      )
-                    : tab == CollaborationTab.pinned
-                    // Only Pinned can be reordered, by the handle at each
-                    // row's start; Active and Archived follow the last turn.
-                    ? ReorderableListView.builder(
-                        key: const Key('pinned-list'),
-                        buildDefaultDragHandles: false,
-                        itemCount: shown.length,
-                        onReorderItem: state.reorderPinned,
-                        itemBuilder: (context, i) => _item(state, shown[i], i, reorderable: true),
-                      )
-                    : ListView(children: [for (final (i, c) in shown.indexed) _item(state, c, i)]),
+                child: Focus(
+                  focusNode: _listFocus,
+                  onFocusChange: (_) => setState(() {}),
+                  onKeyEvent: (node, event) => _onKey(node, event, state, shown),
+                  child: shown.isEmpty
+                      ? Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text(
+                            switch ((tab, state.keymap.first(AppShortcut.newConversation))) {
+                              // Names the key, following the user's own keymap.
+                              (CollaborationTab.active, final key?) =>
+                                'No consultations yet. Start one with the button above or ${key.label}.',
+                              _ => _empty[tab]!,
+                            },
+                            key: const Key('collaboration-empty'),
+                            style: const TextStyle(fontStyle: FontStyle.italic),
+                          ),
+                        )
+                      : tab == CollaborationTab.pinned
+                      // Only Pinned can be reordered, by the handle at each
+                      // row's start; Active and Archived follow the last turn.
+                      ? ReorderableListView.builder(
+                          key: const Key('pinned-list'),
+                          buildDefaultDragHandles: false,
+                          itemCount: shown.length,
+                          onReorderItem: state.reorderPinned,
+                          itemBuilder: (context, i) => _item(state, shown[i], i, focused, reorderable: true),
+                        )
+                      : ListView(children: [for (final (i, c) in shown.indexed) _item(state, c, i, focused)]),
+                ),
               ),
             ],
           ),
