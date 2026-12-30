@@ -3431,7 +3431,8 @@ class AppState extends ChangeNotifier {
   /// Panel 3 shows the assembled prompt in place of a section.
   bool assembledPromptOpen = false;
 
-  /// The saved version shown read-only, or null for the latest with its draft.
+  /// The version chosen to be shown, or null for the default. While there
+  /// is a draft, the version it edits is shown instead.
   String? viewedDistillationVersion;
 
   /// The version the sections are compared with, or null.
@@ -3439,32 +3440,35 @@ class AppState extends ChangeNotifier {
 
   DistillationConfiguration get distillationConfig => config.distillation;
 
-  /// An older version is shown, read-only.
-  bool get viewingOlderDistillation =>
-      viewedDistillationVersion != null && viewedDistillationVersion != distillationConfig.current.id;
-
-  /// What the view shows: an older version, or the draft, or the latest.
-  DistillationContent get distillationShown {
+  /// The saved version the view shows and edits: the one the draft edits,
+  /// else the one chosen, else the default. Any version can be edited; Save
+  /// makes the next custom version from it.
+  DistillationVersion get distillationShownVersion {
     final c = distillationConfig;
-    if (viewingOlderDistillation) return c.version(viewedDistillationVersion!)!.content;
-    return c.draft ?? c.current.content;
+    if (c.draft != null) return c.editing;
+    return (viewedDistillationVersion == null ? null : c.version(viewedDistillationVersion!)) ?? c.current;
   }
+
+  /// What the view shows: the draft, or the version shown.
+  DistillationContent get distillationShown => distillationConfig.draft ?? distillationShownVersion.content;
 
   DistillationContent? get comparedDistillation =>
       comparedDistillationVersion == null ? null : distillationConfig.version(comparedDistillationVersion!)?.content;
 
   /// The sections with unsaved changes.
   Set<DistillationSection> get unsavedDistillationSections {
-    final draft = distillationConfig.draft;
+    final c = distillationConfig;
+    final draft = c.draft;
     if (draft == null) return const {};
     return {
       for (final s in DistillationSection.values)
-        if (!draft.sameSection(distillationConfig.current.content, s)) s,
+        if (!draft.sameSection(c.editing.content, s)) s,
     };
   }
 
   /// Opens the Distillation Configuration view, at [version] when given
-  /// (such as the version a turn used) and at [section].
+  /// (such as the version a turn used) and at [section]. Unsaved changes keep
+  /// the version they edit in view.
   void openDistillationConfiguration({String? version, DistillationSection? section}) {
     view = AppView.distillation;
     sidePanelVisible = true;
@@ -3487,10 +3491,18 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Shows saved version [label] (read-only unless it is the latest), or the
-  /// latest when null.
-  void viewDistillationVersion(String? label) {
-    viewedDistillationVersion = label;
+  /// Shows version [id] to read and edit, or the default when null. Unsaved
+  /// changes to another version are discarded (the view asks first).
+  void viewDistillationVersion(String? id) {
+    final c = distillationConfig;
+    if (c.draft != null && (id ?? c.current.id) != c.editing.id) {
+      c
+        ..draft = null
+        ..draftOf = null;
+      _draftSave?.cancel();
+      unawaited(services.config.save(config));
+    }
+    viewedDistillationVersion = id;
     notifyListeners();
   }
 
@@ -3499,13 +3511,17 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Edits the draft. Nothing changes while an older version is shown.
+  /// Edits the draft of the version shown.
   void editDistillation(void Function(DistillationContent c) change) {
-    if (viewingOlderDistillation) return;
     final c = distillationConfig;
-    final draft = (c.draft ?? c.current.content).copy();
+    final base = distillationShownVersion;
+    final draft = (c.draft ?? base.content).copy();
     change(draft);
-    c.draft = draft.sameAs(c.current.content) ? null : draft;
+    final same = draft.sameAs(base.content);
+    c
+      ..draft = same ? null : draft
+      ..draftOf = same ? null : base.id;
+    viewedDistillationVersion = base.id;
     notifyListeners();
     _saveDistillationDraftSoon();
   }
@@ -3527,15 +3543,16 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
-  /// Saves the draft as the next custom version, which new turns then use
-  /// (D106). Returns an error, or null.
+  /// Saves the draft as the next custom version, edited from the version
+  /// shown, and shows it; new turns keep their default (D106). Returns an
+  /// error, or null.
   Future<String?> saveDistillation() async {
     final c = distillationConfig;
     final draft = c.draft;
     if (draft == null) return 'Nothing to save.';
     if (distillationSaveProblem case final p?) return p;
-    c.save(draft);
-    viewedDistillationVersion = null;
+    final v = c.save(draft);
+    viewedDistillationVersion = v.id;
     _draftSave?.cancel();
     await services.config.save(config);
     notifyListeners();
@@ -3543,16 +3560,15 @@ class AppState extends ChangeNotifier {
   }
 
   void discardDistillationDraft() {
-    distillationConfig.draft = null;
+    final c = distillationConfig;
+    viewedDistillationVersion = c.editing.id;
+    c
+      ..draft = null
+      ..draftOf = null;
     _draftSave?.cancel();
     unawaited(services.config.save(config));
     notifyListeners();
   }
-
-  /// The saved version the view shows: the version viewed, else the one new
-  /// turns use (without its draft).
-  DistillationVersion get distillationShownVersion =>
-      viewingOlderDistillation ? distillationConfig.version(viewedDistillationVersion!)! : distillationConfig.current;
 
   /// Imports a shared configuration [file] (D108) as the next custom version
   /// and shows it; new turns keep their version until the user picks it.
@@ -3573,12 +3589,13 @@ class AppState extends ChangeNotifier {
   }
 
   /// Makes new turns use version [id], or *Standard (latest)* when null
-  /// (D106). An unsaved draft of the version used before is discarded.
+  /// (D106), and shows it unless there are unsaved changes, which keep the
+  /// version they edit.
   Future<void> useDistillationVersion(String? id) async {
-    if (id != null && distillationConfig.version(id) == null) return;
-    distillationConfig.use(id);
-    viewedDistillationVersion = null;
-    _draftSave?.cancel();
+    final c = distillationConfig;
+    if (id != null && c.version(id) == null) return;
+    c.use(id);
+    if (c.draft == null) viewedDistillationVersion = null;
     await services.config.save(config);
     notifyListeners();
   }

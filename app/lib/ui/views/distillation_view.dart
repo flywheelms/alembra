@@ -13,7 +13,8 @@ import '../widgets/common.dart';
 
 const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-String _day(DateTime t) => '${t.day} ${_months[t.month - 1]}';
+/// Such as *30Dec2026*.
+String _day(DateTime t) => '${t.day}${_months[t.month - 1]}${t.year}';
 
 // ── Panel 2: the version and the sections ──────────────────────────────────
 
@@ -140,6 +141,8 @@ class _DistillationListState extends State<DistillationList> {
         Expanded(
           child: ListView(
             children: [
+              const _DefaultPicker(),
+              const Divider(height: 1),
               const _VersionBlock(),
               Focus(
                 key: const Key('distillation-list-focus'),
@@ -192,7 +195,12 @@ Future<void> saveDistillation(BuildContext context) async {
   final state = AppScope.of(context);
   final error = await state.saveDistillation();
   if (!context.mounted) return;
-  showMockSnack(context, error ?? 'Saved ${state.distillationConfig.current.describedAs}; new turns use it.');
+  showMockSnack(
+    context,
+    error ??
+        'Saved ${state.distillationShownVersion.describedAs}. '
+            'To use it for new turns, pick it in Default for new turns.',
+  );
 }
 
 class _VersionBlock extends StatelessWidget {
@@ -204,8 +212,7 @@ class _VersionBlock extends StatelessWidget {
     final theme = Theme.of(context);
     final config = state.distillationConfig;
     final current = config.current;
-    final older = state.viewingOlderDistillation;
-    final shown = older ? config.version(state.viewedDistillationVersion!)! : current;
+    final shown = state.distillationShownVersion;
     final unsaved = state.unsavedDistillationSections.length;
     final problem = state.distillationSaveProblem;
     final newer = config.newerStandard;
@@ -216,7 +223,7 @@ class _VersionBlock extends StatelessWidget {
           DropdownMenuItem(
             key: ValueKey('$keyPrefix-${v.id}'),
             value: v.id,
-            child: Text([v.describedAs, if (v.id == current.id) 'in use'].join(' · '), overflow: TextOverflow.ellipsis),
+            child: Text(v.describedAs, overflow: TextOverflow.ellipsis),
           ),
     ];
     return Container(
@@ -235,11 +242,7 @@ class _VersionBlock extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  [
-                    shown.label,
-                    if (shown.id == current.id) 'in use',
-                    if (!shown.isStandard) 'saved ${_day(shown.savedAt)}',
-                  ].join(' · '),
+                  [shown.label, if (!shown.isStandard) 'saved ${_day(shown.savedAt)}'].join(' · '),
                   key: const Key('distillation-version-label'),
                   style: theme.textTheme.titleSmall,
                   overflow: TextOverflow.ellipsis,
@@ -266,15 +269,9 @@ class _VersionBlock extends StatelessWidget {
                   key: const Key('distillation-version-picker'),
                   isExpanded: true,
                   isDense: true,
-                  value: older ? shown.id : null,
-                  items: [
-                    DropdownMenuItem(
-                      value: null,
-                      child: Text('${current.label} · in use', overflow: TextOverflow.ellipsis),
-                    ),
-                    ...versionItems('distillation-version', skip: current.id),
-                  ],
-                  onChanged: state.viewDistillationVersion,
+                  value: shown.id,
+                  items: versionItems('distillation-version'),
+                  onChanged: (id) => _changeShownVersion(context, id),
                 ),
               ),
             ],
@@ -292,7 +289,7 @@ class _VersionBlock extends StatelessWidget {
                   hint: const Text('With another version…'),
                   items: [
                     const DropdownMenuItem(value: null, child: Text('Not comparing')),
-                    ...versionItems('distillation-compare', skip: older || config.draft == null ? shown.id : null),
+                    ...versionItems('distillation-compare', skip: config.draft == null ? shown.id : null),
                   ],
                   onChanged: state.compareDistillationWith,
                 ),
@@ -300,21 +297,7 @@ class _VersionBlock extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          if (older)
-            FilledButton.tonalIcon(
-              key: const Key('distillation-use'),
-              onPressed: () => state.useDistillationVersion(shown.id),
-              icon: const Icon(Icons.check, size: 16),
-              label: Text('Use ${shown.label} for new turns'),
-            )
-          else if (!config.followsLatestStandard)
-            TextButton.icon(
-              key: const Key('distillation-use-latest-standard'),
-              onPressed: () => state.useDistillationVersion(null),
-              icon: const Icon(Icons.update, size: 16),
-              label: Text('Use Standard (latest) · ${config.latestStandard.id}'),
-            ),
-          if (newer != null && !older)
+          if (newer != null && shown.id == current.id)
             Padding(
               key: const Key('distillation-newer-standard'),
               padding: const EdgeInsets.only(top: 4),
@@ -340,21 +323,19 @@ class _VersionBlock extends StatelessWidget {
             child: Text(
               shown.isStandard
                   ? 'Standard configurations are read-only.\nEdit the configuration to create a new configuration.'
-                  : older
-                  ? 'Read-only: versions never change.'
                   : 'Save keeps your edits as the next custom version.',
               key: const Key('distillation-version-help'),
               style: muted,
             ),
           ),
-          if (!older && unsaved > 0)
+          if (unsaved > 0)
             Text(
               'Unsaved changes in ${countOf(unsaved, 'section')}',
               key: const Key('distillation-unsaved'),
               style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.primary),
             ),
           // Save lives here, where the changes are counted, not in the header.
-          if (!older && unsaved > 0)
+          if (unsaved > 0)
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Wrap(
@@ -379,7 +360,7 @@ class _VersionBlock extends StatelessWidget {
                 ],
               ),
             ),
-          if (!older && problem != null)
+          if (problem != null)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Row(
@@ -395,6 +376,92 @@ class _VersionBlock extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The version new turns use, at the top of Panel 2 where it is always seen,
+/// and changed in one pick: *Standard (latest)*, which follows each new
+/// standard version, or any other version. Below it, the version block edits.
+class _DefaultPicker extends StatelessWidget {
+  const _DefaultPicker();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final theme = Theme.of(context);
+    final config = state.distillationConfig;
+    final latest = config.latestStandard;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'DEFAULT FOR NEW TURNS',
+            style: theme.textTheme.labelSmall?.copyWith(letterSpacing: 0.8, color: theme.colorScheme.onSurfaceVariant),
+          ),
+          DropdownButton<String?>(
+            key: const Key('distillation-default-picker'),
+            isExpanded: true,
+            // A version pinned to the latest standard shows as Standard (latest).
+            value: config.pinned == latest.id ? null : config.pinned,
+            style: theme.textTheme.titleSmall,
+            items: [
+              DropdownMenuItem(
+                key: const ValueKey('distillation-default-latest'),
+                value: null,
+                child: Text('Standard (latest) · ${latest.id}', overflow: TextOverflow.ellipsis),
+              ),
+              for (final v in [...config.customs.reversed, ...config.standards.reversed])
+                if (v.id != latest.id)
+                  DropdownMenuItem(
+                    key: ValueKey('distillation-default-${v.id}'),
+                    value: v.id,
+                    child: Text(v.describedAs, overflow: TextOverflow.ellipsis),
+                  ),
+            ],
+            onChanged: (id) => _changeDefault(context, id),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Makes [id] the default for new turns, or *Standard (latest)* when null.
+/// Unsaved changes keep the version they edit.
+Future<void> _changeDefault(BuildContext context, String? id) async {
+  final state = AppScope.of(context);
+  if (id == state.distillationConfig.pinned) return;
+  await state.useDistillationVersion(id);
+}
+
+/// Shows version [id] to read and edit. Unsaved changes to the version shown
+/// are discarded, after asking.
+Future<void> _changeShownVersion(BuildContext context, String? id) async {
+  final state = AppScope.of(context);
+  if (id == null || id == state.distillationShownVersion.id) return;
+  final unsaved = state.unsavedDistillationSections.length;
+  if (unsaved > 0) {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Open ${distillationVersionTitle(id)}?'),
+        content: Text(
+          'The unsaved changes in ${countOf(unsaved, 'section')} are lost. Save them first to keep them as a custom version.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep editing')),
+          FilledButton(
+            key: const Key('distillation-version-confirm'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Discard and open'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+  }
+  state.viewDistillationVersion(id);
 }
 
 /// Labeled buttons small enough for Panel 2's header.
@@ -582,7 +649,6 @@ class DistillationDetail extends StatelessWidget {
     final state = AppScope.of(context);
     if (state.assembledPromptOpen) return const _AssembledPrompt();
     final s = state.distillationSection;
-    final older = state.viewingOlderDistillation;
     final shown = state.distillationShown;
     final theme = Theme.of(context);
     final compared = state.comparedDistillation;
@@ -601,16 +667,15 @@ class DistillationDetail extends StatelessWidget {
               style: theme.textTheme.labelMedium?.copyWith(letterSpacing: 0.8, fontWeight: FontWeight.w600),
             ),
           ),
-          subtitle: older ? 'Read-only: ${distillationVersionTitle(state.viewedDistillationVersion)}' : null,
+          subtitle: state.distillationShownVersion.label,
           actions: [
-            if (!older)
-              TextButton(
-                key: const Key('distillation-reset-section'),
-                onPressed: shown.sameSection(DistillationContent(), s)
-                    ? null
-                    : () => state.editDistillation((c) => c.resetSection(s)),
-                child: const Text('Reset section to default'),
-              ),
+            TextButton(
+              key: const Key('distillation-reset-section'),
+              onPressed: shown.sameSection(DistillationContent(), s)
+                  ? null
+                  : () => state.editDistillation((c) => c.resetSection(s)),
+              child: const Text('Reset section to default'),
+            ),
           ],
         ),
         Expanded(
@@ -644,15 +709,15 @@ class DistillationDetail extends StatelessWidget {
                   ),
                 ),
               switch (s) {
-                DistillationSection.profile => _ProfileEditor(content: shown, readOnly: older),
-                DistillationSection.runtime => _RuntimeEditor(content: shown, readOnly: older),
+                DistillationSection.profile => _ProfileEditor(content: shown, readOnly: false),
+                DistillationSection.runtime => _RuntimeEditor(content: shown, readOnly: false),
                 _ => _PromptSectionEditor(
-                  key: ValueKey('${s.name}-${state.viewedDistillationVersion ?? 'draft'}'),
+                  key: ValueKey('${s.name}-${state.distillationShownVersion.id}'),
                   section: s,
                   content: shown,
                   compared: compared,
                   comparedLabel: state.comparedDistillationVersion,
-                  readOnly: older,
+                  readOnly: false,
                 ),
               },
             ],
