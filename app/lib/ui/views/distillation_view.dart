@@ -115,21 +115,25 @@ class _DistillationListState extends State<DistillationList> {
         PanelHeader(
           title: 'Distillation Configuration',
           actions: [
-            IconButton(
-              key: const Key('distillation-import'),
-              tooltip: 'Import a configuration file as a new custom version',
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.file_open_outlined, size: 18),
-              onPressed: () => _importDistillation(context),
+            Tooltip(
+              message: 'Import a configuration file as a new custom version',
+              child: TextButton(
+                key: const Key('distillation-import'),
+                style: _headerButton,
+                onPressed: () => _importDistillation(context),
+                child: const Text('Import'),
+              ),
             ),
-            IconButton(
-              key: const Key('distillation-export'),
-              tooltip: shown.isStandard
+            Tooltip(
+              message: shown.isStandard
                   ? 'Export a custom version to share it; standard versions come with Alembra'
                   : 'Export ${shown.label} to a file, to share it',
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.ios_share, size: 18),
-              onPressed: shown.isStandard ? null : () => _exportDistillation(context, shown),
+              child: TextButton(
+                key: const Key('distillation-export'),
+                style: _headerButton,
+                onPressed: shown.isStandard ? null : () => _exportDistillation(context, shown),
+                child: const Text('Export'),
+              ),
             ),
           ],
         ),
@@ -206,7 +210,6 @@ class _VersionBlock extends StatelessWidget {
     final problem = state.distillationSaveProblem;
     final newer = config.newerStandard;
     final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
-    String when(DistillationVersion v) => v.isStandard ? 'comes with Alembra' : 'saved ${_day(v.savedAt)}';
     List<DropdownMenuItem<String?>> versionItems(String keyPrefix, {String? skip}) => [
       for (final v in [...config.customs.reversed, ...config.standards.reversed])
         if (v.id != skip)
@@ -232,7 +235,11 @@ class _VersionBlock extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  [shown.label, if (shown.id == current.id) 'in use', when(shown)].join(' · '),
+                  [
+                    shown.label,
+                    if (shown.id == current.id) 'in use',
+                    if (!shown.isStandard) 'saved ${_day(shown.savedAt)}',
+                  ].join(' · '),
                   key: const Key('distillation-version-label'),
                   style: theme.textTheme.titleSmall,
                   overflow: TextOverflow.ellipsis,
@@ -240,13 +247,15 @@ class _VersionBlock extends StatelessWidget {
               ),
             ],
           ),
-          Text(
-            [
-              if (shown.basedOn != null) 'From ${distillationVersionTitle(shown.basedOn) ?? shown.basedOn}',
-              shown.content.name,
-            ].join(' · '),
-            style: muted,
-          ),
+          // Where the version comes from: Alembra, or the version it was edited from.
+          if (shown.isStandard)
+            Text('Comes with Alembra', key: const Key('distillation-version-origin'), style: muted)
+          else if (shown.basedOn case final from?)
+            Text(
+              'From ${distillationVersionTitle(from) ?? from}',
+              key: const Key('distillation-version-origin'),
+              style: muted,
+            ),
           const SizedBox(height: 6),
           Row(
             children: [
@@ -387,6 +396,15 @@ class _VersionBlock extends StatelessWidget {
     );
   }
 }
+
+/// Labeled buttons small enough for Panel 2's header.
+final _headerButton = TextButton.styleFrom(
+  visualDensity: VisualDensity.compact,
+  padding: const EdgeInsets.symmetric(horizontal: 8),
+  minimumSize: const Size(0, 32),
+  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+  textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+);
 
 /// Saves version [v] as a file another Alembra user can import (D108).
 Future<void> _exportDistillation(BuildContext context, DistillationVersion v) async {

@@ -484,6 +484,10 @@ void main() {
     expect(find.byKey(const Key('distillation-version-label')), findsOneWidget);
     expect(find.textContaining('Standard 1.2 · in use'), findsWidgets);
     expect(find.byKey(const Key('distillation-kind-standard')), findsOneWidget);
+    // Line 2 says where the version comes from, and nothing more.
+    String origin() => tester.widget<Text>(find.byKey(const Key('distillation-version-origin'))).data!;
+    expect(origin(), 'Comes with Alembra');
+    expect(tester.widget<Text>(find.byKey(const Key('distillation-version-label'))).data, 'Standard 1.2 · in use');
 
     // A standard version says it is read-only; Save shows only with a change.
     expect(
@@ -507,6 +511,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Custom 1 · in use'), findsWidgets);
     expect(find.byKey(const Key('distillation-kind-custom')), findsOneWidget);
+    expect(origin(), 'From Standard 1.2');
     expect(find.byKey(const Key('distillation-use-latest-standard')), findsOneWidget);
     expect(find.text('Save keeps your edits as the next custom version.'), findsOneWidget);
     expect(
@@ -578,7 +583,9 @@ void main() {
     await tester.tap(find.byKey(const Key('inventory-distillation-settings')));
     await tester.pumpAndSettle();
     final state = AppScope.of(tester.element(find.byType(Scaffold).first));
-    IconButton button(String key) => tester.widget<IconButton>(find.byKey(Key(key)));
+    TextButton button(String key) => tester.widget<TextButton>(find.byKey(Key(key)));
+    expect(find.text('Import'), findsOneWidget);
+    expect(find.text('Export'), findsOneWidget);
     expect(button('distillation-export').onPressed, isNull);
     expect(button('distillation-import').onPressed, isNotNull);
 
