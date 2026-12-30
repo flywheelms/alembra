@@ -685,8 +685,10 @@ class DistillationVersion {
 /// that come with this build of Alembra, the user's custom versions, which
 /// version new turns use, and the unsaved draft kept on this device.
 class DistillationConfiguration {
-  DistillationConfiguration({List<DistillationVersion>? customs, this.pinned, this.draft}) : customs = customs ?? [] {
+  DistillationConfiguration({List<DistillationVersion>? customs, this.pinned, this.draft, String? draftOf})
+    : customs = customs ?? [] {
     if (pinned != null && version(pinned!) == null) pinned = null;
+    this.draftOf = draftOf != null && version(draftOf) != null ? draftOf : null;
   }
 
   /// The standard versions, oldest first: 1.0 (D69); 1.1, which asks for a
@@ -720,15 +722,22 @@ class DistillationConfiguration {
   /// to each new standard version by itself.
   String? pinned;
 
-  /// Unsaved edits to [current], or null.
+  /// Unsaved edits to [editing], or null.
   DistillationContent? draft;
+
+  /// The id of the version the draft edits; null for [current]. Any version,
+  /// standard or custom, can be edited: saving makes the next custom version.
+  String? draftOf;
+
+  /// The version the draft edits.
+  DistillationVersion get editing => (draftOf == null ? null : version(draftOf!)) ?? current;
 
   /// Every version: the standard ones, then the custom ones.
   List<DistillationVersion> get versions => [...standards, ...customs];
 
   DistillationVersion get latestStandard => standards.last;
 
-  /// The version new turns use, and the one the draft edits.
+  /// The version new turns use.
   DistillationVersion get current => (pinned == null ? null : version(pinned!)) ?? latestStandard;
 
   /// Whether new turns follow *Standard (latest)*.
@@ -759,19 +768,20 @@ class DistillationConfiguration {
   /// The number the next custom version gets.
   int get nextCustomNumber => customs.fold(0, (n, v) => v.number! > n ? v.number! : n) + 1;
 
-  /// Saves [content] as the next custom version, edited from [current], and
-  /// makes new turns use it. Clears the draft.
-  DistillationVersion save(DistillationContent content, {DateTime? at}) {
+  /// Saves [content] as the next custom version, edited from version [from]
+  /// (by default the version the draft edits). New turns keep their version:
+  /// the user picks the default separately. Clears the draft.
+  DistillationVersion save(DistillationContent content, {String? from, DateTime? at}) {
     final next = nextCustomNumber;
     final v = DistillationVersion.custom(
       number: next,
-      basedOn: current.id,
+      basedOn: (from == null ? null : version(from))?.id ?? editing.id,
       savedAt: at ?? DateTime.now(),
       content: content.copy(),
     );
     customs.add(v);
-    pinned = v.id;
     draft = null;
+    draftOf = null;
     return v;
   }
 
@@ -822,20 +832,22 @@ class DistillationConfiguration {
   }
 
   /// Makes new turns use version [id], or *Standard (latest)* when null.
-  /// Clears the draft, which edited the version used before.
+  /// The draft keeps the version it edits.
   void use(String? id) {
     if (id != null && version(id) == null) return;
+    final edited = editing.id;
     pinned = id == latestStandard.id ? null : id;
-    draft = null;
+    if (draft != null) draftOf = edited;
   }
 
   DistillationConfiguration copy() =>
-      DistillationConfiguration(customs: List.of(customs), pinned: pinned, draft: draft?.copy());
+      DistillationConfiguration(customs: List.of(customs), pinned: pinned, draft: draft?.copy(), draftOf: draftOf);
 
   Map<String, Object?> toJson() => {
     'customs': [for (final v in customs) v.toJson()],
     'pinned': pinned,
     'draft': draft?.toJson(),
+    'draftOf': draftOf,
   };
 
   /// Reads [j]. Settings saved before D106 kept one sequence of versions
@@ -851,6 +863,7 @@ class DistillationConfiguration {
         customs: [for (final v in list) DistillationVersion.fromJson(v! as Map)],
         pinned: j['pinned'] as String?,
         draft: draftOf(j['draft']),
+        draftOf: j['draftOf'] as String?,
       );
     }
     if (j['versions'] case final List<Object?> list) {

@@ -26,7 +26,7 @@ void main() {
     final mine = DistillationConfiguration();
     mine.save(DistillationContent(texts: {DistillationSection.taskDirective: 'Distill in one paragraph.'}));
     mine.save(DistillationContent(texts: {DistillationSection.taskDirective: 'Distill in two paragraphs.'}));
-    final file = mine.exportFile(mine.current);
+    final file = mine.exportFile(mine.version('C2')!);
     expect(file, contains('"format": "alembra.distillation-configuration"'));
     expect(file, contains('"standard": "1.2"'));
 
@@ -36,8 +36,8 @@ void main() {
     expect(r.added, isTrue);
     expect(r.version.id, 'C2');
     expect(r.version.basedOn, '1.2');
-    expect(r.version.fingerprint, mine.current.fingerprint);
-    expect(theirs.current.id, 'C1', reason: 'new turns keep their version');
+    expect(r.version.fingerprint, mine.version('C2')!.fingerprint);
+    expect(theirs.current.id, '1.2', reason: 'new turns keep their version');
     // Importing it again finds the version already there.
     final again = theirs.importFile(file);
     expect((again.added, again.version.id), (false, 'C2'));
@@ -158,7 +158,7 @@ void main() {
     expect(state.distillationModel, state.distillationCandidates.first);
   });
 
-  test('standard versions come with the app; Save makes the next custom version, which new turns use (D106)', () async {
+  test('standard versions come with the app; Save makes the next custom version from the one shown (D106)', () async {
     final state = await healthyState();
     final config = state.distillationConfig;
     expect(config.standards.map((v) => v.id), ['1.0', '1.1', '1.2']);
@@ -171,17 +171,26 @@ void main() {
     state.editDistillation((c) => c.texts[DistillationSection.persona] = 'You distill briefly.');
     expect(state.unsavedDistillationSections, {DistillationSection.persona});
     expect(await state.saveDistillation(), isNull);
-    expect(config.current.id, 'C1');
-    expect(config.current.describedAs, 'Custom 1 · from Standard 1.2');
-    expect(config.followsLatestStandard, isFalse);
+    expect(state.distillationShownVersion.describedAs, 'Custom 1 · from Standard 1.2');
+    expect(config.current.id, '1.2', reason: 'the default is picked separately');
+    expect(config.followsLatestStandard, isTrue);
     expect(state.unsavedDistillationSections, isEmpty);
 
-    // A second save, from Custom 1: never a standard number.
+    // A second save, from Custom 1, which is shown: never a standard number.
     state.editDistillation((c) => c.temperature = 0.4);
     expect(await state.saveDistillation(), isNull);
     expect(config.versions.map((v) => v.id), ['1.0', '1.1', '1.2', 'C1', 'C2']);
-    expect(config.current.describedAs, 'Custom 2 · from Custom 1');
-    expect(config.standardOf(config.current)!.id, '1.2');
+    expect(state.distillationShownVersion.describedAs, 'Custom 2 · from Custom 1');
+    expect(config.standardOf(state.distillationShownVersion)!.id, '1.2');
+
+    // Any version, standard or custom, can be edited: here Standard 1.0.
+    state.viewDistillationVersion('1.0');
+    state.editDistillation((c) => c.name = 'Old style');
+    expect(await state.saveDistillation(), isNull);
+    expect(state.distillationShownVersion.describedAs, 'Custom 3 · from Standard 1.0');
+
+    await state.useDistillationVersion('C2');
+    expect(config.current.id, 'C2');
     // Every version is kept as it was.
     expect(config.version('1.2')!.content.temperature, 0.2);
     expect(config.version('C1')!.content.texts[DistillationSection.persona], 'You distill briefly.');
@@ -223,7 +232,8 @@ void main() {
       // Editing it and saving makes a custom version from it.
       state.editDistillation((c) => c.name = 'Brief');
       await state.saveDistillation();
-      expect(state.distillationConfig.current.describedAs, 'Custom 1 · from Standard 1.0');
+      expect(state.distillationShownVersion.describedAs, 'Custom 1 · from Standard 1.0');
+      await state.useDistillationVersion('C1');
       expect(state.distillationConfig.newerStandard!.id, '1.2');
       await state.useDistillationVersion('1.2');
       expect(state.distillationConfig.followsLatestStandard, isTrue);
@@ -235,6 +245,7 @@ void main() {
     final state = await healthyState();
     state.editDistillation((c) => c.name = 'Brief');
     await state.saveDistillation();
+    await state.useDistillationVersion('C1');
     state.newConversation();
     state.sendPrompt('Compare these');
     final turn = state.selectedTurn!;
@@ -275,8 +286,11 @@ void main() {
 
   test('custom versions, the version in use and the draft are saved with the app config; standard ones are not', () {
     final distillation = DistillationConfiguration()
-      ..save(DistillationContent(name: 'Brief', temperature: 0.3), at: DateTime(2026, 12, 27));
-    distillation.draft = DistillationContent(name: 'Draft');
+      ..save(DistillationContent(name: 'Brief', temperature: 0.3), at: DateTime(2026, 12, 27))
+      ..use('C1');
+    distillation
+      ..draft = DistillationContent(name: 'Draft')
+      ..draftOf = '1.0';
     final doc = distillation.toJson();
     expect((doc['customs']! as List).length, 1);
     expect(doc.containsKey('versions'), isFalse);
@@ -290,6 +304,7 @@ void main() {
     expect(back.distillation.current.content.temperature, 0.3);
     expect(back.distillation.current.content.sameAs(distillation.current.content), isTrue);
     expect(back.distillation.draft!.name, 'Draft');
+    expect(back.distillation.editing.id, '1.0', reason: 'the draft keeps the version it edits');
     // A config saved before D67 gets the defaults.
     final old = appConfigToDoc(AppConfig())
       ..remove('distillation')
@@ -515,10 +530,10 @@ void main() {
     expect(find.textContaining('Custom 1 · saved'), findsOneWidget);
     expect(find.byKey(const Key('distillation-kind-custom')), findsOneWidget);
     expect(origin(), 'From Standard 1.2');
-    expect(inDefaultPicker('Custom 1 · from Standard 1.2'), findsOneWidget);
+    expect(inDefaultPicker('Standard (latest) · 1.2'), findsOneWidget, reason: 'Save leaves the default');
     expect(find.text('Save keeps your edits as the next custom version.'), findsOneWidget);
     expect(
-      state.distillationConfig.current.content.texts[DistillationSection.taskDirective],
+      state.distillationShownVersion.content.texts[DistillationSection.taskDirective],
       'Distill in one paragraph.',
     );
 
@@ -576,7 +591,7 @@ void main() {
     await edit();
     await tester.tap(find.byKey(const Key('distillation-save-button')));
     await tester.pumpAndSettle();
-    expect(state.distillationConfig.current.id, 'C1');
+    expect(state.distillationShownVersion.id, 'C1');
     expect(state.unsavedDistillationSections, isEmpty);
   });
 
@@ -621,45 +636,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Imported as Custom 2 · from Standard 1.2.'), findsOneWidget);
     expect(state.viewedDistillationVersion, 'C2');
-    expect(state.distillationConfig.current.id, 'C1');
+    expect(state.distillationConfig.current.id, '1.2');
   });
 
-  testWidgets(
-    'the default for new turns is picked at the top of Panel 2, asking first when there are unsaved changes',
-    (tester) async {
-      await pumpApp(tester);
-      final state = AppScope.of(tester.element(find.byType(Scaffold).first));
-      state.openDistillationConfiguration();
+  testWidgets('the default for new turns is picked at the top of Panel 2, apart from what is edited', (tester) async {
+    await pumpApp(tester);
+    final state = AppScope.of(tester.element(find.byType(Scaffold).first));
+    state.openDistillationConfiguration();
+    await tester.pumpAndSettle();
+    Future<void> pick(String item) async {
+      await tester.tap(find.byKey(const Key('distillation-default-picker')));
       await tester.pumpAndSettle();
-      Future<void> pick(String item) async {
-        await tester.tap(find.byKey(const Key('distillation-default-picker')));
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(ValueKey('distillation-default-$item')).last);
-        await tester.pumpAndSettle();
-      }
+      await tester.tap(find.byKey(ValueKey('distillation-default-$item')).last);
+      await tester.pumpAndSettle();
+    }
 
-      await pick('1.0');
-      expect((state.distillationConfig.pinned, state.distillationConfig.current.id), ('1.0', '1.0'));
-      expect(state.viewingOlderDistillation, isFalse, reason: 'the version block shows the new default');
+    await pick('1.0');
+    expect((state.distillationConfig.pinned, state.distillationConfig.current.id), ('1.0', '1.0'));
+    expect(state.distillationShownVersion.id, '1.0', reason: 'the version block shows the new default');
 
-      // With unsaved changes, Keep editing keeps them and the default.
-      state.editDistillation((c) => c.temperature = 0.5);
-      await tester.pumpAndSettle();
-      await pick('latest');
-      expect(find.text('Change the default?'), findsOneWidget);
-      await tester.tap(find.text('Keep editing'));
-      await tester.pumpAndSettle();
-      expect(state.distillationConfig.current.id, '1.0');
-      expect(state.unsavedDistillationSections, isNotEmpty);
-      await pick('latest');
-      await tester.tap(find.byKey(const Key('distillation-default-confirm')));
-      await tester.pumpAndSettle();
-      expect(state.distillationConfig.followsLatestStandard, isTrue);
-      expect(state.unsavedDistillationSections, isEmpty);
-    },
-  );
+    // Unsaved changes stay with the version they edit when the default changes.
+    state.editDistillation((c) => c.temperature = 0.5);
+    await tester.pumpAndSettle();
+    await pick('latest');
+    expect(state.distillationConfig.followsLatestStandard, isTrue);
+    expect(state.unsavedDistillationSections, isNotEmpty);
+    expect(state.distillationShownVersion.id, '1.0');
+  });
 
-  testWidgets('the runtime section edits the sampling, and an older version is read-only', (tester) async {
+  testWidgets('any version can be edited; opening another with unsaved changes asks first', (tester) async {
     await pumpApp(tester);
     final state = AppScope.of(tester.element(find.byType(Scaffold).first));
     state.openDistillationConfiguration(section: DistillationSection.runtime);
@@ -670,9 +675,29 @@ void main() {
     await state.saveDistillation();
     state.openDistillationConfiguration(version: '1.0', section: DistillationSection.persona);
     await tester.pumpAndSettle();
-    expect(find.textContaining('Read-only'), findsWidgets);
-    expect(find.byKey(const Key('distillation-use')), findsNothing);
-    expect(tester.widget<TextField>(find.byKey(const Key('distillation-section-text'))).readOnly, isTrue);
+    expect(find.textContaining('Read-only'), findsNothing);
+    expect(tester.widget<TextField>(find.byKey(const Key('distillation-section-text'))).readOnly, isFalse);
+    await tester.enterText(find.byKey(const Key('distillation-section-text')), 'You distill tersely.');
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(state.unsavedDistillationSections, {DistillationSection.persona});
+
+    Future<void> open(String id) async {
+      await tester.tap(find.byKey(const Key('distillation-version-picker')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('distillation-version-$id')).last);
+      await tester.pumpAndSettle();
+    }
+
+    await open('C1');
+    expect(find.text('Open Custom 1?'), findsOneWidget);
+    await tester.tap(find.text('Keep editing'));
+    await tester.pumpAndSettle();
+    expect(state.distillationShownVersion.id, '1.0');
+    await open('C1');
+    await tester.tap(find.byKey(const Key('distillation-version-confirm')));
+    await tester.pumpAndSettle();
+    expect(state.distillationShownVersion.id, 'C1');
+    expect(state.unsavedDistillationSections, isEmpty);
   });
 
   testWidgets('the Distillation glyph right of the Configuration picker opens the version the turn used', (
