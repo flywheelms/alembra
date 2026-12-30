@@ -7,6 +7,7 @@ import 'package:alembra/ui/keyboard_shortcuts.dart';
 import 'package:alembra/ui/links.dart';
 import 'package:alembra/ui/settings_dialog.dart';
 import 'package:alembra/ui/views/consultation_view.dart';
+import 'package:alembra/ui/widgets/markdown_highlight.dart';
 import 'package:alembra/ui/widgets/markdown_view.dart';
 import 'package:alembra/ui/workbench.dart';
 import 'package:flutter/foundation.dart';
@@ -682,11 +683,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(controller().text, '**Madrid** is the capital[Wikipedia](https://en.wikipedia.org/wiki/Madrid)');
 
-    // Split shows the source beside its preview; Preview shows only the preview.
+    // Split, the default, shows the source beside its preview (D107); Write
+    // shows only the source, styled; Preview shows only the preview.
+    final preview = find.byKey(const ValueKey('refinement-preview'));
+    expect(preview, findsOneWidget);
+    expect(controller(), isA<MarkdownEditingController>());
+    await tester.tap(find.text('Write'));
+    await tester.pumpAndSettle();
+    expect(editor, findsOneWidget);
+    expect(preview, findsNothing);
     await tester.tap(find.text('Split'));
     await tester.pumpAndSettle();
     expect(editor, findsOneWidget);
-    final preview = find.byKey(const ValueKey('refinement-preview'));
     expect(preview, findsOneWidget);
     expect(tester.getCenter(preview).dx, greaterThan(tester.getCenter(editor).dx));
     await tester.tap(find.text('Preview'));
@@ -699,10 +707,11 @@ void main() {
     await openMarkdownLink('javascript:alert(1)');
     expect(opened, ['https://en.wikipedia.org/wiki/Madrid']);
 
-    // A toolbar button in Preview goes back to Write.
+    // A toolbar button in Preview goes back to Split.
     await tester.tap(find.byKey(const ValueKey('md-italic')));
     await tester.pumpAndSettle();
     expect(editor, findsOneWidget);
+    expect(preview, findsOneWidget);
   });
 
   testWidgets('Roster answers and the Distilled Response are shown as Markdown (D103)', (tester) async {

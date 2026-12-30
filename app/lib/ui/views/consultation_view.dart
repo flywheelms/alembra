@@ -22,6 +22,7 @@ import '../workbench.dart';
 import '../consultation_sharing.dart';
 import '../delete_turn.dart';
 import '../widgets/markdown_editing.dart';
+import '../widgets/markdown_highlight.dart';
 import '../widgets/markdown_view.dart';
 import '../widgets/common.dart';
 import '../widgets/consultation_import_icon.dart';
@@ -988,8 +989,6 @@ class _SummaryBody extends StatelessWidget {
   }
 }
 
-enum _EditorMode { write, split, preview }
-
 /// Asks for a link's address and the text to show (D103).
 class _LinkDialog extends StatefulWidget {
   const _LinkDialog({required this.label});
@@ -1281,15 +1280,16 @@ class _RefinementBody extends StatefulWidget {
 }
 
 class _RefinementBodyState extends State<_RefinementBody> {
-  late final TextEditingController _controller;
+  late final MarkdownEditingController _controller;
   final _editorFocus = FocusNode();
 
   /// The turn whose answer is copied in, or null for the first choice.
   String? _source;
 
-  /// Write (the Markdown source), Split (source beside its preview) or
-  /// Preview (D103).
-  var _mode = _EditorMode.write;
+  /// Write (the Markdown source, styled as it is typed), Split (the source
+  /// beside its preview) or Preview (D103, D107).
+  RefinementEditorMode get _mode => AppScope.of(context).refinementEditorMode;
+  set _mode(RefinementEditorMode m) => AppScope.of(context).refinementEditorMode = m;
 
   /// What the Refinement can copy in, one entry per turn, the latest first
   /// (D96, D98): this turn's Distillation once complete, then each earlier
@@ -1315,7 +1315,7 @@ class _RefinementBodyState extends State<_RefinementBody> {
   @override
   void initState() {
     super.initState();
-    _controller = TextEditingController(text: widget.turn.refinement?.text ?? '');
+    _controller = MarkdownEditingController(text: widget.turn.refinement?.text ?? '');
     _controller.addListener(() => setState(() {}));
   }
 
@@ -1340,10 +1340,10 @@ class _RefinementBodyState extends State<_RefinementBody> {
   /// replacement, then selects what it says. Ctrl+Z takes it back like any
   /// edit: on the web it goes through the browser's own editing, whose undo
   /// history the browser keeps; on the desktop through the controller, whose
-  /// undo history Flutter keeps. In Preview it switches to Write first.
+  /// undo history Flutter keeps. In Preview it switches to Split first.
   Future<void> _apply(MarkdownEdit Function(String text, TextSelection selection) edit) async {
-    if (_mode == _EditorMode.preview) {
-      setState(() => _mode = _EditorMode.write);
+    if (_mode == RefinementEditorMode.preview) {
+      setState(() => _mode = RefinementEditorMode.split);
       await SchedulerBinding.instance.endOfFrame;
       if (!mounted) return;
     }
@@ -1404,12 +1404,13 @@ class _RefinementBodyState extends State<_RefinementBody> {
         builder: (context, box) {
           // Narrow: the formatting buttons scroll, and the modes show only icons.
           final labels = box.maxWidth >= 720;
-          ButtonSegment<_EditorMode> segment(_EditorMode m, String label, IconData icon) => ButtonSegment(
-            value: m,
-            label: labels ? Text(label) : null,
-            tooltip: labels ? null : label,
-            icon: Icon(icon, size: 16),
-          );
+          ButtonSegment<RefinementEditorMode> segment(RefinementEditorMode m, String label, IconData icon) =>
+              ButtonSegment(
+                value: m,
+                label: labels ? Text(label) : null,
+                tooltip: labels ? null : label,
+                icon: Icon(icon, size: 16),
+              );
           return Row(
             children: [
               Expanded(
@@ -1461,14 +1462,14 @@ class _RefinementBodyState extends State<_RefinementBody> {
                 ),
               ),
               const SizedBox(width: 8),
-              SegmentedButton<_EditorMode>(
+              SegmentedButton<RefinementEditorMode>(
                 key: const ValueKey('refinement-mode'),
                 style: const ButtonStyle(visualDensity: VisualDensity.compact),
                 showSelectedIcon: false,
                 segments: [
-                  segment(_EditorMode.write, 'Write', Icons.edit_outlined),
-                  segment(_EditorMode.split, 'Split', Icons.vertical_split_outlined),
-                  segment(_EditorMode.preview, 'Preview', Icons.visibility_outlined),
+                  segment(RefinementEditorMode.write, 'Write', Icons.edit_outlined),
+                  segment(RefinementEditorMode.split, 'Split', Icons.vertical_split_outlined),
+                  segment(RefinementEditorMode.preview, 'Preview', Icons.visibility_outlined),
                 ],
                 selected: {_mode},
                 onSelectionChanged: (m) => setState(() => _mode = m.single),
@@ -1573,7 +1574,7 @@ class _RefinementBodyState extends State<_RefinementBody> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (_mode != _EditorMode.preview)
+                if (_mode != RefinementEditorMode.preview)
                   Expanded(
                     child: TextField(
                       key: const ValueKey('refinement-editor'),
@@ -1589,8 +1590,8 @@ class _RefinementBodyState extends State<_RefinementBody> {
                       ),
                     ),
                   ),
-                if (_mode == _EditorMode.split) const SizedBox(width: 12),
-                if (_mode != _EditorMode.write) Expanded(child: _preview(theme)),
+                if (_mode == RefinementEditorMode.split) const SizedBox(width: 12),
+                if (_mode != RefinementEditorMode.write) Expanded(child: _preview(theme)),
               ],
             ),
           ),

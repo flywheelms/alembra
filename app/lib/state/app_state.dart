@@ -32,6 +32,10 @@ enum ConsultationSection {
   final String label;
 }
 
+/// The Refinement editor's modes (D103, D107): Write, the Markdown source
+/// styled as it is typed; Split, the source beside its preview; Preview.
+enum RefinementEditorMode { write, split, preview }
+
 enum AppView { roster, consultation, distillation, dataset, training, memory, stewardship, account }
 
 extension AppViewInfo on AppView {
@@ -2315,6 +2319,10 @@ class AppState extends ChangeNotifier {
     }
     return result;
   }
+
+  /// The Refinement editor's mode, for the session: Split until the user
+  /// picks another (D107).
+  RefinementEditorMode refinementEditorMode = RefinementEditorMode.split;
 
   /// Which of Panel 2's vertical tabs is shown.
   CollaborationTab collaborationTab = CollaborationTab.active;
