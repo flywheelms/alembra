@@ -24,10 +24,10 @@ void main() {
     }
   });
 
-  test('Quit is Ctrl+Q, as in VS Code, and only in the desktop app', () {
+  test('Quit is Ctrl+Q, as in VS Code; in a browser it signs out', () {
     expect(Keymap.defaults.label(AppShortcut.quit), 'Ctrl+Q');
     expect(AppShortcut.quit.command, 'workbench.action.quit');
-    expect(AppShortcut.quit.desktopOnly, isTrue);
+    expect(AppShortcut.quit.description, contains('signed out to the Google sign-in page'));
   });
 
   test('keys saved for Next and Previous response carry over to the vertical-tab shortcuts', () {

@@ -6,27 +6,62 @@ import 'package:flutter/material.dart';
 
 import '../state/app_state.dart';
 
+/// How the user is leaving, which names the discard button.
+enum UnsavedLeaving {
+  /// Closing the desktop app (the window, or Ctrl+Q): **Discard All & Exit**.
+  quit(
+    'Discard All & Exit',
+    'Discards every change listed here, then closes Alembra',
+    'These are not saved yet, so closing Alembra can lose them. Open one to save it or discard it, or discard '
+        'them all and exit.',
+  ),
+
+  /// Ctrl+Q in a browser, which signs out: **Discard All & Sign Out**.
+  signOut(
+    'Discard All & Sign Out',
+    'Discards every change listed here, then signs you out to the sign-in page',
+    'These are not saved yet, so signing out can lose them. Open one to save it or discard it, or discard them '
+        'all and sign out.',
+  ),
+
+  /// Staying after the browser asked about closing or reloading the tab. A
+  /// page cannot close its own tab: **Discard All**, and the tab then closes
+  /// without asking.
+  stayed(
+    'Discard All',
+    'Discards every change listed here; the tab then closes without asking',
+    'These are not saved yet, so closing or reloading this tab can lose them. Open one to save it or discard '
+        'it, or discard them all: the tab then closes without asking.',
+  );
+
+  const UnsavedLeaving(this.discardLabel, this.discardTooltip, this.intro);
+
+  final String discardLabel;
+  final String discardTooltip;
+  final String intro;
+}
+
 /// Lists [changes] by area. Each change is a link: following it closes the
 /// dialog, keeps the app open and goes to the change. Returns true when the
-/// user closes anyway, which only the desktop offers ([canClose]): on the web
-/// the browser has already asked, and the user chose to stay.
+/// user chooses to discard them all, with the button [leaving] names; the
+/// caller then discards them and goes on leaving.
 Future<bool> showUnsavedChangesDialog(
   BuildContext context,
   List<UnsavedChange> changes, {
-  required bool canClose,
+  required UnsavedLeaving leaving,
 }) async {
-  final close = await showDialog<bool>(
+  final discard = await showDialog<bool>(
     context: context,
-    builder: (_) => UnsavedChangesDialog(changes: changes, canClose: canClose),
+    builder: (_) => UnsavedChangesDialog(changes: changes, leaving: leaving),
   );
-  return close ?? false;
+  return discard ?? false;
 }
 
 class UnsavedChangesDialog extends StatelessWidget {
-  const UnsavedChangesDialog({super.key, required this.changes, required this.canClose});
+  const UnsavedChangesDialog({super.key, required this.changes, required this.leaving});
 
   final List<UnsavedChange> changes;
-  final bool canClose;
+  final UnsavedLeaving leaving;
 
   @override
   Widget build(BuildContext context) {
@@ -53,13 +88,7 @@ class UnsavedChangesDialog extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                canClose
-                    ? 'These are not saved yet, so closing Alembra can lose them. Open one to save it or discard it.'
-                    : 'These are not saved yet, so closing or reloading this tab can lose them. Open one to save it '
-                          'or discard it.',
-                style: muted,
-              ),
+              Text(leaving.intro, style: muted),
               for (final area in UnsavedArea.values)
                 if (changes.where((c) => c.area == area).toList() case final inArea when inArea.isNotEmpty) ...[
                   const SizedBox(height: 14),
@@ -75,18 +104,23 @@ class UnsavedChangesDialog extends StatelessWidget {
         ),
       ),
       actions: [
-        if (canClose)
-          TextButton(
-            key: const Key('unsaved-close-anyway'),
+        Tooltip(
+          message: leaving.discardTooltip,
+          child: TextButton(
+            key: const Key('unsaved-discard-all'),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Close without saving'),
+            child: Text(leaving.discardLabel),
           ),
-        FilledButton(
-          key: const Key('unsaved-keep-working'),
-          // The safe choice has the focus: Enter keeps Alembra open.
-          autofocus: true,
-          onPressed: () => Navigator.pop(context, false),
-          child: const Text('Keep working'),
+        ),
+        Tooltip(
+          message: 'Closes this list and keeps Alembra open',
+          child: FilledButton(
+            key: const Key('unsaved-keep-working'),
+            // The safe choice has the focus: Enter keeps Alembra open.
+            autofocus: true,
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Keep working'),
+          ),
         ),
       ],
     );

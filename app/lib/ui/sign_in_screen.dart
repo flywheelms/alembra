@@ -32,14 +32,23 @@ class SignInScreen extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(
                   'Alembra needs somewhere to save your work, and it has no server of its own. It saves your '
-                  'consultations, Refinements and training data in your own Google Drive, in an Alembra folder it '
-                  'creates there, so your data stays yours and is on every device you sign in on.',
+                  "settings, consultations, refinements and training data in your Google account's Datastore.",
+                  key: const Key('why-google-where'),
                   textAlign: TextAlign.center,
                   style: muted,
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Signing in gives Alembra access to that folder only. It cannot see any of your other files.',
+                  'Alembra only has access to specific resources, such as the Alembra top-level folder in your '
+                  'Google Drive and the Alembra document database in Firestore.',
+                  key: const Key('why-google-access'),
+                  textAlign: TextAlign.center,
+                  style: muted,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Your data is secured in the Google Datastore and available on every device you sign in on.',
+                  key: const Key('why-google-devices'),
                   textAlign: TextAlign.center,
                   style: muted,
                 ),

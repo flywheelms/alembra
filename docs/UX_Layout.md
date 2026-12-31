@@ -231,6 +231,8 @@ The aim is the most discoverable and frictionless experience possible, on the we
 3. **Helper text** under fields says what to enter and why, and explains a problem when there is one.
 4. **Question (?) calls to action** open thorough help dialogs for anything that is not obvious at a glance.
 5. **Nothing unsaved is lost silently.** Closing the app with unsaved changes lists them by area, each a link to it (D118): on the desktop before the window closes, on the web after the browser's leave-site prompt when the user stays.
+6. **One app on every platform.** Platform-specific keyboard shortcuts and behaviour are eliminated as far as possible, so a user moves between the web app and the desktop apps without relearning anything once inside Alembra. *Ctrl+Q*, for example, works everywhere: the desktop app quits, and the web app, which cannot close its tab, signs out (D119).
+7. **When a difference cannot be avoided, the platforms decide in this order:** (1) the web app, (2) Linux, (3) macOS, (4) Windows. The choice that suits the higher platform is the one made, and the others follow it as closely as they can.
 
 ---
 
@@ -285,7 +287,7 @@ Settings > Keyboard Shortcuts (or `Ctrl+K Ctrl+S`) shows the current list in the
 | `Ctrl+=` / `Ctrl+-` | Zoom in / out (10% steps, 50–200%) | Zoom In / Zoom Out |
 | `Ctrl+NumPad0` | Reset zoom (the status bar also shows the zoom and resets it on click) | Reset Zoom |
 | `F11` | Toggle full screen | Toggle Full Screen |
-| `Ctrl+Q` | Quit Alembra (desktop app only; in a browser, close the tab with `Ctrl+W`) | Quit |
+| `Ctrl+Q` | Quit Alembra: the desktop app closes; in a browser, which a page cannot close, you are signed out to the Google sign-in page, to sign in again later or with another account (work or personal). Unsaved changes are listed first (D118, D119) | Quit |
 | `Up` / `Down` | In Panel 2's Consultations list: move the keyboard focus to the previous / next row shown, a consultation or a turn, stopping at the first and last rows. A turn opens in Panel 3; a consultation leaves Panel 3 as it is. `Down` onto an expanded consultation goes on to its first turn | List Focus Up / Down |
 | `Left` / `Right` | In Panel 2's Consultations list: collapse / expand the focused row's consultation (from a turn row, Left collapses its consultation and focuses its row) | List Collapse / Expand |
 | `Enter` / `Space` | In Panel 2's Consultations list: open the focused row in Panel 3, as a click does | List Select / Toggle |

@@ -285,11 +285,12 @@ enum AppShortcut {
   quit(
     category: ShortcutCategory.window,
     action: 'Quit Alembra',
-    description: 'Close Alembra. In the desktop app only: in a browser, close the tab instead (Ctrl+W).',
+    description:
+        'Close Alembra. The desktop app quits; in a browser, you are signed out to the Google sign-in page, to '
+        'sign in again later or with another account. Unsaved changes are listed first.',
     defaultKeys: ['ctrl+q'],
     command: 'workbench.action.quit',
     vsCodeAction: 'Quit',
-    desktopOnly: true,
   );
 
   const AppShortcut({
@@ -302,7 +303,6 @@ enum AppShortcut {
     this.vsCodeAction,
     this.browserMayCapture = false,
     this.browserKeeps = const [],
-    this.desktopOnly = false,
     this.handledByComposer = false,
     this.indexed = false,
   });
@@ -330,10 +330,6 @@ enum AppShortcut {
   /// Default keys that never reach the app in a Chrome tab, in VS Code
   /// format. In the browser, tooltips and menus show the shortcut's next key.
   final List<String> browserKeeps;
-
-  /// True when the shortcut works only in the desktop app, such as Quit: a web
-  /// page cannot close its own browser tab.
-  final bool desktopOnly;
 
   /// True when the prompt composer binds the key instead of the workbench.
   final bool handledByComposer;

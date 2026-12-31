@@ -12,6 +12,7 @@ import 'keyboard_shortcuts.dart';
 import 'settings_dialog.dart';
 import 'sign_in_screen.dart';
 import 'status_bar.dart';
+import 'unsaved_changes_dialog.dart';
 import 'views/account_view.dart';
 import 'views/consultation_view.dart';
 import 'views/dataset_view.dart';
@@ -125,8 +126,21 @@ class _WorkbenchState extends State<Workbench> {
       AppShortcut.zoomOut => (_) => state.zoomBy(-1),
       AppShortcut.zoomReset => (_) => state.resetZoom(),
       AppShortcut.fullScreen => (_) => toggleFullScreen(),
-      AppShortcut.quit => (_) => quitApp(),
+      AppShortcut.quit => (_) => state.onWeb ? _signOutFromQuit(state) : quitApp(),
     };
+  }
+
+  /// Ctrl+Q in a browser: a page cannot close its own tab, so Quit ends the
+  /// session instead, signing out to the Google sign-in page, from which the
+  /// user can sign in again later or with another account (personal or
+  /// work). Unsaved changes are listed first, as when the desktop app quits.
+  Future<void> _signOutFromQuit(AppState state) async {
+    final changes = state.unsavedChanges;
+    if (changes.isNotEmpty) {
+      if (!await showUnsavedChangesDialog(context, changes, leaving: UnsavedLeaving.signOut)) return;
+      await state.discardAllUnsaved();
+    }
+    await state.signOut();
   }
 
   /// Shows [v] with Panel 2 open and focused, like VS Code's view shortcuts,

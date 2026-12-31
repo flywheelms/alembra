@@ -1,6 +1,7 @@
 import 'package:alembra/app.dart';
 import 'package:alembra/domain/models.dart';
 import 'package:alembra/state/app_state.dart';
+import 'package:alembra/state/edit_history.dart';
 import 'package:alembra/ui/activity_bar.dart';
 import 'package:alembra/ui/brand.dart';
 import 'package:alembra/ui/keyboard_shortcuts.dart';
@@ -496,6 +497,48 @@ void main() {
     await tester.pumpAndSettle();
     expect(text(), 'My own, better answer.');
     expect(find.textContaining('Saved: training material'), findsOneWidget);
+  });
+
+  testWidgets('Ctrl+Z and Ctrl+Shift+Z still work after leaving the Refinement tab and coming back', (tester) async {
+    var now = DateTime(2026, 12, 31, 9);
+    EditHistory.clock = () => now;
+    addTearDown(() => EditHistory.clock = DateTime.now);
+    await pumpApp(tester);
+    final editor = find.byKey(const ValueKey('refinement-editor'));
+    String text() => tester.widget<TextField>(editor).controller!.text;
+    Future<void> type(String t) async {
+      now = now.add(const Duration(seconds: 2));
+      await tester.enterText(editor, t);
+      await tester.pump();
+    }
+
+    Future<void> press(LogicalKeyboardKey key, {bool shift = false}) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.control);
+      if (shift) await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
+      await tester.sendKeyEvent(key);
+      if (shift) await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.control);
+      await tester.pump();
+    }
+
+    await tester.tap(find.byKey(const ValueKey('section-refinement')));
+    await tester.pumpAndSettle();
+    await type('First draft.');
+    await type('First draft. Second thought.');
+    await tester.tap(find.byKey(const ValueKey('section-models')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('section-refinement')));
+    await tester.pumpAndSettle();
+    expect(text(), 'First draft. Second thought.');
+
+    await press(LogicalKeyboardKey.keyZ);
+    expect(text(), 'First draft.', reason: 'undo reaches edits made before leaving the tab');
+    await press(LogicalKeyboardKey.keyZ);
+    expect(text(), '');
+    await press(LogicalKeyboardKey.keyZ, shift: true);
+    expect(text(), 'First draft.');
+    await press(LogicalKeyboardKey.keyY);
+    expect(text(), 'First draft. Second thought.', reason: 'Ctrl+Y redoes too');
   });
 
   testWidgets('arriving at the Refinement tab, by mouse or shortcut, focuses Write at the last cursor place', (
