@@ -222,6 +222,17 @@ Still open. Each has a matching open question (Q-number).
 
 ---
 
+## Discoverable, Frictionless, Self-Documenting
+
+The aim is the most discoverable and frictionless experience possible, on the web and the desktop alike. These guidelines apply to every view, dialog and feature:
+
+1. **The obvious next action has the focus.** When a screen or tab opens, the focus is already on what the user most likely does next, so **Enter** does it: *Continue as …* on the web's continue screen, *Sign in with Google* on the sign-in screen, and the Refinement's Write editor at the cursor's last place in that turn.
+2. **Mouse-over text** on every icon and call to action says what it does, and its shortcut when it has one.
+3. **Helper text** under fields says what to enter and why, and explains a problem when there is one.
+4. **Question (?) calls to action** open thorough help dialogs for anything that is not obvious at a glance.
+
+---
+
 ## Keyboard Shortcuts
 
 Alembra is built for power users, and many of them already know VS Code. Alembra desktop therefore makes **extensive use of the standard VS Code keyboard shortcuts**. These guidelines apply to the current UX and to **every future view, dialog, and feature**.

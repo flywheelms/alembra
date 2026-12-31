@@ -2325,6 +2325,16 @@ class AppState extends ChangeNotifier {
   /// picks another (D107).
   RefinementEditorMode refinementEditorMode = RefinementEditorMode.split;
 
+  /// Unsaved Refinement text by turn id, kept while the app runs so that
+  /// moving to a response or the Distillation tab and back, to copy from
+  /// them, keeps what was typed. A turn has an entry only while its text
+  /// differs from its saved Refinement.
+  final Map<String, String> refinementDrafts = {};
+
+  /// Where the cursor was in each turn's Refinement editor, by turn id, so
+  /// coming back to the tab puts it there again.
+  final Map<String, TextSelection> refinementSelections = {};
+
   /// Which of Panel 2's vertical tabs is shown.
   CollaborationTab collaborationTab = CollaborationTab.active;
 
@@ -3837,6 +3847,7 @@ class AppState extends ChangeNotifier {
     final t = selectedTurn!;
     final c = selectedConversation!;
     final r = t.addRefinementVersion(text.trim(), savedAt: DateTime.now());
+    refinementDrafts.remove(t.id);
     c.updatedAt = r.savedAt;
     _rebuildPairsFor(t);
     _persist((s) => s.saveRefinement(c.id, t.id, r));
@@ -3850,6 +3861,7 @@ class AppState extends ChangeNotifier {
     final c = selectedConversation;
     if (t == null || c == null || t.refinement == null) return;
     t.clearRefinement();
+    refinementDrafts.remove(t.id);
     _rebuildPairsFor(t);
     _persist((s) => s.deleteRefinement(c.id, t.id));
     notifyListeners();

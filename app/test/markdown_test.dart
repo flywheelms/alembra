@@ -4,6 +4,8 @@
 import 'package:alembra/domain/models.dart';
 import 'package:alembra/ui/widgets/markdown_editing.dart';
 import 'package:alembra/ui/widgets/markdown_view.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -83,5 +85,34 @@ void main() {
         '[https://example.com](https://example.com)',
       );
     });
+  });
+
+  testWidgets('a selection in an answer runs across paragraphs, lists and headings, and copies', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String?;
+      return null;
+    });
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: MarkdownView('# Madrid\n\nFirst paragraph.\n\n- One item\n- Two item\n\nLast paragraph.')),
+      ),
+    );
+    final from = tester.getTopLeft(find.textContaining('Madrid', findRichText: true)) + const Offset(1, 4);
+    final to = tester.getBottomRight(find.textContaining('Last paragraph.', findRichText: true)) - const Offset(1, 4);
+    final drag = await tester.startGesture(from, kind: PointerDeviceKind.mouse);
+    await tester.pump();
+    await drag.moveTo(to);
+    await tester.pump();
+    await drag.up();
+    await tester.pump();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.control);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.control);
+    await tester.pump();
+    expect(
+      copied,
+      allOf(contains('Madrid'), contains('First paragraph.'), contains('Two item'), contains('Last paragraph')),
+    );
   });
 }

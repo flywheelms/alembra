@@ -53,6 +53,8 @@ class SignInScreen extends StatelessWidget {
                     opacity: state.signingIn ? 0.5 : 1,
                     child: InkWell(
                       key: const Key('sign-in-with-google'),
+                      // Focused from the start: Enter signs in.
+                      autofocus: true,
                       borderRadius: BorderRadius.circular(20),
                       onTap: state.signingIn ? null : state.signIn,
                       child: Image.asset('assets/google/sign_in_with_google.png', width: 180, height: 40),
@@ -190,11 +192,16 @@ class ContinueScreen extends StatelessWidget {
                   style: muted,
                 ),
                 const SizedBox(height: 20),
-                FilledButton.icon(
-                  key: const Key('continue-as'),
-                  onPressed: state.signingIn ? null : state.continueAsAccount,
-                  icon: const Icon(Icons.login, size: 18),
-                  label: Text('Continue as ${name == null || name.isEmpty ? account.email : name}'),
+                Tooltip(
+                  message: 'Google confirms it is you, then your consultations open. Press Enter.',
+                  child: FilledButton.icon(
+                    key: const Key('continue-as'),
+                    // Focused from the start: Enter continues.
+                    autofocus: true,
+                    onPressed: state.signingIn ? null : state.continueAsAccount,
+                    icon: const Icon(Icons.login, size: 18),
+                    label: Text('Continue as ${name == null || name.isEmpty ? account.email : name}'),
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Text(account.email, key: const Key('continue-email'), style: theme.textTheme.bodySmall),

@@ -1334,11 +1334,51 @@ class _RefinementBodyState extends State<_RefinementBody> {
     ];
   }
 
+  late final AppState _state = AppScope.of(context);
+
+  /// Starts from the turn's unsaved text when there is some, so leaving the
+  /// tab to copy from a response or the Distillation and coming back keeps
+  /// it; otherwise from its saved Refinement.
   @override
-  void initState() {
-    super.initState();
-    _controller = MarkdownEditingController(text: widget.turn.refinement?.text ?? '');
-    _controller.addListener(() => setState(() {}));
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    final t = widget.turn;
+    _controller = MarkdownEditingController(text: _state.refinementDrafts[t.id] ?? t.refinement?.text ?? '');
+    _controller.addListener(_changed);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _focusWhereLeft());
+  }
+
+  /// Arriving at the tab, by mouse or shortcut, puts the focus in the Write
+  /// editor at the cursor's last place in this turn (the end, the first
+  /// time). Preview has no editor, so it leaves the focus alone.
+  Future<void> _focusWhereLeft() async {
+    if (!mounted || _mode == RefinementEditorMode.preview) return;
+    final length = _controller.text.length;
+    final last = _state.refinementSelections[widget.turn.id];
+    final at = last != null && last.isValid && last.end <= length ? last : TextSelection.collapsed(offset: length);
+    _editorFocus.requestFocus();
+    // Focusing selects all of the text on the web and the desktop: put the
+    // cursor back once it has.
+    await SchedulerBinding.instance.endOfFrame;
+    if (mounted) _controller.selection = at;
+  }
+
+  bool _started = false;
+
+  void _changed() {
+    final t = widget.turn;
+    final text = _controller.text;
+    if (_editorFocus.hasFocus && _controller.selection.isValid) {
+      _state.refinementSelections[t.id] = _controller.selection;
+    }
+    if (text == (t.refinement?.text ?? '')) {
+      _state.refinementDrafts.remove(t.id);
+    } else {
+      _state.refinementDrafts[t.id] = text;
+    }
+    setState(() {});
   }
 
   @override
