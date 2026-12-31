@@ -694,8 +694,10 @@ class DistillationVersion {
   final DistillationContent content;
 
   /// A custom version's name, such as `team-brief`, given when it was
-  /// imported (D108); null for most.
-  final String? name;
+  /// imported (D108) or by renaming it; null until then. Names are unique
+  /// among custom versions. The name is a label: renaming never changes the
+  /// content or the id turns record.
+  String? name;
 
   bool get isStandard => kind == DistillationKind.standard;
 
@@ -921,8 +923,21 @@ class DistillationConfiguration {
     );
   }
 
-  /// Whether a custom version is already named [name], ignoring case.
-  bool customNameTaken(String name) => customs.any((v) => v.name?.toLowerCase() == name.toLowerCase());
+  /// Whether a custom version other than [except] is already named [name],
+  /// ignoring case.
+  bool customNameTaken(String name, {String? except}) =>
+      customs.any((v) => v.id != except && v.name?.toLowerCase() == name.toLowerCase());
+
+  /// Names custom version [id] [name]. False, changing nothing, for a
+  /// standard version, an unknown one, or a name another custom version has.
+  bool renameCustom(String id, String name) {
+    final v = version(id);
+    if (v == null || v.isStandard || !isDistillationExportName(name) || customNameTaken(name, except: id)) {
+      return false;
+    }
+    v.name = name;
+    return true;
+  }
 
   /// Adds [import] as the next custom version named [name], based on the
   /// standard version it names when this build has it. New turns keep the
