@@ -716,7 +716,8 @@ class Conversation {
 
   /// Who shared it, when it was imported from another Alembra user (D80);
   /// null for the user's own. Otherwise it is one of theirs like any other.
-  final ImportSource? importedFrom;
+  /// Set once, when the consultation is created.
+  ImportSource? importedFrom;
 
   /// A tag as kept: trimmed, single-spaced and lower case; empty when blank.
   static String normalizeTag(String tag) => tag.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
@@ -750,6 +751,18 @@ class ImportSource {
   final String name;
   final String email;
   final DateTime sharedAt;
+
+  Map<String, Object?> toJson() => {'name': name, 'email': email, 'sharedAt': sharedAt.toUtc().toIso8601String()};
+
+  static ImportSource? fromJson(Object? j) => switch (j) {
+    final Map<Object?, Object?> m => ImportSource(
+      name: m['name'] as String? ?? '',
+      email: m['email'] as String? ?? '',
+      sharedAt:
+          DateTime.tryParse(m['sharedAt'] as String? ?? '') ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+    ),
+    _ => null,
+  };
 }
 
 enum PairStatus { pending, approved, excluded }

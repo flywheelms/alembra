@@ -10,6 +10,7 @@ import '../data/firestore/config_sync.dart';
 import '../data/firestore/firestore_client.dart';
 import '../data/firestore/firestore_project.dart';
 import '../data/auth/auth_service.dart';
+import '../data/consultation_share.dart';
 import '../data/drive/drive_client.dart';
 import '../data/drive/drive_root.dart';
 import '../data/knowledge_queries.dart';
@@ -2534,11 +2535,80 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Imports [shared] as the user's own consultation (D80, D115), with only
+  /// what they chose: stored in the Knowledge Cloud with its turns, so it
+  /// syncs to every device; its Preference Pairs built, so it trains their
+  /// models; and opened in Active. Returns it.
+  Conversation importConsultation(
+    SharedConsultation shared, {
+    required String name,
+    bool responses = true,
+    bool distillations = true,
+    bool refinements = true,
+    bool tags = true,
+    bool blind = false,
+  }) {
+    final c = importedConsultation(
+      shared,
+      name: consultationNameTaken(name) ? uniqueConsultationName(name) : name,
+      responses: responses,
+      distillations: distillations,
+      refinements: refinements,
+      tags: tags,
+      blind: blind,
+      newId: _uniqueId,
+      at: DateTime.now(),
+    );
+    conversations.insert(0, c);
+    _stored.add(c.id);
+    _persist((s) async {
+      await s.createConsultation(c);
+      for (final t in c.turns) {
+        await s.appendTurn(c.id, t);
+      }
+    });
+    c.turns.forEach(_rebuildPairsFor);
+    _touchConversation(c.id);
+    selectedConversationId = c.id;
+    selectedTurnId = c.turns.lastOrNull?.id;
+    activeResponseIndex = 0;
+    _lastModelIndex = 0;
+    view = AppView.consultation;
+    collaborationTab = CollaborationTab.active;
+    notifyListeners();
+    return c;
+  }
+
   /// Sets the selected consultation's description, starting a consultation
   /// when none is selected. A blank [description] changes nothing.
-  void describeConsultation(String description) {
+  /// Whether another consultation, other than [except], is already named
+  /// [name], ignoring case and the spaces at either end. Names are unique:
+  /// every named consultation counts, archived ones and those deleted from
+  /// the lists with their data kept too, since the Dataset view shows them by
+  /// name. A blank name is never taken.
+  bool consultationNameTaken(String name, {String? except}) {
+    final n = name.trim().toLowerCase();
+    if (n.isEmpty) return false;
+    return [...conversations, ...keptConsultations].any((c) => c.id != except && c.title.trim().toLowerCase() == n);
+  }
+
+  /// [name] if no consultation has it, else the first of `name-2`, `name-3`…
+  /// that none has.
+  String uniqueConsultationName(String name) {
+    final base = name.trim();
+    if (!consultationNameTaken(base)) return base;
+    for (var n = 2; ; n++) {
+      if (!consultationNameTaken('$base-$n')) return '$base-$n';
+    }
+  }
+
+  /// Names the selected consultation [description], starting a consultation
+  /// when none is selected. A blank [description], or one another
+  /// consultation already has, changes nothing; returns whether it was set.
+  bool describeConsultation(String description) {
     final text = description.trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty) return false;
+    if (consultationNameTaken(text, except: selectedConversation?.id)) return false;
     if (selectedConversation == null) newConversation();
     final c = selectedConversation!;
     c.title = text;
@@ -2548,6 +2618,7 @@ class AppState extends ChangeNotifier {
       _ensureStored(c);
     }
     notifyListeners();
+    return true;
   }
 
   /// Shows tab [index] of the Consultation panel: a Model tab, the
@@ -2801,7 +2872,7 @@ class AppState extends ChangeNotifier {
     }
     // A description the user gave is kept; otherwise the first prompt names it.
     if (c.turns.isEmpty && c.title.trim().isEmpty) {
-      c.title = _titleFrom(text);
+      c.title = uniqueConsultationName(_titleFrom(text));
     }
 
     // What each model is sent, before this turn is added (D51): the shared
@@ -3656,7 +3727,7 @@ class AppState extends ChangeNotifier {
     if (c == null || t == null) return null;
     _withdrawTurn(c, t);
     // The title the first prompt gave goes with it.
-    if (c.turns.isEmpty && c.title == _titleFrom(t.prompt)) {
+    if (c.turns.isEmpty && RegExp('^${RegExp.escape(_titleFrom(t.prompt))}(-\\d+)?\$').hasMatch(c.title)) {
       c.title = '';
       _persist((s) => s.renameConsultation(c.id, ''));
     }
@@ -3788,7 +3859,7 @@ class AppState extends ChangeNotifier {
 
   /// Display name for a model, respecting Blind Mode.
   String responseLabel(ModelResponse r) =>
-      blindMode ? 'Response ${r.blindLabel}' : (modelById(r.modelId)?.name ?? r.modelId);
+      blindMode ? 'Response ${r.blindLabel}' : (modelById(r.modelId)?.name ?? r.provenance?.modelName ?? r.modelId);
 
   // ── Dataset actions ──────────────────────────────────────────────────────
 

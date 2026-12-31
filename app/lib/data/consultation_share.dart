@@ -72,7 +72,7 @@ String consultationShareFile(
         : options.earlierVersions
         ? versions
         : [?versions.lastOrNull];
-    if (options.blind) _blind(j);
+    if (options.blind) blindTurnJson(j);
     turns.add(j);
   }
   final consultation = conversationToJson(c)
@@ -125,7 +125,7 @@ const blindDistillationModel = 'Blind Distillation Model';
 /// category and governance stay: governance decides what may train (D80).
 /// Contributions follow their response, and the Distillation's model
 /// becomes [blindDistillationModel].
-void _blind(Map<String, Object?> turn) {
+void blindTurnJson(Map<String, Object?> turn) {
   final names = <String, String>{};
   for (final r in (turn['responses']! as List).cast<Map<String, Object?>>()) {
     final name = blindContributionName(r['blindLabel']! as String);
@@ -273,4 +273,58 @@ SharedConsultation readConsultationShare(String text) {
     ],
     blind: included is Map && included['modelNames'] == 'blind',
   );
+}
+
+/// [shared] as the importer's own consultation (D80, D115): named [name],
+/// with only what they chose, its models blind when they chose it (D114),
+/// marked as imported from its sharer, and with new ids from [newId], so it
+/// never collides with a consultation already here. It opens in Active,
+/// started [at]; its turns keep their own times.
+///
+/// A turn whose Distillation is left out has none: with responses, its
+/// Distillation tab offers to distill them with the importer's own model.
+Conversation importedConsultation(
+  SharedConsultation shared, {
+  required String name,
+  bool responses = true,
+  bool distillations = true,
+  bool refinements = true,
+  bool tags = true,
+  bool blind = false,
+  required String Function(String prefix) newId,
+  required DateTime at,
+}) {
+  final source = shared.consultation;
+  final turns = <Map<String, Object?>>[];
+  for (final t in source.turns) {
+    final j = turnToJson(t)..['id'] = newId('t');
+    if (!responses) j['responses'] = const [];
+    if (!distillations) {
+      // Waiting, with responses, so the turn offers Distill now; with none,
+      // there is nothing to distill.
+      j['summary'] = {'text': '', 'status': (j['responses']! as List).isEmpty ? 'done' : 'waiting'};
+    }
+    if (!refinements) j['refinementVersions'] = const [];
+    if (blind && !shared.blind) blindTurnJson(j);
+    turns.add(j);
+  }
+  return conversationFromJson({
+    ...conversationToJson(source),
+    'id': newId('c'),
+    'title': name.trim(),
+    'createdAt': at.toUtc().toIso8601String(),
+    'updatedAt': at.toUtc().toIso8601String(),
+    'activeSince': at.toUtc().toIso8601String(),
+    'pinnedOrder': null,
+    'archivedAt': null,
+    'removedAt': null,
+    'blindMode': blind || shared.blind || source.blindMode,
+    'tags': tags ? source.tags : const <String>[],
+    'importedFrom': ImportSource(
+      name: shared.sharedByName,
+      email: shared.sharedByEmail,
+      sharedAt: shared.sharedAt ?? at,
+    ).toJson(),
+    'turns': turns,
+  });
 }

@@ -40,6 +40,19 @@ void main() {
     expect(state.selectedConversation!.title, 'Hello roster');
   });
 
+  test('the first prompt names a consultation with a name no other has: Hello roster-2', () async {
+    final state = await loadedState();
+    state.newConversation();
+    expect(state.sendPrompt('Hello roster'), isNull);
+    await waitForStreams(state);
+    state.newConversation();
+    expect(state.sendPrompt('Hello roster'), isNull);
+    expect(state.selectedConversation!.title, 'Hello roster-2');
+    // Stopped before its Distillation, the turn takes the name it gave.
+    state.stopConsultation();
+    expect(state.selectedConversation!.title, isEmpty);
+  });
+
   test('a description given before the first prompt is kept; a blank one changes nothing', () async {
     final state = await loadedState();
     state.newConversation();

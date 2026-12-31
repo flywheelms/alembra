@@ -1,7 +1,7 @@
 /// Share and Import for consultations (EP-016, "Pass the Ball"; D66). Share
 /// makes the shared file and puts it in Downloads, for the user to send any
-/// way they like (D111, D113). Import is a UX preview: it reads and checks
-/// the real file, but adds nothing yet. Open details are in Q46.
+/// way they like (D111, D113). Import reads and checks a shared file and
+/// adds it as the user's own consultation (D115). Open details are in Q46.
 library;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -509,8 +509,7 @@ class _ShareConsultationDialogState extends State<ShareConsultationDialog> {
 
 /// Import, from the Consultation view's Panel 2 header: picks a shared
 /// consultation file, checks it, and opens [ImportConsultationDialog] on
-/// what it holds, or explains why it cannot be imported. A UX preview for
-/// now: the dialog reads the real file, but Import adds nothing yet (EP-016).
+/// what it holds, or explains why it cannot be imported (EP-016).
 Future<void> showImportConsultation(BuildContext context) async {
   final ({String name, String text})? picked;
   try {
@@ -574,8 +573,7 @@ String _numbers(List<int> n) =>
     n.length == 1 ? 'turn ${n.single}' : 'turns ${n.take(n.length - 1).join(', ')} and ${n.last}';
 
 /// Import a shared consultation: its name, whether its models are named or
-/// blind, and what to bring in (EP-016, D80, D114). A UX preview for now:
-/// every choice works on the real file, but Import adds nothing yet.
+/// blind, and what to bring in (EP-016, D80, D114, D115).
 class ImportConsultationDialog extends StatefulWidget {
   const ImportConsultationDialog({super.key = const Key('import-dialog'), required this.file, required this.shared});
 
@@ -589,7 +587,11 @@ class ImportConsultationDialog extends StatefulWidget {
 
 class _ImportConsultationDialogState extends State<ImportConsultationDialog> {
   SharedConsultation get _s => widget.shared;
-  late final _name = TextEditingController(text: _s.consultation.displayTitle);
+
+  /// Prefilled with the file's name, or `name-2`, `name-3`… when a
+  /// consultation here already has it: names are unique.
+  late final _suggested = AppScope.of(context).uniqueConsultationName(_s.consultation.displayTitle);
+  late final _name = TextEditingController(text: _suggested);
   late bool _responses = _s.responses > 0;
   late bool _distillations = _s.distillations > 0;
   late bool _refinements = _s.refinements > 0;
@@ -606,6 +608,13 @@ class _ImportConsultationDialogState extends State<ImportConsultationDialog> {
 
   String get _trimmed => _name.text.trim();
 
+  /// Why the name cannot be used, or null.
+  String? get _nameError => _trimmed.isEmpty
+      ? 'Give the consultation a name.'
+      : AppScope.of(context).consultationNameTaken(_trimmed)
+      ? 'A consultation is already named $_trimmed.'
+      : null;
+
   /// The model names the imported consultation will show.
   List<String> get _shownModels => _s.blind || !_blind
       ? _s.modelNames
@@ -613,29 +622,28 @@ class _ImportConsultationDialogState extends State<ImportConsultationDialog> {
 
   void _import() {
     final messenger = ScaffoldMessenger.maybeOf(context);
-    final parts = [
-      _plural(_s.turns.length, 'turn'),
-      if (_responses && _s.responses > 0) _plural(_s.responses, 'response'),
-      if (_distillations && _s.distillations > 0) _plural(_s.distillations, 'Distillation'),
-      if (_refinements && _s.refinements > 0) _plural(_s.refinements, 'Refinement'),
-      if (_tags && _s.tags.isNotEmpty) _plural(_s.tags.length, 'tag'),
-    ];
+    final c = AppScope.of(context).importConsultation(
+      _s,
+      name: _trimmed,
+      responses: _responses,
+      distillations: _distillations,
+      refinements: _refinements,
+      tags: _tags,
+      blind: _blind,
+    );
     Navigator.pop(context);
     messenger
       ?..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          key: const Key('import-preview-snack'),
-          duration: const Duration(seconds: 8),
+          key: const Key('import-result'),
           content: Text(
-            'UX preview: nothing was imported. "$_trimmed" would be added with ${_join(parts)}'
-            '${_blind && !_s.blind ? ', its models blind' : ''}.',
+            'Imported "${c.displayTitle}"'
+            '${_s.sharedByName.isEmpty ? '' : ' from ${_s.sharedByName}'}, with ${_plural(c.turns.length, 'turn')}.',
           ),
         ),
       );
   }
-
-  static String _join(List<String> p) => p.length == 1 ? p.single : '${p.take(p.length - 1).join(', ')} and ${p.last}';
 
   @override
   Widget build(BuildContext context) {
@@ -691,29 +699,6 @@ class _ImportConsultationDialogState extends State<ImportConsultationDialog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      key: const Key('import-preview-banner'),
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: scheme.tertiaryContainer.withValues(alpha: 0.35),
-                        border: Border.all(color: scheme.tertiary),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.construction_outlined, size: 18, color: scheme.tertiary),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              'UX preview: this reads your file, but Import adds nothing yet (EP-016).',
-                              style: theme.textTheme.bodySmall,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 14),
                     // What the file holds.
                     Container(
                       key: const Key('import-summary'),
@@ -774,11 +759,20 @@ class _ImportConsultationDialogState extends State<ImportConsultationDialog> {
                         isDense: true,
                         border: const OutlineInputBorder(),
                         hintText: 'Consultation name',
-                        errorText: _trimmed.isEmpty ? 'Give the consultation a name.' : null,
+                        errorText: _nameError,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text('The name of your imported consultation.', style: muted),
+                    // The file's own name is taken here, so the field was
+                    // prefilled with the next free one.
+                    if (AppScope.of(context).consultationNameTaken(c.displayTitle))
+                      Text(
+                        key: const Key('import-name-taken'),
+                        'You already have a consultation named "${c.displayTitle}". Consultation names are unique, '
+                        'so it needs another name; ${_name.text == _suggested ? '"$_suggested" is suggested.' : 'any unused name will do.'}',
+                        style: muted,
+                      ),
                     heading('Roster model names'),
                     if (_s.blind)
                       Text(
@@ -877,7 +871,7 @@ class _ImportConsultationDialogState extends State<ImportConsultationDialog> {
                     key: const Key('import-confirm'),
                     icon: const ConsultationImportIcon(size: 18),
                     label: const Text('Import'),
-                    onPressed: _trimmed.isEmpty ? null : _import,
+                    onPressed: _nameError != null ? null : _import,
                   ),
                 ],
               ),

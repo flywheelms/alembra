@@ -295,6 +295,29 @@ void main() {
       expect(await b.snapshot(), await a.snapshot());
     });
 
+    test('an imported consultation reaches the other device whole, marked with who shared it (D80)', () async {
+      await a.start();
+      final t = turn('i-t1', 'What should we charge?')
+        ..responses.addAll([done('a', 'Ten dollars.'), done('b', 'Twelve dollars.')])
+        ..summary = 'They differ on price.'
+        ..summaryStatus = ResponseStatus.done;
+      t.refinementVersions.add(Refinement(text: 'Eleven dollars.', savedAt: _time));
+      final c = newConsultation('i')
+        ..importedFrom = ImportSource(name: 'Pat Lee', email: 'pat@example.com', sharedAt: _time);
+      await a.service.createConsultation(c);
+      await a.service.appendTurn('i', t);
+      await a.service.sync();
+
+      await b.start();
+      final there = await b.consultation('i');
+      expect(there.importedFrom?.name, 'Pat Lee');
+      expect(there.importedFrom?.email, 'pat@example.com');
+      expect(there.turns.single.summary, 'They differ on price.');
+      expect(there.turns.single.refinement!.text, 'Eleven dollars.');
+      expect((await b.service.listPairs()).map((p) => p.id), unorderedEquals(['i-t1~a', 'i-t1~b']));
+      expect(await b.snapshot(), await a.snapshot());
+    });
+
     test('records are filed by consultation, with readable names and tags', () async {
       await a.start();
       await consult(a, 'c1');
