@@ -232,6 +232,7 @@ class AppState extends ChangeNotifier {
     if (signingIn || account == null) return;
     signingIn = true;
     signInError = null;
+    signInMayBeBlocked = false;
     notifyListeners();
     try {
       await services.auth.accessToken(interactive: true);
@@ -240,6 +241,7 @@ class AppState extends ChangeNotifier {
       connectFirestore();
     } on SignInException catch (e) {
       if (!e.cancelled) signInError = e.message;
+      signInMayBeBlocked = e.mayBeBlocked;
     } on Object catch (e) {
       signInError = unexpectedSignInError(e);
     } finally {
@@ -573,6 +575,7 @@ class AppState extends ChangeNotifier {
     if (signingIn) return;
     signingIn = true;
     signInError = null;
+    signInMayBeBlocked = false;
     notifyListeners();
     try {
       account = await services.auth.signIn();
@@ -581,6 +584,7 @@ class AppState extends ChangeNotifier {
       connectFirestore();
     } on SignInException catch (e) {
       signInError = e.cancelled ? null : e.message;
+      signInMayBeBlocked = e.mayBeBlocked;
     } on Object catch (e) {
       // A fault in the sign-in plugin itself, never silent (D75 web check).
       signInError = unexpectedSignInError(e);
@@ -588,6 +592,21 @@ class AppState extends ChangeNotifier {
       signingIn = false;
       notifyListeners();
     }
+  }
+
+  /// The last sign-in ended in a way a Google Workspace administrator's block
+  /// may explain (a closed window, Cancel, a timeout, a refusal): the sign-in
+  /// screen offers help on what to ask them.
+  bool signInMayBeBlocked = false;
+
+  /// The OAuth client ID this copy of Alembra signs in with on this platform,
+  /// which an administrator needs to allow it; null when unknown.
+  String? get signInClientId {
+    if (services.auth case final OAuthSetup setup) {
+      final id = onWeb ? setup.config.webClientId : setup.config.desktopClientId;
+      return id.isEmpty ? null : id;
+    }
+    return null;
   }
 
   /// Stops waiting for the browser.

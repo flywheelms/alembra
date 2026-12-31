@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:alembra/app.dart';
 import 'package:alembra/data/auth/auth_service.dart';
+import 'package:alembra/data/auth/google_oauth.dart';
 import 'package:alembra/data/drive/drive_client.dart';
 import 'package:alembra/data/drive/drive_root.dart';
 import 'package:alembra/state/app_state.dart';
@@ -426,6 +427,61 @@ void main() {
       await state.signOut();
       expect(state.driveFolder, isNull);
       expect(state.driveStatus, DriveStatus.notConnected);
+    });
+  });
+
+  group('a sign-in a Workspace administrator may have blocked', () {
+    final hint = find.byKey(const Key('sign-in-blocked-hint'));
+
+    testWidgets('a closed window or Cancel shows no error, but asks if Google said access is blocked', (tester) async {
+      final auth = FakeAuth();
+      await pumpApp(tester, fastServices(auth: auth));
+      expect(hint, findsNothing);
+      await tester.tap(find.byKey(const Key('sign-in-with-google')));
+      await tester.pump();
+      auth.finish(const SignInException('Signing in was cancelled.', cancelled: true, mayBeBlocked: true));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('sign-in-error')), findsNothing);
+      expect(hint, findsOneWidget);
+
+      // Trying again hides it until the next failure.
+      await tester.tap(find.byKey(const Key('sign-in-with-google')));
+      await tester.pump();
+      expect(hint, findsNothing);
+      auth.finish();
+      await tester.pumpAndSettle();
+      expect(appState(tester).signInMayBeBlocked, isFalse);
+    });
+
+    testWidgets('an administrator\'s block is said, with help on what to ask them', (tester) async {
+      final auth = FakeAuth();
+      await pumpApp(tester, fastServices(auth: auth));
+      await tester.tap(find.byKey(const Key('sign-in-with-google')));
+      await tester.pump();
+      auth.finish(const SignInException(adminBlocked, mayBeBlocked: true));
+      await tester.pumpAndSettle();
+      expect(find.text(adminBlocked), findsOneWidget);
+      expect(hint, findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('sign-in-blocked-help')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('sign-in-blocked-help-dialog')), findsOneWidget);
+      expect(find.textContaining('Manage third-party app access'), findsOneWidget);
+      expect(find.textContaining('another Google account'), findsWidgets);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('sign-in-blocked-help-dialog')), findsNothing);
+    });
+
+    testWidgets('a plain failure, such as no network, offers no administrator help', (tester) async {
+      final auth = FakeAuth();
+      await pumpApp(tester, fastServices(auth: auth));
+      await tester.tap(find.byKey(const Key('sign-in-with-google')));
+      await tester.pump();
+      auth.finish(const SignInException('Google cannot be reached. Check the network and try again.'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('sign-in-error')), findsOneWidget);
+      expect(hint, findsNothing);
     });
   });
 }

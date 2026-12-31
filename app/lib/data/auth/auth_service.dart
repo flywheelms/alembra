@@ -207,12 +207,18 @@ class MemoryOAuthClientStore implements OAuthClientStore {
 
 /// Why signing in did not finish.
 class SignInException implements Exception {
-  const SignInException(this.message, {this.cancelled = false});
+  const SignInException(this.message, {this.cancelled = false, this.mayBeBlocked = false});
 
   final String message;
 
   /// The user closed the window or declined, which is not an error to show.
   final bool cancelled;
+
+  /// The sign-in may have failed because the account's Google Workspace
+  /// administrator does not allow Alembra: the sign-in screen offers help on
+  /// what to ask them. Google often shows its "Access blocked" page without
+  /// telling the app, so a closed window, Cancel or a timeout may be one too.
+  final bool mayBeBlocked;
 
   @override
   String toString() => message;

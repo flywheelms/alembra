@@ -81,7 +81,11 @@ class DesktopGoogleAuth implements AuthService {
       }
       final code = await waiting.future.timeout(
         timeout,
-        onTimeout: () => throw const SignInException('Signing in timed out. Try again.', cancelled: true),
+        onTimeout: () => throw const SignInException(
+          'Signing in timed out. If Google said access is blocked, your Google Workspace administrator may '
+          'not allow Alembra. Otherwise, try again.',
+          mayBeBlocked: true,
+        ),
       );
       return await _exchange(code, verifier, redirect);
     } finally {
@@ -94,7 +98,8 @@ class DesktopGoogleAuth implements AuthService {
   void cancelSignIn() {
     final waiting = _waiting;
     if (waiting != null && !waiting.isCompleted) {
-      waiting.completeError(const SignInException('Signing in was cancelled.', cancelled: true));
+      // Google may have shown "Access blocked" without telling the app.
+      waiting.completeError(const SignInException('Signing in was cancelled.', cancelled: true, mayBeBlocked: true));
     }
   }
 
@@ -114,11 +119,10 @@ class DesktopGoogleAuth implements AuthService {
       page = 'This sign-in did not come from this copy of Alembra. Return to Alembra and try again.';
       finish = () => waiting.completeError(const SignInException('The sign-in did not match. Try again.'));
     } else if (query['error'] case final error?) {
-      final declined = error == 'access_denied';
-      page = declined ? 'Signing in was cancelled. You can close this tab.' : 'Google could not sign you in.';
-      finish = () => waiting.completeError(
-        SignInException(declined ? 'Signing in was cancelled.' : 'Google: $error', cancelled: declined),
-      );
+      // access_denied may be the user declining or a policy refusing: Alembra
+      // says which it may be, not nothing (Workspace accounts).
+      page = 'Google did not sign you in to Alembra. Return to Alembra to see why; you can close this tab.';
+      finish = () => waiting.completeError(googleSignInError(error, description: query['error_description']));
     } else {
       page = 'You are signed in to Alembra. You can close this tab and return to the app.';
       finish = () => waiting.complete(query['code']);
@@ -149,7 +153,7 @@ class DesktopGoogleAuth implements AuthService {
     } on DioException catch (e) {
       throw googleFailure(e);
     }
-    requireDriveAccess(body['scope'] as String?);
+    requireAccess(body['scope'] as String?);
     final idToken = body['id_token'];
     final refreshToken = body['refresh_token'];
     if (idToken is! String) throw const SignInException('Google did not say which account signed in.');
