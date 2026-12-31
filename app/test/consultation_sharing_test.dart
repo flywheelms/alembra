@@ -26,18 +26,151 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Import in the Panel 2 header explains the planned feature', (tester) async {
-    await open(tester, 'import-consultation');
-    expect(find.byKey(const Key('import-dialog')), findsOneWidget);
-    expect(find.byKey(const Key('not-yet-implemented')), findsOneWidget);
-    expect(find.textContaining('Not yet implemented'), findsOneWidget);
-    expect(find.text('Q46'), findsOneWidget);
-    expect(find.text('When you would use it'), findsOneWidget);
-    expect(find.text('It is yours now'), findsOneWidget);
+  group('Import', () {
+    /// Shares the app's own consultation, then imports that file.
+    Future<Conversation> importShared(WidgetTester tester, {ShareOptions? options, String? text}) async {
+      await pumpApp(tester);
+      final c = appStateOf(tester).shownConversation!;
+      final file =
+          text ??
+          consultationShareFile(
+            c,
+            options ?? ShareOptions(turnIds: {for (final t in c.turns) t.id}),
+            sharedByName: 'Pat Lee',
+            sharedByEmail: 'pat@example.com',
+            at: DateTime(2026, 12, 30),
+          );
+      final picker = consultationFilePicker;
+      consultationFilePicker = () async => (name: 'alembra-consultation_shared.json', text: file);
+      addTearDown(() => consultationFilePicker = picker);
+      await tester.tap(find.byKey(const Key('import-consultation')));
+      await tester.pumpAndSettle();
+      return c;
+    }
 
-    await tester.tap(find.byKey(const Key('planned-close')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('import-dialog')), findsNothing);
+    String text(WidgetTester tester, String key) => tester.widget<Text>(find.byKey(Key(key))).data!;
+
+    testWidgets('reads the file: who shared it, what it holds, its name to change, everything included', (
+      tester,
+    ) async {
+      final c = await importShared(tester);
+      expect(find.byKey(const Key('import-dialog')), findsOneWidget);
+      expect(find.byKey(const Key('import-preview-banner')), findsOneWidget);
+      expect(text(tester, 'import-file'), 'alembra-consultation_shared.json');
+      expect(text(tester, 'import-shared-by'), 'Shared by Pat Lee (pat@example.com) · 30Dec2026');
+      expect(text(tester, 'import-holds'), startsWith('${c.turns.length} turn'));
+      expect(tester.widget<TextField>(find.byKey(const Key('import-name'))).controller!.text, c.displayTitle);
+      for (final k in ['responses', 'distillations', 'refinements', 'tags']) {
+        final box = tester.widget<CheckboxListTile>(find.byKey(Key('import-include-$k')));
+        if (box.onChanged != null) expect(box.value, isTrue, reason: '$k is included by default');
+      }
+
+      // A name is needed.
+      await tester.enterText(find.byKey(const Key('import-name')), '  ');
+      await tester.pump();
+      expect(find.text('Give the consultation a name.'), findsOneWidget);
+      expect(tester.widget<FilledButton>(find.byKey(const Key('import-confirm'))).onPressed, isNull);
+      await tester.enterText(find.byKey(const Key('import-name')), 'From Pat');
+      await tester.pump();
+
+      // The names are in the file, so it can be made blind.
+      expect(text(tester, 'import-model-names-detail'), startsWith('The consultation shows the models by name'));
+      await tester.ensureVisible(find.text('Make blind'));
+      await tester.tap(find.text('Make blind'));
+      await tester.pumpAndSettle();
+      expect(text(tester, 'import-model-names-detail'), contains('Blind contribution - A'));
+
+      await tester.ensureVisible(find.byKey(const Key('import-include-tags')));
+      if (c.tags.isNotEmpty) await tester.tap(find.byKey(const Key('import-include-tags')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('import-confirm')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('import-dialog')), findsNothing);
+      expect(find.textContaining('UX preview: nothing was imported. "From Pat" would be added with'), findsOneWidget);
+      expect(find.textContaining('its models blind'), findsOneWidget);
+      expect(find.textContaining(RegExp(r'\d tags?\.')), findsNothing, reason: 'tags were left out');
+    });
+
+    testWidgets('a file shared blind cannot be made blind again, and says the real names are not in it', (
+      tester,
+    ) async {
+      await importShared(tester, options: null);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      final c = appStateOf(tester).shownConversation!;
+      final blind = consultationShareFile(
+        c,
+        ShareOptions(turnIds: {for (final t in c.turns) t.id}, blind: true),
+        sharedByName: 'Pat Lee',
+        sharedByEmail: 'pat@example.com',
+        at: DateTime(2026, 12, 30),
+      );
+      consultationFilePicker = () async => (name: 'blind.json', text: blind);
+      await tester.tap(find.byKey(const Key('import-consultation')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('import-model-names')), findsNothing);
+      expect(text(tester, 'import-model-names-detail'), startsWith('This file was shared blind'));
+      expect(text(tester, 'import-model-names-detail'), contains('Blind contribution - A'));
+    });
+
+    testWidgets('a damaged, edited, foreign or too large file is refused in a dialog that says why', (tester) async {
+      final c = await importShared(tester, text: '{"format": "alembra.consultation", "consul');
+      expect(find.byKey(const Key('consultation-import-problem')), findsOneWidget);
+      expect(find.text('This file is damaged'), findsOneWidget);
+      expect(text(tester, 'consultation-import-file'), 'alembra-consultation_shared.json');
+
+      Future<void> again(String file) async {
+        await tester.tap(find.text('OK'));
+        await tester.pumpAndSettle();
+        consultationFilePicker = () async => (name: 'x.json', text: file);
+        await tester.tap(find.byKey(const Key('import-consultation')));
+        await tester.pumpAndSettle();
+      }
+
+      final good = consultationShareFile(
+        c,
+        ShareOptions(turnIds: {for (final t in c.turns) t.id}),
+        sharedByName: 'Pat',
+        sharedByEmail: '',
+        at: DateTime(2026, 12, 30),
+      );
+      await again(good.replaceFirst(c.turns.first.prompt, '${c.turns.first.prompt} (edited)'));
+      expect(find.text('This file was changed after it was shared'), findsOneWidget);
+      await again('{"format": "alembra.distillation-configuration"}');
+      expect(find.text('This is not a shared consultation'), findsOneWidget);
+      await again(good.replaceFirst('"formatVersion": 1', '"formatVersion": 9'));
+      expect(find.text('This file needs a newer Alembra'), findsOneWidget);
+
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      consultationFilePicker = () async => throw const FormatException('big.json is too large.');
+      await tester.tap(find.byKey(const Key('import-consultation')));
+      await tester.pumpAndSettle();
+      expect(find.text('This file can\'t be imported'), findsOneWidget);
+      expect(find.byKey(const Key('import-dialog')), findsNothing);
+    });
+
+    test('reads back what was shared, with the sharer\'s turn numbers', () {
+      final t = [
+        for (final id in ['a', 'b', 'c'])
+          Turn(id: id, prompt: 'Q $id', createdAt: DateTime.utc(2026, 12, 1), responses: []),
+      ];
+      final c = Conversation(id: 'c', title: 'Three', turns: t, tags: ['x']);
+      final s = readConsultationShare(
+        consultationShareFile(
+          c,
+          const ShareOptions(turnIds: {'a', 'c'}),
+          sharedByName: 'Pat',
+          sharedByEmail: 'p@e.com',
+          at: DateTime.utc(2026, 12, 30),
+        ),
+      );
+      expect(s.turns.map((t) => t.id), ['a', 'c']);
+      expect(s.turnNumbers, [1, 3]);
+      expect(s.sharedByName, 'Pat');
+      expect(s.tags, ['x']);
+      expect(s.blind, isFalse);
+    });
   });
 
   testWidgets('Share, right of a consultation\'s Pin in Panel 2, opens the Share dialog (D99)', (tester) async {

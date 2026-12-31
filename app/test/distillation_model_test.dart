@@ -20,7 +20,13 @@ import 'workbench_test.dart' show openView, pumpApp;
 /// and exported as [name].
 String sharedFile(DistillationContent content, String name) {
   final other = DistillationConfiguration();
-  return other.exportFile(other.save(content), name: name);
+  return other.exportFile(
+    other.save(content),
+    name: name,
+    sharedByName: 'Pat Lee',
+    sharedByEmail: 'pat@example.com',
+    at: DateTime(2026, 12, 30, 12),
+  );
 }
 
 DistillationContent withTask(String task) => DistillationContent(texts: {DistillationSection.taskDirective: task});
@@ -51,6 +57,11 @@ void main() {
     final read = theirs.readImport(file);
     expect(read.exportedAs, 'Custom 2');
     expect(read.existing, isNull);
+    // A file exported before who shared it was recorded has neither.
+    expect((read.sharedByName, read.sharedByEmail, read.sharedAt), (null, null, null));
+    final shared = theirs.readImport(sharedFile(withTask('Mine.'), 'mine'));
+    expect((shared.sharedByName, shared.sharedByEmail), ('Pat Lee', 'pat@example.com'));
+    expect(shared.sharedAt, DateTime(2026, 12, 30, 12).toUtc());
     final r = theirs.importFile(file, name: 'brief-two');
     expect(r.version.label, 'Custom 2 · brief-two');
     expect(theirs.customNameTaken('Brief-Two'), isTrue);
@@ -707,6 +718,12 @@ void main() {
     await import();
     expect(find.byKey(const Key('distillation-import-dialog')), findsOneWidget);
     expect(tester.widget<TextField>(find.byKey(const Key('distillation-name-field'))).controller!.text, 'team-brief');
+    // Who shared it, from the file.
+    expect(find.text('shared.json'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('distillation-import-shared-by'))).data,
+      'Shared by Pat Lee (pat@example.com) · 30Dec2026',
+    );
     await tester.enterText(find.byKey(const Key('distillation-name-field')), 'x');
     await tester.pump();
     expect(confirm().onPressed, isNull);

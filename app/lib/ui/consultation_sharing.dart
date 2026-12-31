@@ -1,7 +1,7 @@
 /// Share and Import for consultations (EP-016, "Pass the Ball"; D66). Share
 /// makes the shared file and puts it in Downloads, for the user to send any
-/// way they like (D111, D113). Import is
-/// planned, and its dialog explains the use cases. Open details are in Q46.
+/// way they like (D111, D113). Import is a UX preview: it reads and checks
+/// the real file, but adds nothing yet. Open details are in Q46.
 library;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import '../data/consultation_share.dart';
 import '../domain/models.dart';
 import '../state/app_state.dart';
+import 'brand.dart';
 import 'links.dart';
 
 import 'widgets/common.dart';
@@ -506,47 +507,387 @@ class _ShareConsultationDialogState extends State<ShareConsultationDialog> {
   }
 }
 
-/// Explains Import, from the Consultation view's Panel 2 header.
-Future<void> showImportConsultation(BuildContext context) => showDialog<void>(
-  context: context,
-  builder: (_) => const PlannedFeatureDialog(
-    key: Key('import-dialog'),
-    title: 'Import a consultation',
-    icon: ConsultationImportIcon(),
-    intro:
-        'Open a consultation that another Alembra user shared with you, or one you saved, and continue it as your '
-        'own.',
-    sections: [
-      PlannedSection('When you would use it', [
-        '**Your turn with the ball.** A colleague passed you a consultation on a hard problem. Import it, ask the '
-            'next question of your own Active Roster, refine that turn, and share it back.',
-        '**Give a second opinion.** Someone asked for your view: import their consultation, review the answers, the '
-            'Distillation and their Refinement, and add what only you know.',
-        '**Pick up a consultation that came back.** When a consultation you shared returns with new turns, importing '
-            'it adds those turns to the one you already have, instead of making a copy.',
-        '**Restore a saved copy**, or bring a consultation over from another account.',
-      ]),
-      PlannedSection('How it will work', [
-        'Choose **Import** here and pick an `alembra-consultation_….json` file, or drag the file onto the Consultations list.',
-        'Alembra checks the file and shows what is in it before anything changes: who shared it and when, its '
-            'turns, and the models that answered.',
-        'It then appears in your Consultations as a new consultation, marked as imported and from whom, or, when it '
-            'continues one you already have, its new turns are added to that one.',
-      ]),
-      PlannedSection('Continuing the consultation', [
-        'Your next prompt goes to your own Active Roster. As in any consultation, each earlier turn carries its '
-            'Refinement forward, or its Distillation if it has none.',
-        'Models you do not have are shown by name, with their answers, for you to read and compare.',
-      ]),
-      PlannedSection('It is yours now', [
-        'An imported consultation is treated like one of your own. It keeps a note of who shared it with you.',
-        'Add and remove its tags, as in any consultation.',
-        'Use it to train your models, as you would your own: each turn\'s Refinement, or its Distillation where it has none.',
-        'A Frontier Model\'s answers and Distillations are always reference-only (RAG), in any consultation.',
-      ]),
-    ],
-  ),
-);
+/// Import, from the Consultation view's Panel 2 header: picks a shared
+/// consultation file, checks it, and opens [ImportConsultationDialog] on
+/// what it holds, or explains why it cannot be imported. A UX preview for
+/// now: the dialog reads the real file, but Import adds nothing yet (EP-016).
+Future<void> showImportConsultation(BuildContext context) async {
+  final ({String name, String text})? picked;
+  try {
+    picked = await consultationFilePicker();
+  } on FormatException catch (e) {
+    if (context.mounted) {
+      await _importProblem(context, title: 'This file can\'t be imported', message: e.message);
+    }
+    return;
+  }
+  if (picked == null) return;
+  final file = picked;
+  final SharedConsultation shared;
+  try {
+    shared = readConsultationShare(file.text);
+  } on ConsultationImportException catch (e) {
+    if (context.mounted) await _importProblem(context, title: e.problem.title, message: e.message, file: file.name);
+    return;
+  }
+  if (!context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    builder: (_) => ImportConsultationDialog(file: file.name, shared: shared),
+  );
+}
+
+/// Why a file cannot be imported, in a modal dialog: the problem, the file
+/// and what to do.
+Future<void> _importProblem(BuildContext context, {required String title, required String message, String? file}) =>
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const Key('consultation-import-problem'),
+        icon: const SolidTriangle(size: 80, color: AlembraColors.red),
+        title: Text(title),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (file != null) ...[
+                Text(file, key: const Key('consultation-import-file'), style: Theme.of(context).textTheme.titleSmall),
+                const SizedBox(height: 8),
+              ],
+              Text(message, key: const Key('consultation-import-message')),
+            ],
+          ),
+        ),
+        actions: [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('OK'))],
+      ),
+    );
+
+const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/// Such as *30Dec2026*.
+String _day(DateTime t) => '${t.day}${_months[t.month - 1]}${t.year}';
+
+/// "turns 1, 2 and 4".
+String _numbers(List<int> n) =>
+    n.length == 1 ? 'turn ${n.single}' : 'turns ${n.take(n.length - 1).join(', ')} and ${n.last}';
+
+/// Import a shared consultation: its name, whether its models are named or
+/// blind, and what to bring in (EP-016, D80, D114). A UX preview for now:
+/// every choice works on the real file, but Import adds nothing yet.
+class ImportConsultationDialog extends StatefulWidget {
+  const ImportConsultationDialog({super.key = const Key('import-dialog'), required this.file, required this.shared});
+
+  /// The file's name.
+  final String file;
+  final SharedConsultation shared;
+
+  @override
+  State<ImportConsultationDialog> createState() => _ImportConsultationDialogState();
+}
+
+class _ImportConsultationDialogState extends State<ImportConsultationDialog> {
+  SharedConsultation get _s => widget.shared;
+  late final _name = TextEditingController(text: _s.consultation.displayTitle);
+  late bool _responses = _s.responses > 0;
+  late bool _distillations = _s.distillations > 0;
+  late bool _refinements = _s.refinements > 0;
+  late bool _tags = _s.tags.isNotEmpty;
+
+  /// Give the models synthesized names (D114); only when the file names them.
+  bool _blind = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  String get _trimmed => _name.text.trim();
+
+  /// The model names the imported consultation will show.
+  List<String> get _shownModels => _s.blind || !_blind
+      ? _s.modelNames
+      : [for (final (i, _) in _s.modelNames.indexed) blindContributionName(String.fromCharCode(65 + i % 26))];
+
+  void _import() {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final parts = [
+      _plural(_s.turns.length, 'turn'),
+      if (_responses && _s.responses > 0) _plural(_s.responses, 'response'),
+      if (_distillations && _s.distillations > 0) _plural(_s.distillations, 'Distillation'),
+      if (_refinements && _s.refinements > 0) _plural(_s.refinements, 'Refinement'),
+      if (_tags && _s.tags.isNotEmpty) _plural(_s.tags.length, 'tag'),
+    ];
+    Navigator.pop(context);
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          key: const Key('import-preview-snack'),
+          duration: const Duration(seconds: 8),
+          content: Text(
+            'UX preview: nothing was imported. "$_trimmed" would be added with ${_join(parts)}'
+            '${_blind && !_s.blind ? ', its models blind' : ''}.',
+          ),
+        ),
+      );
+  }
+
+  static String _join(List<String> p) => p.length == 1 ? p.single : '${p.take(p.length - 1).join(', ')} and ${p.last}';
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final muted = theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
+    final c = _s.consultation;
+    final all = c.turns.length;
+    // A share of only some of their turns says which, as they number them.
+    final partial = _s.turnNumbers.isNotEmpty && !_s.turnNumbers.indexed.every((e) => e.$2 == e.$1 + 1);
+
+    Widget heading(String text) => Padding(
+      padding: const EdgeInsets.only(top: 18, bottom: 6),
+      child: Text(
+        text.toUpperCase(),
+        style: theme.textTheme.labelSmall?.copyWith(letterSpacing: 0.8, color: scheme.onSurfaceVariant),
+      ),
+    );
+
+    Widget include(String key, String label, String detail, {required bool value, ValueChanged<bool>? onChanged}) =>
+        CheckboxListTile(
+          key: Key('import-include-$key'),
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          visualDensity: VisualDensity.compact,
+          value: value,
+          onChanged: onChanged == null ? null : (v) => setState(() => onChanged(v ?? false)),
+          title: Text(label),
+          subtitle: Text(detail, style: muted),
+        );
+
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 620, maxHeight: 1400),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            PanelHeader(
+              title: 'Import a consultation',
+              actions: [
+                IconButton(
+                  tooltip: 'Close',
+                  icon: const Icon(Icons.close, size: 18),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ],
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      key: const Key('import-preview-banner'),
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: scheme.tertiaryContainer.withValues(alpha: 0.35),
+                        border: Border.all(color: scheme.tertiary),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.construction_outlined, size: 18, color: scheme.tertiary),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'UX preview: this reads your file, but Import adds nothing yet (EP-016).',
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    // What the file holds.
+                    Container(
+                      key: const Key('import-summary'),
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          IconTheme.merge(
+                            data: IconThemeData(color: scheme.primary),
+                            child: const ConsultationImportIcon(),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(c.displayTitle, style: theme.textTheme.titleMedium),
+                                const SizedBox(height: 2),
+                                Text(widget.file, key: const Key('import-file'), style: muted),
+                                const SizedBox(height: 2),
+                                Text(
+                                  key: const Key('import-shared-by'),
+                                  [
+                                    'Shared by ${_s.sharedByName.isEmpty ? 'an Alembra user' : _s.sharedByName}'
+                                        '${_s.sharedByEmail.isEmpty ? '' : ' (${_s.sharedByEmail})'}',
+                                    if (_s.sharedAt case final at?) _day(at.toLocal()),
+                                  ].join(' · '),
+                                  style: muted,
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  key: const Key('import-holds'),
+                                  [
+                                    _plural(all, 'turn'),
+                                    if (partial) 'their ${_numbers(_s.turnNumbers)}',
+                                    '${_plural(_s.responses, 'response')} from ${_plural(_s.modelNames.length, 'model')}',
+                                  ].join(' · '),
+                                  style: muted,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    heading('Import as'),
+                    TextField(
+                      key: const Key('import-name'),
+                      controller: _name,
+                      autofocus: true,
+                      onChanged: (_) => setState(() {}),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        border: const OutlineInputBorder(),
+                        hintText: 'Consultation name',
+                        errorText: _trimmed.isEmpty ? 'Give the consultation a name.' : null,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text('The name of your imported consultation.', style: muted),
+                    heading('Roster model names'),
+                    if (_s.blind)
+                      Text(
+                        key: const Key('import-model-names-detail'),
+                        'This file was shared blind: its models are named '
+                        '${_s.modelNames.isEmpty ? 'Blind contribution - A, B, C…' : _s.modelNames.join(', ')}. '
+                        'The real names are not in the file.',
+                        style: muted,
+                      )
+                    else ...[
+                      SegmentedButton<bool>(
+                        key: const Key('import-model-names'),
+                        showSelectedIcon: false,
+                        segments: const [
+                          ButtonSegment(
+                            value: false,
+                            label: Text('Keep names'),
+                            icon: Icon(Icons.visibility_outlined, size: 16),
+                          ),
+                          ButtonSegment(
+                            value: true,
+                            label: Text('Make blind'),
+                            icon: Icon(Icons.visibility_off_outlined, size: 16),
+                          ),
+                        ],
+                        selected: {_blind},
+                        onSelectionChanged: _responses ? (v) => setState(() => _blind = v.first) : null,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        key: const Key('import-model-names-detail'),
+                        _blind
+                            ? 'Each model gets a synthesized name, and the real names are not kept: '
+                                  '${_shownModels.join(', ')}.'
+                            : 'The consultation shows the models by name: ${_shownModels.join(', ')}.',
+                        style: muted,
+                      ),
+                    ],
+                    heading('Include'),
+                    include(
+                      'prompts',
+                      'Prompts and attached files',
+                      'Every turn\'s prompt is always included.',
+                      value: true,
+                    ),
+                    include(
+                      'responses',
+                      'Model responses',
+                      _s.responses == 0 ? 'Not in this file.' : '${_plural(_s.responses, 'response')}.',
+                      value: _responses && _s.responses > 0,
+                      onChanged: _s.responses == 0 ? null : (v) => _responses = v,
+                    ),
+                    include(
+                      'distillations',
+                      'Distillations',
+                      _s.distillations == 0 ? 'Not in this file.' : '${_plural(_s.distillations, 'Distillation')}.',
+                      value: _distillations && _s.distillations > 0,
+                      onChanged: _s.distillations == 0 ? null : (v) => _distillations = v,
+                    ),
+                    include(
+                      'refinements',
+                      'Refinements',
+                      _s.refinements == 0
+                          ? 'Not in this file.'
+                          : '${_plural(_s.refinements, 'Refinement')}, with the Contribution Record.',
+                      value: _refinements && _s.refinements > 0,
+                      onChanged: _s.refinements == 0 ? null : (v) => _refinements = v,
+                    ),
+                    include(
+                      'tags',
+                      'Tags',
+                      _s.tags.isEmpty ? 'Not in this file.' : _s.tags.join(', '),
+                      value: _tags && _s.tags.isNotEmpty,
+                      onChanged: _s.tags.isEmpty ? null : (v) => _tags = v,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Once imported, the consultation is yours, marked as imported from '
+                      '${_s.sharedByName.isEmpty ? 'its sharer' : _s.sharedByName}: continue it with your own '
+                      'models, change its tags, and train your models on it.',
+                      style: muted,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 10, 24, 14),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+                  const SizedBox(width: 8),
+                  FilledButton.icon(
+                    key: const Key('import-confirm'),
+                    icon: const ConsultationImportIcon(size: 18),
+                    label: const Text('Import'),
+                    onPressed: _trimmed.isEmpty ? null : _import,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 /// A titled list of points in a [PlannedFeatureDialog]. `**bold**` spans in a
 /// point are shown in bold, and `` `code` `` spans in a monospace font.

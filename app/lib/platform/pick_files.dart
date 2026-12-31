@@ -26,6 +26,7 @@ Future<({String name, String text})?> pickTextFile({
   required String label,
   required List<String> extensions,
   int limit = 1 << 20,
+  String tooLarge = 'is too large to be a configuration: a configuration is well under 1 MB.',
 }) async {
   final f = await openFile(
     acceptedTypeGroups: [
@@ -34,7 +35,7 @@ Future<({String name, String text})?> pickTextFile({
   );
   if (f == null) return null;
   if (await f.length() > limit) {
-    throw FormatException('${f.name} is too large to be a configuration: a configuration is well under 1 MB.');
+    throw FormatException('${f.name} $tooLarge');
   }
   return (name: f.name, text: await f.readAsString());
 }

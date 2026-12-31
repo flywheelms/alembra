@@ -606,12 +606,16 @@ bool isDistillationExportName(String name) => RegExp(r'^[A-Za-z0-9-]{3,}$').hasM
 String distillationExportFileName(String name) => 'alembra-distillation-config_$name.json';
 
 /// A shared configuration file, read: its content, the standard version it
-/// comes from (when this build has it), the name it was exported as, and a
-/// version with the same content already here.
+/// comes from (when this build has it), the name it was exported as, who
+/// shared it and when (files exported before they were recorded have
+/// neither), and a version with the same content already here.
 typedef DistillationImport = ({
   DistillationContent content,
   String? standard,
   String? exportedAs,
+  String? sharedByName,
+  String? sharedByEmail,
+  DateTime? sharedAt,
   DistillationVersion? existing,
 });
 
@@ -836,15 +840,21 @@ class DistillationConfiguration {
   /// A file another Alembra user can import (D108): version [v]'s content,
   /// with the standard version it comes from and its fingerprint. Custom
   /// numbers are the user's own, so the file names none to keep.
-  /// [name] is the name the user exports it as, such as `team-brief`.
-  String exportFile(DistillationVersion v, {String? name}) => const JsonEncoder.withIndent('  ').convert({
-    'format': distillationFileFormat,
-    'formatVersion': 1,
-    'exportedAs': name ?? v.label,
-    'standard': standardOf(v)?.id,
-    'fingerprint': v.fingerprint,
-    'content': v.content.toJson(),
-  });
+  /// [name] is the name the user exports it as, such as `team-brief`, and
+  /// [sharedByName] and [sharedByEmail] who exports it, at [at]. Who shared
+  /// it is outside the fingerprint, which covers the content.
+  String exportFile(DistillationVersion v, {String? name, String? sharedByName, String? sharedByEmail, DateTime? at}) =>
+      const JsonEncoder.withIndent('  ').convert({
+        'format': distillationFileFormat,
+        'formatVersion': 1,
+        'exportedAs': name ?? v.label,
+        if (sharedByName != null || sharedByEmail != null)
+          'sharedBy': {'name': sharedByName ?? '', 'email': sharedByEmail ?? ''},
+        if (at != null) 'sharedAt': at.toUtc().toIso8601String(),
+        'standard': standardOf(v)?.id,
+        'fingerprint': v.fingerprint,
+        'content': v.content.toJson(),
+      });
 
   /// Reads a shared configuration [file], from [exportFile], without adding
   /// it. `existing` is a version with the same content, when there is one.
@@ -898,6 +908,15 @@ class DistillationConfiguration {
       content: content,
       standard: standard?.isStandard == true ? standard!.id : null,
       exportedAs: j['exportedAs'] is String ? j['exportedAs']! as String : null,
+      sharedByName: switch (j['sharedBy']) {
+        {'name': final String n} when n.isNotEmpty => n,
+        _ => null,
+      },
+      sharedByEmail: switch (j['sharedBy']) {
+        {'email': final String e} when e.isNotEmpty => e,
+        _ => null,
+      },
+      sharedAt: j['sharedAt'] is String ? DateTime.tryParse(j['sharedAt']! as String) : null,
       existing: versions.where((v) => v.fingerprint == content.fingerprint).firstOrNull,
     );
   }
