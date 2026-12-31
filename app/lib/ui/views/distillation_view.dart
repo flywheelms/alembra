@@ -479,6 +479,7 @@ final _headerButton = TextButton.styleFrom(
 Future<void> _exportDistillation(BuildContext context, DistillationVersion v) async {
   final messenger = ScaffoldMessenger.of(context);
   final config = AppScope.of(context).distillationConfig;
+  final account = AppScope.of(context).account;
   final name = await showDialog<String>(
     context: context,
     builder: (_) => _NameDialog(
@@ -491,7 +492,16 @@ Future<void> _exportDistillation(BuildContext context, DistillationVersion v) as
     ),
   );
   if (name == null) return;
-  final where = await textFileSaver(distillationExportFileName(name), config.exportFile(v, name: name));
+  final where = await textFileSaver(
+    distillationExportFileName(name),
+    config.exportFile(
+      v,
+      name: name,
+      sharedByName: account?.displayName,
+      sharedByEmail: account?.email,
+      at: DateTime.now(),
+    ),
+  );
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(
@@ -512,6 +522,7 @@ class _NameDialog extends StatefulWidget {
     this.taken,
     this.preview,
     this.warning,
+    this.about = const [],
   });
 
   final String title;
@@ -526,6 +537,10 @@ class _NameDialog extends StatefulWidget {
   final String Function(String name)? preview;
 
   final String? warning;
+
+  /// Lines above the field, such as the file and who shared it, each with
+  /// its key.
+  final List<(Key, String)> about;
 
   @override
   State<_NameDialog> createState() => _NameDialogState();
@@ -566,6 +581,12 @@ class _NameDialogState extends State<_NameDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            for (final (key, line) in widget.about)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text(line, key: key, style: theme.textTheme.bodySmall),
+              ),
+            if (widget.about.isNotEmpty) const SizedBox(height: 8),
             TextField(
               key: const Key('distillation-name-field'),
               controller: _name,
@@ -657,6 +678,18 @@ Future<void> _importDistillation(BuildContext context) async {
       confirm: 'Import',
       taken: (name) => config.customNameTaken(name) ? 'A custom version is already named $name.' : null,
       preview: (name) => 'Adds Custom ${config.nextCustomNumber} · $name',
+      about: [
+        (const Key('distillation-import-from-file'), file!.name),
+        if (read.sharedByName != null || read.sharedByEmail != null)
+          (
+            const Key('distillation-import-shared-by'),
+            [
+              'Shared by ${read.sharedByName ?? read.sharedByEmail}'
+                  '${read.sharedByName != null && read.sharedByEmail != null ? ' (${read.sharedByEmail})' : ''}',
+              if (read.sharedAt case final at?) _day(at.toLocal()),
+            ].join(' · '),
+          ),
+      ],
       warning: unsaved == 0
           ? null
           : 'Importing opens it: the unsaved changes in ${countOf(unsaved, 'section')} are discarded.',

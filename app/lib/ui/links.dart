@@ -18,6 +18,15 @@ Future<String?> Function(String name, String text) textFileSaver = files.saveTex
 Future<({String name, String text})?> Function() configurationFilePicker = () =>
     picker.pickTextFile(label: 'Alembra Distillation Configuration', extensions: const ['json']);
 
+/// Picks and reads a shared consultation file (its name and text), or null
+/// when the user cancels. Tests replace it.
+Future<({String name, String text})?> Function() consultationFilePicker = () => picker.pickTextFile(
+  label: 'Alembra consultation',
+  extensions: const ['json'],
+  limit: 64 << 20,
+  tooLarge: 'is too large: Alembra imports consultation files up to 64 MB.',
+);
+
 /// Alembra's privacy policy and terms of service on alembra.org, which
 /// Google's consent screen also links to (Initial Setup, step 3d).
 const privacyUrl = 'https://alembra.org/privacy.html';

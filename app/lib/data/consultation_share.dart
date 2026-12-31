@@ -153,3 +153,124 @@ void _blind(Map<String, Object?> turn) {
     summary['modelId'] = blindDistillationModel;
   }
 }
+
+/// Why a file cannot be imported as a consultation, with the title its
+/// dialog shows.
+enum ConsultationImportProblem {
+  malformedJson('This file is damaged'),
+  notAConsultation('This is not a shared consultation'),
+  newerFormat('This file needs a newer Alembra'),
+  edited('This file was changed after it was shared');
+
+  const ConsultationImportProblem(this.title);
+
+  final String title;
+}
+
+class ConsultationImportException extends FormatException {
+  const ConsultationImportException(this.problem, String message) : super(message);
+
+  final ConsultationImportProblem problem;
+}
+
+/// What a shared consultation file holds, read and checked by
+/// [readConsultationShare].
+class SharedConsultation {
+  SharedConsultation({
+    required this.consultation,
+    required this.sharedByName,
+    required this.sharedByEmail,
+    required this.sharedAt,
+    required this.turnNumbers,
+    required this.blind,
+  });
+
+  final Conversation consultation;
+  final String sharedByName;
+  final String sharedByEmail;
+  final DateTime? sharedAt;
+
+  /// Each turn's number in the sharer's consultation.
+  final List<int> turnNumbers;
+
+  /// Shared blind: its models carry synthesized names only (D114).
+  final bool blind;
+
+  Iterable<Turn> get turns => consultation.turns;
+  int get responses => turns.fold(0, (n, t) => n + t.responses.length);
+  int get distillations => turns.where((t) => t.summary.trim().isNotEmpty).length;
+  int get refinements => turns.where((t) => t.refinement != null).length;
+  List<String> get tags => consultation.tags;
+
+  /// The names of the models that answered, in the order they first answer:
+  /// their provenance names, which are synthesized in a blind file.
+  List<String> get modelNames => [
+    ...{
+      for (final t in turns)
+        for (final r in t.responses) r.provenance?.modelName ?? r.modelId,
+    },
+  ];
+}
+
+/// Reads and checks a shared consultation file. Throws a
+/// [ConsultationImportException] for a damaged file, one that is not a shared
+/// consultation, one from a newer format, or one changed after it was shared
+/// (its fingerprint no longer matches; D110).
+SharedConsultation readConsultationShare(String text) {
+  final Object? decoded;
+  try {
+    decoded = jsonDecode(text);
+  } on FormatException {
+    throw const ConsultationImportException(
+      ConsultationImportProblem.malformedJson,
+      'It is not well-formed JSON: it may have been cut off while it was copied or downloaded. '
+      'Ask for the file again.',
+    );
+  }
+  if (decoded is! Map<String, Object?> ||
+      decoded['format'] != consultationShareFormat ||
+      decoded['consultation'] is! Map<String, Object?>) {
+    throw const ConsultationImportException(
+      ConsultationImportProblem.notAConsultation,
+      'Alembra imports consultations shared from Alembra: files named alembra-consultation_….json.',
+    );
+  }
+  final version = decoded['formatVersion'];
+  if (version is int && version > consultationShareFormatVersion) {
+    throw ConsultationImportException(
+      ConsultationImportProblem.newerFormat,
+      'It uses format version $version; this Alembra reads up to version $consultationShareFormatVersion. '
+      'Update Alembra, then import it again.',
+    );
+  }
+  final consultation = decoded['consultation']! as Map<String, Object?>;
+  if (decoded['fingerprint'] != consultationShareFingerprint(consultation)) {
+    throw const ConsultationImportException(
+      ConsultationImportProblem.edited,
+      'Its contents no longer match the fingerprint recorded when it was shared. Alembra imports only files '
+      'exactly as Alembra shared them. Ask for the file to be shared again.',
+    );
+  }
+  final Conversation c;
+  try {
+    c = conversationFromJson(consultation);
+  } on Object {
+    throw const ConsultationImportException(
+      ConsultationImportProblem.notAConsultation,
+      'Its consultation could not be read.',
+    );
+  }
+  final by = decoded['sharedBy'];
+  final included = decoded['included'];
+  return SharedConsultation(
+    consultation: c,
+    sharedByName: by is Map ? '${by['name'] ?? ''}' : '',
+    sharedByEmail: by is Map ? '${by['email'] ?? ''}' : '',
+    sharedAt: DateTime.tryParse('${decoded['sharedAt']}'),
+    turnNumbers: [
+      for (final n in decoded['turnNumbers'] as List? ?? const [])
+        if (n is int) n,
+    ],
+    blind: included is Map && included['modelNames'] == 'blind',
+  );
+}
