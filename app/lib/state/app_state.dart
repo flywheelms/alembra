@@ -3658,6 +3658,15 @@ class AppState extends ChangeNotifier {
     return v;
   }
 
+  /// Names custom version [id] [name] (unique among custom versions). False
+  /// when it cannot be.
+  Future<bool> renameDistillationVersion(String id, String name) async {
+    if (!distillationConfig.renameCustom(id, name)) return false;
+    await services.config.save(config);
+    notifyListeners();
+    return true;
+  }
+
   /// Makes new turns use version [id], or *Standard (latest)* when null
   /// (D106), and shows it unless there are unsaved changes, which keep the
   /// version they edit.

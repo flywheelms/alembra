@@ -589,9 +589,26 @@ void main() {
     expect(find.byKey(const ValueKey('distillation-unsaved-taskDirective')), findsOneWidget);
     await tester.tap(find.byKey(const Key('distillation-save-button')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Custom 1 · saved'), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const Key('distillation-version-label'))).data, 'Custom 1');
     expect(find.byKey(const Key('distillation-kind-custom')), findsOneWidget);
     expect(origin(), 'From Standard 1.2');
+    expect(
+      tester.widget<Text>(find.byKey(const Key('distillation-version-saved'))).data,
+      startsWith('Saved '),
+      reason: 'the saved date has its own row, under where it comes from',
+    );
+
+    // A custom version can be renamed; names are unique.
+    await tester.tap(find.byKey(const Key('distillation-version-rename')));
+    await tester.pumpAndSettle();
+    expect(find.text('Rename Custom 1'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('distillation-name-field')), 'team-brief');
+    await tester.pump();
+    expect(find.text('Shown as Custom 1 · team-brief'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('distillation-name-confirm')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(find.byKey(const Key('distillation-version-label'))).data, 'Custom 1 · team-brief');
+    expect((await state.services.config.load()).distillation.customs.single.name, 'team-brief', reason: 'saved');
     expect(inDefaultPicker('Standard (latest) · 1.2'), findsOneWidget, reason: 'Save leaves the default');
     expect(find.text('Save keeps your edits as the next custom version.'), findsOneWidget);
     expect(
@@ -895,5 +912,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('distillation-version-dropdown')), findsOneWidget);
     expect(find.byKey(const Key('distilled-response')), findsOneWidget);
+  });
+
+  test('a custom version can be renamed to a name no other custom version has', () {
+    final c = DistillationConfiguration();
+    final a = c.save(DistillationContent());
+    final b = c.save(DistillationContent()..twoPass = true);
+    expect(c.renameCustom(a.id, 'team-brief'), isTrue);
+    expect(a.label, 'Custom ${a.number} · team-brief');
+    expect(c.renameCustom(b.id, 'Team-Brief'), isFalse, reason: 'names are unique, ignoring case');
+    expect(b.name, isNull);
+    expect(c.renameCustom(a.id, 'team-brief'), isTrue, reason: 'keeping its own name is fine');
+    expect(c.renameCustom('1.2', 'standard-x'), isFalse, reason: 'standard versions keep their names');
+    expect(c.renameCustom(b.id, 'x'), isFalse, reason: 'at least three letters, numbers or dashes');
+    final back = DistillationVersion.fromJson(a.toJson());
+    expect(back.name, 'team-brief');
   });
 }

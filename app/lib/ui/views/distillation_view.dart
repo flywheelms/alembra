@@ -243,12 +243,22 @@ class _VersionBlock extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  [shown.label, if (!shown.isStandard) 'saved ${_day(shown.savedAt)}'].join(' · '),
+                  shown.label,
                   key: const Key('distillation-version-label'),
                   style: theme.textTheme.titleSmall,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
+              if (!shown.isStandard)
+                IconButton(
+                  key: const Key('distillation-version-rename'),
+                  tooltip: 'Rename',
+                  icon: const Icon(Icons.edit_outlined, size: 16),
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(width: 28, height: 28),
+                  onPressed: () => _renameDistillation(context, shown),
+                ),
             ],
           ),
           // Where the version comes from: Alembra, or the version it was edited from.
@@ -260,6 +270,8 @@ class _VersionBlock extends StatelessWidget {
               key: const Key('distillation-version-origin'),
               style: muted,
             ),
+          if (!shown.isStandard)
+            Text('Saved ${_day(shown.savedAt)}', key: const Key('distillation-version-saved'), style: muted),
           const SizedBox(height: 6),
           Row(
             children: [
@@ -509,7 +521,29 @@ Future<void> _exportDistillation(BuildContext context, DistillationVersion v) as
     );
 }
 
-/// Asks for the name a configuration is exported or imported as: letters,
+/// Asks for a new name for custom version [v]; names are unique among
+/// custom versions.
+Future<void> _renameDistillation(BuildContext context, DistillationVersion v) async {
+  final state = AppScope.of(context);
+  final title = distillationVersionTitle(v.id)!;
+  final name = await showDialog<String>(
+    context: context,
+    builder: (_) => _NameDialog(
+      key: const Key('distillation-rename-dialog'),
+      title: 'Rename $title',
+      label: 'Name',
+      initial: v.name ?? 'custom-${v.number}',
+      confirm: 'Rename',
+      taken: (name) => state.distillationConfig.customNameTaken(name, except: v.id)
+          ? 'A custom version is already named $name.'
+          : null,
+      preview: (name) => 'Shown as $title · $name',
+    ),
+  );
+  if (name != null) await state.renameDistillationVersion(v.id, name);
+}
+
+/// Asks for the name a configuration is exported, imported or renamed as: letters,
 /// digits or dashes, at least three. A name [taken] says is in use turns the
 /// field red. The confirm button stays disabled until the name is valid.
 class _NameDialog extends StatefulWidget {
