@@ -462,6 +462,74 @@ void main() {
     expect(find.textContaining('Saved: training material'), findsOneWidget);
   });
 
+  testWidgets('unsaved Refinement text survives a visit to a response or the Distillation, and Save clears it', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    final state = AppScope.of(tester.element(find.byType(ConsultationDetail)));
+    final turn = state.selectedTurn!;
+    final editor = find.byKey(const ValueKey('refinement-editor'));
+    String text() => tester.widget<TextField>(editor).controller!.text;
+    await tester.tap(find.byKey(const ValueKey('section-refinement')));
+    await tester.pumpAndSettle();
+    await tester.enterText(editor, 'Refinement test...');
+    await tester.pump();
+
+    for (final away in ['section-models', 'section-summary']) {
+      await tester.tap(find.byKey(ValueKey(away)));
+      await tester.pumpAndSettle();
+      expect(editor, findsNothing);
+      await tester.tap(find.byKey(const ValueKey('section-refinement')));
+      await tester.pumpAndSettle();
+      expect(text(), 'Refinement test...', reason: 'kept after visiting $away');
+    }
+    expect(find.textContaining('Unsaved changes'), findsOneWidget);
+
+    await tester.enterText(editor, 'My own, better answer.');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('save-refinement')));
+    await tester.pumpAndSettle();
+    expect(state.refinementDrafts.containsKey(turn.id), isFalse, reason: 'saved: nothing unsaved is left');
+    await tester.tap(find.byKey(const ValueKey('section-models')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('section-refinement')));
+    await tester.pumpAndSettle();
+    expect(text(), 'My own, better answer.');
+    expect(find.textContaining('Saved: training material'), findsOneWidget);
+  });
+
+  testWidgets('arriving at the Refinement tab, by mouse or shortcut, focuses Write at the last cursor place', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    final state = AppScope.of(tester.element(find.byType(ConsultationDetail)));
+    final editor = find.byKey(const ValueKey('refinement-editor'));
+    TextField field() => tester.widget<TextField>(editor);
+    await tester.tap(find.byKey(const ValueKey('section-refinement')));
+    await tester.pumpAndSettle();
+    expect(field().focusNode!.hasFocus, isTrue, reason: 'focused on arrival, even empty');
+    await tester.enterText(editor, 'Refinement test...');
+    await tester.pump();
+    field().controller!.selection = const TextSelection.collapsed(offset: 4);
+    await tester.pump();
+
+    // By mouse.
+    await tester.tap(find.byKey(const ValueKey('section-models')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('section-refinement')));
+    await tester.pumpAndSettle();
+    expect(field().focusNode!.hasFocus, isTrue);
+    expect(field().controller!.selection, const TextSelection.collapsed(offset: 4));
+
+    // By shortcut, which selects the section.
+    state.selectSection(ConsultationSection.summary);
+    await tester.pumpAndSettle();
+    state.selectSection(ConsultationSection.refinement);
+    await tester.pumpAndSettle();
+    expect(field().focusNode!.hasFocus, isTrue);
+    expect(field().controller!.selection, const TextSelection.collapsed(offset: 4));
+  });
+
   testWidgets('Copy the current or a Distillation, at the cursor (D96)', (tester) async {
     await pumpApp(tester);
     final state = AppScope.of(tester.element(find.byType(ConsultationDetail)));

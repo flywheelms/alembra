@@ -4,6 +4,7 @@
 import 'package:alembra/app.dart';
 import 'package:alembra/state/app_state.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_drive.dart';
@@ -47,6 +48,17 @@ void main() {
     expect(screen, findsNothing);
     expect(state.continueRequired, isFalse);
     expect(state.driveStatus, DriveStatus.ready, reason: 'one click also connects Drive');
+  });
+
+  testWidgets('Continue has the focus from the start, so Enter continues', (tester) async {
+    final auth = await open(tester, web: true);
+    final button = find.byKey(const Key('continue-as'));
+    expect(Focus.of(tester.element(find.descendant(of: button, matching: find.byType(Text)).first)).hasFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    await settleDrive(tester);
+    expect(auth.interactiveCalls, 1);
+    expect(screen, findsNothing);
   });
 
   testWidgets('Not you? signs out to the sign-in screen', (tester) async {
