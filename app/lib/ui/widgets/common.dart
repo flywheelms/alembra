@@ -299,9 +299,17 @@ class SolidTriangle extends StatelessWidget {
   final Color? color;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(
-    size: Size.square(size),
-    painter: _TrianglePainter(color ?? IconTheme.of(context).color ?? Theme.of(context).colorScheme.onSurface),
+  // Centered at its own size, so a parent that stretches it (an AlertDialog's
+  // icon slot does) cannot blow it up to the parent's width.
+  Widget build(BuildContext context) => Center(
+    widthFactor: 1,
+    heightFactor: 1,
+    child: SizedBox.square(
+      dimension: size,
+      child: CustomPaint(
+        painter: _TrianglePainter(color ?? IconTheme.of(context).color ?? Theme.of(context).colorScheme.onSurface),
+      ),
+    ),
   );
 }
 

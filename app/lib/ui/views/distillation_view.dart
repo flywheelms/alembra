@@ -1,3 +1,4 @@
+import '../brand.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -474,10 +475,23 @@ final _headerButton = TextButton.styleFrom(
 );
 
 /// Saves version [v] as a file another Alembra user can import (D108).
+/// Asks for the name to export it as first.
 Future<void> _exportDistillation(BuildContext context, DistillationVersion v) async {
   final messenger = ScaffoldMessenger.of(context);
-  final file = AppScope.of(context).distillationConfig.exportFile(v);
-  final where = await textFileSaver('alembra-distillation-custom-${v.number}.json', file);
+  final config = AppScope.of(context).distillationConfig;
+  final name = await showDialog<String>(
+    context: context,
+    builder: (_) => _NameDialog(
+      key: const Key('distillation-export-dialog'),
+      title: 'Export ${v.label}',
+      label: 'Export as',
+      initial: v.name ?? 'custom-${v.number}',
+      confirm: 'Export',
+      preview: (name) => 'Downloads ${distillationExportFileName(name)}',
+    ),
+  );
+  if (name == null) return;
+  final where = await textFileSaver(distillationExportFileName(name), config.exportFile(v, name: name));
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(
@@ -485,24 +499,215 @@ Future<void> _exportDistillation(BuildContext context, DistillationVersion v) as
     );
 }
 
+/// Asks for the name a configuration is exported or imported as: letters,
+/// digits or dashes, at least three. A name [taken] says is in use turns the
+/// field red. The confirm button stays disabled until the name is valid.
+class _NameDialog extends StatefulWidget {
+  const _NameDialog({
+    super.key,
+    required this.title,
+    required this.label,
+    required this.initial,
+    required this.confirm,
+    this.taken,
+    this.preview,
+    this.warning,
+  });
+
+  final String title;
+  final String label;
+  final String initial;
+  final String confirm;
+
+  /// Why [name] is already in use, or null when it is free.
+  final String? Function(String name)? taken;
+
+  /// A line under the field for a valid name, such as the file it downloads.
+  final String Function(String name)? preview;
+
+  final String? warning;
+
+  @override
+  State<_NameDialog> createState() => _NameDialogState();
+}
+
+class _NameDialogState extends State<_NameDialog> {
+  late final _name = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  String get _text => _name.text;
+
+  String? get _error {
+    if (!isDistillationExportName(_text)) {
+      return _text.isEmpty ? null : 'Use letters, numbers and dashes; at least 3.';
+    }
+    return widget.taken?.call(_text);
+  }
+
+  bool get _valid => isDistillationExportName(_text) && widget.taken?.call(_text) == null;
+
+  void _submit() {
+    if (_valid) Navigator.pop(context, _text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AlertDialog(
+      title: Text(widget.title),
+      content: SizedBox(
+        width: 380,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              key: const Key('distillation-name-field'),
+              controller: _name,
+              autofocus: true,
+              decoration: InputDecoration(
+                labelText: widget.label,
+                helperText: 'Letters, numbers and dashes; at least 3.',
+                errorText: _error,
+              ),
+              onChanged: (_) => setState(() {}),
+              onSubmitted: (_) => _submit(),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              _valid ? widget.preview?.call(_text) ?? '' : '',
+              key: const Key('distillation-name-preview'),
+              style: theme.textTheme.bodySmall,
+            ),
+            if (widget.warning case final w?)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(w, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.primary)),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        FilledButton(
+          key: const Key('distillation-name-confirm'),
+          onPressed: _valid ? _submit : null,
+          child: Text(widget.confirm),
+        ),
+      ],
+    );
+  }
+}
+
 /// Picks a configuration file and imports it as a new custom version (D108).
 Future<void> _importDistillation(BuildContext context) async {
   final messenger = ScaffoldMessenger.of(context);
   final state = AppScope.of(context);
-  final String? file;
+  void say(String text) => messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text)));
+  final ({String name, String text})? file;
   try {
     file = await configurationFilePicker();
   } on FormatException catch (e) {
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(e.message)));
+    if (context.mounted) await _importProblem(context, title: "This file can't be imported", message: e.message);
     return;
   }
-  if (file == null) return;
-  final said = await state.importDistillation(file);
-  messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(said)));
+  if (file == null || !context.mounted) return;
+  final config = state.distillationConfig;
+  final DistillationImport read;
+  try {
+    read = config.readImport(file.text);
+  } on FormatException catch (e) {
+    await _importProblem(
+      context,
+      title: e is DistillationImportException ? e.problem.title : "This file can't be imported",
+      file: file.name,
+      message: e.message,
+    );
+    return;
+  }
+  if (!context.mounted) return;
+  if (read.existing case final same?) {
+    await _importProblem(
+      context,
+      title: DistillationImportProblem.duplicate.title,
+      file: file.name,
+      message:
+          'The contents of this file are identical to your ${same.describedAs}, so it was not imported again. '
+          'Every section and setting is the same; only the export name is different in this import.',
+      open: same,
+    );
+    return;
+  }
+  if (!context.mounted) return;
+  final unsaved = state.unsavedDistillationSections.length;
+  final name = await showDialog<String>(
+    context: context,
+    builder: (_) => _NameDialog(
+      key: const Key('distillation-import-dialog'),
+      title: 'Import a configuration',
+      label: 'Import as',
+      initial: distillationNameFrom(read.exportedAs),
+      confirm: 'Import',
+      taken: (name) => config.customNameTaken(name) ? 'A custom version is already named $name.' : null,
+      preview: (name) => 'Adds Custom ${config.nextCustomNumber} · $name',
+      warning: unsaved == 0
+          ? null
+          : 'Importing opens it: the unsaved changes in ${countOf(unsaved, 'section')} are discarded.',
+    ),
+  );
+  if (name == null) return;
+  final v = await state.addDistillationImport(read, name);
+  say('Imported as ${v.describedAs}.');
+}
+
+/// Says, in a dialog, why [file] cannot be imported. With [open], the
+/// version it duplicates, the dialog offers to open that version.
+Future<void> _importProblem(
+  BuildContext context, {
+  required String title,
+  required String message,
+  String? file,
+  DistillationVersion? open,
+}) async {
+  final openIt = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      key: const Key('distillation-import-problem'),
+      icon: const SolidTriangle(size: 80, color: AlembraColors.red),
+      title: Text(title),
+      content: SizedBox(
+        width: 420,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (file != null) ...[
+              Text(file, key: const Key('distillation-import-file'), style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: 8),
+            ],
+            Text(message, key: const Key('distillation-import-message')),
+          ],
+        ),
+      ),
+      actions: [
+        if (open != null)
+          TextButton(
+            key: const Key('distillation-import-open'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text('Open ${open.label}'),
+          ),
+        FilledButton(onPressed: () => Navigator.pop(context, false), child: const Text('OK')),
+      ],
+    ),
+  );
+  if (openIt == true && open != null && context.mounted) await _changeShownVersion(context, open.id);
 }
 
 /// Asks before discarding the unsaved changes in [sections] sections.

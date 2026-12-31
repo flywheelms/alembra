@@ -13,9 +13,9 @@ Future<bool> Function(String url) urlOpener = platform.openUrl;
 /// desktop's Downloads folder. Returns where it went, or null. Tests replace it.
 Future<String?> Function(String name, String text) textFileSaver = files.saveTextFile;
 
-/// Picks and reads a shared configuration file, or null when the user
-/// cancels. Tests replace it.
-Future<String?> Function() configurationFilePicker = () =>
+/// Picks and reads a shared configuration file (its name and text), or null
+/// when the user cancels. Tests replace it.
+Future<({String name, String text})?> Function() configurationFilePicker = () =>
     picker.pickTextFile(label: 'Alembra Distillation Configuration', extensions: const ['json']);
 
 /// Alembra's privacy policy and terms of service on alembra.org, which
