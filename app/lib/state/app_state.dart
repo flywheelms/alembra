@@ -39,6 +39,38 @@ enum RefinementEditorMode { write, split, preview }
 
 enum AppView { roster, consultation, distillation, dataset, training, memory, stewardship, account }
 
+/// Where an unsaved change is, in the order the closing dialog lists them.
+enum UnsavedArea {
+  modelInventory('Model Inventory'),
+  consultations('Consultations'),
+  distillationConfiguration('Distillation Configuration'),
+  datasets('Datasets'),
+  trainingPipelines('Training Pipelines');
+
+  const UnsavedArea(this.label);
+
+  final String label;
+}
+
+/// Something typed or changed and not saved yet, with [open] to go to it.
+class UnsavedChange {
+  const UnsavedChange({
+    required this.area,
+    required this.key,
+    required this.title,
+    required this.detail,
+    required this.open,
+  });
+
+  final UnsavedArea area;
+
+  /// Unique among the changes: the dialog's keys use it.
+  final String key;
+  final String title;
+  final String detail;
+  final void Function() open;
+}
+
 extension AppViewInfo on AppView {
   String get label => switch (this) {
     AppView.roster => 'Model Inventory',
@@ -2334,6 +2366,100 @@ class AppState extends ChangeNotifier {
   /// Where the cursor was in each turn's Refinement editor, by turn id, so
   /// coming back to the tab puts it there again.
   final Map<String, TextSelection> refinementSelections = {};
+
+  /// The prompt typed in the composer and not sent yet, kept here so it
+  /// survives leaving the Consultation view and can be listed on closing.
+  String composerDraft = '';
+
+  /// A name typed for an On Device model that could not be used, by model
+  /// id: the model keeps its old name until the problem is fixed.
+  final Map<String, String> unsavedModelNames = {};
+
+  /// Everything not saved yet, in the order of [UnsavedArea], each with a
+  /// way to open it: listed when the app is closed (D118). Most of Alembra
+  /// saves each change as it is made, so only these can be lost.
+  List<UnsavedChange> get unsavedChanges {
+    final changes = <UnsavedChange>[];
+    // Model Inventory: a name that could not be used.
+    for (final MapEntry(key: id, value: name) in unsavedModelNames.entries) {
+      final m = roster.where((x) => x.id == id).firstOrNull;
+      if (m == null) continue;
+      changes.add(
+        UnsavedChange(
+          area: UnsavedArea.modelInventory,
+          key: 'model-name-${m.id}',
+          title: '${m.name}: name not saved',
+          detail: '"$name": ${modelNameError(m, name) ?? 'not saved'}',
+          open: () {
+            view = AppView.roster;
+            sidePanelVisible = true;
+            selectModel(m.id);
+          },
+        ),
+      );
+    }
+    // Consultations: Refinements not saved, then a prompt not sent.
+    for (final MapEntry(key: turnId, value: text) in refinementDrafts.entries) {
+      final c = conversations.where((c) => c.turns.any((t) => t.id == turnId)).firstOrNull;
+      if (c == null) continue;
+      final t = c.turns.firstWhere((t) => t.id == turnId);
+      changes.add(
+        UnsavedChange(
+          area: UnsavedArea.consultations,
+          key: 'refinement-$turnId',
+          title: '${c.displayTitle}, turn ${turnNumber(t)}: Refinement not saved',
+          detail: _firstLine(text),
+          open: () {
+            view = AppView.consultation;
+            sidePanelVisible = true;
+            selectConversation(c.id);
+            selectTurn(c.id, t.id);
+            selectSection(ConsultationSection.refinement);
+          },
+        ),
+      );
+    }
+    if (composerDraft.trim().isNotEmpty) {
+      final c = shownConversation;
+      changes.add(
+        UnsavedChange(
+          area: UnsavedArea.consultations,
+          key: 'composer',
+          title: 'Prompt not sent${c == null ? '' : ' in ${c.displayTitle}'}',
+          detail: _firstLine(composerDraft),
+          open: () {
+            view = AppView.consultation;
+            sidePanelVisible = true;
+            notifyListeners();
+          },
+        ),
+      );
+    }
+    // Distillation Configuration: the draft, kept on this device.
+    final sections = unsavedDistillationSections;
+    if (sections.isNotEmpty) {
+      final first = DistillationSection.values.firstWhere(sections.contains);
+      changes.add(
+        UnsavedChange(
+          area: UnsavedArea.distillationConfiguration,
+          key: 'distillation-draft',
+          title: 'Changes to ${distillationConfig.editing.label} not saved',
+          detail: [
+            for (final s in DistillationSection.values)
+              if (sections.contains(s)) '${s.number} ${s.title}',
+          ].join(', '),
+          open: () => openDistillationConfiguration(section: first),
+        ),
+      );
+    }
+    // Datasets and Training Pipelines save every change as it is made.
+    return changes;
+  }
+
+  static String _firstLine(String text) {
+    final line = text.trim().split('\n').first.trim();
+    return line.length > 80 ? '${line.substring(0, 80)}…' : line;
+  }
 
   /// Which of Panel 2's vertical tabs is shown.
   CollaborationTab collaborationTab = CollaborationTab.active;

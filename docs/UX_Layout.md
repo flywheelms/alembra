@@ -230,6 +230,7 @@ The aim is the most discoverable and frictionless experience possible, on the we
 2. **Mouse-over text** on every icon and call to action says what it does, and its shortcut when it has one.
 3. **Helper text** under fields says what to enter and why, and explains a problem when there is one.
 4. **Question (?) calls to action** open thorough help dialogs for anything that is not obvious at a glance.
+5. **Nothing unsaved is lost silently.** Closing the app with unsaved changes lists them by area, each a link to it (D118): on the desktop before the window closes, on the web after the browser's leave-site prompt when the user stays.
 
 ---
 
