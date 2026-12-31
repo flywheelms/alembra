@@ -7,6 +7,7 @@ library;
 import 'dart:convert';
 
 import 'models.dart';
+import 'fingerprint.dart';
 
 /// The Distillation Configuration view's Panel 2 groups.
 enum DistillationGroup {
@@ -210,16 +211,7 @@ class DistillationContent {
   /// A short fingerprint of the whole content (FNV-1a), recorded with each
   /// turn so a version id that means different content on two devices can be
   /// told apart (D106).
-  String get fingerprint {
-    var h = 0x811c9dc5;
-    for (final unit in jsonEncode(toJson()).codeUnits) {
-      // The FNV prime is 2^24 + 0x193: multiplied in two parts, so no step
-      // passes 2^53 and the web, where numbers are doubles, gets the same.
-      final x = h ^ unit;
-      h = (((x << 24) & 0xffffffff) + x * 0x193) & 0xffffffff;
-    }
-    return h.toRadixString(16).padLeft(8, '0');
-  }
+  String get fingerprint => fnv1a(canonicalJson(toJson()));
 
   /// Sets [section] to the built-in default.
   void resetSection(DistillationSection section) {
@@ -611,7 +603,7 @@ enum DistillationKind {
 bool isDistillationExportName(String name) => RegExp(r'^[A-Za-z0-9-]{3,}$').hasMatch(name);
 
 /// The file an exported configuration named [name] is saved as.
-String distillationExportFileName(String name) => 'distillation-config_$name.json';
+String distillationExportFileName(String name) => 'alembra-distillation-config_$name.json';
 
 /// A shared configuration file, read: its content, the standard version it
 /// comes from (when this build has it), the name it was exported as, and a

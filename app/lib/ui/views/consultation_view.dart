@@ -263,7 +263,7 @@ class _ConversationTreeState extends State<ConversationTree> {
                 'share-${c.id}',
                 'Share this consultation',
                 Icons.share_outlined,
-                () => showShareConsultation(context),
+                () => showShareConsultation(context, c),
               ),
             // Then its dataset, to review it and edit its tags (D79, D100). The
             // same glyph as the Dataset view's.

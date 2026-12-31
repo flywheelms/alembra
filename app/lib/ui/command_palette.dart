@@ -105,7 +105,10 @@ List<_Command> _allCommands(AppState state, String q, ShortcutRunner? run) {
       s.openDistillationConfiguration();
       s.openAssembledPrompt();
     }),
-    _Command('Consultation: Share', (ctx, _) => showShareConsultation(ctx)),
+    _Command('Consultation: Share', (ctx, s) {
+      final c = s.shownConversation;
+      if (c != null && c.turns.isNotEmpty) showShareConsultation(ctx, c);
+    }),
     _Command('Consultation: Import', (ctx, _) => showImportConsultation(ctx)),
     _Command('Toggle Blind Mode', (_, s) => s.toggleBlindMode()),
     _Command('Toggle Offline Lock', (_, s) => s.toggleOfflineLock()),
