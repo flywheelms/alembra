@@ -20,6 +20,7 @@ import '../domain/consultation.dart';
 import '../domain/models.dart';
 import '../keymap/keymap.dart';
 import '../version.dart';
+import 'edit_history.dart';
 
 /// The views selectable from Panel 1 (docs/UX_Layout.md).
 /// The vertical tabs on the right of the Consultation panel (D38).
@@ -2367,6 +2368,10 @@ class AppState extends ChangeNotifier {
   /// coming back to the tab puts it there again.
   final Map<String, TextSelection> refinementSelections = {};
 
+  /// Each turn's Refinement undo history, kept while the app runs so Ctrl+Z
+  /// still takes back earlier edits after leaving the tab and coming back.
+  final Map<String, EditHistory> refinementHistories = {};
+
   /// The prompt typed in the composer and not sent yet, kept here so it
   /// survives leaving the Consultation view and can be listed on closing.
   String composerDraft = '';
@@ -2454,6 +2459,30 @@ class AppState extends ChangeNotifier {
     }
     // Datasets and Training Pipelines save every change as it is made.
     return changes;
+  }
+
+  /// Counts Discard All: editors showing unsaved text start again from what
+  /// is saved when it changes.
+  int unsavedDiscards = 0;
+
+  /// Discards every unsaved change (Discard All on closing, D118): unsaved
+  /// Refinements, the unsent prompt, model names that could not be used, and
+  /// the Distillation Configuration's draft, which is removed from this
+  /// device too.
+  Future<void> discardAllUnsaved() async {
+    refinementDrafts.clear();
+    composerDraft = '';
+    unsavedModelNames.clear();
+    final c = distillationConfig;
+    if (c.draft != null) {
+      c
+        ..draft = null
+        ..draftOf = null;
+      _draftSave?.cancel();
+      await services.config.save(config);
+    }
+    unsavedDiscards++;
+    notifyListeners();
   }
 
   static String _firstLine(String text) {

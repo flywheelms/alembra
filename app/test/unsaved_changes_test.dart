@@ -5,6 +5,7 @@ import 'dart:ui' show AppExitResponse;
 import 'package:alembra/app.dart';
 import 'package:alembra/domain/distillation.dart';
 import 'package:alembra/state/app_state.dart';
+import 'package:alembra/ui/unsaved_changes_dialog.dart';
 import 'package:alembra/ui/workbench.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -86,12 +87,39 @@ void main() {
     );
     expect(tester.widget<TextField>(find.byKey(const Key('composer'))).controller!.text, 'What about Lisbon?');
 
-    // Closing again, without saving, closes.
+    // Discard All & Exit discards every change, then closes.
     final again = tester.binding.handleRequestAppExit();
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('unsaved-close-anyway')));
+    expect(find.text('Discard All & Exit'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('unsaved-discard-all')));
     await tester.pumpAndSettle();
     expect(await again, AppExitResponse.exit);
+    expect(state.unsavedChanges, isEmpty);
+    expect(state.distillationConfig.draft, isNull);
+    expect((await state.services.config.load()).distillation.draft, isNull, reason: 'gone from this device too');
+  });
+
+  testWidgets('on the web, Discard All empties the editors and keeps the tab', (tester) async {
+    final state = await _open(tester);
+    await tester.tap(find.byKey(const ValueKey('section-refinement')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('refinement-editor')), 'My better answer.');
+    await tester.enterText(find.byKey(const Key('composer')), 'What about Lisbon?');
+    await tester.pump();
+
+    final context = tester.element(find.byType(Workbench));
+    final shown = showUnsavedChangesDialog(context, state.unsavedChanges, leaving: UnsavedLeaving.stayed);
+    await tester.pumpAndSettle();
+    expect(find.text('Discard All'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('unsaved-discard-all')));
+    await tester.pumpAndSettle();
+    expect(await shown, isTrue);
+    await state.discardAllUnsaved();
+    await tester.pumpAndSettle();
+    expect(state.unsavedChanges, isEmpty);
+    expect(tester.widget<TextField>(find.byKey(const ValueKey('refinement-editor'))).controller!.text, isEmpty);
+    expect(tester.widget<TextField>(find.byKey(const Key('composer'))).controller!.text, isEmpty);
+    expect(state.unsavedChanges, isEmpty, reason: 'emptying the editors leaves nothing unsaved');
   });
 
   testWidgets('each link opens its own place', (tester) async {

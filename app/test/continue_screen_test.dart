@@ -126,4 +126,42 @@ void main() {
     expect(state.googleReauthNeeded, isFalse);
     expect(find.byKey(const Key('reauth-prompt')), findsNothing);
   });
+
+  group('Ctrl+Q in a browser signs out, to sign in again later or with another account', () {
+    Future<void> quit(WidgetTester tester) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.control);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.control);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('with nothing unsaved, straight to the sign-in screen', (tester) async {
+      await open(tester, web: true, token: 'ya29.good');
+      expect(find.byKey(const Key('sign-in-with-google')), findsNothing);
+      await quit(tester);
+      expect(appState(tester).account, isNull);
+      expect(find.byKey(const Key('sign-in-with-google')), findsOneWidget);
+    });
+
+    testWidgets('unsaved changes are listed first: Keep working stays, Discard All & Sign Out signs out', (
+      tester,
+    ) async {
+      await open(tester, web: true, token: 'ya29.good');
+      await tester.enterText(find.byKey(const Key('composer')), 'What about Lisbon?');
+      await tester.pump();
+      await quit(tester);
+      expect(find.byKey(const Key('unsaved-changes')), findsOneWidget);
+      expect(find.text('Discard All & Sign Out'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('unsaved-keep-working')));
+      await tester.pumpAndSettle();
+      expect(appState(tester).account, isNotNull, reason: 'Keep working stays signed in');
+
+      await quit(tester);
+      await tester.tap(find.byKey(const Key('unsaved-discard-all')));
+      await tester.pumpAndSettle();
+      expect(appState(tester).account, isNull);
+      expect(appState(tester).composerDraft, isEmpty);
+      expect(find.byKey(const Key('sign-in-with-google')), findsOneWidget);
+    });
+  });
 }

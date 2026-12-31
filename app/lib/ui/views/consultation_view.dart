@@ -13,6 +13,7 @@ import '../../platform/paste_image.dart';
 import '../../platform/pick_files.dart';
 import '../../platform/speech_input.dart';
 import '../../state/app_state.dart';
+import '../../state/edit_history.dart';
 import '../consultation_stages.dart';
 import '../brand.dart';
 import '../connection_health.dart';
@@ -1346,6 +1347,11 @@ class _RefinementBodyState extends State<_RefinementBody> {
     _started = true;
     final t = widget.turn;
     _controller = MarkdownEditingController(text: _state.refinementDrafts[t.id] ?? t.refinement?.text ?? '');
+    _discards = _state.unsavedDiscards;
+    _history = _state.refinementHistories.putIfAbsent(t.id, () => EditHistory(_controller.value));
+    // The text kept for the turn is the history's latest step: carry on from
+    // it, so Ctrl+Z takes back edits made before leaving the tab.
+    if (_history.current.text != _controller.text) _history.record(_controller.value);
     _controller.addListener(_changed);
     WidgetsBinding.instance.addPostFrameCallback((_) => _focusWhereLeft());
   }
@@ -1367,9 +1373,32 @@ class _RefinementBodyState extends State<_RefinementBody> {
 
   bool _started = false;
 
+  /// The turn's undo history, kept in AppState so it outlives this editor.
+  late EditHistory _history;
+
+  /// [AppState.unsavedDiscards] when the text was last in step with it.
+  int _discards = 0;
+
+  /// Set while an undo or redo changes the text, so it is not recorded as an
+  /// edit.
+  bool _replaying = false;
+
+  /// Takes back the last edit (Ctrl+Z), or puts back the last one taken back
+  /// (Ctrl+Shift+Z, Ctrl+Y). Alembra keeps this history itself, on the web
+  /// and the desktop alike: the text field's own history is lost whenever the
+  /// field is rebuilt, and on the web whenever it loses the focus.
+  void _step({required bool back}) {
+    final value = back ? _history.undo() : _history.redo();
+    if (value == null) return;
+    _replaying = true;
+    _controller.value = value;
+    _replaying = false;
+  }
+
   void _changed() {
     final t = widget.turn;
     final text = _controller.text;
+    if (!_replaying) _history.record(_controller.value);
     if (_editorFocus.hasFocus && _controller.selection.isValid) {
       _state.refinementSelections[t.id] = _controller.selection;
     }
@@ -1390,9 +1419,7 @@ class _RefinementBodyState extends State<_RefinementBody> {
 
   /// Inserts [text] at the cursor, in place of any selection; at the end when
   /// the editor has had no cursor yet (D96). Ctrl+Z takes it back like any
-  /// edit: on the web it goes through the browser's own editing, whose undo
-  /// history the browser keeps; on the desktop through the controller, whose
-  /// undo history Flutter keeps.
+  /// edit, through the turn's own undo history ([EditHistory]).
   Future<void> _insert(String text) => _apply(
     (_, s) =>
         (start: s.start, end: s.end, text: text, selection: TextSelection.collapsed(offset: s.start + text.length)),
@@ -1400,9 +1427,8 @@ class _RefinementBodyState extends State<_RefinementBody> {
 
   /// Applies [edit], worked out from the text and the selection, as one
   /// replacement, then selects what it says. Ctrl+Z takes it back like any
-  /// edit: on the web it goes through the browser's own editing, whose undo
-  /// history the browser keeps; on the desktop through the controller, whose
-  /// undo history Flutter keeps. In Preview it switches to Split first.
+  /// edit, through the turn's own undo history ([EditHistory]). In Preview it
+  /// switches to Split first.
   Future<void> _apply(MarkdownEdit Function(String text, TextSelection selection) edit) async {
     if (_mode == RefinementEditorMode.preview) {
       setState(() => _mode = RefinementEditorMode.split);
@@ -1417,6 +1443,8 @@ class _RefinementBodyState extends State<_RefinementBody> {
     await SchedulerBinding.instance.endOfFrame;
     if (!mounted) return;
     final e = edit(_controller.text, cursor);
+    // The edit is a step of its own, apart from typing before or after it.
+    _history.seal();
     _controller.selection = TextSelection(baseOffset: e.start, extentOffset: e.end);
     if (kIsWeb) {
       await SchedulerBinding.instance.endOfFrame;
@@ -1425,6 +1453,7 @@ class _RefinementBodyState extends State<_RefinementBody> {
       if (insertTextNatively(e.text)) {
         await SchedulerBinding.instance.endOfFrame;
         if (mounted && e.selection.end <= _controller.text.length) _controller.selection = e.selection;
+        _history.seal();
         return;
       }
     }
@@ -1432,6 +1461,7 @@ class _RefinementBodyState extends State<_RefinementBody> {
     final start = min(e.start, value.text.length);
     final end = min(e.end, value.text.length);
     _controller.value = TextEditingValue(text: value.text.replaceRange(start, end, e.text), selection: e.selection);
+    _history.seal();
   }
 
   /// Asks for a link's address and text, the selection being the text, then
@@ -1562,6 +1592,16 @@ class _RefinementBodyState extends State<_RefinementBody> {
     final state = AppScope.of(context);
     final theme = Theme.of(context);
     final t = widget.turn;
+    // Discard All put the saved Refinement back: show it.
+    if (state.unsavedDiscards != _discards) {
+      _discards = state.unsavedDiscards;
+      final saved = t.refinement?.text ?? '';
+      if (_controller.text != saved) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _controller.text = saved;
+        });
+      }
+    }
     final sources = _sources(state, t);
     final from = sources.where((x) => x.key == _source).firstOrNull ?? sources.firstOrNull;
     // A drop-down once there is more to copy than this turn's Distillation.
@@ -1638,17 +1678,33 @@ class _RefinementBodyState extends State<_RefinementBody> {
               children: [
                 if (_mode != RefinementEditorMode.preview)
                   Expanded(
-                    child: TextField(
-                      key: const ValueKey('refinement-editor'),
-                      controller: _controller,
-                      focusNode: _editorFocus,
-                      expands: true,
-                      maxLines: null,
-                      textAlignVertical: TextAlignVertical.top,
-                      style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
-                      decoration: const InputDecoration(
-                        hintText: 'Refined with your own knowledge and judgment.',
-                        border: OutlineInputBorder(),
+                    child: CallbackShortcuts(
+                      bindings: {
+                        for (final mod in const [(control: true, meta: false), (control: false, meta: true)]) ...{
+                          SingleActivator(LogicalKeyboardKey.keyZ, control: mod.control, meta: mod.meta): () =>
+                              _step(back: true),
+                          SingleActivator(
+                            LogicalKeyboardKey.keyZ,
+                            control: mod.control,
+                            meta: mod.meta,
+                            shift: true,
+                          ): () =>
+                              _step(back: false),
+                        },
+                        const SingleActivator(LogicalKeyboardKey.keyY, control: true): () => _step(back: false),
+                      },
+                      child: TextField(
+                        key: const ValueKey('refinement-editor'),
+                        controller: _controller,
+                        focusNode: _editorFocus,
+                        expands: true,
+                        maxLines: null,
+                        textAlignVertical: TextAlignVertical.top,
+                        style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
+                        decoration: const InputDecoration(
+                          hintText: 'Refined with your own knowledge and judgment.',
+                          border: OutlineInputBorder(),
+                        ),
                       ),
                     ),
                   ),
@@ -2231,9 +2287,13 @@ class _ComposerState extends State<_Composer> {
     if (_started) return;
     _started = true;
     _drafts = AppScope.of(context);
+    _discards = _drafts.unsavedDiscards;
     final draft = _drafts.composerDraft;
     if (draft.isNotEmpty) _controller.text = draft;
   }
+
+  /// [AppState.unsavedDiscards] when the prompt was last in step with it.
+  int _discards = 0;
 
   bool _started = false;
   late AppState _drafts;
@@ -2376,6 +2436,15 @@ class _ComposerState extends State<_Composer> {
   Widget build(BuildContext context) {
     final state = _state = AppScope.of(context);
     if (state.hasReturnedPrompt) _takeReturnedPrompt(state);
+    // Discard All cleared the unsent prompt.
+    if (state.unsavedDiscards != _discards) {
+      _discards = state.unsavedDiscards;
+      if (_controller.text.isNotEmpty) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _controller.clear();
+        });
+      }
+    }
     final count = state.consultRoster.length;
     final reachable = count - state.unreachableInConsultRoster.length;
     if (_voice.active && speechUsesCloud && state.offlineLock) {

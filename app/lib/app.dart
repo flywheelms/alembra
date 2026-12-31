@@ -83,7 +83,9 @@ class _AlembraAppState extends State<AlembraApp> {
     final changes = _state.loaded ? _state.unsavedChanges : const <UnsavedChange>[];
     final context = _navigator.currentContext;
     if (changes.isEmpty || context == null) return true;
-    return showUnsavedChangesDialog(context, changes, canClose: true);
+    final discard = await showUnsavedChangesDialog(context, changes, leaving: UnsavedLeaving.quit);
+    if (discard) await _state.discardAllUnsaved();
+    return discard;
   }
 
   /// On the web: the browser asks before the tab is closed or reloaded while
@@ -94,7 +96,11 @@ class _AlembraAppState extends State<AlembraApp> {
       final changes = _state.unsavedChanges;
       final context = _navigator.currentContext;
       if (changes.isNotEmpty && context != null && mounted) {
-        unawaited(showUnsavedChangesDialog(context, changes, canClose: false));
+        unawaited(
+          showUnsavedChangesDialog(context, changes, leaving: UnsavedLeaving.stayed).then((discard) {
+            if (discard) return _state.discardAllUnsaved();
+          }),
+        );
       }
     },
   );

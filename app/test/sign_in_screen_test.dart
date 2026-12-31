@@ -267,10 +267,12 @@ void main() {
     await pumpApp(tester, fastServices(auth: FakeAuth()));
     expect(find.text('Why sign in with Google?'), findsOneWidget);
     expect(
-      find.textContaining('saves your consultations, Refinements and training data in your own Google Drive'),
+      find.textContaining("settings, consultations, refinements and training data in your Google account's Datastore"),
       findsOneWidget,
     );
-    expect(find.textContaining('access to that folder only'), findsOneWidget);
+    expect(find.textContaining('the Alembra document database in Firestore'), findsOneWidget);
+    expect(find.textContaining('available on every device you sign in on'), findsOneWidget);
+    expect(find.textContaining('Signing in gives'), findsNothing);
 
     await tester.tap(find.byKey(const Key('create-google-account')));
     expect(opened, [createGoogleAccountUrl]);

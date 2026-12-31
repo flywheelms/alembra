@@ -364,6 +364,7 @@ class _OnDeviceDetailsState extends State<_OnDeviceDetails> {
     if (_started) return;
     _started = true;
     final state = AppScope.of(context);
+    _discards = state.unsavedDiscards;
     if (state.unsavedModelNames[widget.model.id] case final typed?) {
       _name.text = typed;
       _nameError = state.modelNameError(widget.model, typed);
@@ -371,6 +372,9 @@ class _OnDeviceDetailsState extends State<_OnDeviceDetails> {
   }
 
   bool _started = false;
+
+  /// [AppState.unsavedDiscards] when the name was last in step with it.
+  int _discards = 0;
 
   @override
   void dispose() {
@@ -382,6 +386,16 @@ class _OnDeviceDetailsState extends State<_OnDeviceDetails> {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final m = widget.model;
+    // Discard All put the model's name back.
+    if (state.unsavedDiscards != _discards) {
+      _discards = state.unsavedDiscards;
+      if (_name.text != m.name) {
+        _nameError = null;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _name.text = m.name;
+        });
+      }
+    }
     final here = state.localModelGateway?.deviceId;
     final keepAlive = m.keepAlive ?? RosterModel.defaultKeepAlive;
     return Section(
