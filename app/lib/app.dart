@@ -3,10 +3,12 @@ import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/material.dart';
 
+import 'platform/leave_guard.dart';
 import 'state/app_state.dart';
 import 'ui/brand.dart';
 import 'ui/initial_setup_screen.dart';
 import 'ui/sign_in_screen.dart';
+import 'ui/unsaved_changes_dialog.dart';
 import 'ui/workbench.dart';
 
 /// Memory Amber: the brand color for retained memory and saved Refinements (docs/BrandGuidelines.md).
@@ -61,12 +63,39 @@ class _AlembraAppState extends State<AlembraApp> {
   /// and every [AppState.cloudCostRefreshInterval].
   late final AppLifecycleListener _lifecycle = AppLifecycleListener(
     onExitRequested: () async {
+      // Unsaved changes are listed first, each a link to it; the app closes
+      // only if the user closes anyway (D118).
+      if (!await _closeAnyway()) return AppExitResponse.cancel;
       await _state.stopLocalModelGateway();
       return AppExitResponse.exit;
     },
     onResume: () {
       _rescan();
       _refreshCost();
+    },
+  );
+
+  final _navigator = GlobalKey<NavigatorState>();
+
+  /// Whether the app may close: true when nothing is unsaved, or the user
+  /// chose to close without saving.
+  Future<bool> _closeAnyway() async {
+    final changes = _state.loaded ? _state.unsavedChanges : const <UnsavedChange>[];
+    final context = _navigator.currentContext;
+    if (changes.isEmpty || context == null) return true;
+    return showUnsavedChangesDialog(context, changes, canClose: true);
+  }
+
+  /// On the web: the browser asks before the tab is closed or reloaded while
+  /// something is unsaved, then the list shows if the user stays.
+  late final void Function() _stopGuarding = guardLeaving(
+    hasUnsaved: () => _state.loaded && _state.unsavedChanges.isNotEmpty,
+    stayed: () {
+      final changes = _state.unsavedChanges;
+      final context = _navigator.currentContext;
+      if (changes.isNotEmpty && context != null && mounted) {
+        unawaited(showUnsavedChangesDialog(context, changes, canClose: false));
+      }
     },
   );
 
@@ -87,6 +116,7 @@ class _AlembraAppState extends State<AlembraApp> {
   void initState() {
     super.initState();
     _lifecycle;
+    _stopGuarding;
     _rescanTimer;
     _costTimer;
   }
@@ -96,6 +126,7 @@ class _AlembraAppState extends State<AlembraApp> {
     _rescanTimer.cancel();
     _costTimer.cancel();
     _lifecycle.dispose();
+    _stopGuarding();
     _state.dispose();
     super.dispose();
   }
@@ -106,6 +137,7 @@ class _AlembraAppState extends State<AlembraApp> {
     child: ListenableBuilder(
       listenable: _state,
       builder: (context, _) => MaterialApp(
+        navigatorKey: _navigator,
         title: 'Alembra',
         debugShowCheckedModeBanner: false,
         theme: _theme(),

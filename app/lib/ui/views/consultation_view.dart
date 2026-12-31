@@ -2224,9 +2224,24 @@ class _ComposerState extends State<_Composer> {
     );
   }
 
+  /// Starts from the prompt typed before leaving the view, when there is one.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    _drafts = AppScope.of(context);
+    final draft = _drafts.composerDraft;
+    if (draft.isNotEmpty) _controller.text = draft;
+  }
+
+  bool _started = false;
+  late AppState _drafts;
+
   bool _longEnough = false;
 
   void _promptChanged() {
+    if (_started) _drafts.composerDraft = _controller.text;
     final longEnough = _controller.text.trim().length >= AppState.minPromptLength;
     if (longEnough != _longEnough) setState(() => _longEnough = longEnough);
   }

@@ -356,6 +356,22 @@ class _OnDeviceDetailsState extends State<_OnDeviceDetails> {
   late final _name = TextEditingController(text: widget.model.name);
   String? _nameError;
 
+  /// Starts from a name typed earlier that could not be used, when there is
+  /// one, so it is not lost and its problem still shows.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    final state = AppScope.of(context);
+    if (state.unsavedModelNames[widget.model.id] case final typed?) {
+      _name.text = typed;
+      _nameError = state.modelNameError(widget.model, typed);
+    }
+  }
+
+  bool _started = false;
+
   @override
   void dispose() {
     _name.dispose();
@@ -387,7 +403,12 @@ class _OnDeviceDetailsState extends State<_OnDeviceDetails> {
             onChanged: (v) {
               final error = state.modelNameError(m, v);
               setState(() => _nameError = error);
-              if (error == null) state.renameModel(m, v);
+              if (error == null) {
+                state.unsavedModelNames.remove(m.id);
+                state.renameModel(m, v);
+              } else {
+                state.unsavedModelNames[m.id] = v;
+              }
             },
           ),
           const SizedBox(height: 12),
