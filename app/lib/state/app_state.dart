@@ -3570,22 +3570,21 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Imports a shared configuration [file] (D108) as the next custom version
-  /// and shows it; new turns keep their version until the user picks it.
-  /// Returns what happened, for a snack bar.
-  Future<String> importDistillation(String file) async {
-    final ({DistillationVersion version, bool added}) r;
-    try {
-      r = distillationConfig.importFile(file);
-    } on FormatException catch (e) {
-      return e.message;
-    }
-    viewedDistillationVersion = r.version.id;
-    if (r.added) await services.config.save(config);
+  /// Adds a shared configuration, read with
+  /// [DistillationConfiguration.readImport], as the next custom version named
+  /// [name] (D108), and selects it in the Version drop-down. Unsaved changes
+  /// are discarded (the import dialog says so); new turns keep their version.
+  Future<DistillationVersion> addDistillationImport(DistillationImport import, String name) async {
+    final c = distillationConfig;
+    final v = c.addImport(import, name: name);
+    c
+      ..draft = null
+      ..draftOf = null;
+    _draftSave?.cancel();
+    viewedDistillationVersion = v.id;
+    await services.config.save(config);
     notifyListeners();
-    return r.added
-        ? 'Imported as ${r.version.describedAs}.'
-        : 'You already have this configuration: ${r.version.label}.';
+    return v;
   }
 
   /// Makes new turns use version [id], or *Standard (latest)* when null

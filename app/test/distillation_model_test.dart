@@ -9,11 +9,21 @@ import 'package:alembra/domain/models.dart';
 import 'package:alembra/state/app_state.dart';
 import 'package:alembra/ui/activity_bar.dart';
 import 'package:alembra/ui/links.dart';
+import 'package:alembra/ui/widgets/common.dart' show SolidTriangle;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'app_state_test.dart' show loadedState, waitForStreams;
 import 'workbench_test.dart' show openView, pumpApp;
+
+/// A file another Alembra user exported: [content] saved as their Custom 1
+/// and exported as [name].
+String sharedFile(DistillationContent content, String name) {
+  final other = DistillationConfiguration();
+  return other.exportFile(other.save(content), name: name);
+}
+
+DistillationContent withTask(String task) => DistillationContent(texts: {DistillationSection.taskDirective: task});
 
 Future<AppState> healthyState() async {
   final state = await loadedState();
@@ -29,10 +39,22 @@ void main() {
     final file = mine.exportFile(mine.version('C2')!);
     expect(file, contains('"format": "alembra.distillation-configuration"'));
     expect(file, contains('"standard": "1.2"'));
+    expect(mine.exportFile(mine.version('C2')!, name: 'team-brief'), contains('"exportedAs": "team-brief"'));
+    expect(['abc', 'Team-Brief-2', '---'].every(isDistillationExportName), isTrue);
+    expect(['ab', 'a b', 'a_b', 'a.b', 'ünï', ''].any(isDistillationExportName), isFalse);
+    expect(distillationNameFrom('Custom 1'), 'Custom-1');
+    expect(distillationNameFrom(' team_brief v2! '), 'team-brief-v2');
+    expect(distillationNameFrom(null), '');
 
     final theirs = DistillationConfiguration();
     theirs.save(DistillationContent(texts: {DistillationSection.taskDirective: 'Their own.'}));
-    final r = theirs.importFile(file);
+    final read = theirs.readImport(file);
+    expect(read.exportedAs, 'Custom 2');
+    expect(read.existing, isNull);
+    final r = theirs.importFile(file, name: 'brief-two');
+    expect(r.version.label, 'Custom 2 · brief-two');
+    expect(theirs.customNameTaken('Brief-Two'), isTrue);
+    expect(DistillationConfiguration.fromJson(theirs.toJson()).version('C2')!.name, 'brief-two');
     expect(r.added, isTrue);
     expect(r.version.id, 'C2');
     expect(r.version.basedOn, '1.2');
@@ -43,15 +65,44 @@ void main() {
     expect((again.added, again.version.id), (false, 'C2'));
     expect(theirs.customs, hasLength(2));
 
-    expect(() => theirs.importFile('{"format": "something else"}'), throwsFormatException);
-    expect(() => theirs.importFile('not json'), throwsFormatException);
+    DistillationImportProblem? problemWith(String f) {
+      try {
+        theirs.readImport(f);
+        return null;
+      } on DistillationImportException catch (e) {
+        return e.problem;
+      }
+    }
+
+    expect(problemWith('{"format": "something else"}'), DistillationImportProblem.notAConfiguration);
+    expect(problemWith('[1, 2]'), DistillationImportProblem.notAConfiguration);
+    expect(problemWith('not json'), DistillationImportProblem.malformedJson);
+    expect(problemWith(file.substring(0, file.length ~/ 2)), DistillationImportProblem.malformedJson);
     expect(
-      () => theirs.importFile(file.replaceFirst('"formatVersion": 1', '"formatVersion": 2')),
-      throwsA(isA<FormatException>().having((e) => e.message, 'message', contains('newer Alembra'))),
+      problemWith(file.replaceFirst('"formatVersion": 1', '"formatVersion": 2')),
+      DistillationImportProblem.newerFormat,
+    );
+    // Only files exactly as Alembra exported them: an edit, or no fingerprint, is refused.
+    expect(
+      problemWith(file.replaceFirst('Distill in two paragraphs.', 'Distill in three paragraphs.')),
+      DistillationImportProblem.edited,
     );
     expect(
-      () => theirs.importFile(file.replaceFirst(RegExp(r'"maxOutputTokens": \d+'), '"maxOutputTokens": 10')),
-      throwsA(isA<FormatException>().having((e) => e.message, 'message', startsWith('C9:'))),
+      problemWith(file.replaceFirst(RegExp(r'"fingerprint": "[0-9a-f]+",'), '')),
+      DistillationImportProblem.edited,
+    );
+    expect(
+      problemWith(file.replaceFirst('"temperature": 0.2', '"temperature": 0.9')),
+      DistillationImportProblem.edited,
+    );
+    // An exported version whose content cannot work is refused by its section's check.
+    expect(
+      () => theirs.readImport(sharedFile(DistillationContent(maxOutputTokens: 10), 'tiny')),
+      throwsA(
+        isA<DistillationImportException>()
+            .having((e) => e.problem, 'problem', DistillationImportProblem.failedCheck)
+            .having((e) => e.message, 'message', startsWith('Section C9, Runtime Parameters & Safeguards:')),
+      ),
     );
   });
 
@@ -622,21 +673,113 @@ void main() {
     });
     String? saved;
     textFileSaver = (name, text) async {
-      expect(name, 'alembra-distillation-custom-1.json');
+      expect(name, 'distillation-config_team-brief.json');
       saved = text;
       return name;
     };
     await tester.tap(find.byKey(const Key('distillation-export')));
     await tester.pumpAndSettle();
-    expect(find.text('Exported Custom 1 to alembra-distillation-custom-1.json.'), findsOneWidget);
-
-    // Someone else's edit of it comes back as Custom 2, shown but not yet used.
-    configurationFilePicker = () async => saved!.replaceFirst('Distill in one paragraph.', 'Distill in a table.');
-    await tester.tap(find.byKey(const Key('distillation-import')));
+    // The dialog asks for the name: letters, digits and dashes, at least 3.
+    FilledButton confirm() => tester.widget<FilledButton>(find.byKey(const Key('distillation-name-confirm')));
+    expect(tester.widget<TextField>(find.byKey(const Key('distillation-name-field'))).controller!.text, 'custom-1');
+    for (final bad in ['ab', 'team brief', 'team_brief', 'tëam']) {
+      await tester.enterText(find.byKey(const Key('distillation-name-field')), bad);
+      await tester.pump();
+      expect(confirm().onPressed, isNull, reason: bad);
+    }
+    await tester.enterText(find.byKey(const Key('distillation-name-field')), 'team-brief');
+    await tester.pump();
+    expect(find.text('Downloads distillation-config_team-brief.json'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('distillation-name-confirm')));
     await tester.pumpAndSettle();
-    expect(find.text('Imported as Custom 2 · from Standard 1.2.'), findsOneWidget);
-    expect(state.viewedDistillationVersion, 'C2');
+    expect(find.text('Exported Custom 1 to distillation-config_team-brief.json.'), findsOneWidget);
+    expect(saved, contains('"exportedAs": "team-brief"'));
+
+    // Someone else's edit of it comes back, named in a dialog that starts
+    // from the name it was exported as.
+    configurationFilePicker = () async =>
+        (name: 'shared.json', text: sharedFile(withTask('Distill in a table.'), 'team-brief'));
+    Future<void> import() async {
+      await tester.tap(find.byKey(const Key('distillation-import')));
+      await tester.pumpAndSettle();
+    }
+
+    await import();
+    expect(find.byKey(const Key('distillation-import-dialog')), findsOneWidget);
+    expect(tester.widget<TextField>(find.byKey(const Key('distillation-name-field'))).controller!.text, 'team-brief');
+    await tester.enterText(find.byKey(const Key('distillation-name-field')), 'x');
+    await tester.pump();
+    expect(confirm().onPressed, isNull);
+    await tester.enterText(find.byKey(const Key('distillation-name-field')), 'team-brief');
+    await tester.pump();
+    expect(find.text('Adds Custom 2 · team-brief'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('distillation-name-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.text('Imported as Custom 2 · team-brief · from Standard 1.2.'), findsOneWidget);
+    // It is selected in the Version drop-down; new turns keep their version.
+    expect(state.distillationShownVersion.id, 'C2');
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('distillation-version-picker')),
+        matching: find.text('Custom 2 · team-brief · from Standard 1.2'),
+      ),
+      findsOneWidget,
+    );
     expect(state.distillationConfig.current.id, '1.2');
+
+    // A name already used turns the field red, and Import stays disabled.
+    configurationFilePicker = () async =>
+        (name: 'shared.json', text: sharedFile(withTask('Distill as a list.'), 'team-brief'));
+    await import();
+    expect(find.text('A custom version is already named team-brief.'), findsOneWidget);
+    expect(confirm().onPressed, isNull);
+    await tester.enterText(find.byKey(const Key('distillation-name-field')), 'TEAM-BRIEF');
+    await tester.pump();
+    expect(confirm().onPressed, isNull, reason: 'names are compared ignoring case');
+    await tester.enterText(find.byKey(const Key('distillation-name-field')), 'team-list');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('distillation-name-confirm')));
+    await tester.pumpAndSettle();
+    expect(state.distillationShownVersion.label, 'Custom 3 · team-list');
+
+    // The same content again is not imported twice: a dialog says which
+    // version has it, and can open that version.
+    state.viewDistillationVersion('1.2');
+    await import();
+    expect(find.byKey(const Key('distillation-import-dialog')), findsNothing);
+    expect(find.byKey(const Key('distillation-import-problem')), findsOneWidget);
+    expect(find.text('You already have this configuration'), findsOneWidget);
+    // The warning glyph keeps its own size, though the dialog stretches its icon slot.
+    final glyph = find.descendant(
+      of: find.byKey(const Key('distillation-import-problem')),
+      matching: find.byType(SolidTriangle),
+    );
+    expect(tester.getSize(find.descendant(of: glyph, matching: find.byType(CustomPaint))), const Size.square(80));
+    expect(find.text('shared.json'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('distillation-import-message'))).data,
+      startsWith('The contents of this file are identical to your Custom 3 · team-list · from Standard 1.2'),
+    );
+    await tester.tap(find.byKey(const Key('distillation-import-open')));
+    await tester.pumpAndSettle();
+    expect(state.distillationShownVersion.id, 'C3');
+
+    // A file edited after export is refused, in a dialog too.
+    configurationFilePicker = () async =>
+        (name: 'edited.json', text: saved!.replaceFirst('Distill in one paragraph.', 'Distill in a table.'));
+    await import();
+    expect(find.text('This file was changed after it was exported'), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    // A damaged file says so.
+    configurationFilePicker = () async => (name: 'cut-off.json', text: saved!.substring(0, 40));
+    await import();
+    expect(find.text('This file is damaged'), findsOneWidget);
+    expect(find.text('cut-off.json'), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('distillation-import-problem')), findsNothing);
   });
 
   testWidgets('the default for new turns is picked at the top of Panel 2, apart from what is edited', (tester) async {

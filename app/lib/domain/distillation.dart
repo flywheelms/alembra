@@ -606,6 +606,54 @@ enum DistillationKind {
   custom,
 }
 
+/// Whether [name] can name an exported configuration: at least three
+/// letters, digits or dashes, so it is safe in a file name everywhere.
+bool isDistillationExportName(String name) => RegExp(r'^[A-Za-z0-9-]{3,}$').hasMatch(name);
+
+/// The file an exported configuration named [name] is saved as.
+String distillationExportFileName(String name) => 'distillation-config_$name.json';
+
+/// A shared configuration file, read: its content, the standard version it
+/// comes from (when this build has it), the name it was exported as, and a
+/// version with the same content already here.
+typedef DistillationImport = ({
+  DistillationContent content,
+  String? standard,
+  String? exportedAs,
+  DistillationVersion? existing,
+});
+
+/// [name] made into a name [isDistillationExportName] accepts, as far as
+/// it can be: spaces and underscores become dashes, other characters go.
+String distillationNameFrom(String? name) =>
+    (name ?? '').trim().replaceAll(RegExp(r'[\s_]+'), '-').replaceAll(RegExp(r'[^A-Za-z0-9-]'), '');
+
+/// Why a shared configuration file cannot be imported (D108). Each has its
+/// own title in the dialog that says so.
+enum DistillationImportProblem {
+  malformedJson('This file is damaged'),
+  notAConfiguration('This is not a configuration'),
+  newerFormat('This file needs a newer Alembra'),
+
+  /// Only files Alembra exported are imported: content whose fingerprint
+  /// does not match the one exported with it was edited after export.
+  edited('This file was changed after it was exported'),
+  failedCheck('This configuration cannot work'),
+  duplicate('You already have this configuration');
+
+  const DistillationImportProblem(this.title);
+
+  /// The import dialog's title.
+  final String title;
+}
+
+/// A shared configuration file that cannot be imported, and why.
+class DistillationImportException extends FormatException {
+  const DistillationImportException(this.problem, String message) : super(message);
+
+  final DistillationImportProblem problem;
+}
+
 /// What a shared Distillation Configuration file says it is (D108).
 const distillationFileFormat = 'alembra.distillation-configuration';
 
@@ -620,13 +668,15 @@ class DistillationVersion {
     required this.content,
   }) : kind = DistillationKind.standard,
        number = null,
-       basedOn = null;
+       basedOn = null,
+       name = null;
 
   DistillationVersion.custom({
     required int this.number,
     required this.basedOn,
     required this.savedAt,
     required this.content,
+    this.name,
   }) : kind = DistillationKind.custom,
        major = null,
        minor = null;
@@ -647,13 +697,17 @@ class DistillationVersion {
   final DateTime savedAt;
   final DistillationContent content;
 
+  /// A custom version's name, such as `team-brief`, given when it was
+  /// imported (D108); null for most.
+  final String? name;
+
   bool get isStandard => kind == DistillationKind.standard;
 
   /// What a turn records: `1.2` for a standard version, `C3` for a custom one.
   String get id => isStandard ? '$major.$minor' : 'C$number';
 
-  /// Such as *Standard 1.2* or *Custom 3*.
-  String get label => distillationVersionTitle(id)!;
+  /// Such as *Standard 1.2*, *Custom 3*, or *Custom 4 · team-brief*.
+  String get label => [distillationVersionTitle(id)!, ?name].join(' · ');
 
   /// The label, with where a custom version came from: *Custom 3 · from
   /// Standard 1.2*.
@@ -671,6 +725,7 @@ class DistillationVersion {
     'basedOn': basedOn,
     'savedAt': savedAt.toIso8601String(),
     'content': content.toJson(),
+    'name': ?name,
   };
 
   static DistillationVersion fromJson(Map<Object?, Object?> j) => DistillationVersion.custom(
@@ -678,6 +733,7 @@ class DistillationVersion {
     basedOn: j['basedOn'] as String?,
     savedAt: DateTime.parse(j['savedAt'] as String),
     content: DistillationContent.fromJson(j['content'] as Map),
+    name: j['name'] as String?,
   );
 }
 
@@ -788,47 +844,96 @@ class DistillationConfiguration {
   /// A file another Alembra user can import (D108): version [v]'s content,
   /// with the standard version it comes from and its fingerprint. Custom
   /// numbers are the user's own, so the file names none to keep.
-  String exportFile(DistillationVersion v) => const JsonEncoder.withIndent('  ').convert({
+  /// [name] is the name the user exports it as, such as `team-brief`.
+  String exportFile(DistillationVersion v, {String? name}) => const JsonEncoder.withIndent('  ').convert({
     'format': distillationFileFormat,
     'formatVersion': 1,
-    'exportedAs': v.label,
+    'exportedAs': name ?? v.label,
     'standard': standardOf(v)?.id,
     'fingerprint': v.fingerprint,
     'content': v.content.toJson(),
   });
 
-  /// Adds the configuration in [file], from [exportFile], as the next custom
-  /// version, based on the standard version it names when this build has it.
-  /// New turns keep the version they use. A version with the same content is
-  /// returned instead of adding another. Throws a [FormatException] for a
-  /// file that is not one, or whose content fails a section's check.
-  ({DistillationVersion version, bool added}) importFile(String file, {DateTime? at}) {
+  /// Reads a shared configuration [file], from [exportFile], without adding
+  /// it. `existing` is a version with the same content, when there is one.
+  /// Throws a [FormatException] for a file that is not one, or whose content
+  /// fails a section's check.
+  DistillationImport readImport(String file) {
+    const problem = DistillationImportException.new;
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(file);
+    } on FormatException {
+      throw problem(
+        DistillationImportProblem.malformedJson,
+        'It is not well-formed JSON, so it cannot be read. It may have been cut off or edited by hand: '
+        'ask for it to be exported again.',
+      );
+    }
     final Map<Object?, Object?> j;
     final DistillationContent content;
     try {
-      j = jsonDecode(file) as Map<Object?, Object?>;
+      j = decoded! as Map<Object?, Object?>;
       if (j['format'] != distillationFileFormat) throw const FormatException();
       content = DistillationContent.fromJson(j['content']! as Map<Object?, Object?>);
     } on Object {
-      throw const FormatException('This is not an Alembra Distillation Configuration file.');
+      throw problem(
+        DistillationImportProblem.notAConfiguration,
+        'It is JSON, but not an Alembra Distillation Configuration: Alembra imports only files made with Export.',
+      );
     }
     if ((j['formatVersion'] as num? ?? 1) > 1) {
-      throw const FormatException('This file is from a newer Alembra: update Alembra to import it.');
+      throw problem(
+        DistillationImportProblem.newerFormat,
+        'It was exported by a newer version of Alembra. Update Alembra to import it.',
+      );
+    }
+    if (j['fingerprint'] != content.fingerprint) {
+      throw problem(
+        DistillationImportProblem.edited,
+        'Its contents no longer match the fingerprint Alembra recorded when it was exported, so it was edited '
+        'by hand or damaged. Alembra imports only files exactly as Alembra exported them: ask for it to be '
+        'exported again.',
+      );
     }
     for (final s in DistillationSection.values) {
-      if (content.problemIn(s) case final p?) throw FormatException('${s.number}: $p');
+      if (content.problemIn(s) case final p?) {
+        throw problem(DistillationImportProblem.failedCheck, 'Section ${s.number}, ${s.title}: $p');
+      }
     }
-    final same = versions.where((v) => v.fingerprint == content.fingerprint).firstOrNull;
-    if (same != null) return (version: same, added: false);
     final standard = j['standard'] is String ? version(j['standard']! as String) : null;
+    return (
+      content: content,
+      standard: standard?.isStandard == true ? standard!.id : null,
+      exportedAs: j['exportedAs'] is String ? j['exportedAs']! as String : null,
+      existing: versions.where((v) => v.fingerprint == content.fingerprint).firstOrNull,
+    );
+  }
+
+  /// Whether a custom version is already named [name], ignoring case.
+  bool customNameTaken(String name) => customs.any((v) => v.name?.toLowerCase() == name.toLowerCase());
+
+  /// Adds [import] as the next custom version named [name], based on the
+  /// standard version it names when this build has it. New turns keep the
+  /// version they use.
+  DistillationVersion addImport(DistillationImport import, {String? name, DateTime? at}) {
     final v = DistillationVersion.custom(
       number: nextCustomNumber,
-      basedOn: standard?.isStandard == true ? standard!.id : null,
+      basedOn: import.standard,
       savedAt: at ?? DateTime.now(),
-      content: content,
+      content: import.content,
+      name: name,
     );
     customs.add(v);
-    return (version: v, added: true);
+    return v;
+  }
+
+  /// Reads and adds [file] in one step: a version with the same content is
+  /// returned instead of adding another.
+  ({DistillationVersion version, bool added}) importFile(String file, {String? name, DateTime? at}) {
+    final r = readImport(file);
+    if (r.existing case final same?) return (version: same, added: false);
+    return (version: addImport(r, name: name, at: at), added: true);
   }
 
   /// Makes new turns use version [id], or *Standard (latest)* when null.
