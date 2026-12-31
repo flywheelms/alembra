@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../state/app_state.dart';
 import 'brand.dart';
@@ -108,6 +109,7 @@ class SignInScreen extends StatelessWidget {
                     style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error),
                   ),
                 ],
+                if (state.signInMayBeBlocked && !state.signingIn) const SignInBlockedHint(),
                 const SizedBox(height: 32),
                 Wrap(
                   spacing: 8,
@@ -229,6 +231,7 @@ class ContinueScreen extends StatelessWidget {
                     style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error),
                   ),
                 ],
+                if (state.signInMayBeBlocked && !state.signingIn) const SignInBlockedHint(),
                 const SizedBox(height: 16),
                 TextButton(
                   key: const Key('continue-sign-out'),
@@ -240,6 +243,126 @@ class ContinueScreen extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Under Sign in with Google (or Continue) after a sign-in that a Google
+/// Workspace administrator's block may explain: Google often shows its
+/// "Access blocked" page without telling the app, so a closed window, Cancel
+/// or a timeout may be one. A ? opens what to ask the administrator.
+class SignInBlockedHint extends StatelessWidget {
+  const SignInBlockedHint({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              'Did Google say access is blocked? Your Google Workspace administrator may not allow Alembra.',
+              key: const Key('sign-in-blocked-hint'),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
+          ),
+          IconButton(
+            key: const Key('sign-in-blocked-help'),
+            tooltip: 'Signing in with a work account: what to ask your administrator',
+            icon: const Icon(Icons.help_outline, size: 18),
+            onPressed: () => showDialog<void>(context: context, builder: (_) => const SignInBlockedHelp()),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// What to do when a work account's sign-in is blocked, with the client ID
+/// the administrator needs.
+class SignInBlockedHelp extends StatelessWidget {
+  const SignInBlockedHelp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final theme = Theme.of(context);
+    final id = state.signInClientId;
+    final body = theme.textTheme.bodyMedium;
+    return AlertDialog(
+      key: const Key('sign-in-blocked-help-dialog'),
+      title: const Text('Signing in with a work account'),
+      content: SizedBox(
+        width: 520,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Alembra works with personal Google accounts and with work accounts that a Google Workspace '
+                'administrator manages. An administrator can block apps like Alembra; Google then shows '
+                '"Access blocked" or "admin_policy_enforced" and Alembra cannot sign in.',
+                style: body,
+              ),
+              const SizedBox(height: 12),
+              Text('What you can do', style: theme.textTheme.titleSmall),
+              const SizedBox(height: 4),
+              Text(
+                '• Ask your administrator to allow Alembra. In the Google Admin console: Security, then Access and '
+                'data control, then API controls, then Manage third-party app access. They add Alembra by its '
+                'OAuth client ID, below, and allow it Google Drive and Cloud Datastore (Firestore), which Alembra '
+                'needs both of.\n'
+                '• Or sign in with another Google account, such as a personal one.',
+                style: body,
+              ),
+              const SizedBox(height: 12),
+              Text('Other reasons Google may refuse', style: theme.textTheme.titleSmall),
+              const SizedBox(height: 4),
+              Text(
+                '• Google Drive for apps is turned off for your organization: Alembra cannot keep your work in '
+                'Drive until the administrator turns it on.\n'
+                '• This copy of Alembra is still being tested, and only accounts added as testers can sign in.\n'
+                '• Your browser blocked Google\'s sign-in window: allow pop-ups for this site.\n'
+                '• You unticked one of the two permissions on Google\'s screen: sign in again and allow both.',
+                style: body,
+              ),
+              if (id != null) ...[
+                const SizedBox(height: 12),
+                Text("This copy of Alembra's OAuth client ID", style: theme.textTheme.titleSmall),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SelectableText(
+                        id,
+                        key: const Key('sign-in-client-id'),
+                        style: body?.copyWith(fontFamily: 'monospace', fontSize: 12),
+                      ),
+                    ),
+                    IconButton(
+                      key: const Key('sign-in-copy-client-id'),
+                      tooltip: 'Copy the client ID, to send to your administrator',
+                      icon: const Icon(Icons.copy, size: 18),
+                      onPressed: () {
+                        Clipboard.setData(ClipboardData(text: id));
+                        ScaffoldMessenger.maybeOf(
+                          context,
+                        )?.showSnackBar(const SnackBar(content: Text('Client ID copied.')));
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [FilledButton(autofocus: true, onPressed: () => Navigator.pop(context), child: const Text('OK'))],
     );
   }
 }

@@ -330,6 +330,10 @@ class DriveClient {
   static String _message(int status, String? reason) => switch (reason) {
     'storageQuotaExceeded' => 'Your Google Drive is full.',
     'rateLimitExceeded' || 'userRateLimitExceeded' => 'Google Drive is busy. Try again in a minute.',
+    // A Google Workspace administrator has turned off Drive for apps like Alembra.
+    'domainPolicy' when status == 403 =>
+      'Your Google Workspace administrator does not allow apps like Alembra to use Google Drive for this account. '
+          'Ask them to allow Alembra, or sign in with another Google account.',
     _ when status == 403 => 'Google Drive refused access ($status${reason == null ? '' : ', $reason'}).',
     _ => 'Google Drive answered $status${reason == null ? '' : ' ($reason)'}.',
   };

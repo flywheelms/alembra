@@ -230,6 +230,12 @@ void main() {
         root().ensure(),
         throwsA(isA<DriveFailure>().having((e) => e.reason, 'reason', 'insufficientFilePermissions')),
       );
+      // A Google Workspace administrator turned Drive off for apps like Alembra.
+      drive.failures.add((403, 'domainPolicy'));
+      await expectLater(
+        root().ensure(),
+        throwsA(isA<DriveFailure>().having((e) => e.message, 'message', contains('Workspace administrator'))),
+      );
     });
 
     test('rate limits that do not clear fail after the retries', () async {

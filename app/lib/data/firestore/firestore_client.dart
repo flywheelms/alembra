@@ -162,7 +162,8 @@ class FirestoreClient {
         if (status == 403) {
           throw FirestoreNotSetUp(
             'Google refused access to Firestore in the project $projectId. Check the project ID, '
-            'and that you own the project or have access to it.',
+            'and that you own the project or have access to it. With a work account, your organization\'s '
+            'policies may not allow it: ask your Google Workspace or Google Cloud administrator.',
           );
         }
         if (status == 404 && missingIsNull) return null;

@@ -72,11 +72,7 @@ class WebGoogleAuth implements AuthService {
         ),
       );
     } on GoogleSignInException catch (e) {
-      final cancelled = e.code == GoogleSignInExceptionCode.canceled;
-      throw SignInException(
-        cancelled ? 'Signing in was cancelled.' : 'Google could not sign you in: ${e.description ?? e.code.name}.',
-        cancelled: cancelled,
-      );
+      throw webSignInError(e);
     }
     if (data == null) throw const SignInException('Signing in was cancelled.', cancelled: true);
     return data.accessToken;
@@ -89,7 +85,7 @@ class WebGoogleAuth implements AuthService {
         GoogleEndpoints.tokenInfo,
         queryParameters: {'access_token': token},
       );
-      requireDriveAccess(info.data!['scope'] as String?);
+      requireAccess(info.data!['scope'] as String?);
       final user = await _http.get<Map<String, dynamic>>(
         GoogleEndpoints.userInfo,
         options: Options(headers: {'Authorization': 'Bearer $token'}),
@@ -139,4 +135,23 @@ class WebGoogleAuth implements AuthService {
       // Offline: nothing is kept in the browser any more.
     }
   }
+}
+
+/// What a failed web sign-in means. Google shows its "Access blocked" page in
+/// its own window and reports only that the window closed, so a closed window
+/// may be a block too. Google's error codes come in [GoogleSignInException]'s
+/// details as `code: <error>`.
+SignInException webSignInError(GoogleSignInException e) {
+  if (e.code == GoogleSignInExceptionCode.canceled) {
+    return const SignInException('Signing in was cancelled.', cancelled: true, mayBeBlocked: true);
+  }
+  if (e.code == GoogleSignInExceptionCode.uiUnavailable) {
+    return const SignInException(
+      "Your browser blocked Google's sign-in window. Allow pop-ups for this site, then try again.",
+    );
+  }
+  if (RegExp(r'code: (\w+)').firstMatch(e.details?.toString() ?? '')?.group(1) case final code?) {
+    return googleSignInError(code, description: e.description);
+  }
+  return SignInException('Google could not sign you in: ${e.description ?? e.code.name}.', mayBeBlocked: true);
 }

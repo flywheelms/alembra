@@ -16,18 +16,54 @@ abstract final class GoogleEndpoints {
   static const userInfo = 'https://openidconnect.googleapis.com/v1/userinfo';
 }
 
-/// Shown when the user signed in but left Drive access unchecked on Google's
-/// consent screen, which Google lets them do.
-const driveNotAllowed =
-    'Alembra needs to keep your consultations in its own folder in your Google Drive. '
-    'Sign in again and allow access to the files Alembra creates.';
+/// Shown when the user signed in but left a permission unticked on Google's
+/// consent screen, which Google lets them do. Alembra needs both.
+const accessNotAllowed =
+    'Alembra needs both permissions Google asks for: its own folder in your Google Drive, and its database '
+    'in Firestore. Sign in again and allow both.';
 
 /// Throws [SignInException] unless [scope] (Google's space-separated list of
-/// what the user granted) includes `drive.file`.
-void requireDriveAccess(String? scope) {
+/// what the user granted) includes both `drive.file` and `datastore`.
+void requireAccess(String? scope) {
   final granted = (scope ?? '').split(' ');
-  if (!granted.contains(GoogleScopes.driveFile)) throw const SignInException(driveNotAllowed);
+  if (!granted.contains(GoogleScopes.driveFile) || !granted.contains(GoogleScopes.datastore)) {
+    throw const SignInException(accessNotAllowed);
+  }
 }
+
+/// Said when the account's Google Workspace administrator blocks Alembra.
+const adminBlocked =
+    'Your Google Workspace administrator does not allow Alembra for this account. Ask them to allow it, '
+    'or sign in with another Google account.';
+
+/// Said when Google declined without saying why: the user may have cancelled,
+/// or a policy refused.
+const accessDenied =
+    'Google did not give Alembra access. If you did not cancel, your Google Workspace administrator may not '
+    'allow Alembra, or this copy of Alembra is still being tested and does not include your account.';
+
+/// Plain words for an OAuth error [code] Google sent back, from the desktop's
+/// redirect or the web's token response.
+SignInException googleSignInError(String code, {String? description}) => switch (code) {
+  'admin_policy_enforced' => const SignInException(adminBlocked, mayBeBlocked: true),
+  'access_denied' => const SignInException(accessDenied, mayBeBlocked: true),
+  'org_internal' => const SignInException(
+    'This copy of Alembra accepts only accounts from the organization that set it up. Sign in with one of '
+    'its accounts.',
+    mayBeBlocked: true,
+  ),
+  'disallowed_useragent' => const SignInException(
+    'Google does not allow signing in from this browser. Open Alembra in Chrome, Edge, Firefox or Safari.',
+  ),
+  'invalid_client' || 'unauthorized_client' || 'redirect_uri_mismatch' => SignInException(
+    "This copy of Alembra's Google sign-in is not set up correctly ($code). Check its OAuth clients in "
+    'Initial Setup.',
+  ),
+  _ => SignInException(
+    'Google could not sign you in (${description?.trim().isNotEmpty ?? false ? description!.trim() : code}).',
+    mayBeBlocked: true,
+  ),
+};
 
 /// The account in an ID token's claims. The token came straight from
 /// Google's token endpoint over TLS, so its signature needs no check (OpenID

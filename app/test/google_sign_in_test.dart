@@ -67,7 +67,8 @@ const config = GoogleOAuthConfig(
 );
 const allScopes =
     'openid https://www.googleapis.com/auth/userinfo.email '
-    'https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/drive.file';
+    'https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/drive.file '
+    'https://www.googleapis.com/auth/datastore';
 
 Map<String, Object?> tokens({String scope = allScopes, bool refresh = true, String access = 'ya29.first'}) => {
   'access_token': access,
@@ -177,20 +178,43 @@ void main() {
       expect(browser.page, contains('You are signed in to Alembra'));
     });
 
-    test('refuses a sign-in that left Drive unchecked, and keeps nothing', () async {
-      google.routes[GoogleEndpoints.token] = (_, _) => tokens(scope: 'openid email profile');
-      await expectLater(
-        auth().signIn(),
-        throwsA(isA<SignInException>().having((e) => e.message, 'message', driveNotAllowed)),
-      );
-      expect(secrets.values, isEmpty);
-      expect(store.json, isNull);
+    test('refuses a sign-in that left Drive or Firestore unchecked, and keeps nothing: both are needed', () async {
+      for (final scope in [
+        'openid email profile ${GoogleScopes.datastore}',
+        'openid email profile ${GoogleScopes.driveFile}',
+      ]) {
+        google.routes[GoogleEndpoints.token] = (_, _) => tokens(scope: scope);
+        await expectLater(
+          auth().signIn(),
+          throwsA(isA<SignInException>().having((e) => e.message, 'message', accessNotAllowed)),
+        );
+        expect(secrets.values, isEmpty);
+        expect(store.json, isNull);
+      }
     });
 
-    test('the user declining is a cancel, not an error', () async {
+    test('access_denied is said, not hidden: it may be the user, or a Workspace policy', () async {
       browser.reply = (q) => {'error': 'access_denied', 'state': q['state']!};
-      await expectLater(auth().signIn(), throwsA(isA<SignInException>().having((e) => e.cancelled, 'cancelled', true)));
+      await expectLater(
+        auth().signIn(),
+        throwsA(
+          isA<SignInException>()
+              .having((e) => e.cancelled, 'cancelled', false)
+              .having((e) => e.message, 'message', accessDenied)
+              .having((e) => e.mayBeBlocked, 'mayBeBlocked', true),
+        ),
+      );
       expect(google.requests, isEmpty);
+      await pumpEventQueue();
+      expect(browser.page, contains('Return to Alembra to see why'));
+    });
+
+    test('a Workspace administrator\'s block says so', () async {
+      browser.reply = (q) => {'error': 'admin_policy_enforced', 'state': q['state']!};
+      await expectLater(
+        auth().signIn(),
+        throwsA(isA<SignInException>().having((e) => e.message, 'message', adminBlocked)),
+      );
     });
 
     test('a redirect with another state is refused', () async {
@@ -208,14 +232,26 @@ void main() {
       final signIn = desktop.signIn();
       await pumpEventQueue();
       desktop.cancelSignIn();
-      await expectLater(signIn, throwsA(isA<SignInException>().having((e) => e.cancelled, 'cancelled', true)));
+      await expectLater(
+        signIn,
+        throwsA(
+          isA<SignInException>()
+              .having((e) => e.cancelled, 'cancelled', true)
+              .having((e) => e.mayBeBlocked, 'mayBeBlocked', true),
+        ),
+      );
     });
 
     test('gives up after the timeout, and when no browser opens', () async {
       browser.reply = null;
       await expectLater(
         auth(timeout: const Duration(milliseconds: 50)).signIn(),
-        throwsA(isA<SignInException>().having((e) => e.message, 'message', contains('timed out'))),
+        throwsA(
+          isA<SignInException>()
+              .having((e) => e.message, 'message', contains('timed out'))
+              .having((e) => e.cancelled, 'cancelled', false)
+              .having((e) => e.mayBeBlocked, 'mayBeBlocked', true),
+        ),
       );
       browser.opens = false;
       await expectLater(
@@ -343,18 +379,30 @@ void main() {
       expect(await auth().restore(), ada);
     });
 
-    test('refuses a sign-in that left Drive unchecked', () async {
-      google.routes[GoogleEndpoints.tokenInfo] = (_, _) => {'scope': 'openid email profile', 'expires_in': '3599'};
-      await expectLater(
-        auth().signIn(),
-        throwsA(isA<SignInException>().having((e) => e.message, 'message', driveNotAllowed)),
-      );
-      expect(store.json, isNull);
+    test('refuses a sign-in that left Drive or Firestore unchecked', () async {
+      for (final scope in [
+        'openid email profile ${GoogleScopes.datastore}',
+        'openid email profile ${GoogleScopes.driveFile}',
+      ]) {
+        google.routes[GoogleEndpoints.tokenInfo] = (_, _) => {'scope': scope, 'expires_in': '3599'};
+        await expectLater(
+          auth().signIn(),
+          throwsA(isA<SignInException>().having((e) => e.message, 'message', accessNotAllowed)),
+        );
+        expect(store.json, isNull);
+      }
     });
 
-    test('closing Google’s window is a cancel', () async {
+    test('closing Google’s window is a cancel that may hide a block; other failures are said plainly', () async {
       gis.error = const GoogleSignInException(code: GoogleSignInExceptionCode.canceled);
-      await expectLater(auth().signIn(), throwsA(isA<SignInException>().having((e) => e.cancelled, 'cancelled', true)));
+      await expectLater(
+        auth().signIn(),
+        throwsA(
+          isA<SignInException>()
+              .having((e) => e.cancelled, 'cancelled', true)
+              .having((e) => e.mayBeBlocked, 'mayBeBlocked', true),
+        ),
+      );
       gis.error = const GoogleSignInException(
         code: GoogleSignInExceptionCode.unknownError,
         description: 'popup_failed',
@@ -362,6 +410,20 @@ void main() {
       await expectLater(
         auth().signIn(),
         throwsA(isA<SignInException>().having((e) => e.message, 'message', contains('popup_failed'))),
+      );
+      gis.error = const GoogleSignInException(code: GoogleSignInExceptionCode.uiUnavailable);
+      await expectLater(
+        auth().signIn(),
+        throwsA(isA<SignInException>().having((e) => e.message, 'message', contains('Allow pop-ups'))),
+      );
+      gis.error = const GoogleSignInException(
+        code: GoogleSignInExceptionCode.unknownError,
+        description: 'Access blocked',
+        details: 'code: admin_policy_enforced',
+      );
+      await expectLater(
+        auth().signIn(),
+        throwsA(isA<SignInException>().having((e) => e.message, 'message', adminBlocked)),
       );
     });
 
