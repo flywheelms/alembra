@@ -673,7 +673,7 @@ void main() {
     });
     String? saved;
     textFileSaver = (name, text) async {
-      expect(name, 'distillation-config_team-brief.json');
+      expect(name, 'alembra-distillation-config_team-brief.json');
       saved = text;
       return name;
     };
@@ -689,10 +689,10 @@ void main() {
     }
     await tester.enterText(find.byKey(const Key('distillation-name-field')), 'team-brief');
     await tester.pump();
-    expect(find.text('Downloads distillation-config_team-brief.json'), findsOneWidget);
+    expect(find.text('Downloads alembra-distillation-config_team-brief.json'), findsOneWidget);
     await tester.tap(find.byKey(const Key('distillation-name-confirm')));
     await tester.pumpAndSettle();
-    expect(find.text('Exported Custom 1 to distillation-config_team-brief.json.'), findsOneWidget);
+    expect(find.text('Exported Custom 1 to alembra-distillation-config_team-brief.json.'), findsOneWidget);
     expect(saved, contains('"exportedAs": "team-brief"'));
 
     // Someone else's edit of it comes back, named in a dialog that starts
