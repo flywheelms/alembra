@@ -9,6 +9,7 @@ import 'package:alembra/ui/consultation_sharing.dart';
 import 'package:alembra/ui/links.dart';
 import 'package:alembra/ui/widgets/consultation_import_icon.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'workbench_test.dart' show appStateOf, pumpApp;
@@ -55,15 +56,26 @@ void main() {
     ) async {
       final c = await importShared(tester);
       expect(find.byKey(const Key('import-dialog')), findsOneWidget);
-      expect(find.byKey(const Key('import-preview-banner')), findsOneWidget);
       expect(text(tester, 'import-file'), 'alembra-consultation_shared.json');
       expect(text(tester, 'import-shared-by'), 'Shared by Pat Lee (pat@example.com) · 30Dec2026');
       expect(text(tester, 'import-holds'), startsWith('${c.turns.length} turn'));
-      expect(tester.widget<TextField>(find.byKey(const Key('import-name'))).controller!.text, c.displayTitle);
+      // Its own name is taken here (it is the same consultation), so the next free one.
+      expect(tester.widget<TextField>(find.byKey(const Key('import-name'))).controller!.text, '${c.displayTitle}-2');
+      expect(
+        tester.widget<Text>(find.byKey(const Key('import-name-taken'))).data,
+        'You already have a consultation named "${c.displayTitle}". Consultation names are unique, so it needs '
+        'another name; "${c.displayTitle}-2" is suggested.',
+      );
       for (final k in ['responses', 'distillations', 'refinements', 'tags']) {
         final box = tester.widget<CheckboxListTile>(find.byKey(Key('import-include-$k')));
         if (box.onChanged != null) expect(box.value, isTrue, reason: '$k is included by default');
       }
+
+      // A name another consultation has is refused, ignoring case.
+      await tester.enterText(find.byKey(const Key('import-name')), c.displayTitle.toUpperCase());
+      await tester.pump();
+      expect(find.text('A consultation is already named ${c.displayTitle.toUpperCase()}.'), findsOneWidget);
+      expect(tester.widget<FilledButton>(find.byKey(const Key('import-confirm'))).onPressed, isNull);
 
       // A name is needed.
       await tester.enterText(find.byKey(const Key('import-name')), '  ');
@@ -83,12 +95,35 @@ void main() {
       await tester.ensureVisible(find.byKey(const Key('import-include-tags')));
       if (c.tags.isNotEmpty) await tester.tap(find.byKey(const Key('import-include-tags')));
       await tester.pumpAndSettle();
+      final state = appStateOf(tester);
+      final before = state.conversations.length;
       await tester.tap(find.byKey(const Key('import-confirm')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('import-dialog')), findsNothing);
-      expect(find.textContaining('UX preview: nothing was imported. "From Pat" would be added with'), findsOneWidget);
-      expect(find.textContaining('its models blind'), findsOneWidget);
-      expect(find.textContaining(RegExp(r'\d tags?\.')), findsNothing, reason: 'tags were left out');
+      expect(
+        find.text('Imported "From Pat" from Pat Lee, with ${c.turns.length} turn${c.turns.length == 1 ? '' : 's'}.'),
+        findsOneWidget,
+      );
+
+      // It is the user's own now, selected, with new ids, blind and untagged.
+      expect(state.conversations, hasLength(before + 1));
+      final imported = state.selectedConversation!;
+      expect(imported.title, 'From Pat');
+      expect(imported.id, isNot(c.id));
+      expect(imported.importedFrom?.name, 'Pat Lee');
+      expect(imported.blindMode, isTrue);
+      expect(imported.tags, isEmpty);
+      expect(imported.turns.map((t) => t.prompt), c.turns.map((t) => t.prompt));
+      expect(imported.turns.map((t) => t.id).toSet().intersection(c.turns.map((t) => t.id).toSet()), isEmpty);
+      for (final r in imported.turns.expand((t) => t.responses)) {
+        expect(r.modelId, startsWith('Blind contribution - '));
+      }
+      // Its Preference Pairs train the user's models (D80).
+      for (final t in imported.turns.where((t) => t.refinement != null || t.summary.isNotEmpty)) {
+        expect(state.pairsOf(t), isNotEmpty);
+      }
+      // And it is stored, to sync to every device.
+      expect((await state.services.knowledgeCloud.loadConsultation(imported.id))?.importedFrom?.name, 'Pat Lee');
     });
 
     testWidgets('a file shared blind cannot be made blind again, and says the real names are not in it', (
@@ -148,6 +183,97 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('This file can\'t be imported'), findsOneWidget);
       expect(find.byKey(const Key('import-dialog')), findsNothing);
+    });
+
+    testWidgets('consultation names are unique: the next free one is name-2, name-3…', (tester) async {
+      await pumpApp(tester);
+      final state = appStateOf(tester);
+      final c = state.shownConversation!;
+      final name = c.displayTitle;
+      expect(state.consultationNameTaken(name.toUpperCase()), isTrue);
+      expect(state.consultationNameTaken(name, except: c.id), isFalse);
+      expect(state.consultationNameTaken('  '), isFalse);
+      expect(state.uniqueConsultationName('Nobody has this'), 'Nobody has this');
+      expect(state.uniqueConsultationName(name), '$name-2');
+      state.newConversation();
+      expect(state.describeConsultation('$name-2'), isTrue);
+      expect(state.uniqueConsultationName(name), '$name-3');
+
+      // Renaming to a taken name is refused.
+      expect(state.describeConsultation(name), isFalse);
+      expect(state.selectedConversation!.title, '$name-2');
+    });
+
+    testWidgets('the title field refuses a name another consultation has', (tester) async {
+      await pumpApp(tester);
+      final state = appStateOf(tester);
+      final other = state.conversations.firstWhere((x) => x.id != state.shownConversation!.id && x.title.isNotEmpty);
+      final mine = state.shownConversation!.title;
+      await tester.tap(find.byKey(const Key('edit-consultation-title')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('consultation-title-field')), other.title);
+      await tester.pump();
+      expect(find.text('A consultation is already named ${other.title}.'), findsOneWidget);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('consultation-title-field')), findsOneWidget, reason: 'Enter keeps it open');
+      expect(state.shownConversation!.title, mine);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(state.shownConversation!.title, mine);
+    });
+
+    test('leaves out what the importer did not choose', () {
+      final t =
+          Turn(
+              id: 'a',
+              prompt: 'Q',
+              createdAt: DateTime.utc(2026, 12, 1),
+              responses: [
+                ModelResponse(modelId: 'm', blindLabel: 'A')
+                  ..text = 'R'
+                  ..status = ResponseStatus.done,
+              ],
+            )
+            ..summary = 'S'
+            ..summaryStatus = ResponseStatus.done;
+      t.refinementVersions.add(Refinement(text: 'F', savedAt: DateTime.utc(2026, 12, 2)));
+      final shared = readConsultationShare(
+        consultationShareFile(
+          Conversation(id: 'c', title: 'One', turns: [t], tags: ['x']),
+          const ShareOptions(turnIds: {'a'}),
+          sharedByName: 'Pat',
+          sharedByEmail: 'p@e.com',
+          at: DateTime.utc(2026, 12, 30),
+        ),
+      );
+      var n = 0;
+      Conversation import({bool responses = true, bool distillations = true, bool refinements = true}) =>
+          importedConsultation(
+            shared,
+            name: ' Mine ',
+            responses: responses,
+            distillations: distillations,
+            refinements: refinements,
+            tags: false,
+            newId: (p) => '$p${n++}',
+            at: DateTime.utc(2026, 12, 31),
+          );
+      final all = import();
+      expect(all.title, 'Mine');
+      expect(all.tags, isEmpty);
+      expect(all.activeSince, DateTime.utc(2026, 12, 31));
+      expect(all.turns.single.summary, 'S');
+      expect(all.turns.single.refinement?.text, 'F');
+      expect(all.importedFrom?.sharedAt, DateTime.utc(2026, 12, 30));
+
+      final noDistillation = import(distillations: false).turns.single;
+      expect(noDistillation.summary, isEmpty);
+      expect(noDistillation.summaryStatus, ResponseStatus.waiting, reason: 'it offers Distill now');
+      final bare = import(responses: false, distillations: false, refinements: false).turns.single;
+      expect(bare.responses, isEmpty);
+      expect(bare.summaryStatus, ResponseStatus.done, reason: 'nothing to distill');
+      expect(bare.refinement, isNull);
     });
 
     test('reads back what was shared, with the sharer\'s turn numbers', () {

@@ -124,6 +124,7 @@ class MockKnowledgeCloudService implements KnowledgeCloudService, SampleData {
         archivedAt: consultation.archivedAt,
         blindMode: consultation.blindMode,
         tags: [...consultation.tags],
+        importedFrom: consultation.importedFrom,
       ),
     );
   }
@@ -188,6 +189,8 @@ class MockKnowledgeCloudService implements KnowledgeCloudService, SampleData {
     if (c.turns.any((t) => t.id == turn.id)) return;
     c.turns.add(turnFromJson(turnToJson(turn)));
     c.updatedAt = DateTime.now();
+    // An imported turn can arrive with its Distillation and Refinement.
+    _rebuildPairs(c.turns.last);
   });
 
   @override

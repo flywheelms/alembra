@@ -512,7 +512,7 @@ class _ConsultationTitleState extends State<_ConsultationTitle> {
   void initState() {
     super.initState();
     _focus.addListener(() {
-      if (!_focus.hasFocus && _editing) _commit();
+      if (!_focus.hasFocus && _editing) _commit(leaving: true);
     });
   }
 
@@ -523,9 +523,24 @@ class _ConsultationTitleState extends State<_ConsultationTitle> {
     super.dispose();
   }
 
-  void _commit() {
+  /// The error a name another consultation has shows, as it is typed.
+  String? get _taken {
     final state = AppScope.of(context);
-    state.describeConsultation(_controller.text);
+    final text = _controller.text.trim();
+    return state.consultationNameTaken(text, except: state.selectedConversation?.id)
+        ? 'A consultation is already named $text.'
+        : null;
+  }
+
+  /// Names the consultation. A name another consultation has is refused:
+  /// Enter keeps the field open on the error; leaving it keeps the old name.
+  void _commit({bool leaving = false}) {
+    final state = AppScope.of(context);
+    if (_taken != null && !leaving) {
+      _focus.requestFocus();
+      return;
+    }
+    if (_taken == null) state.describeConsultation(_controller.text);
     setState(() => _editing = false);
   }
 
@@ -592,8 +607,10 @@ class _ConsultationTitleState extends State<_ConsultationTitle> {
         controller: _controller,
         focusNode: _focus,
         style: theme.textTheme.bodyMedium,
+        onChanged: (_) => setState(() {}),
         decoration: InputDecoration(
           hintText: Conversation.newConversationTitle,
+          errorText: _taken,
           isDense: true,
           border: OutlineInputBorder(borderSide: BorderSide(color: theme.dividerColor)),
           enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: theme.dividerColor)),

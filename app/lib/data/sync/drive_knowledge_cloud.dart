@@ -534,7 +534,13 @@ class DriveKnowledgeCloudService implements KnowledgeCloudService, SampleData {
     if (!isOpen) return fallback.createConsultation(c);
     if (_state.consultations.containsKey(c.id) || _state.deleted.contains(c.id)) return;
     await _write(c.id, [
-      (RecordKind.consultationCreated, {'createdAt': c.createdAt.toUtc().toIso8601String()}),
+      (
+        RecordKind.consultationCreated,
+        {
+          'createdAt': c.createdAt.toUtc().toIso8601String(),
+          if (c.importedFrom case final from?) 'importedFrom': from.toJson(),
+        },
+      ),
       if (c.title.isNotEmpty) _set('title', c.title),
       if (c.activeSince != null) _set('activeSince', c.activeSince),
       if (c.pinnedOrder != null) _set('pinnedOrder', c.pinnedOrder),

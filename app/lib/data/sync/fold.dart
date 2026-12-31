@@ -78,10 +78,12 @@ FoldedState fold(Iterable<SyncRecord> input) {
       switch (r.kind) {
         case RecordKind.consultationCreated:
           final created = DateTime.tryParse(body['createdAt'] as String? ?? '') ?? r.at;
-          consultations.putIfAbsent(
+          final c = consultations.putIfAbsent(
             cid!,
             () => Conversation(id: cid, title: '', turns: [], createdAt: created, updatedAt: created),
           );
+          // An imported consultation records who shared it (D80).
+          c.importedFrom ??= ImportSource.fromJson(body['importedFrom']);
         case RecordKind.consultationSet:
           final c = consultation(cid!, r);
           final value = body['value'];
