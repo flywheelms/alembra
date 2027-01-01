@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:alembra/state/app_state.dart';
 import 'package:alembra/ui/about_dialog.dart';
 import 'package:alembra/ui/links.dart' show privacyUrl, termsUrl;
 import 'package:alembra/version.dart';
@@ -51,6 +52,25 @@ void main() {
     expect(find.text('Your accounts, your training data, zero lock-in'), findsOneWidget);
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('about-dialog')), findsNothing);
+  });
+
+  testWidgets('About signs out, after asking, and closes itself', (tester) async {
+    await openAbout(tester);
+    final state = AppScope.of(tester.element(find.byKey(const Key('about-dialog'))));
+    expect(state.account, isNotNull);
+    await tapVisible(tester, const Key('about-sign-out'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(state.account, isNotNull, reason: 'Cancel keeps the account');
+    expect(find.byKey(const Key('about-dialog')), findsOneWidget);
+
+    await tapVisible(tester, const Key('about-sign-out'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirm-sign-out')));
+    await tester.pumpAndSettle();
+    expect(state.account, isNull);
     expect(find.byKey(const Key('about-dialog')), findsNothing);
   });
 

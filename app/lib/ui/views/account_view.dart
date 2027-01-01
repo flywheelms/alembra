@@ -484,7 +484,9 @@ class _Setting extends StatelessWidget {
 }
 
 /// Asks before signing out, and warns when changes have not reached Drive.
-Future<void> confirmSignOut(BuildContext context) async {
+/// [beforeSignOut] runs once the user confirms, before signing out: About
+/// Alembra closes itself there.
+Future<void> confirmSignOut(BuildContext context, {VoidCallback? beforeSignOut}) async {
   final state = AppScope.of(context);
   final pending = state.pendingUploads;
   final ok = await showDialog<bool>(
@@ -514,7 +516,9 @@ Future<void> confirmSignOut(BuildContext context) async {
       ],
     ),
   );
-  if (ok ?? false) await state.signOut();
+  if (!(ok ?? false)) return;
+  beforeSignOut?.call();
+  await state.signOut();
 }
 
 /// The `Alembra` folder in the user's Google Drive (G1), where every
