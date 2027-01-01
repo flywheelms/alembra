@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../keyboard_shortcuts.dart';
+import '../help/core_help.dart' show glossaryDialog;
 
 /// Which workbench panel a subtree is in, by the shortcut that focuses it:
 /// set by the workbench around Panels 2 and 3, so their headers can show it.
@@ -166,7 +167,18 @@ class HelpTopicsDialog extends StatelessWidget {
           ),
         ),
       ),
-      actions: [FilledButton(key: closeKey, onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+      actions: [
+        // Every help dialog links to the Glossary, which opens over it, so
+        // Close goes back to the help.
+        if (key != const Key('glossary-dialog'))
+          TextButton.icon(
+            key: const Key('open-glossary'),
+            onPressed: () => showDialog<void>(context: context, builder: (_) => glossaryDialog()),
+            icon: const Icon(Icons.menu_book_outlined, size: 16),
+            label: const Text('Glossary'),
+          ),
+        FilledButton(key: closeKey, onPressed: () => Navigator.pop(context), child: const Text('Close')),
+      ],
     );
   }
 }

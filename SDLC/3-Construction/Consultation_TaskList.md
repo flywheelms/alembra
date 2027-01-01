@@ -419,7 +419,8 @@ From the discoverability review of 31Dec2026. The rest of the review's items (he
   - *How the Model Library works* and *How the Distillation Configuration works:* the ? in each view's header.
 - [x] **Help in the command palette** (the review's fourth step): a `Help: <topic>` command for every help dialog, from `helpEntries()` in `ui/help/core_help.dart`.
   - **Help: Glossary:** Alembra's terms, from CoreLexicon.
-  - **Help: Getting started:** the workflow in seven steps, offered once after the first sign-in (`AppConfig.gettingStartedOffered`, synced in Firestore).
+  - **Help: Getting started:** the workflow in seven steps, offered once after the first sign-in (`AppConfig.gettingStartedOffered`, synced in Firestore), and on each visit to the public preview.
+  - **Glossary button** in every help dialog, beside Close; the Glossary opens over the help.
 
 ### C14b. RAG-only responses make no Preference Pairs *(D122)*
 

@@ -131,4 +131,37 @@ void main() {
       expect(find.byKey(const Key('getting-started-dialog')), findsOneWidget);
     });
   });
+
+  testWidgets('the public preview offers Getting started on each visit', (tester) async {
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (var visit = 0; visit < 2; visit++) {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(AlembraApp(services: fastServices(publicPreview: true)));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('getting-started-dialog')), findsOneWidget, reason: 'visit ${visit + 1}');
+      await tester.tap(find.byKey(const Key('getting-started-close')));
+      await tester.pumpAndSettle();
+    }
+  });
+
+  testWidgets('every help dialog links to the Glossary, and Close returns to the help', (tester) async {
+    await pumpApp(tester);
+    await openAndClose(tester, 'consultation-help', 'How a consultation works');
+    await tester.tap(find.byKey(const Key('consultation-help')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open-glossary')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('glossary-dialog')), findsOneWidget);
+    // The Glossary does not link to itself.
+    expect(
+      find.descendant(of: find.byKey(const Key('glossary-dialog')), matching: find.byKey(const Key('open-glossary'))),
+      findsNothing,
+    );
+    await tester.tap(find.byKey(const Key('glossary-close')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('glossary-dialog')), findsNothing);
+    expect(find.text('How a consultation works'), findsOneWidget);
+  });
 }
