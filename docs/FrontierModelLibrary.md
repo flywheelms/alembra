@@ -1,10 +1,10 @@
-# Alembra — Frontier Model Library
+# Alembra — OpenRouter Model Library
 
 *Last updated: 2026-12-18*
 
-This document defines how Alembra fills and maintains the **Frontier Models** (`LLM_type: frontierSaas`) section of a new user's default Model Library. It sets the rules: the activation routes, the catalog data model, how models are placed and retired, and the first-run experience. The models themselves are **data in a remote catalog**, not text in this document or code in the app, so the list can keep up with new models without a release. The tables in [Seed Catalog](#seed-catalog-as-of-2026-12-18) are a dated starting point for that catalog.
+This document defines how Alembra fills and maintains the **OpenRouter Models** (`LLM_type: frontierSaas`) section of a new user's default Model Library. It sets the rules: the activation routes, the catalog data model, how models are placed and retired, and the first-run experience. The models themselves are **data in a remote catalog**, not text in this document or code in the app, so the list can keep up with new models without a release. The tables in [Seed Catalog](#seed-catalog-as-of-2026-12-18) are a dated starting point for that catalog.
 
-Every Frontier Model exposes a programmatic HTTP API (native or OpenAI-compatible) that the Gateway invokes directly or through LiteLLM. Its open design questions are Q25 to Q30.
+Every OpenRouter Model exposes a programmatic HTTP API (native or OpenAI-compatible) that the Gateway invokes directly or through LiteLLM. Its open design questions are Q25 to Q30.
 
 ---
 
@@ -15,7 +15,7 @@ Rapid, frictionless adoption is a primary design goal for Alembra.
 | # | Priority | Measurable target |
 | :--- | :--- | :--- |
 | E1 | A new user can start their first Roster Consultation within 2 minutes | From first launch to the first streamed token, with no install beyond the app and no credit card |
-| E2 | A user can quickly bring the Frontier Model vendor accounts they already have | Connecting an existing vendor account takes one browser round trip, with Alembra opening the right page and testing the key |
+| E2 | A user can quickly bring the OpenRouter Model vendor accounts they already have | Connecting an existing vendor account takes one browser round trip, with Alembra opening the right page and testing the key |
 | E3 | A user has easy access to a broad, constantly evolving range of LLMs with no outside research | New models appear in the catalog within days of release, each with plain-language role, price, and context length |
 
 ### How each priority is met
@@ -95,7 +95,7 @@ Prices are always **indicative**, show their `source`, and are never presented a
 
 ### Placement rules
 
-* **Core (default visible).** Each core provider's current flagship, everyday workhorse, and fast/budget model. These are shown at the top of the Frontier Model picker.
+* **Core (default visible).** Each core provider's current flagship, everyday workhorse, and fast/budget model. These are shown at the top of the OpenRouter Model picker.
 * **Challenger (expandable).** High-performing alternatives that add diversity to a Roster Consultation, often at much lower cost. These sit behind "Show more".
 * A model is promoted or demoted when the reviewer changes its `tier`. No app change is needed.
 

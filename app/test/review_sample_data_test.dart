@@ -146,11 +146,15 @@ void main() {
     });
   });
 
-  group('with the real Local Model Gateway', () {
+  group('in the real app', () {
     List<RosterModel> onDeviceModels(ReviewSampleData sample) => [
       for (final (id, doc) in sample.firestore.list(FirestorePaths.roster(mockUid))) rosterModelFromDoc(id, doc),
     ].where((m) => m.llmType == LlmType.onDevice).toList();
     final samples = mockRoster().where((m) => m.llmType == LlmType.onDevice).length;
+    final openRouter = sampleOpenRouterModelIds.length;
+    bool anyOpenRouter(ReviewSampleData sample) => sample.firestore
+        .list(FirestorePaths.roster(mockUid))
+        .any((e) => e.$2[RosterFields.llmType] == LlmType.frontierSaas.name);
 
     final real = RosterModel(
       id: 'qwen3-real',
@@ -162,30 +166,37 @@ void main() {
       deviceName: 'Stealth',
     );
 
-    test('the sample On Device models are removed; the rest of the Model Library and models added here stay', () {
-      final store = MemoryReviewStore();
-      final sample = _launch(store);
-      expect(onDeviceModels(sample), hasLength(samples));
-      sample.firestore.set(FirestorePaths.rosterModel(mockUid, real.id), rosterModelToDoc(real, order: 99));
-      final before = sample.firestore.list(FirestorePaths.roster(mockUid)).length;
-      sample.useRealDevice();
-      expect([for (final m in onDeviceModels(sample)) m.id], [real.id]);
-      expect(sample.firestore.list(FirestorePaths.roster(mockUid)), hasLength(before - samples));
-      expect(sample.firestore.get(FirestorePaths.rosterModel(mockUid, 'claude')), isNotNull);
-      expect([for (final m in onDeviceModels(_launch(store))) m.id], [real.id], reason: 'saved for the next launch');
-    });
+    test(
+      'the sample On Device and OpenRouter Models are removed; the rest of the Model Library and models added here stay',
+      () {
+        final store = MemoryReviewStore();
+        final sample = _launch(store);
+        expect(onDeviceModels(sample), hasLength(samples));
+        sample.firestore.set(FirestorePaths.rosterModel(mockUid, real.id), rosterModelToDoc(real, order: 99));
+        final before = sample.firestore.list(FirestorePaths.roster(mockUid)).length;
+        sample.useRealData();
+        expect([for (final m in onDeviceModels(sample)) m.id], [real.id]);
+        expect(sample.firestore.list(FirestorePaths.roster(mockUid)), hasLength(before - samples - openRouter));
+        expect(openRouter, greaterThan(0));
+        expect(anyOpenRouter(sample), isFalse);
+        expect(sample.firestore.get(FirestorePaths.rosterModel(mockUid, 'team-llm')), isNotNull);
+        expect([for (final m in onDeviceModels(_launch(store))) m.id], [real.id], reason: 'saved for the next launch');
+      },
+    );
 
     test('Reset sample data does not bring them back', () async {
-      final sample = _launch(MemoryReviewStore())..useRealDevice();
+      final sample = _launch(MemoryReviewStore())..useRealData();
       await sample.reset();
       expect(onDeviceModels(sample), isEmpty);
-      expect(sample.firestore.get(FirestorePaths.rosterModel(mockUid, 'claude')), isNotNull);
+      expect(anyOpenRouter(sample), isFalse);
+      expect(sample.firestore.get(FirestorePaths.rosterModel(mockUid, 'team-llm')), isNotNull);
     });
 
     test('without it, the sample build keeps them', () async {
       final sample = _launch(MemoryReviewStore());
       await sample.reset();
       expect(onDeviceModels(sample), hasLength(samples));
+      expect(anyOpenRouter(sample), isTrue);
     });
   });
 }

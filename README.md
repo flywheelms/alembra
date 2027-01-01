@@ -14,7 +14,7 @@
 
 **Alembra** is the **consumer-grade Knowledge Distillation & Refinement Environment**: any person, team or organization can create and train a **special-purpose model of their own** that captures and refines their **intellectual property**, with no ML team, no labeling project and no GPU cluster. Your everyday work is the training data.
 
-What an IDE is to code, Alembra is to knowledge. It is a Flutter app, for desktop and the web, that runs **Roster Consultations** across your **Active Roster** of Frontier Models, On Device Knowledge Cloud, and Knowledge Cloud LLMs, distills the best elements of their answers, and lets you, the Human in the Loop, refine that Distillation into **Refined Knowledge**, which continually trains the models you choose to train in your own **Knowledge Cloud**: your **Distillation Model**, which writes the Distillations, and any other models you configure there.
+What an IDE is to code, Alembra is to knowledge. It is a Flutter app, for desktop and the web, that runs **Roster Consultations** across your **Active Roster** of OpenRouter Models, On Device Knowledge Cloud, and Knowledge Cloud LLMs, distills the best elements of their answers, and lets you, the Human in the Loop, refine that Distillation into **Refined Knowledge**, which continually trains the models you choose to train in your own **Knowledge Cloud**: your **Distillation Model**, which writes the Distillations, and any other models you configure there.
 
 ---
 
@@ -22,7 +22,7 @@ What an IDE is to code, Alembra is to knowledge. It is a Flutter app, for deskto
 
 Relying exclusively on frontier SaaS AI leaves your workflows vulnerable to outages, pricing shifts, and data lock-in, and every chat starts from zero: the knowledge you create when you weigh the answers, correct them and add what only you know is thrown away.
 
-**Alembra's objective is the discovery and creation of Refined Knowledge, leveraging the experience and wisdom of the Human in the Loop (HITL).** Several models propose answers; your model distills the best elements of each into a Distillation; you refine it with your own knowledge and judgment. The result is better than any model's answer, and it is what your own model learns from, so its next Distillation starts closer to what you would write. A turn you do not refine trains your model on its Distillation instead, unless a Frontier Model wrote it: Frontier Model answers are always reference-only.
+**Alembra's objective is the discovery and creation of Refined Knowledge, leveraging the experience and wisdom of the Human in the Loop (HITL).** Several models propose answers; your model distills the best elements of each into a Distillation; you refine it with your own knowledge and judgment. The result is better than any model's answer, and it is what your own model learns from, so its next Distillation starts closer to what you would write. A turn you do not refine trains your model on its Distillation instead, unless an OpenRouter Model wrote it: OpenRouter Model answers are always reference-only.
 
 **Consumer-grade means anyone can build a model that knows what they know.** Training a model has meant data scientists, labeling projects and GPU clusters, so the knowledge that makes a person, team or organization valuable stayed in people's heads and in rented chats. In Alembra you ask, compare and refine; each saved Refinement becomes Preference Pairs you review, and your Knowledge Cloud trains, tests and deploys a special-purpose model on them, in accounts you own. Training arrives with Knowledge Clouds (see the roadmap); today's build already captures your Refinements and Preference Pairs.
 
@@ -36,7 +36,7 @@ There is one version of Alembra, with every feature available to everyone. What 
 
 | Category | What it is | Learns from your Consultations? |
 | :--- | :--- | :--- |
-| **Frontier Models** | Third-party hosted models (OpenAI, Anthropic, Google, Meta, and others) through your own accounts | No |
+| **OpenRouter Models** | Third-party hosted models (OpenAI, Anthropic, Google, Meta, and others) through your own accounts | No |
 | **On Device Knowledge Cloud** | LLMs running on your own GPU workstation through Ollama, trained LLMs and plain open-weight models alike; works offline | **Yes**: on your own GPU workstation (where it trains is open, Q42) |
 | **Personal Knowledge Cloud** | A hosted LLM of your own, continually trained with the knowledge acquired during your Roster Consultations | **Yes** |
 | **Shared Knowledge Cloud** | A hosted LLM shared by your team or organization, continually trained with the knowledge acquired during its members' Roster Consultations | **Yes** |
@@ -63,7 +63,7 @@ All of Alembra is free and source-available under the Business Source License 1.
 *Release tags show when each feature is planned to ship; nothing has shipped yet.*
 
 * **Cross-Platform & Web-Ready UX:** Because Alembra's Flutter client is strictly decoupled from inference, storage, and training, the exact same codebase compiles natively for **Windows, macOS, and Linux** as well as **modern web browsers (WASM / PWA)**. Initially tested on **Chrome** and **Linux desktop**. *(27.1)*
-* **Model Library, Model Roster & Active Roster:** Maintain one **Model Library** of Frontier Models (e.g., Claude, Gemini, GPT, Muse via **LiteLLM**), On Device Knowledge Cloud open-weight models (via **Ollama**), and Personal and Shared Knowledge Cloud LLMs, color-coded by category; check the ones you use into your **Model Roster**; and toggle on any subset as your **Active Roster** to receive a prompt in parallel. *(27.1)*
+* **Model Library, Model Roster & Active Roster:** Maintain one **Model Library** of OpenRouter Models (e.g., Claude, Gemini, GPT, Muse via **LiteLLM**), On Device Knowledge Cloud open-weight models (via **Ollama**), and Personal and Shared Knowledge Cloud LLMs, color-coded by category; check the ones you use into your **Model Roster**; and toggle on any subset as your **Active Roster** to receive a prompt in parallel. *(27.1)*
 * **Roster Consultation UX (Tabbed & Split-Grid):** Broadcast one prompt across your **Active Roster**: a **Model tab** for each model's response, a **Distillation tab** where the **Distillation Model**, any healthy model you pick for that turn (your own Knowledge Cloud model is a natural choice), compares and analyzes them and distills the best elements of each, and a **Refinement tab** where you refine the Distillation with your own knowledge and judgment, each behind its own vertical tab on the right: **Models**, **Distillation** and **Refinement**. Review them in a scalable **Tabbed View** (default for 3+ models, `Alt+1..N` to switch) with a one-click toggle to a **Split-Grid View** on wide monitors. *(27.1)*
 * **Keyboard-First, High-Velocity Navigation:** Every view, panel, tab and response is a keystroke away, so professionals and everyday users alike can move through consultations without reaching for the mouse or trackpad. VS Code's shortcuts are used wherever the action is analogous, so developers keep their habits: a **command palette** (`Ctrl+Shift+P`) runs any command by name, **quick open** (`Ctrl+P`) jumps to any consultation, `Ctrl+2` and `Ctrl+3` focus a panel, `Alt+1..9` show a response, and the arrow keys walk through every turn. Every key can be changed, conflicts show at once, and VS Code `keybindings.json` files can be imported. *(In the preview)*
 * **Zero-Friction Preference Capture:** Refine the Distillation, or any response, into your own answer during a **Roster Consultation**. Each saved Refinement becomes an SFT record and DPO Preference Pairs (against every response that finished) in your Preference Store, kept in your own Google Drive. *(27.1)*
@@ -101,7 +101,7 @@ flowchart LR
         Train --> Eval{"Regression<br/>Eval Gate"}
         Eval -->|Pass: promote| Serve
     end
-    Gateway --> Frontier["Frontier Model APIs<br/>(keys server-side)"]
+    Gateway --> Frontier["OpenRouter Model APIs<br/>(keys server-side)"]
     User -->|Fetch SSE + REST| DGW["Local Model Gateway<br/>(on your machine)"]
     DGW --> Ollama["Ollama<br/>(On Device Knowledge Cloud models)"]
 ```
@@ -147,7 +147,7 @@ alembra/
 
 **Client:** Any machine running Chrome or the Linux desktop app (other platforms best-effort). No GPU is needed.
 
-**Frontier Models:** An account with each provider you want to use (see [docs/FrontierModelLibrary.md](docs/FrontierModelLibrary.md)).
+**OpenRouter Models:** An account with each provider you want to use (see [docs/FrontierModelLibrary.md](docs/FrontierModelLibrary.md)).
 
 **Knowledge Clouds:** A Google Cloud account with access to GPU compute for training and serving, or the Alembra-hosted option. The Google Cloud services used are still being chosen (an open question).
 

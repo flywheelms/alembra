@@ -170,7 +170,7 @@ void main() {
   });
 
   test(
-    'without a Refinement, a Distillation by a training-eligible model trains; a Frontier Model\'s never does (D81)',
+    'without a Refinement, a Distillation by a training-eligible model trains; an OpenRouter Model\'s never does (D81)',
     () async {
       final state = await healthyState();
       state.newConversation();
@@ -186,7 +186,7 @@ void main() {
       state.setDistillationModel(turn, 'claude');
       await waitForStreams(state);
       expect(turn.summaryGovernance, Governance.ragOnly);
-      expect(state.pairsOf(turn), isEmpty, reason: 'a Frontier Model is always reference-only');
+      expect(state.pairsOf(turn), isEmpty, reason: 'an OpenRouter Model is always reference-only');
     },
   );
 

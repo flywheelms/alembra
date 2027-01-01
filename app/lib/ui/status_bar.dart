@@ -218,7 +218,7 @@ List<StatusEntry> statusEntries(AppState state) {
       name: 'Session cost',
       text: 'Session cost \$${state.consultationCost.toStringAsFixed(3)}',
       description:
-          'The estimated cost of the consultations in this session: Frontier Models and the Distillation Model. '
+          'The estimated cost of the consultations in this session: OpenRouter Models and the Distillation Model. '
           'On Device Knowledge Cloud models cost nothing; Personal and Shared Knowledge Cloud compute is billed by your cloud '
           'account (see Cloud cost).',
       tooltip: 'Estimated cost of consultations in this session',
@@ -255,7 +255,7 @@ List<StatusEntry> statusEntries(AppState state) {
       text: '${state.approvedPairCount} approved pairs',
       description:
           'Preference Pairs approved for training. Each pair\'s chosen side is your saved Refinement or, without '
-          'one, the turn\'s Distillation. A Frontier Model\'s answer is never the chosen side.',
+          'one, the turn\'s Distillation. An OpenRouter Model\'s answer is never the chosen side.',
       tooltip: 'Preference Pairs approved for training',
     ),
   ];

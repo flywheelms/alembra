@@ -4,7 +4,10 @@ library;
 import 'dart:math';
 
 import '../../domain/models.dart';
+import 'package:dio/dio.dart';
+
 import '../firestore_schema.dart';
+import '../openrouter_catalog.dart';
 import '../repositories.dart';
 import 'mock_data.dart';
 import 'mock_firestore.dart';
@@ -185,4 +188,128 @@ class MockConfigRepository implements ConfigRepository {
 
   @override
   Future<void> save(AppConfig config) async => firestore.set(FirestorePaths.settings(uid), appConfigToDoc(config));
+}
+
+/// A few entries of OpenRouter's catalog as of January 2027, for tests and
+/// the public preview. It records each query, and applies [category] and
+/// [sort] roughly as OpenRouter does.
+class MockOpenRouterCatalog implements OpenRouterCatalog {
+  MockOpenRouterCatalog({this.fail = false});
+
+  /// Fails, as when OpenRouter cannot be reached.
+  final bool fail;
+
+  /// The queries asked, as `category|sort`.
+  final queries = <String>[];
+
+  static OpenRouterModel _m(
+    String id,
+    String name,
+    int created, {
+    bool openWeight = false,
+    double price = 0.000004,
+    int context = 1000000,
+    List<String> input = const ['text'],
+    List<String> output = const ['text'],
+    List<String> parameters = const ['temperature', 'max_tokens'],
+    List<String> endpoints = const [OpenRouterModel.chatEndpoint],
+    String description = '',
+  }) => OpenRouterModel(
+    id: id,
+    name: name,
+    created: DateTime.fromMillisecondsSinceEpoch(created * 1000, isUtc: true),
+    contextLength: context,
+    promptPrice: price,
+    completionPrice: price * 5,
+    openWeight: openWeight,
+    inputModalities: input,
+    outputModalities: output,
+    supportedParameters: parameters,
+    endpoints: endpoints,
+    description: description,
+  );
+
+  static final sample = [
+    _m('~anthropic/claude-opus-latest', 'Anthropic: Claude Opus (latest)', 1797877360),
+    _m('anthropic/claude-sonnet-5.6', 'Anthropic: Claude Sonnet 5.6', 1797877358),
+    _m('anthropic/claude-opus-5.6', 'Anthropic: Claude Opus 5.6', 1797877359),
+    _m('anthropic/claude-opus-5.6:batch', 'Anthropic: Claude Opus 5.6 (batch)', 1797877359),
+    _m('google/gemini-helium', 'Google: Gemini Helium', 1797612338),
+    _m('google/gemini-nano-banana-3', 'Google: Nano Banana 3', 1796749366, output: const ['image', 'text']),
+    _m('openai/gpt-6.3-astra', 'OpenAI: GPT-6.3 Astra', 1796996550),
+    _m('meta/muse-ember-1.1', 'Meta: Muse Ember 1.1', 1796741635),
+    _m('mistralai/pixtral-large-2502', 'Mistral: Pixtral Large 2502', 1795135865),
+    _m(
+      'deepseek/deepseek-v4.1-flash-1214',
+      'DeepSeek: DeepSeek V4.1 Flash 1214',
+      1797250980,
+      openWeight: true,
+      price: 0.0000002,
+      parameters: const ['temperature', 'tools', 'structured_outputs', 'reasoning'],
+      description: 'A fast reasoning model for agents and code.',
+    ),
+    _m(
+      'qwen/qwen4-coder',
+      'Qwen: Qwen4 Coder',
+      1796350868,
+      openWeight: true,
+      price: 0.0000003,
+      context: 262144,
+      parameters: const ['temperature', 'tools'],
+      description: 'Agentic coding.',
+    ),
+    _m(
+      'qwen/qwen4-coder:free',
+      'Qwen: Qwen4 Coder (free)',
+      1796350868,
+      openWeight: true,
+      price: 0,
+      context: 262144,
+      parameters: const ['temperature', 'tools'],
+    ),
+    _m(
+      'google/gemma-4-27b',
+      'Google: Gemma 4 27B',
+      1795000000,
+      openWeight: true,
+      price: 0.0000001,
+      context: 131072,
+      input: const ['text', 'image'],
+    ),
+    _m(
+      'meta-llama/llama-3.1-8b-instruct',
+      'Meta: Llama 3.1 8B Instruct',
+      1721692800,
+      openWeight: true,
+      price: 0.00000002,
+      context: 131072,
+    ),
+    _m(
+      'baai/bge-m3',
+      'BAAI: bge-m3',
+      1790000000,
+      openWeight: true,
+      price: 0.00000001,
+      context: 8192,
+      output: const ['embeddings'],
+      parameters: const [],
+      endpoints: const ['/api/v1/embeddings'],
+    ),
+  ];
+
+  @override
+  Future<List<OpenRouterModel>> models({String? category, String? sort}) async {
+    queries.add('${category ?? ''}|${sort ?? ''}');
+    if (fail) throw DioException(requestOptions: RequestOptions(path: HttpOpenRouterCatalog.url));
+    var list = [...sample];
+    if (sort == 'pricing-low-to-high') list.sort((a, b) => (a.promptPrice ?? 0).compareTo(b.promptPrice ?? 0));
+    // A shortlist: here, the coding models.
+    if (category != null) {
+      list = [
+        for (final m in list)
+          if (m.id.contains('coder') || m.id.startsWith('deepseek')) m,
+      ];
+    }
+    return list;
+  }
 }

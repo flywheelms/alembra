@@ -4,7 +4,9 @@ import '../../domain/models.dart';
 import '../../state/app_state.dart';
 import '../brand.dart';
 import '../widgets/common.dart';
+import 'add_frontier_model.dart';
 import 'add_on_device_model.dart';
+import 'open_weight_search.dart';
 import 'downloads.dart';
 import 'local_device_doctor.dart';
 
@@ -23,34 +25,43 @@ class CategoryManager extends StatelessWidget {
     final models = state.roster.where((m) => m.llmType == type).toList();
     return Column(
       children: [
-        PanelHeader(title: 'Manage ${type.label}', subtitle: _subtitle(type), actions: [ReleaseBadge(_release(type))]),
-        Expanded(
-          child: DetailBody(
-            children: [
-              switch (type) {
-                LlmType.frontierSaas => const _AddFrontierModel(),
-                LlmType.onDevice => const _PullOnDeviceModel(),
-                LlmType.personalKnowledgeCloud => const _ConnectPersonalCloud(),
-                LlmType.sharedKnowledgeCloud => const _JoinSharedCloud(),
-              },
-              Section(
-                title: 'Your ${type.label} models',
-                child: models.isEmpty
-                    ? Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text('None yet.', style: Theme.of(context).textTheme.bodySmall),
-                      )
-                    : Column(children: [for (final m in models) _ManagedModelTile(model: m)]),
-              ),
-            ],
-          ),
+        PanelHeader(
+          title: 'Manage ${type.label}',
+          subtitle: _subtitle(type),
+          // Release 27.1, under way, needs no badge; later releases do.
+          actions: [if (_release(type) != '27.1') ReleaseBadge(_release(type))],
         ),
+        if (type == LlmType.frontierSaas)
+          const Expanded(child: _OpenRouterTabs())
+        else
+          Expanded(
+            child: DetailBody(
+              children: [
+                switch (type) {
+                  // In its two tabs, above.
+                  LlmType.frontierSaas => const SizedBox.shrink(),
+                  LlmType.onDevice => const _PullOnDeviceModel(),
+                  LlmType.personalKnowledgeCloud => const _ConnectPersonalCloud(),
+                  LlmType.sharedKnowledgeCloud => const _JoinSharedCloud(),
+                },
+                Section(
+                  title: 'Your ${type.label} models',
+                  child: models.isEmpty
+                      ? Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text('None yet.', style: Theme.of(context).textTheme.bodySmall),
+                        )
+                      : Column(children: [for (final m in models) _ManagedModelTile(model: m)]),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }
 
   static String _subtitle(LlmType type) => switch (type) {
-    LlmType.frontierSaas => 'Hosted models through your own provider accounts',
+    LlmType.frontierSaas => 'Frontier and open-weight models, hosted for you',
     LlmType.onDevice => 'Open-weight models on this machine, through Ollama',
     LlmType.personalKnowledgeCloud => 'Your own hosted LLM, continually trained on your Refinements',
     LlmType.sharedKnowledgeCloud => "Your team's or organization's hosted LLM",
@@ -208,32 +219,67 @@ class _RemoveModelDialog extends StatelessWidget {
   }
 }
 
-// ── Frontier Models ──────────────────────────────────────────────────────────
+// ── OpenRouter Models ──────────────────────────────────────────────────────────
 
-class _AddFrontierModel extends StatefulWidget {
-  const _AddFrontierModel();
+/// Manage OpenRouter Models in two tabs: **Frontier Models** (such as Claude,
+/// Gemini, GPT and Muse) and **Open-weight Models** (such as DeepSeek and
+/// Qwen), each with its own way to add a model and its own list
+/// ([RosterModel.openWeight]).
+class _OpenRouterTabs extends StatelessWidget {
+  const _OpenRouterTabs();
 
   @override
-  State<_AddFrontierModel> createState() => _AddFrontierModelState();
+  Widget build(BuildContext context) => const DefaultTabController(
+    length: 2,
+    child: TabShortcuts(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          HorizontalTabBar(
+            key: Key('openrouter-tabs'),
+            tabs: [
+              Tab(key: Key('openrouter-tab-frontier'), text: 'Frontier Models'),
+              Tab(key: Key('openrouter-tab-open-weight'), text: 'Open-weight Models'),
+            ],
+          ),
+          Expanded(child: TabBarView(children: [_OpenRouterTab(openWeight: false), _OpenRouterTab(openWeight: true)])),
+        ],
+      ),
+    ),
+  );
 }
 
-class _AddFrontierModelState extends State<_AddFrontierModel> {
-  static const _providers = ['Anthropic', 'Google', 'Meta', 'OpenAI', 'Mistral', 'Other (LiteLLM)'];
-  var _provider = _providers.first;
-  final _name = TextEditingController();
+/// One tab of Manage OpenRouter Models: adding a model, then the tab's models.
+class _OpenRouterTab extends StatelessWidget {
+  const _OpenRouterTab({required this.openWeight});
+
+  final bool openWeight;
 
   @override
-  void dispose() {
-    _name.dispose();
-    super.dispose();
+  Widget build(BuildContext context) {
+    final models = AppScope.of(
+      context,
+    ).roster.where((m) => m.llmType == LlmType.frontierSaas && m.openWeight == openWeight).toList();
+    return DetailBody(
+      children: [
+        if (openWeight) const OpenWeightSearch() else const _AddFrontierModel(),
+        Section(
+          title: openWeight ? 'Your Open-weight Models' : 'Your Frontier Models',
+          child: models.isEmpty
+              ? Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('None yet.', style: Theme.of(context).textTheme.bodySmall),
+                )
+              : Column(children: [for (final m in models) _ManagedModelTile(model: m)]),
+        ),
+      ],
+    );
   }
+}
 
-  void _add() {
-    final name = _name.text.trim();
-    if (name.isEmpty) return;
-    final route = _provider == 'Other (LiteLLM)' ? 'LiteLLM' : '$_provider via LiteLLM';
-    AppScope.of(context).addModel(name, LlmType.frontierSaas, route);
-  }
+/// The Frontier Models tab's way in: the Add a Frontier Model dialog.
+class _AddFrontierModel extends StatelessWidget {
+  const _AddFrontierModel();
 
   @override
   Widget build(BuildContext context) => Section(
@@ -242,36 +288,15 @@ class _AddFrontierModelState extends State<_AddFrontierModel> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        DropdownButtonFormField<String>(
-          key: const Key('frontier-provider'),
-          initialValue: _provider,
-          decoration: const InputDecoration(labelText: 'Provider', border: OutlineInputBorder()),
-          items: [for (final p in _providers) DropdownMenuItem(value: p, child: Text(p))],
-          onChanged: (v) => setState(() => _provider = v ?? _provider),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          key: const Key('frontier-model-name'),
-          controller: _name,
-          decoration: const InputDecoration(
-            labelText: 'Model name',
-            hintText: 'As your provider names it',
-            helperText: "The model ID from your provider's API documentation, such as gpt-5 or claude-opus-5-5.",
-            helperMaxLines: 2,
-            border: OutlineInputBorder(),
-          ),
-          onSubmitted: (_) => _add(),
-        ),
-        const SizedBox(height: 8),
         Text(
-          "The provider's API key stays on your Gateway, never in the app. "
-          'New Frontier Models start as RAG-only.',
+          'Claude, Gemini, GPT, Muse, Mistral or another model through your LiteLLM proxy, with your own API key '
+          'for its provider. Pick one, and Alembra fills in the rest.',
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 12),
         FilledButton.icon(
           key: const Key('add-frontier'),
-          onPressed: _add,
+          onPressed: () => showAddFrontierModel(context),
           icon: const Icon(Icons.add, size: 16),
           label: const Text('Add model'),
         ),

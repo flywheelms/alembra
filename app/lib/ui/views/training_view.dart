@@ -10,7 +10,7 @@ import 'roster_view.dart' show TrainingIndicator;
 
 // Training Pipelines (D84): one pipeline per trained model, the specification
 // of its continuous or periodic training. Panel 2 lists the trained models by
-// location, as Models Panel 1 does, without Frontier Models, which are never
+// location, as Models Panel 1 does, without OpenRouter Models, which are never
 // trained; Panel 3 edits the selected model's pipeline.
 
 // ── Panel 2: the models being trained ──────────────────────────────────────

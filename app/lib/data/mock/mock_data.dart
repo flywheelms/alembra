@@ -29,6 +29,13 @@ const mockHealth = {
 /// Training (D36): Alembra Personal v7 continuous; Gemma 3 12B (On Device)
 /// batch, nightly; Acme Shared LLM batch, weekly; Qwen3 Coder and Llama 4 8B
 /// are plain On Device models, not training.
+/// The ids of the sample OpenRouter Models, which only the public preview
+/// and the tests keep (`ReviewSampleData.useRealData`).
+final sampleOpenRouterModelIds = {
+  for (final m in mockRoster())
+    if (m.llmType == LlmType.frontierSaas) m.id,
+};
+
 List<RosterModel> mockRoster() => [
   RosterModel(
     id: 'qwen-coder',

@@ -7,7 +7,7 @@
 * how each model answers;
 * what each model, and the Distillation, contributes to the user's Refinements;
 * what consultations cost;
-* how the user's own Knowledge Cloud models compare with Frontier Models over time.
+* how the user's own Knowledge Cloud models compare with OpenRouter Models over time.
 
 **Out of scope:**
 * training, and the Eval Gate: [ModelTraining_TaskList.md](ModelTraining_TaskList.md);
@@ -42,11 +42,11 @@
 | # | Question | Proposal |
 | :--- | :--- | :--- |
 | **M1** | **Where analytics are computed** | In the Knowledge Cloud, over the Preference Store, behind an `AnalyticsService` interface: SQL in the Local Model Gateway now, and the same API from a Personal Knowledge Cloud later. The client only draws the results. |
-| **M2** | **A North Star without Winners** (K1 removes the Winner, so *win rate* no longer exists) | **Open.** Contribution Rate is dropped with highlighting (D89). The North Star still compares the user's own Knowledge Cloud models against Frontier Models on blind consultations once Blind Mode exists (Q7); how it is measured is to be decided.<br>• Also reported: how often a response or the Distillation was the starting point. |
+| **M2** | **A North Star without Winners** (K1 removes the Winner, so *win rate* no longer exists) | **Open.** Contribution Rate is dropped with highlighting (D89). The North Star still compares the user's own Knowledge Cloud models against OpenRouter Models on blind consultations once Blind Mode exists (Q7); how it is measured is to be decided.<br>• Also reported: how often a response or the Distillation was the starting point. |
 | **M3** | **The cost meter** (Q12) | • **What is counted:** the cost of every response and Distillation, from its input and output tokens and the model's price. On Device models cost nothing in money, but their time and GPU-seconds are shown.<br>• **Where it is shown:**<br>&nbsp;&nbsp;◦ per turn, in Panel 3's turn header;<br>&nbsp;&nbsp;◦ per consultation, in Panel 2;<br>&nbsp;&nbsp;◦ per session, day and month, in the status bar's cost dialog (D34).<br>• **Before sending:** an estimate for the Active Roster is shown before Consult.<br>• **Budgets:** optional daily and monthly budgets in Settings warn before a prompt would exceed them.<br>• **Sample answers:** their costs are labeled *estimate (sample)*. |
 | **M4** | **Where reports live** | A new **Analytics** view in Panel 1:<br>• Panel 2 lists the reports;<br>• Panel 3 shows the selected report, with filters for date range, models, model categories, task types, archived consultations and sample responses.<br>Charts follow one consistent, monochrome-friendly style that keeps the `LLM_type` colors' meaning (BrandGuidelines §4). |
 | **M5** | **Task types** | For per-task reports and roster suggestions:<br>• The Distillation Model labels each turn with a task type (code, writing, analysis, research, other) in the same call that writes the Distillation.<br>• The user can change the label.<br>• A consultation's type is the most common type among its turns. |
-| **M6** | **Roster suggestions** (P4) | From cost and speed by task type, Alembra suggests an Active Roster for a new prompt. Eventually it suggests answering with On Device and Knowledge Cloud models first, consulting Frontier Models only on request. Suggestions are never applied without the user's click. |
+| **M6** | **Roster suggestions** (P4) | From cost and speed by task type, Alembra suggests an Active Roster for a new prompt. Eventually it suggests answering with On Device and Knowledge Cloud models first, consulting OpenRouter Models only on request. Suggestions are never applied without the user's click. |
 
 ---
 
@@ -66,7 +66,7 @@
 
 ### AN2. The cost meter *(M3)*
 
-- [ ] **Prices:** input and output prices per Frontier Model, from the catalog (Q27) or entered by the user; 0 for On Device and self-hosted models.
+- [ ] **Prices:** input and output prices per OpenRouter Model, from the catalog (Q27) or entered by the user; 0 for On Device and self-hosted models.
 - [ ] **Where costs are shown:**
   - each turn's cost and time in Panel 3;
   - each consultation's cost in Panel 2;
@@ -98,7 +98,7 @@
 
 ### AN7. The North Star *(M2)*
 
-- [ ] **Decide the measure** (M2), then show **the trend** of the user's own Knowledge Cloud models against Frontier Models, overall and by task type.
+- [ ] **Decide the measure** (M2), then show **the trend** of the user's own Knowledge Cloud models against OpenRouter Models, overall and by task type.
 - [ ] **Blind consultations only,** once Blind Mode exists (Q7).
 - [ ] **After training:** once [Model Training](ModelTraining_TaskList.md) exists, each trained version is marked on the trend.
 
@@ -119,5 +119,5 @@
 * **Disagreement map:** for each turn, where the models disagreed, from the Distillation's *Where they differ* section. Over time, this shows which topics need the user's judgment most.
 * **Time to refine:** how long Refinements take, and whether starting from the Distillation saves time.
 * **Quality signals for training:** turns whose Refinement differs most from the Distillation and the responses are likely the most valuable training data. The Dataset view could sort by it ([ModelTraining_TaskList.md](ModelTraining_TaskList.md)).
-* **Spend by provider route:** direct versus via an aggregator (Q30), once Frontier Models are real.
+* **Spend by provider route:** direct versus via an aggregator (Q30), once OpenRouter Models are real.
 * **A weekly digest** in the app: what was consulted, what it cost, and how the user's own models are doing.

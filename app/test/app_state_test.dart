@@ -133,7 +133,7 @@ void main() {
     await waitForStreams(state);
     final turn = state.selectedTurn!;
     // Only training-eligible models' responses are paired (D122); the
-    // default roster has RAG-only Frontier Models too.
+    // default roster has RAG-only OpenRouter Models too.
     final paired = turn.responses.where(pairable).map((r) => r.modelId).toSet();
     final n = paired.length;
     expect(n, inInclusiveRange(1, turn.responses.length - 1));

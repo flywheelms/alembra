@@ -40,14 +40,14 @@ enum LlmType {
 
 extension LlmTypeLabel on LlmType {
   String get label => switch (this) {
-    LlmType.frontierSaas => 'Frontier Models',
+    LlmType.frontierSaas => 'OpenRouter Models',
     LlmType.personalKnowledgeCloud => 'Personal Knowledge Cloud',
     LlmType.onDevice => 'On Device Knowledge Cloud',
     LlmType.sharedKnowledgeCloud => 'Shared Knowledge Cloud',
   };
 
   /// Whether this category is a Knowledge Cloud, which can learn from
-  /// Consultations: every category but Frontier Models (D35).
+  /// Consultations: every category but OpenRouter Models (D35).
   bool get isKnowledgeCloud => this != LlmType.frontierSaas;
 }
 
@@ -132,6 +132,7 @@ class RosterModel {
     String? keepAlive,
     this.deviceId,
     this.deviceName,
+    this.openWeight = false,
   }) : keepAlive = keepAlive ?? (llmType == LlmType.onDevice ? defaultKeepAlive : null),
        trainingSchedule = trainingSchedule ?? RecurrenceRule.nightly(DateTime.now()),
        trainingTags = trainingTags ?? [],
@@ -173,7 +174,7 @@ class RosterModel {
   HealthStatus health;
 
   /// Whether this model is being trained, and how (D36). Only a Knowledge
-  /// Cloud model can be trained; a Frontier Model is always off.
+  /// Cloud model can be trained; an OpenRouter Model is always off.
   TrainingMode trainingMode;
 
   // ── Its Training Pipeline (D84) ────────────────────────────────────────
@@ -227,6 +228,14 @@ class RosterModel {
   /// until the first device whose Ollama has it claims it.
   String? deviceId;
   String? deviceName;
+
+  // ── OpenRouter Models only ─────────────────────────────────────────────
+
+  /// An open-weight model hosted through OpenRouter, such as DeepSeek or
+  /// Qwen, rather than a frontier model such as Claude or GPT: the two tabs
+  /// of Manage OpenRouter Models. False for other categories, and in
+  /// documents written before it was recorded.
+  final bool openWeight;
 }
 
 enum ResponseStatus { waiting, streaming, done, error }
@@ -523,7 +532,7 @@ class Turn {
   String summary = '';
 
   /// The governance of the model that wrote [summary], recorded when it ran:
-  /// a Distillation by a RAG-only model, such as a Frontier Model, is never
+  /// a Distillation by a RAG-only model, such as an OpenRouter Model, is never
   /// training material (D81). RAG-only until it has run.
   Governance summaryGovernance = Governance.ragOnly;
   ResponseStatus summaryStatus = ResponseStatus.waiting;

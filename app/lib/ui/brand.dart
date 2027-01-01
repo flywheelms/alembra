@@ -21,7 +21,7 @@ abstract final class AlembraColors {
   /// Local Emerald: On Device Knowledge Cloud models.
   static const local = Color(0xFF1FCB95);
 
-  /// Frontier Coral: Frontier models.
+  /// Frontier Coral: OpenRouter Models.
   static const frontier = Color(0xFFDE3F4C);
 
   /// Memory Amber: retained memory, saved Refinements, and primary actions; the app's seed color.

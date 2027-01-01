@@ -1421,7 +1421,7 @@ class _RuntimeEditor extends StatelessWidget {
         const SizedBox(height: 12),
         Text('Recommended by model tier', style: theme.textTheme.titleSmall),
         const SizedBox(height: 4),
-        const InfoRow('Frontier Models', 'Temperature 0.15, output budget 8192 tokens'),
+        const InfoRow('OpenRouter Models', 'Temperature 0.15, output budget 8192 tokens'),
         const InfoRow('~24B on device', 'Temperature 0.15, output budget 4096–6144 tokens'),
         const InfoRow('~12B on device', 'Temperature 0.10–0.15, output budget 3072–4096 tokens; two passes'),
         const SizedBox(height: 8),

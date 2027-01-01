@@ -11,7 +11,7 @@
 **Alembra** is a **Knowledge Distillation & Refinement Environment** built around one decoupled Flutter client (native **Linux, Windows, macOS** and **Flutter Web / WASM PWA**) and a modular, source-available (BSL 1.1) backend architecture called the **Knowledge Cloud**.
 
 Every **Roster Consultation** follows the same human-in-the-loop flywheel:
-1. One prompt fans out in parallel across the user's **Active Roster** (any mix of **Frontier Models**, **On Device Knowledge Cloud**, **Personal Knowledge Cloud**, and **Shared Knowledge Cloud** models).
+1. One prompt fans out in parallel across the user's **Active Roster** (any mix of **OpenRouter Models**, **On Device Knowledge Cloud**, **Personal Knowledge Cloud**, and **Shared Knowledge Cloud** models).
 2. A **Distillation Model** (any healthy model the user picks for the turn, often their own Knowledge Cloud LLM, seeing only blind labels `A, B, C...`; D67) analyzes the responses and writes a **Distillation** of their strongest elements.
 3. The **Human in the Loop (HITL)** refines the Distillation, drawing on any response, into a **Refinement** containing **Refined Knowledge**.
 4. **Capture is always on and decoupled from training (D36).** Every consultation, Refinement version, and derived `(prompt, chosen, rejected)` **Preference Pair** is stored in the user's own **Google Drive** (the durable **Preference Store**), with a complete offline-capable local copy on every device.
@@ -23,7 +23,7 @@ There are no product editions. Capabilities are determined purely by which model
 
 | Model Category (`LLM_type`) | Execution Plane | Learns from Consultations? | Target Release |
 | :--- | :--- | :--- | :--- |
-| **Frontier Models** (`frontierSaas`) | Third-party vendor APIs via Cloud Gateway (keys server-side) | No (`trainingMode` always `off`; defaults `ragOnly`) | 27.1 (mocked until Cloud Gateway ships) |
+| **OpenRouter Models** (`frontierSaas`) | Third-party vendor APIs via Cloud Gateway (keys server-side) | No (`trainingMode` always `off`; defaults `ragOnly`) | 27.1 (mocked until Cloud Gateway ships) |
 | **On Device Knowledge Cloud** (`onDevice`) | User's **GPU Workstation** via **Local Model Gateway** (`127.0.0.1:4001`) + **Ollama** (untrained) / **`llama-server`** (LoRA-trained) | **Yes** — local QLoRA SFT + DPO (or cloud-trained GGUF export, Q42) | 27.1 (inference built), TR1–TR9 (local training planned) |
 | **Personal Knowledge Cloud** (`personalKnowledgeCloud`) | Single-user backend in user's **GCP** account (or Alembra-hosted, Q31) | **Yes** — continual QLoRA SFT + DPO on cloud GPUs | 27.2 (planned) |
 | **Shared Knowledge Cloud** (`sharedKnowledgeCloud`) | Team/org backend in organization's **GCP** account (or Alembra-hosted) | **Yes** — continual training across members with guardrails (Q35) | 27.4 (planned) |
@@ -77,7 +77,7 @@ flowchart TB
         CloudTrain --> CloudServe
     end
 
-    Frontier["Frontier Model APIs (OpenAI, Anthropic, Google, Meta, xAI, Mistral, DeepSeek, OpenRouter)"]
+    Frontier["OpenRouter Model APIs (OpenAI, Anthropic, Google, Meta, xAI, Mistral, DeepSeek, OpenRouter)"]
     HF["Hugging Face Hub & Ollama Catalog (Blocked under Offline Lock)"]
 
     Auth <--> OAuth
@@ -96,7 +96,7 @@ flowchart TB
 ### 2.1 Non-Negotiable Architectural Invariants
 
 1. **Client-Side Web Parity from Day 1:** The Flutter app uses a single Dart codebase for Linux/Windows/macOS desktop and Chrome WASM/PWA. All inference streaming uses a Fetch-based SSE adapter (`app/lib/data/local_model_gateway/sse.dart` and `http_on_device_service.dart`), never XHR or direct browser-to-provider calls.
-2. **Gateway-Only Model Access (D41):** Apart from Google Sign-In and direct Google Drive REST v3 calls (both browser CORS-native), the Flutter client **never** speaks directly to Ollama, Hugging Face, Frontier Model APIs, vector stores, or GPU workers. Everything routes through either the **Local Model Gateway** (`127.0.0.1:4001`) or the configured **Cloud Gateway**.
+2. **Gateway-Only Model Access (D41):** Apart from Google Sign-In and direct Google Drive REST v3 calls (both browser CORS-native), the Flutter client **never** speaks directly to Ollama, Hugging Face, OpenRouter Model APIs, vector stores, or GPU workers. Everything routes through either the **Local Model Gateway** (`127.0.0.1:4001`) or the configured **Cloud Gateway**.
 3. **User-Owned Durable Store with Zero Alembra Server (D49, D50):** Google Sign-In is the sole identity mechanism. The user's own Google Drive (`Alembra/` folder under `drive.file` scope) is the authoritative Preference Store. Each device maintains a rebuildable local `sembast` copy plus a transactional outbox.
 4. **Human-in-the-Loop Refined Knowledge Only (D46–D48):** Training learns from what the human keeps, not from a chosen response. Only a saved, qualifying **Refinement** produces training records: an SFT record `(prompt, refinement)` and DPO Preference Pairs `(prompt, chosen, rejected)` against every finished response. Failed responses, `sample: true` responses, and `ragOnly` BYOM Governance responses never enter training.
 5. **Decoupled Capture & Full Provenance (D36, K11):** Every consultation is captured in versioned JSON (`schemaVersion: 1`) with full model provenance (provider, `LLM_type`, governance, quantization, temperature, adapter/version, timings, tokens), enabling retrospective analytics, training of newly added models, and **Base Model Re-Hydration** (27.3).
@@ -115,7 +115,7 @@ flowchart TB
 | **Consultation Distillation Endpoint & Refinement UX** | **In Progress (C5–C15)** | Domain & JSON capture complete (`consultation.dart`, `consultation_json.dart`); `POST /consultation/distillation`, Refinement diff UI pending |
 | **Workstation Local Training & `llama-server` Multi-LoRA** | **Planned (TR1–TR9)** | Specified in `ModelTraining_TaskList.md`; UI currently backed by `MockTrainingService` |
 | **Model Analytics (`AnalyticsService`)** | **Planned (AN1–AN9)** | Specified in `ModelAnalytics_TaskList.md`; status bar cost currently mocked |
-| **Cloud Gateway (`--cloud`, port 4000) & Frontier Model Routing** | **Stubbed (`GET /healthz` only)** | `gateway/alembra_gateway/app.py`; client falls back to `MockGatewayClient` for non-`onDevice` models |
+| **Cloud Gateway (`--cloud`, port 4000) & OpenRouter Model Routing** | **Stubbed (`GET /healthz` only)** | `gateway/alembra_gateway/app.py`; client falls back to `MockGatewayClient` for non-`onDevice` models |
 | **GCP Personal & Shared Knowledge Clouds (vLLM, Unsloth, RAG)** | **Planned (27.2–27.4)** | Specified in `ProductRoadmap.md`, `Alembra_ProductVision.md`, `TechnologyStack.md`; no IaC or GCP service code yet |
 
 ---
@@ -574,7 +574,7 @@ flowchart TB
         CloudGW -->|"Stewardship & Analytics APIs"| AggStore
     end
 
-    Frontier["Frontier Model APIs (OpenAI, Anthropic, Google AI Studio, Meta, xAI, Mistral, DeepSeek, OpenRouter)"]
+    Frontier["OpenRouter Model APIs (OpenAI, Anthropic, Google AI Studio, Meta, xAI, Mistral, DeepSeek, OpenRouter)"]
 
     WebClient <-->|"OAuth 2.0"| GAuth
     DeskClient <-->|"OAuth 2.0"| GAuth
@@ -603,7 +603,7 @@ flowchart TB
 
 ### 5.4 Hybrid Multi-Cloud Consultation & Training Flywheel
 
-A single **Roster Consultation** seamlessly spans the GPU Workstation, GCP Knowledge Clouds, and Frontier Model APIs—and its saved **Refinement** can train more than one Knowledge Cloud simultaneously (D35):
+A single **Roster Consultation** seamlessly spans the GPU Workstation, GCP Knowledge Clouds, and OpenRouter Model APIs—and its saved **Refinement** can train more than one Knowledge Cloud simultaneously (D35):
 
 ```mermaid
 sequenceDiagram
@@ -618,7 +618,7 @@ sequenceDiagram
     User->>User: Compose prompt + build shared thread via chatHistoryFor()
     par Parallel Active Roster Fan-Out (Fetch SSE)
         User->>LGW: Stream On Device model (Ollama / llama-server)
-        User->>CGW: Stream Frontier Model(s) (server-side keys)
+        User->>CGW: Stream OpenRouter Model(s) (server-side keys)
         User->>CGW: Stream Personal / Shared Knowledge Cloud LLM (vLLM / SGLang)
     end
     LGW-->>User: SSE tokens, thinking, usage (tok/s, latency)
@@ -667,7 +667,7 @@ sequenceDiagram
 | **Consultations, Refinements, Preference Pairs** | User's Google Drive (`Alembra/`) + local `sembast` cache/outbox | Narrow `drive.file` scope; per-Google-account local DB isolation; versioned append-only records | Alembra servers (none exist in personal path) |
 | **Google OAuth Refresh Token** | Desktop OS credential store (`flutter_secure_storage`: libsecret / Keychain / Credential Manager) | PKCE `S256`; revoked on sign-out | Web browser (no refresh token kept), Drive, `SharedPreferences`, logs |
 | **Hugging Face Token** | Local Model Gateway OS `keyring` (fallback `0600` file in `ALEMBRA_GATEWAY_HOME/secrets/`) | Never returned by any API route; validated server-side; blocked under Offline Lock | Flutter client, Drive, Firestore, browser storage |
-| **Frontier Model Provider API Keys** | Cloud Gateway server-side secret store (planned) | Injected server-side during LiteLLM routing; CORS handled by Gateway | Flutter client, Drive, Firestore, browser storage |
+| **OpenRouter Model Provider API Keys** | Cloud Gateway server-side secret store (planned) | Injected server-side during LiteLLM routing; CORS handled by Gateway | Flutter client, Drive, Firestore, browser storage |
 | **Device-Local Settings** | Local device only (`SharedPreferences` / local prefs) | Gateway URLs, Offline Lock, zoom, window/panel layout, per-turn UI state, `replicaId`, `deviceId` | Google Drive (G7) |
 | **Client-Specific Facts (Shared KC)** | RBAC-scoped Vector DB (RAG) in org's GCP account (27.4, Q35) | Isolated per client/project access boundary | Shared Knowledge Cloud model weights |
 | **Training Exclusions (`sample`, `ragOnly`, Restricted Licenses)** | Marked on `ModelResponse.sample`, `RosterModel.governance`, `RosterModel.license` | Filtered automatically before SFT/DPO export and training; derivative-forbidding licenses block training (T2, T5) | Training datasets / LoRA weights |
@@ -682,14 +682,14 @@ A full cross-check of the codebase, docs, and task lists surfaces seven concrete
    * **Tension:** Under **D50**, the Flutter client reads and writes Google Drive directly into a Dart `sembast` local copy (`IndexedDB` on web, local file on desktop), with nothing passing through the Local Model Gateway. However, `ModelTraining_TaskList.md` (TR4, TR7) expects the Python **Local Model Gateway** to run training autonomously *"even when the app is closed on desktop"*, and `ModelAnalytics_TaskList.md` (M1) proposes computing analytics via SQL inside the Local Model Gateway (`/knowledge-cloud/analytics`).
    * **Decision Needed:** Define the workstation data handoff contract between the client's `sembast` / Drive store and the Python Local Model Gateway (e.g., client-pushed JSONL dataset snapshots for on-demand jobs vs. optional Drive/local-mirror read access for unattended desktop background runs vs. client-side Dart analytics over `sembast` for On Device mode).
 2. **Remote Catalog (Q27):** *(The Configuration Store now syncs with Firestore in the user's project, D75.)*
-   * `Model Library` (`roster`) and `AppConfig` (`settings`) currently reside in `MockFirestore` persisted in `SharedPreferencesWithCache`. Moving them to Drive `config.set` records (`GoogleDrive.md` + `FirestoreSchema.md` note) and serving the global Frontier Model catalog as a static JSON file on `alembra.org` (mirroring `recommended.json`) eliminates any runtime dependency on Cloud Firestore.
+   * `Model Library` (`roster`) and `AppConfig` (`settings`) currently reside in `MockFirestore` persisted in `SharedPreferencesWithCache`. Moving them to Drive `config.set` records (`GoogleDrive.md` + `FirestoreSchema.md` note) and serving the global OpenRouter Model catalog as a static JSON file on `alembra.org` (mirroring `recommended.json`) eliminates any runtime dependency on Cloud Firestore.
 3. **Drive Sync Completion (C4 Pending Items):**
    * Implement compaction bundle writing (>100 loose records or on archive), multi-instance synchronization locks (Web Locks + `BroadcastChannel` on web; lock file on desktop), conflict resolution UI notices (Refinement compare/restore, tombstone recovery), `devices/<replicaId>.json`, and incremental folding for 10,000+ turn scale (C12).
 4. **Cross-Platform `drive.file` Verification (C3 Spike):**
    * Execute `tools/drive_spike.py` against a live test Google account to verify that Desktop and Web OAuth clients inside one GCP project share `drive.file` visibility (fallback: Google Picker).
 5. **GCP Infrastructure, Cost Control & Hosting Model (Q25, Q31, Q33, Q34, Q36):**
    * Select concrete GCP services for the Cloud Gateway, ephemeral GPU training jobs (scale-to-zero when idle), continuous-batching vLLM/SGLang serving, Cloud Storage staging/checkpoint buckets, and Vector DB hosting.
-   * Resolve the 27.1 **Starter Gateway** question (Q25) for Frontier Model access before Personal Knowledge Clouds ship in 27.2, the **Alembra-hosted** commercial/operational model (Q31), and optional cloud-to-workstation GGUF export (Q36).
+   * Resolve the 27.1 **Starter Gateway** question (Q25) for OpenRouter Model access before Personal Knowledge Clouds ship in 27.2, the **Alembra-hosted** commercial/operational model (Q31), and optional cloud-to-workstation GGUF export (Q36).
 6. **On-Device vs. Cloud Training Topology & Multi-Cloud Targeting (D35, Q42, Q43):**
    * Define how one Roster Consultation selects and fans out approved Refinements to multiple Knowledge Clouds (e.g., On Device + Shared), and how non-GPU workstations seamlessly delegate On Device model training to a GCP Personal Knowledge Cloud and pull back the resulting GGUF/LoRA.
 7. **Shared Knowledge Cloud Guardrails & Refinement Qualification (Q5, Q6, Q35, Q37):**

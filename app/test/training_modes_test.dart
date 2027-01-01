@@ -48,13 +48,13 @@ void main() {
     expect(appStateOf(tester).trainingModels, contains(qwen));
   });
 
-  testWidgets('a Frontier Model is never trained', (tester) async {
+  testWidgets('an OpenRouter Model is never trained', (tester) async {
     await pumpApp(tester);
     await openView(tester, 'Model Library');
     await tester.tap(find.text('Claude'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('training-mode')), findsNothing);
-    expect(find.textContaining('Frontier Models are not trained'), findsOneWidget);
+    expect(find.textContaining('OpenRouter Models are not trained'), findsOneWidget);
     final state = appStateOf(tester);
     final claude = state.modelById('claude')!;
     state.setTrainingMode(claude, TrainingMode.continuous);

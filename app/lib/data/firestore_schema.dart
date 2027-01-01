@@ -47,6 +47,9 @@ abstract final class RosterFields {
   static const deviceId = 'deviceId';
   static const deviceName = 'deviceName';
 
+  // OpenRouter Models only; false for other categories.
+  static const openWeight = 'openWeight';
+
   /// Sort key: the roster is read with `orderBy('order')`.
   static const order = 'order';
 }
@@ -79,6 +82,7 @@ Map<String, Object?> rosterModelToDoc(RosterModel m, {required int order}) => {
   RosterFields.keepAlive: m.keepAlive,
   RosterFields.deviceId: m.deviceId,
   RosterFields.deviceName: m.deviceName,
+  RosterFields.openWeight: m.openWeight,
   RosterFields.order: order,
 };
 
@@ -126,6 +130,8 @@ RosterModel rosterModelFromDoc(String id, Map<String, Object?> d) {
     keepAlive: d[RosterFields.keepAlive] as String?,
     deviceId: d[RosterFields.deviceId] as String?,
     deviceName: d[RosterFields.deviceName] as String?,
+    // Missing in documents written before it was recorded: a frontier model.
+    openWeight: llmType == LlmType.frontierSaas && d[RosterFields.openWeight] == true,
   );
 }
 

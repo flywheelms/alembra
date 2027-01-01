@@ -37,6 +37,8 @@ class _SettingsDialogState extends State<SettingsDialog> {
   final _keys = <String, TextEditingController>{
     'Anthropic': TextEditingController(),
     'Google': TextEditingController(),
+    'Meta': TextEditingController(),
+    'Mistral': TextEditingController(),
     'OpenAI': TextEditingController(),
   };
   bool _initialized = false;

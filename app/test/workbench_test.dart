@@ -17,14 +17,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:alembra/data/openrouter_catalog.dart';
+
 import 'test_helpers.dart';
 import 'package:alembra/domain/consultation.dart';
 
-Future<void> pumpApp(WidgetTester tester, {Size size = const Size(1600, 1000)}) async {
+Future<void> pumpApp(WidgetTester tester, {Size size = const Size(1600, 1000), OpenRouterCatalog? openRouter}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(AlembraApp(services: fastServices()));
+  await tester.pumpWidget(
+    AlembraApp(services: openRouter == null ? fastServices() : fastServices(openRouter: openRouter)),
+  );
   await tester.pumpAndSettle();
 }
 

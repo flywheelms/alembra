@@ -112,48 +112,51 @@ class _AddOnDeviceModelDialogState extends State<AddOnDeviceModelDialog> {
         constraints: const BoxConstraints(maxWidth: 760, maxHeight: 640),
         child: DefaultTabController(
           length: 3,
-          child: Column(
-            children: [
-              PanelHeader(
-                title: 'Add On Device Knowledge Cloud model',
-                subtitle: gpu == null
-                    ? null
-                    : gpu.gpuName == null
-                    ? 'No GPU · ${gpu.ramGb.round()} GB RAM'
-                    : '${gpu.gpuName} · ${usableGpuMemoryGb(gpu).round()} GB',
-                actions: [
-                  addOnDeviceHelp(),
-                  IconButton(
-                    tooltip: 'Close',
-                    icon: const Icon(Icons.close, size: 18),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                ],
-              ),
-              if (_chosen case final chosen?)
-                Expanded(
-                  child: _ModelFiles(model: chosen, hardware: gpu, onBack: () => setState(() => _chosen = null)),
-                )
-              else ...[
-                TabBar(
-                  labelColor: theme.colorScheme.primary,
-                  tabs: const [
-                    Tab(key: Key('tab-recommended'), text: 'Recommended'),
-                    Tab(key: Key('tab-search'), text: 'Search Hugging Face'),
-                    Tab(key: Key('tab-ollama'), text: 'Ollama catalog'),
+          child: TabShortcuts(
+            autofocus: true,
+            child: Column(
+              children: [
+                PanelHeader(
+                  title: 'Add On Device Knowledge Cloud model',
+                  subtitle: gpu == null
+                      ? null
+                      : gpu.gpuName == null
+                      ? 'No GPU · ${gpu.ramGb.round()} GB RAM'
+                      : '${gpu.gpuName} · ${usableGpuMemoryGb(gpu).round()} GB',
+                  actions: [
+                    addOnDeviceHelp(),
+                    IconButton(
+                      tooltip: 'Close',
+                      icon: const Icon(Icons.close, size: 18),
+                      onPressed: () => Navigator.pop(context),
+                    ),
                   ],
                 ),
-                Expanded(
-                  child: TabBarView(
-                    children: [
-                      _Recommended(hardware: gpu, onChoose: (m) => setState(() => _chosen = m)),
-                      _Search(onChoose: (m) => setState(() => _chosen = m)),
-                      const _OllamaCatalog(),
+                if (_chosen case final chosen?)
+                  Expanded(
+                    child: _ModelFiles(model: chosen, hardware: gpu, onBack: () => setState(() => _chosen = null)),
+                  )
+                else ...[
+                  HorizontalTabBar(
+                    labelColor: theme.colorScheme.primary,
+                    tabs: const [
+                      Tab(key: Key('tab-recommended'), text: 'Recommended'),
+                      Tab(key: Key('tab-search'), text: 'Search Hugging Face'),
+                      Tab(key: Key('tab-ollama'), text: 'Ollama catalog'),
                     ],
                   ),
-                ),
+                  Expanded(
+                    child: TabBarView(
+                      children: [
+                        _Recommended(hardware: gpu, onChoose: (m) => setState(() => _chosen = m)),
+                        _Search(onChoose: (m) => setState(() => _chosen = m)),
+                        const _OllamaCatalog(),
+                      ],
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

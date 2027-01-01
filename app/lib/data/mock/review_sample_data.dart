@@ -4,6 +4,7 @@ import 'dart:convert';
 import '../../domain/models.dart';
 import '../firestore_schema.dart';
 import '../repositories.dart';
+import 'mock_data.dart';
 import 'mock_firestore.dart';
 import 'mock_on_device.dart';
 import 'review_store.dart';
@@ -18,8 +19,9 @@ class ReviewSampleData implements SampleData {
   final MockFirestore firestore;
   final MockOnDeviceService onDevice;
 
-  /// Whether the sample On Device models are kept; see [useRealDevice].
-  bool _sampleOnDeviceModels = true;
+  /// Whether the sample On Device and OpenRouter Models are kept; see
+  /// [useRealData].
+  bool _sampleModels = true;
 
   /// Restores what [store] kept, or starts from the sample data, then saves
   /// every change.
@@ -38,19 +40,23 @@ class ReviewSampleData implements SampleData {
   void _saveLocalModelGateway() =>
       unawaited(store.write(ReviewStoreKeys.localModelGateway, jsonEncode(onDevice.toJson())));
 
-  /// The app uses the real Local Model Gateway: removes the sample On Device
-  /// models from the Model Library, now and after [reset]. They name devices
-  /// that do not exist (`workstation`, `laptop`), so on a real machine they
-  /// could only ever show *Not on this device*. Models added on this machine
-  /// are kept.
-  void useRealDevice() {
-    _sampleOnDeviceModels = false;
-    _removeSampleOnDeviceModels();
+  /// The app is the real one, not the public preview: removes the sample On
+  /// Device and OpenRouter Models from the Model Library, now and after
+  /// [reset]. The sample On Device models name devices that do not exist
+  /// (`workstation`, `laptop`), so on a real machine they could only ever
+  /// show *Not on this device*; the sample OpenRouter Models are not the
+  /// user's. Models the user added are kept. Removing them is a change made
+  /// here, so the Firestore sync removes them from the user's project too.
+  void useRealData() {
+    _sampleModels = false;
+    _removeSampleModels();
   }
 
-  void _removeSampleOnDeviceModels() {
+  void _removeSampleModels() {
     for (final (id, doc) in firestore.list(FirestorePaths.roster(mockUid))) {
-      if (doc[RosterFields.llmType] == LlmType.onDevice.name && sampleDeviceIds.contains(doc[RosterFields.deviceId])) {
+      final type = doc[RosterFields.llmType];
+      if ((type == LlmType.onDevice.name && sampleDeviceIds.contains(doc[RosterFields.deviceId])) ||
+          (type == LlmType.frontierSaas.name && sampleOpenRouterModelIds.contains(id))) {
         firestore.delete(FirestorePaths.rosterModel(mockUid, id));
       }
     }
@@ -60,14 +66,14 @@ class ReviewSampleData implements SampleData {
   /// Local Model Gateway's state: for the Firestore sync (D75).
   void resetConfiguration() {
     firestore.replaceAll(sampleFirestoreDocuments());
-    if (!_sampleOnDeviceModels) _removeSampleOnDeviceModels();
+    if (!_sampleModels) _removeSampleModels();
   }
 
   @override
   Future<void> reset() async {
     await store.clear();
     firestore.replaceAll(sampleFirestoreDocuments());
-    if (!_sampleOnDeviceModels) _removeSampleOnDeviceModels();
+    if (!_sampleModels) _removeSampleModels();
     onDevice.resetToSample();
   }
 

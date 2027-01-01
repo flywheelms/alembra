@@ -203,8 +203,10 @@ enum AppShortcut {
   ),
   responseAtIndex(
     category: ShortcutCategory.consultation,
-    action: 'Show response 1–9',
-    description: 'Show the response in that tab position.',
+    action: 'Show response or tab 1–9',
+    description:
+        'Show the response in that tab position; elsewhere, the horizontal tab in that position, such as the tabs of '
+        'Manage OpenRouter Models, About Alembra and Add On Device Knowledge Cloud model.',
     defaultKeys: ['alt+1', 'alt+2', 'alt+3', 'alt+4', 'alt+5', 'alt+6', 'alt+7', 'alt+8', 'alt+9'],
     command: 'workbench.action.openEditorAtIndex',
     vsCodeAction: 'Open Editor at Index',
