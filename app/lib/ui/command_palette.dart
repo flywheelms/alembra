@@ -9,6 +9,7 @@ import 'links.dart';
 import 'keyboard_shortcuts.dart';
 import 'views/account_view.dart';
 import 'widgets/common.dart';
+import 'help/core_help.dart';
 
 class _Command {
   const _Command(this.label, this.run, {this.shortcut, this.detail});
@@ -111,6 +112,8 @@ List<_Command> _allCommands(AppState state, String q, ShortcutRunner? run) {
     _Command('Toggle Blind Mode', (_, s) => s.toggleBlindMode()),
     _Command('Toggle Offline Lock', (_, s) => s.toggleOfflineLock()),
     _Command('Training: Train now', (_, s) => s.trainNow()),
+    for (final h in helpEntries())
+      _Command('Help: ${h.label}', (ctx, s) => showDialog<void>(context: ctx, builder: (_) => h.dialog(s.keymap))),
     _Command('Help: About Alembra', (ctx, _) => showAboutAlembra(ctx)),
     _Command('Help: Privacy policy', (_, _) => urlOpener(privacyUrl)),
     _Command('Help: Terms of service', (_, _) => urlOpener(termsUrl)),
