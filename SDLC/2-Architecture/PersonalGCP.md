@@ -43,7 +43,7 @@ The Gateway's cost estimate counts this time, because it counts billed instance 
 
 The service runs the official llama.cpp CUDA server image, with the base model loaded once and every adapter at scale 0. This is the same arrangement as on a GPU workstation, from the same files:
 
-* **Versions and adapters:** each trained version (v1, v2…) and each adapter per domain, client or training dataset (P5) is a small GGUF LoRA, megabytes rather than a second copy of the model. Each appears in the Model Inventory as its own model, and one consultation can compare them side by side.
+* **Versions and adapters:** each trained version (v1, v2…) and each adapter per domain, client or training dataset (P5) is a small GGUF LoRA, megabytes rather than a second copy of the model. Each appears in the Model Library as its own model, and one consultation can compare them side by side.
 * **Routing:** for each request the Gateway sets that request's adapter scales, 1 for the chosen adapter and 0 for the others. It turns off prompt-cache reuse (`cache_prompt: false`) when the adapter changes.
 * **Ready only when loaded:** `llama-server`'s `/health` answers 503 while the model loads and 200 once it is ready. The service's HTTP startup probe uses it, so the first prompt never arrives before the weights are in GPU memory.
 * **A new adapter needs a new revision:** `llama-server` loads its adapters when it starts (`POST /lora-adapters` changes only their scales). Training therefore deploys a new revision whose arguments list the new adapter. The next cold start picks it up, and a running instance finishes its requests first.

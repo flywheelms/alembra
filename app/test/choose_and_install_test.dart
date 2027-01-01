@@ -126,11 +126,11 @@ void main() {
       expect(name(tester), 'Phi 4 (Q4_K_M)');
     });
 
-    testWidgets('a name already in the Model Inventory is refused', (tester) async {
+    testWidgets('a name already in the Model Library is refused', (tester) async {
       final state = await openPhi(tester);
       await tester.enterText(find.byKey(const Key('install-name')), state.roster.first.name);
       await tester.pumpAndSettle();
-      expect(find.textContaining('is already in the Model Inventory'), findsOneWidget);
+      expect(find.textContaining('is already in the Model Library'), findsOneWidget);
       expect(download(tester).onPressed, isNull);
       await tester.enterText(find.byKey(const Key('install-name')), '  ');
       await tester.pumpAndSettle();

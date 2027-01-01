@@ -95,9 +95,8 @@ List<_Command> _allCommands(AppState state, String q, ShortcutRunner? run) {
       for (final s in AppShortcut.values)
         if (s != AppShortcut.commandPalette && !s.handledByComposer && !s.indexed)
           _Command(_labelFor(s), (_, _) => run(s), shortcut: s),
-    for (final t in LlmType.values)
-      _Command('Model Inventory: Manage ${t.label} models', (_, s) => s.manageCategory(t)),
-    _Command('Model Inventory: Run Local Device Doctor', (_, s) => s.openDoctor()),
+    for (final t in LlmType.values) _Command('Model Library: Manage ${t.label} models', (_, s) => s.manageCategory(t)),
+    _Command('Model Library: Run Local Device Doctor', (_, s) => s.openDoctor()),
     for (final d in DistillationSection.values)
       _Command('Distillation Configuration: Open ${d.label}', (_, s) => s.openDistillationConfiguration(section: d)),
     _Command('Distillation Configuration: Show assembled prompt', (_, s) {
@@ -131,7 +130,7 @@ Future<void> _confirmResetSampleData(BuildContext context, AppState state) async
       content: const SizedBox(
         width: 420,
         child: Text(
-          'Forget every change to settings, the Model Inventory and this device (Ollama\'s models and version, '
+          'Forget every change to settings, the Model Library and this device (Ollama\'s models and version, '
           'the Hugging Face token, simulated results), and start again from the sample data.',
         ),
       ),

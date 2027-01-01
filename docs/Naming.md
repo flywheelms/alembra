@@ -22,6 +22,7 @@
 - **Write it out in full first.** After the full name, it may be shortened to **KDRE**, pronounced *cadre* (D65). Never abbreviate it to *KDE*, which is the name of a well-known free-software desktop for Linux (KDE Plasma).
 - **Distillation means the answers, not the models.** In machine learning, *knowledge distillation* is training a smaller model to imitate a larger one. In Alembra, the Distillation Model distills the best elements of several answers and the Human in the Loop refines them. Where a reader might confuse the two, say so.
 - **A Turn Distillation is one turn's Distillation** (D68): the whole document the Distillation Model writes for a turn, ending in the **Distilled Response**. Say *Turn Distillation* where the document is meant as a whole, or to tell it apart from the Distillation tab, the Distillation Model or distillation in general; *the Distillation* is fine once the context is clear. The Distilled Response is never called *the Draft* or *the Summary*.
+- **The Model Library holds every model the user can consult** (D121; formerly the *Model Inventory*). A library is a collection kept for use: the user draws models from it into the **Model Roster**, and picks the **Active Roster** from that for each turn. Models are ordered from a **catalog** to add to the library: Ollama's collection of models to download (`ollama.com/library`) is the **Ollama catalog** in Alembra, so *library* means only the Model Library.
 
 ### Taglines
 

@@ -120,12 +120,12 @@ void main() {
       state.manageCategory(LlmType.onDevice);
       await frames(tester);
 
-      // ── Ollama library tab ──────────────────────────────────────────────
-      step('Ollama library: $ollamaTag');
+      // ── Ollama catalog tab ──────────────────────────────────────────────
+      step('Ollama catalog: $ollamaTag');
       await openAddModel(tester, state, 'tab-ollama');
       await tester.enterText(find.byKey(const Key('ollama-tag')), ollamaTag);
       await tap(tester, const Key('pull-on-device'));
-      final qwen = await installed(tester, state, ollamaTag, 'Ollama library');
+      final qwen = await installed(tester, state, ollamaTag, 'Ollama catalog');
 
       // ── Hugging Face search ─────────────────────────────────────────────
       step('Hugging Face: $hfRepo');

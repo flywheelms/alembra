@@ -35,12 +35,12 @@ If Alembra opens on **Initial Setup** instead, this download was built without A
 1. **Consultations** (the speech-bubble glyph in the bar on the left, or **Ctrl+Shift+C**) opens first. Type a question in the composer at the bottom and choose **Consult**: each model in the Active Roster answers in its own tab. Your On Device models answer for real; the others answer with sample text.
 2. Each consultation is saved in your Google Drive as you go. Pin or archive it with the buttons on its row in Panel 2, and switch between **Active**, **Pinned** and **Archived** with the tabs on that panel's right edge. Sign in on another computer, or at [alembra.org/app](https://alembra.org/app/), to see the same consultations there.
 3. Open the **Distillation** and **Refinement** tabs on the right edge of the answers. The Distillation is still sample text, and the Refinement editor is an early version.
-4. Open the **Model Inventory** (the top glyph, or **Ctrl+Shift+M**): your models, the Roster column that decides which ones appear above the composer, and each model's details.
+4. Open the **Model Library** (the top glyph, or **Ctrl+Shift+M**): your models, the Roster column that decides which ones appear above the composer, and each model's details.
 5. Open the **command palette** with **F1** or **Ctrl+Shift+P** and run any command by name. **Settings** is the gear at the bottom left (**Ctrl+Shift+S**), and **Settings > Keyboard Shortcuts** lists every key. Hover over a glyph in the bar on the left to see its key.
 
 ## On Device models (optional)
 
-The app includes the **Local Model Gateway**, which it starts when it opens and stops when it closes. If [Ollama](https://ollama.com) is installed and running, the Model Inventory lists your Ollama models as **On Device** models: add one to the Roster and it answers your consultations, or select it and choose **Test** under **Test results**. You can also add a model from Hugging Face. Models are large downloads, often several GB, so check the size first. **Model Inventory: Run Local Device Doctor** in the command palette checks Ollama, your GPU and the Gateway, and says how to fix what it finds.
+The app includes the **Local Model Gateway**, which it starts when it opens and stops when it closes. If [Ollama](https://ollama.com) is installed and running, the Model Library lists your Ollama models as **On Device** models: add one to the Roster and it answers your consultations, or select it and choose **Test** under **Test results**. You can also add a model from Hugging Face. Models are large downloads, often several GB, so check the size first. **Model Library: Run Local Device Doctor** in the command palette checks Ollama, your GPU and the Gateway, and says how to fix what it finds.
 
 Without Ollama, consultations still work and are still saved; only On Device models are unavailable.
 

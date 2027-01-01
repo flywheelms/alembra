@@ -5,7 +5,7 @@
 **Goal:** all data, configuration and settings follow the user to every device.
 
 * Consultations, Refinements and Preference Pairs stay in the user's Google Drive (D50).
-* Settings, the Distillation Configuration and the Model Inventory move from the stand-in for Firestore, kept in each device's shared preferences, to **Firestore in the user's own Google Cloud project**.
+* Settings, the Distillation Configuration and the Model Library move from the stand-in for Firestore, kept in each device's shared preferences, to **Firestore in the user's own Google Cloud project**.
 * Settings that belong to one device stay on it: the Gateway and Local Model Gateway URLs, zoom and window sizes, Offline Lock, and **Erase this device's copy when signing out**.
 
 **Every user has a Google Cloud project with Firestore turned on.** Initial Setup gains a step that turns it on.
@@ -60,16 +60,16 @@ gcloud firestore databases create --database="(default)" --location=nam5 --type=
 - [x] **A Firestore REST client** (`app/lib/data/firestore/firestore_client.dart`): read and write documents in `projects/<id>/databases/(default)/documents`, with the `datastore` scope added to sign-in, retries and errors as in `DriveClient`.
 - [x] **Settings on Firestore:** `users/{googleSub}/settings/app`, with the fields of [FirestoreSchema.md](../../docs/FirestoreSchema.md), synced by `ConfigSync` under the existing `ConfigRepository`; device-only settings (`gatewayUrl`, `localModelGatewayUrl`, `zoomLevel`, `wipeLocalCopyOnSignOut`) never leave the device. *Tests: `test/config_sync_test.dart`.*
 - [x] **A local copy** so settings work offline and under Offline Lock, written to Firestore when it can be: a three-way comparison with the version last synced, per account; when both devices changed a document, the other device's wins.
-- [x] **Moving existing settings:** the first sync copies the device's settings and Model Inventory to Firestore when Firestore has none; another account's copy is never sent.
+- [x] **Moving existing settings:** the first sync copies the device's settings and Model Library to Firestore when Firestore has none; another account's copy is never sent.
 
-### FC3. The Model Inventory in Firestore
+### FC3. The Model Library in Firestore
 
 - [x] **Each device keeps its own Model Roster and connection health:** `inRosterBar` and `active` never leave the device, since a device that cannot reach a model takes it out of its roster (found when the web app's roster replaced the desktop's), and reloading after another device's change keeps each model's health and checks only new models (found when every model stayed unchecked at startup). Distillation needs only a healthy model, in the Roster or not. *Tests: `test/config_sync_test.dart`, `test/firestore_app_test.dart`.*
-- [x] **The Model Inventory on Firestore:** `users/{googleSub}/roster/{modelId}`, synced the same way. On Device models keep the device that holds their weights (D42).
+- [x] **The Model Library on Firestore:** `users/{googleSub}/roster/{modelId}`, synced the same way. On Device models keep the device that holds their weights (D42).
 
 ### FC4. Data protection and docs
 
-- [x] **Erase this device's copy when signing out** erases the local copy of settings and the Model Inventory too, keeping the device's own settings; the next sign-in takes Firestore's.
+- [x] **Erase this device's copy when signing out** erases the local copy of settings and the Model Library too, keeping the device's own settings; the next sign-in takes Firestore's.
 - [x] **Docs:** FirestoreSchema.md, GoogleDrive.md (What is stored where), privacy.html, index.html, UX_Layout.md, KnowledgeCloudArchitecture.md, and D75 replacing D50's plan for configuration.
 - [x] **Continue as … on the web after a reload** (D78): the remembered account's data stays hidden until Google confirms the user from a click; then Drive and Firestore connect. **Not you? Sign out** leads to the sign-in screen. Desktop never asks. *Tests: `test/continue_screen_test.dart`.*
 - [x] **One click allows Drive and Firestore:** either section's **Allow access** calls `AppState.allowGoogleAccess`, which renews the shared token (or asks for every scope again when Firestore lacks `datastore`) and connects both. On the web, Google offers the signed-in account. Choosing another account signs out and stops the Firestore sync. *Tests: `test/firestore_app_test.dart`.*

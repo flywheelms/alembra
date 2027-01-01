@@ -12,8 +12,8 @@ This is the specification for the **Distillation Configuration**: what the user 
 
 | Built in PR #142 | This specification adds |
 | :--- | :--- |
-| The Distillation Model is picked for each turn from every healthy model in the Model Inventory, and the turn records it. A new turn starts with the model picked last, otherwise the first healthy model, the user's own Knowledge Cloud models first. | Panel 3 picks the **configuration version** too, with **Latest** pre-selected. The default model becomes the **last model used in any consultation**, and out of the box the **first model in the Model Inventory** (§ 1.3, D69). Fallback models and the Self-Judge badge are added (§ C9). |
-| One settings page in Panel 3 of the Model Inventory holds one instructions text and a temperature. | A **Distillation Configuration view** in Panel 1 (§ 1.0, D70). The instructions are split into the sections C2 to C8, with runtime controls in C9, each a row in Panel 2 and edited in Panel 3. |
+| The Distillation Model is picked for each turn from every healthy model in the Model Library, and the turn records it. A new turn starts with the model picked last, otherwise the first healthy model, the user's own Knowledge Cloud models first. | Panel 3 picks the **configuration version** too, with **Latest** pre-selected. The default model becomes the **last model used in any consultation**, and out of the box the **first model in the Model Library** (§ 1.3, D69). Fallback models and the Self-Judge badge are added (§ C9). |
+| One settings page in Panel 3 of the Model Library holds one instructions text and a temperature. | A **Distillation Configuration view** in Panel 1 (§ 1.0, D70). The instructions are split into the sections C2 to C8, with runtime controls in C9, each a row in Panel 2 and edited in Panel 3. |
 | A whole-number version (`v1`, `v2`…) goes up on every Save and is recorded in each turn as `summary.templateVersion`. Only the latest version is kept. | A `MAJOR.MINOR` version: each Save raises MINOR, and the user can raise MAJOR (§ C1). Existing `vN` versions read as `N.0`. **Every version is kept** (D69). |
 | The default output has the sections *Where they agree*, *Where they differ*, *Likely errors*, *Strongest elements*, *Draft*. | The output contract O1 to O7 (§ C8). **Start from** in the Refinement tab copies **O6 Distilled Response**, where it used to copy *Draft*. |
 | The client builds the prompt and sends it through the Local Model Gateway's chat route (On Device models only). | The prompt is assembled as § 1.2 describes, by the client today and later by `POST /consultation/distillation` on the Gateway. |
@@ -53,10 +53,9 @@ The user may switch freely between a Frontier Model with a context window of a m
 
 ### 1.0 The Distillation Configuration view (D70)
 
-The configuration has grown to nine sections, a version history and model-tier defaults, and it will be reviewed and improved often. It therefore gets **its own view in Panel 1**, laid out like the Model Inventory and Roster Consultation views: a list in Panel 2 and an editor in Panel 3. VS Code's Explorer and editor are the model.
+The configuration has grown to nine sections, a version history and model-tier defaults, and it will be reviewed and improved often. It therefore gets **its own view in Panel 1**, laid out like the Model Library and Roster Consultation views: a list in Panel 2 and an editor in Panel 3. VS Code's Explorer and editor are the model.
 
 **Panel 1.** A **Distillation Configuration** glyph (the Distillation tab's glyph), placed directly below Roster Consultation, Release 27.1. Its tooltip is *Distillation Configuration · Release 27.1* over its key, `Ctrl+Shift+G`: VS Code's Show Source Control, a view that also saves and compares versions. `Ctrl+Shift+D` is Dataset's, and `Ctrl+Shift+L` is VS Code's Select All Occurrences, which Alembra never gives another meaning. The view also opens from:
-* the Model Inventory's Panel 2 header (the button that opened the settings page until now);
 * the Distillation glyph in the Distillation tab, right of the turn's **Configuration** drop-down, which opens it **at the version that turn used** (its tooltip names it, such as *Open Standard 1.1 in the Distillation Configuration*);
 * the command palette: `Distillation Configuration: Show`, and `Distillation Configuration: Open section…`.
 
@@ -136,9 +135,9 @@ The same **two drop-downs** appear in two places in Consultation Panel 3:
 
 They are:
 
-1. **Distillation Model:** every model in the Model Inventory whose health is a solid circle (healthy); only On Device models under Offline Lock (D67).
+1. **Distillation Model:** every model in the Model Library whose health is a solid circle (healthy); only On Device models under Offline Lock (D67).
    * **Default for a new turn:** the **last model used in any consultation**, while it is healthy.
-   * **Out of the box**, before any model has been used: the **first model in the Model Inventory**, in its order on screen. If that model is not healthy, the first healthy one after it.
+   * **Out of the box**, before any model has been used: the **first model in the Model Library**, in its order on screen. If that model is not healthy, the first healthy one after it.
 2. **Configuration** (the configuration version): **Latest**, pre-selected, then every saved version, newest first, such as *2.3 · 26 Dec*.
    * **Latest** means the newest version at the moment the turn is distilled. The turn records the **actual version** used (`2.3`, never `latest`), so the history stays exact.
    * A version older than the latest shows a small *older version* note, so a turn distilled with it is not mistaken for current.
@@ -471,7 +470,7 @@ Personal and Shared Knowledge Cloud models use the column that matches their siz
 
 * **Every configuration version is kept** and can be viewed, compared and restored; a Save never overwrites (§ C1, D69).
 * **Panel 3 picks the configuration version as well as the model,** with **Latest** pre-selected; the turn records the actual version (§ 1.3).
-* **Default model:** the last model used in any consultation; out of the box, the first model in the Model Inventory (§ 1.3). This replaces D67's *Knowledge Cloud models first*.
+* **Default model:** the last model used in any consultation; out of the box, the first model in the Model Library (§ 1.3). This replaces D67's *Knowledge Cloud models first*.
 * **Blind Mode is only about the user interface.** The Distillation Model is always blind, whether Blind Mode is on or off (§ 0.2, § 0.3, C7).
 * *Base model* is kept for its existing meaning (Re-Hydration), not used for the Distillation Model.
 
@@ -489,5 +488,5 @@ Personal and Shared Knowledge Cloud models use the column that matches their siz
 
 ### Draft 3 → Draft 4
 
-* **Its own view in Panel 1 (D70):** the configuration moves out of the Model Inventory's Panel 3 into a **Distillation Configuration** view. Panel 2 shows the version and a row for each section, grouped as the earlier tabs were; Panel 3 is the editor for the selected section. One Save makes one version of the whole configuration (§ 1.0).
+* **Its own view in Panel 1 (D70):** the configuration moves out of the Model Library's Panel 3 into a **Distillation Configuration** view. Panel 2 shows the version and a row for each section, grouped as the earlier tabs were; Panel 3 is the editor for the selected section. One Save makes one version of the whole configuration (§ 1.0).
 * **Distillation Configuration** is now the name of what this specification defines (formerly *Distillation Model settings*, then *Distillation Model configuration*).

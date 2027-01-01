@@ -46,19 +46,19 @@ class LocalModelGatewayException implements Exception {
 
 /// Where an On Device Knowledge Cloud model came from.
 enum ModelSource {
-  /// Pulled by tag from the Ollama library (`ollama.com/library`).
-  ollamaLibrary,
+  /// Pulled by tag from the Ollama catalog (`ollama.com/library`).
+  ollamaCatalog,
 
   /// Pulled from a Hugging Face GGUF repository (`hf.co/{owner}/{repo}:{quant}`).
   huggingFace,
 
-  /// Already in Ollama, added to the Model Inventory without a pull.
+  /// Already in Ollama, added to the Model Library without a pull.
   imported,
 }
 
 extension ModelSourceLabel on ModelSource {
   String get label => switch (this) {
-    ModelSource.ollamaLibrary => 'Ollama library',
+    ModelSource.ollamaCatalog => 'Ollama catalog',
     ModelSource.huggingFace => 'Hugging Face',
     ModelSource.imported => 'Imported from Ollama',
   };
@@ -119,7 +119,7 @@ class HardwareProfile {
   double get gpuMemoryGb => unifiedMemory ? ramGb : (vramTotalGb ?? 0);
 }
 
-/// A model in Ollama on this machine, whether or not it is in the Model Inventory.
+/// A model in Ollama on this machine, whether or not it is in the Model Library.
 class InstalledModel {
   const InstalledModel({
     required this.providerModelId,

@@ -17,7 +17,7 @@ AppState stateOf(WidgetTester tester) => AppScope.of(tester.element(find.byType(
 void main() {
   testWidgets('each category header has a Manage button; the panel header has no add buttons', (tester) async {
     await pumpApp(tester);
-    await openView(tester, 'Model Inventory');
+    await openView(tester, 'Model Library');
     expect(find.byTooltip('Add a model'), findsNothing);
     expect(find.byTooltip('Pull an On Device model (Ollama)'), findsNothing);
     for (final type in LlmType.values) {
@@ -30,7 +30,7 @@ void main() {
 
   testWidgets('Panel 2 starts wide enough to show every category name in full', (tester) async {
     await pumpApp(tester);
-    await openView(tester, 'Model Inventory');
+    await openView(tester, 'Model Library');
     for (final type in LlmType.values) {
       final header = find.ancestor(
         of: find.byKey(ValueKey('roster-header-rule-${type.name}')),
@@ -44,7 +44,7 @@ void main() {
 
   testWidgets('an empty category is still shown, and invites the user to manage it', (tester) async {
     await pumpApp(tester);
-    await openView(tester, 'Model Inventory');
+    await openView(tester, 'Model Library');
     stateOf(tester).removeModel('team-llm');
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('roster-header-rule-sharedKnowledgeCloud')), findsOneWidget);
@@ -58,7 +58,7 @@ void main() {
 
   testWidgets('Manage Frontier Models adds a model through its provider, RAG-only, and shows it', (tester) async {
     await pumpApp(tester);
-    await openView(tester, 'Model Inventory');
+    await openView(tester, 'Model Library');
     await tester.tap(find.byKey(const ValueKey('manage-frontierSaas')));
     await tester.pumpAndSettle();
     expect(find.text('MANAGE FRONTIER MODELS'), findsOneWidget);
@@ -86,7 +86,7 @@ void main() {
 
   testWidgets('Manage On Device Knowledge Cloud pulls a model by its Ollama tag', (tester) async {
     await pumpApp(tester);
-    await openView(tester, 'Model Inventory');
+    await openView(tester, 'Model Library');
     await tester.tap(find.byKey(const ValueKey('manage-onDevice')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('add-on-device')));
@@ -105,7 +105,7 @@ void main() {
 
   testWidgets('a model is removed from its details page after confirming', (tester) async {
     await pumpApp(tester, size: const Size(1600, 1600));
-    await openView(tester, 'Model Inventory');
+    await openView(tester, 'Model Library');
     final state = stateOf(tester);
     state.toggleActive('gemma-12b');
     await tester.tap(find.text('Gemma 3 12B'));

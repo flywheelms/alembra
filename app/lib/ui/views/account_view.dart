@@ -239,7 +239,7 @@ class _GoogleAccountSection extends StatelessWidget {
 }
 
 /// Firestore in the user's own Google Cloud project, where settings and the
-/// Model Inventory are kept so they follow the user to every device (D75).
+/// Model Library are kept so they follow the user to every device (D75).
 class _FirestoreSection extends StatefulWidget {
   const _FirestoreSection();
 
@@ -279,12 +279,12 @@ class _FirestoreSectionState extends State<_FirestoreSection> {
       FirestoreState.notConfigured => (
         Icons.settings_outlined,
         'Enter the Google Cloud project where you turned on Firestore. Until then, your settings and '
-            'Model Inventory stay on this device.',
+            'Model Library stay on this device.',
       ),
       FirestoreState.connecting => (Icons.sync, 'Connecting to Firestore…'),
       FirestoreState.ready => (
         Icons.cloud_done_outlined,
-        'Connected. Your settings and Model Inventory follow you to every device.',
+        'Connected. Your settings and Model Library follow you to every device.',
       ),
       FirestoreState.accessNeeded when reauth => (Icons.key_outlined, reauthMessage),
       FirestoreState.accessNeeded => (Icons.key_outlined, 'Allow Alembra to use Firestore in your project.'),
@@ -433,9 +433,9 @@ class _DataProtectionSection extends StatelessWidget {
             onChanged: state.setWipeLocalCopyOnSignOut,
             title: "Erase this device's copy when signing out",
             explanation: config.wipeLocalCopyOnSignOut
-                ? "Signing out erases this device's copy of your consultations, settings and Model Inventory. "
+                ? "Signing out erases this device's copy of your consultations, settings and Model Library. "
                       'Signing in again downloads them from Google Drive and Firestore.'
-                : 'This device keeps its copy of your consultations, settings and Model Inventory after you sign out, '
+                : 'This device keeps its copy of your consultations, settings and Model Library after you sign out, '
                       'so signing in again opens them at once.',
           ),
         ],
@@ -487,7 +487,7 @@ Future<void> confirmSignOut(BuildContext context) async {
             '$pending ${pending == 1 ? 'change has' : 'changes have'} not been saved to Google Drive yet, '
                 'and will be lost if you sign out now.',
           if (state.config.wipeLocalCopyOnSignOut)
-            "This device's copy of your consultations, settings and Model Inventory will be erased. "
+            "This device's copy of your consultations, settings and Model Library will be erased. "
                 'Signing in again downloads them from Google Drive and Firestore.',
         ].join('\n\n'),
         key: const Key('sign-out-message'),

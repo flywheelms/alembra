@@ -25,12 +25,12 @@ void main() {
       expect(hw.vramFreeGb, lessThan(hw.vramTotalGb!));
     });
 
-    test('lists every model in Ollama, including one not in the Model Inventory', () async {
+    test('lists every model in Ollama, including one not in the Model Library', () async {
       final ids = [for (final m in await service().listInstalled()) m.providerModelId];
       expect(ids, contains('llama4:8b'));
       expect(ids, contains('phi4:14b'));
-      final inventory = {for (final m in mockRoster()) m.providerModelId};
-      expect(ids.where((id) => !inventory.contains(id)), ['phi4:14b']);
+      final library = {for (final m in mockRoster()) m.providerModelId};
+      expect(ids.where((id) => !library.contains(id)), ['phi4:14b']);
     });
 
     test('runs every Doctor check, and one again after a fix', () async {
@@ -167,7 +167,7 @@ void main() {
       }
       await Future<void>.delayed(const Duration(milliseconds: 5));
       final m = state.roster.firstWhere((m) => m.name == 'gemma3:4b');
-      expect(m.source, ModelSource.ollamaLibrary);
+      expect(m.source, ModelSource.ollamaCatalog);
       expect(m.providerModelId, 'gemma3:4b');
       expect(m.deviceId, mockDeviceId);
       expect(m.deviceName, mockDeviceName);
@@ -226,7 +226,7 @@ void main() {
       (state.services.onDevice as MockOnDeviceService).failPullsWith = 'http: no Location header in response';
       state.pullModel('gemma3:4b');
       await tester.pumpAndSettle();
-      await openView(tester, 'Model Inventory');
+      await openView(tester, 'Model Library');
       expect(find.byKey(const ValueKey('failed-download-gemma3:4b')), findsOneWidget);
       expect(find.textContaining('ollama/ollama#20912'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('dismiss-download-gemma3:4b')));

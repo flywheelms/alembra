@@ -8,7 +8,7 @@ import 'add_on_device_model.dart';
 import 'downloads.dart';
 import 'local_device_doctor.dart';
 
-/// Panel 3 in the Model Inventory view: the management page of one model
+/// Panel 3 in the Model Library view: the management page of one model
 /// category. Each category needs different information to add a model, so
 /// each has its own page; all of them list the category's models, each of
 /// which opens its details or can be removed (docs/UX_Layout.md, D33).
@@ -87,7 +87,7 @@ class _ManagedModelTile extends StatelessWidget {
       ),
       trailing: IconButton(
         key: ValueKey('remove-${model.id}'),
-        tooltip: 'Remove ${model.name} from the Model Inventory',
+        tooltip: 'Remove ${model.name} from the Model Library',
         icon: const Icon(Icons.delete_outline),
         onPressed: () => confirmRemoveModel(context, model),
       ),
@@ -96,10 +96,10 @@ class _ManagedModelTile extends StatelessWidget {
   }
 }
 
-/// Asks before removing [m] from the Model Inventory, warning first if it is
+/// Asks before removing [m] from the Model Library, warning first if it is
 /// being trained. Removing an On Device model whose weights are on this device
 /// deletes them from Ollama too, and the dialog says how much space that frees:
-/// the Model Inventory mirrors Ollama, so weights left behind would add the
+/// the Model Library mirrors Ollama, so weights left behind would add the
 /// model again.
 Future<void> confirmRemoveModel(BuildContext context, RosterModel m) async {
   final state = AppScope.of(context);
@@ -186,7 +186,7 @@ class _RemoveModelDialog extends StatelessWidget {
               const SizedBox(height: 12),
             ],
             const Text(
-              'It leaves the Model Inventory, the Model Roster and the Active Roster. '
+              'It leaves the Model Library, the Model Roster and the Active Roster. '
               'Past consultations keep its responses, and your Refinements are not affected.',
             ),
             if (weights != null) ...[
@@ -298,7 +298,7 @@ class _PullOnDeviceModel extends StatelessWidget {
             const SizedBox(height: 8),
           ],
           Text(
-            'Choose from models recommended for this machine, search Hugging Face, or pull from the Ollama library.',
+            'Choose from models recommended for this machine, search Hugging Face, or pull from the Ollama catalog.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 12),
@@ -408,7 +408,7 @@ class _ConnectPersonalCloudState extends State<_ConnectPersonalCloud> {
             controller: _name,
             decoration: const InputDecoration(
               labelText: 'Knowledge Cloud LLM name',
-              helperText: 'How it appears in your Model Inventory',
+              helperText: 'How it appears in your Model Library',
               border: OutlineInputBorder(),
             ),
             onSubmitted: (_) => _connect(),

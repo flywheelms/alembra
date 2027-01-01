@@ -47,7 +47,7 @@ abstract interface class GatewayClient {
 /// The same on web and desktop. Each method names the Local Model Gateway route it
 /// maps to (SDLC/3-Construction/OnDeviceModel_TaskList.md, step A1).
 ///
-/// Weights and runtime only: a model's Model Inventory entry (its name and
+/// Weights and runtime only: a model's Model Library entry (its name and
 /// settings) is configuration, saved through [RosterRepository].
 abstract interface class OnDeviceService {
   /// The Local Model Gateway's version and the machine it runs on. Throws when the
@@ -57,7 +57,7 @@ abstract interface class OnDeviceService {
   /// `GET /api/v1/device/hardware`
   Future<HardwareProfile> hardwareProfile();
 
-  /// Every model in Ollama, including ones not in the Model Inventory.
+  /// Every model in Ollama, including ones not in the Model Library.
   /// `GET /api/v1/device/models`
   Future<List<InstalledModel>> listInstalled();
 
@@ -213,12 +213,12 @@ abstract interface class DoctorSimulator {
 
 enum LocalModelGatewayState { running, stopped, localNetworkDenied }
 
-/// The Model Inventory: every configured model.
+/// The Model Library: every configured model.
 abstract interface class RosterRepository {
   Future<List<RosterModel>> loadRoster();
   Future<void> saveModel(RosterModel model);
 
-  /// Removes a model from the Model Inventory.
+  /// Removes a model from the Model Library.
   Future<void> deleteModel(String id);
 }
 

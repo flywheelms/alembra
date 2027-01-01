@@ -41,7 +41,7 @@ void main() {
   testWidgets('the status bar shows the month so far, and turns red over the budget', (tester) async {
     await pumpApp(tester);
     final state = appStateOf(tester);
-    // The sample Model Inventory has a Personal Knowledge Cloud model.
+    // The sample Model Library has a Personal Knowledge Cloud model.
     expect(state.hasPersonalKnowledgeCloud, isTrue);
     expect(find.text(r'Cloud $30.48 this month'), findsOneWidget);
     expect(_barText(tester).style?.color, isNot(AlembraColors.red));

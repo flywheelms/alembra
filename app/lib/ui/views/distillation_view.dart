@@ -116,6 +116,7 @@ class _DistillationListState extends State<DistillationList> {
       children: [
         PanelHeader(
           title: 'Distillation Configuration',
+          subtitle: 'How the Distillation Model writes',
           actions: [
             Tooltip(
               message: 'Import a configuration file as a new custom version',

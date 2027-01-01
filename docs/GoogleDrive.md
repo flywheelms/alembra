@@ -71,7 +71,7 @@ This document covers signing in, what is stored where, how it is laid out in Dri
 | :--- | :--- |
 | **Drive** (the only lasting copy) | Consultations, turns, responses with provenance, Distillations, Refinement versions, Preference Pair reviews, and what Model Analytics records |
 | **The device's local copy** | Everything in Drive, plus the outbox and the changes-feed position. It can always be rebuilt from Drive. It stays after signing out, unless **Erase this device's copy when signing out** is on (D74) |
-| **Firestore in the user's Google Cloud project** (D75) | The Model Inventory and the settings that follow the user: keyboard shortcuts, the Blind Mode default, the Distillation Model and Configuration, voice input, the cloud budget, and **Skip the Trash when deleting**. See [FirestoreSchema.md](FirestoreSchema.md). The device keeps a copy, so they work offline |
+| **Firestore in the user's Google Cloud project** (D75) | The Model Library and the settings that follow the user: keyboard shortcuts, the Blind Mode default, the Distillation Model and Configuration, voice input, the cloud budget, and **Skip the Trash when deleting**. See [FirestoreSchema.md](FirestoreSchema.md). The device keeps a copy, so they work offline |
 | **The device only** (never synced) | The Gateway and Local Model Gateway URLs, zoom, **Erase this device's copy when signing out**, Offline Lock, zoom, window and panel sizes, per-turn view state (Consultation K9), which Panel 2 tab is shown, and the device's own name and replica id |
 | **Never stored by the client** | Provider API keys and the Hugging Face token: they stay in the Gateway (D7, D45). The Google refresh token is kept only in the desktop's credential store |
 
@@ -88,7 +88,7 @@ My Drive/
     devices/
       <replicaId>.json                       device name, platform, app version, last seen
     config/
-      <recordId>.json                        Model Inventory and settings changes
+      <recordId>.json                        Model Library and settings changes
     consultations/
       <consultationId>/                      one folder per consultation
         <recordId>.json                      one file per change

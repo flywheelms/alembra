@@ -11,7 +11,7 @@ import 'workbench_test.dart' show appStateOf, openView, pumpApp;
 void main() {
   testWidgets('Knowledge Cloud models show whether they are training, and how', (tester) async {
     await pumpApp(tester);
-    await openView(tester, 'Model Inventory');
+    await openView(tester, 'Model Library');
     // Continuous: infinity glyph; periodic: repeating calendar; not training: nothing.
     expect(tester.widget<Icon>(find.byKey(const ValueKey('training-alembra-personal'))).icon, Icons.all_inclusive);
     expect(tester.widget<Icon>(find.byKey(const ValueKey('training-gemma-12b'))).icon, Icons.event_repeat);
@@ -24,7 +24,7 @@ void main() {
 
   testWidgets('a Knowledge Cloud model can be set to train continuously or periodically', (tester) async {
     await pumpApp(tester, size: const Size(1600, 1600));
-    await openView(tester, 'Model Inventory');
+    await openView(tester, 'Model Library');
     await tester.tap(find.text('Qwen3 Coder 30B').first);
     await tester.pumpAndSettle();
 
@@ -50,7 +50,7 @@ void main() {
 
   testWidgets('a Frontier Model is never trained', (tester) async {
     await pumpApp(tester);
-    await openView(tester, 'Model Inventory');
+    await openView(tester, 'Model Library');
     await tester.tap(find.text('Claude'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('training-mode')), findsNothing);

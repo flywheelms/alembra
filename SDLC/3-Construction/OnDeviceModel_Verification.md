@@ -13,7 +13,7 @@ The whole On Device flow was run in the real app, on Linux desktop and in a brow
 * **Ollama:** 0.32.1 as a separate instance (its own port and models folder), so the test's downloads and deletions never touched the models in the machine's own Ollama. `gemma3:270m` was pulled into it beforehand with the Ollama command line, as a model pulled outside Alembra.
 * **Machine:** NVIDIA GeForce RTX 5090 Laptop GPU (25.7 GB), driver 595.99.02, CUDA 13.2, 24 cores, Ubuntu.
 
-The models: `qwen3:0.6b` (Ollama library), `unsloth/gemma-3-270m-it-GGUF` Q4_K_M (Hugging Face search), `bartowski/Meta-Llama-3.1-8B-Instruct-GGUF` Q4_K_M (Recommended, 4.92 GB), and `gemma3:270m` (import).
+The models: `qwen3:0.6b` (Ollama catalog), `unsloth/gemma-3-270m-it-GGUF` Q4_K_M (Hugging Face search), `bartowski/Meta-Llama-3.1-8B-Instruct-GGUF` Q4_K_M (Recommended, 4.92 GB), and `gemma3:270m` (import).
 
 ## Results
 
@@ -21,7 +21,7 @@ The models: `qwen3:0.6b` (Ollama library), `unsloth/gemma-3-270m-it-GGUF` Q4_K_M
 | :--- | :--- | :--- |
 | **First run with no Local Model Gateway** | Fail: *Not reachable*; the other checks skipped; **Start** offered and the install command shown | Same, with the web app's install steps |
 | **Doctor** | Every check ran: Local Model Gateway, OS, GPU, disk, Ollama and Hugging Face pass; the token *Not set (optional)* | Same |
-| **Install from the Ollama library** | `qwen3:0.6b`, 0.52 GB in 54 s; smoke test passed; added to the Model Roster | 0.52 GB in 54 s; smoke test passed; added to the Model Roster |
+| **Install from the Ollama catalog** | `qwen3:0.6b`, 0.52 GB in 54 s; smoke test passed; added to the Model Roster | 0.52 GB in 54 s; smoke test passed; added to the Model Roster |
 | **Install from a Hugging Face search** | 9 results; the default Q4_K_M chosen; 0.25 GB in 27 s; smoke test passed | 9 results; Q4_K_M chosen; 0.25 GB in 29 s; smoke test passed |
 | **Install from Recommended, cancelled** | Cancelled at 206 MB; nothing installed | Cancelled at 204 MB; nothing installed |
 | **…and resumed** | Resumed from 236 MB, not from zero; 4.92 GB in 428 s; smoke test passed | Resumed from 238 MB; 4.92 GB in 437 s; smoke test passed (failed before the fix below) |
@@ -29,7 +29,7 @@ The models: `qwen3:0.6b` (Ollama library), `unsloth/gemma-3-270m-it-GGUF` Q4_K_M
 | **Modify** | Renamed; **Keep loaded when idle** set to keep loaded | Same |
 | **Smoke test** (Test connection) | Passed: load 923 ms, first token 81 ms, 182 tokens/s, 4.31 GB; completion, tools, thinking | Passed: load 916 ms, first token 102 ms, 158 tokens/s, 4.31 GB; completion, tools, thinking |
 | **Load and unload** | Loaded at 4.31 GB, kept loaded (no expiry); unloaded | Same |
-| **Remove from Alembra only** | Gone from the Model Inventory; back under **Already in Ollama** | Same |
+| **Remove from Alembra only** | Gone from the Model Library; back under **Already in Ollama** | Same |
 | **Remove and delete the weights** | Gone from Ollama too | Same |
 | **Roster Consultation under Offline Lock** | Two On Device models only; the Local Model Gateway refused a Hugging Face search and a pull (403); every response done | Same |
 

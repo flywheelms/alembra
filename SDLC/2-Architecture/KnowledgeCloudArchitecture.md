@@ -19,7 +19,7 @@ Every **Roster Consultation** follows the same human-in-the-loop flywheel:
 
 ### 1.1 One Alembra, Three Trainable Knowledge Cloud Topologies
 
-There are no product editions. Capabilities are determined purely by which model categories (`LLM_type`) a user configures in their **Model Inventory**:
+There are no product editions. Capabilities are determined purely by which model categories (`LLM_type`) a user configures in their **Model Library**:
 
 | Model Category (`LLM_type`) | Execution Plane | Learns from Consultations? | Target Release |
 | :--- | :--- | :--- | :--- |
@@ -78,7 +78,7 @@ flowchart TB
     end
 
     Frontier["Frontier Model APIs (OpenAI, Anthropic, Google, Meta, xAI, Mistral, DeepSeek, OpenRouter)"]
-    HF["Hugging Face Hub & Ollama Library (Blocked under Offline Lock)"]
+    HF["Hugging Face Hub & Ollama Catalog (Blocked under Offline Lock)"]
 
     Auth <--> OAuth
     Sync <-->|"Direct REST v3 + Changes Feed (No Alembra Server)"| Drive
@@ -111,7 +111,7 @@ flowchart TB
 | **Live On-Device Consultation Streaming & Doctor** | **Implemented** | `HttpOnDeviceService`, `HttpGatewayClient`, `POST /api/v1/device/models/{name}/chat`, `POST .../validate`, verified in `OnDeviceModel_Verification.md` |
 | **Google OAuth (Desktop PKCE + Web GIS + BYO Setup)** | **Implemented (GCP org setup pending)** | `app/lib/data/auth/` (`desktop_google_auth.dart`, `web_google_auth.dart`, `configurable_auth.dart`, `google_client_checker.dart`), `tools/drive_spike.py` |
 | **Google Drive Preference Store, HLC & CRDT Sync** | **Implemented (Compaction & locks pending)** | `app/lib/data/drive/` (`drive_client.dart`, `drive_root.dart`), `app/lib/data/sync/` (`hlc.dart`, `sync_record.dart`, `fold.dart`, `local_store.dart`, `drive_knowledge_cloud.dart`) |
-| **Configuration Store (Model Inventory & App Settings)** | **Firestore in the user's Google Cloud project (D75)** | `app/lib/data/firestore/` (`FirestoreClient` over the REST API with the `datastore` scope, `ConfigSync` three-way sync); the device's copy is `mock_firestore.dart` persisted via `SharedPreferencesWithCache` |
+| **Configuration Store (Model Library & App Settings)** | **Firestore in the user's Google Cloud project (D75)** | `app/lib/data/firestore/` (`FirestoreClient` over the REST API with the `datastore` scope, `ConfigSync` three-way sync); the device's copy is `mock_firestore.dart` persisted via `SharedPreferencesWithCache` |
 | **Consultation Distillation Endpoint & Refinement UX** | **In Progress (C5–C15)** | Domain & JSON capture complete (`consultation.dart`, `consultation_json.dart`); `POST /consultation/distillation`, Refinement diff UI pending |
 | **Workstation Local Training & `llama-server` Multi-LoRA** | **Planned (TR1–TR9)** | Specified in `ModelTraining_TaskList.md`; UI currently backed by `MockTrainingService` |
 | **Model Analytics (`AnalyticsService`)** | **Planned (AN1–AN9)** | Specified in `ModelAnalytics_TaskList.md`; status bar cost currently mocked |
@@ -427,7 +427,7 @@ The Local Model Gateway is the same Python/FastAPI codebase as the future Cloud 
   * **Architectural Rationale:** Ollama removed runtime LoRA adapter support in `v0.34.1`. Merging full weights per checkpoint would consume tens of gigabytes per version and force expensive reloads when comparing versions or domain adapters.
   * **Design:** The Local Model Gateway downloads `llama.cpp`'s `llama-server` (CUDA/Metal/CPU) on demand and runs **one process per trained base model**, holding the base GGUF in VRAM once with all its GGUF LoRA adapters (`convert_lora_to_gguf.py`, megabytes on disk) pre-loaded at scale `0`.
   * **Per-Request Routing & Cache Isolation:** For each consultation request, the Gateway maps the requested model/version/adapter ID to per-request LoRA scales (`1` for the target adapter, `0` for all others) and sets `cache_prompt: false` whenever the active adapter changes so KV prompt caches never bleed between versions or domain adapters.
-  * **Multi-Version & Multi-Adapter Support (P5, T4):** One Model Inventory entry exposes a **Versions** list (`base`, `v1`, `v2`…) with instant **Roll back** and side-by-side Roster comparison. Specialized domain/client/dataset adapters appear as named variants of the same base with independent data filters and Training Modes. An optional **Export to Ollama** action merges, converts, quantizes, and registers `alembra/<model>:v<n>` for external tools.
+  * **Multi-Version & Multi-Adapter Support (P5, T4):** One Model Library entry exposes a **Versions** list (`base`, `v1`, `v2`…) with instant **Roll back** and side-by-side Roster comparison. Specialized domain/client/dataset adapters appear as named variants of the same base with independent data filters and Training Modes. An optional **Export to Ollama** action merges, converts, quantizes, and registers `alembra/<model>:v<n>` for external tools.
 
 ### 4.4 Workstation Continual Training, GPU Handoff & Eval Gate (Planned TR1–TR9)
 
@@ -594,7 +594,7 @@ flowchart TB
 | Dimension | Personal Knowledge Cloud (27.2) | Shared Knowledge Cloud (27.4) |
 | :--- | :--- | :--- |
 | **Ownership & Hosting** | User's own GCP project (or Alembra-hosted, Q31). | Organization's GCP project / private VPC (or Alembra-hosted). |
-| **Client Access** | Native Desktop or Web WASM PWA pointing to user's Gateway URL. | Zero-install Web WASM PWA or Desktop; members join via invite code; shared LLM auto-appears in every member's Model Inventory. |
+| **Client Access** | Native Desktop or Web WASM PWA pointing to user's Gateway URL. | Zero-install Web WASM PWA or Desktop; members join via invite code; shared LLM auto-appears in every member's Model Library. |
 | **Inference Serving** | `llama-server` with the base GGUF and its LoRA adapters on a scale-to-zero Cloud Run L4, behind the Cloud Gateway: the same files as on a GPU workstation (D60; [PersonalGCP.md](PersonalGCP.md)). | High-concurrency continuous-batching vLLM / SGLang serving concurrent team members behind the same OpenAI-compatible Gateway API. |
 | **Training Data Approval** | User's saved Refinement is ground truth (approved by default; user can exclude/edit in Dataset view). | Guardrails to be finalized (Q35): automated PII/client-entity redaction + **Data Steward** review gate or role-weighted approval to prevent weight poisoning. |
 | **Confidentiality Boundary (Weights vs. RAG)** | User's own private context and weights. | Strict separation proposed (Q35): **client-specific facts** remain isolated in **RBAC-scoped RAG**; only **de-identified reasoning, methodology, and style** feed shared model weights. |
@@ -648,7 +648,7 @@ sequenceDiagram
   2. The turn's saved **Refinement** (`turn.refinement.text`), or if none exists,
   3. The turn's finished **Distillation** (`turn.summary`), or if neither exists,
   4. That model's own finished response (omitted for models that did not answer that turn).
-* **Any model, picked per turn (D67):** The user picks the Distillation Model for each turn from every healthy model in the Model Inventory; the turn records it (`summary.modelId`) and the settings version (`summary.templateVersion`). One **Distillation Configuration** (sections C1–C9, every version kept, edited in its own Panel 1 view; D69, D70) applies to whichever model is picked, in place of that model's own system prompt and temperature.
+* **Any model, picked per turn (D67):** The user picks the Distillation Model for each turn from every healthy model in the Model Library; the turn records it (`summary.modelId`) and the settings version (`summary.templateVersion`). One **Distillation Configuration** (sections C1–C9, every version kept, edited in its own Panel 1 view; D69, D70) applies to whichever model is picked, in place of that model's own system prompt and temperature.
 * **Blind Distillation Model (K5 / C7):** The Distillation Configuration's instructions strip all model and provider names, passing only blind labels (`A`, `B`, `C`…) and producing fixed sections (*Where they agree*, *Where they differ*, *Likely errors*, *Strongest elements*, *Draft*). It never becomes training material on its own and never enters DPO pairs.
 
 ### 6.2 Model Analytics Architecture (`ModelAnalytics_TaskList.md` — Planned AN1–AN9)
@@ -682,7 +682,7 @@ A full cross-check of the codebase, docs, and task lists surfaces seven concrete
    * **Tension:** Under **D50**, the Flutter client reads and writes Google Drive directly into a Dart `sembast` local copy (`IndexedDB` on web, local file on desktop), with nothing passing through the Local Model Gateway. However, `ModelTraining_TaskList.md` (TR4, TR7) expects the Python **Local Model Gateway** to run training autonomously *"even when the app is closed on desktop"*, and `ModelAnalytics_TaskList.md` (M1) proposes computing analytics via SQL inside the Local Model Gateway (`/knowledge-cloud/analytics`).
    * **Decision Needed:** Define the workstation data handoff contract between the client's `sembast` / Drive store and the Python Local Model Gateway (e.g., client-pushed JSONL dataset snapshots for on-demand jobs vs. optional Drive/local-mirror read access for unattended desktop background runs vs. client-side Dart analytics over `sembast` for On Device mode).
 2. **Remote Catalog (Q27):** *(The Configuration Store now syncs with Firestore in the user's project, D75.)*
-   * `Model Inventory` (`roster`) and `AppConfig` (`settings`) currently reside in `MockFirestore` persisted in `SharedPreferencesWithCache`. Moving them to Drive `config.set` records (`GoogleDrive.md` + `FirestoreSchema.md` note) and serving the global Frontier Model catalog as a static JSON file on `alembra.org` (mirroring `recommended.json`) eliminates any runtime dependency on Cloud Firestore.
+   * `Model Library` (`roster`) and `AppConfig` (`settings`) currently reside in `MockFirestore` persisted in `SharedPreferencesWithCache`. Moving them to Drive `config.set` records (`GoogleDrive.md` + `FirestoreSchema.md` note) and serving the global Frontier Model catalog as a static JSON file on `alembra.org` (mirroring `recommended.json`) eliminates any runtime dependency on Cloud Firestore.
 3. **Drive Sync Completion (C4 Pending Items):**
    * Implement compaction bundle writing (>100 loose records or on archive), multi-instance synchronization locks (Web Locks + `BroadcastChannel` on web; lock file on desktop), conflict resolution UI notices (Refinement compare/restore, tombstone recovery), `devices/<replicaId>.json`, and incremental folding for 10,000+ turn scale (C12).
 4. **Cross-Platform `drive.file` Verification (C3 Spike):**

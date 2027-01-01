@@ -363,7 +363,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester.widget<Text>(find.byKey(const Key('sign-out-message'))).data,
-        contains("This device's copy of your consultations, settings and Model Inventory will be erased"),
+        contains("This device's copy of your consultations, settings and Model Library will be erased"),
       );
     });
 

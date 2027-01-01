@@ -418,7 +418,7 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
                     number: 3,
                     title: 'Turn on Firestore',
                     body:
-                        'Firestore keeps your settings and Model Inventory, so they follow you to every device. '
+                        'Firestore keeps your settings and Model Library, so they follow you to every device. '
                         'The first database in a project is free, and Alembra uses a tiny part of its free quota.',
                     extra: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

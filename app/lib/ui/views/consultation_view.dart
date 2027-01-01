@@ -336,6 +336,7 @@ class _ConversationTreeState extends State<ConversationTree> {
             children: [
               PanelHeader(
                 title: 'Consultations',
+                subtitle: 'One prompt, many models',
                 actions: [
                   IconButton(
                     key: const Key('import-consultation'),
@@ -715,7 +716,7 @@ class _NoConsultation extends StatelessWidget {
     return Column(
       key: const Key('no-consultation'),
       children: [
-        const PanelHeader(title: 'Consultation'),
+        const PanelHeader(title: 'Consultation', subtitle: 'Ask your Model Roster'),
         Expanded(
           child: Center(
             child: Column(
@@ -884,7 +885,7 @@ class _TabbedResponses extends StatelessWidget {
 }
 
 /// The Distillation tab: the Turn Distillation (D68). Its header picks the
-/// turn's Distillation Model from every healthy model in the Model Inventory
+/// turn's Distillation Model from every healthy model in the Model Library
 /// (D67) and the configuration version, *Latest* first (D69). The Distilled
 /// Response comes first; how it was distilled (O1–O5) folds away below it.
 class _SummaryBody extends StatelessWidget {
@@ -1225,11 +1226,11 @@ class DistillationVersionPicker extends StatelessWidget {
   }
 }
 
-/// Picks a turn's Distillation Model: any model in the Model Inventory whose
+/// Picks a turn's Distillation Model: any model in the Model Library whose
 /// health is a solid circle (healthy). Picking another model distills the turn
 /// again, and becomes the Distillation Model of the turns after it. The turn
 /// records the model that distilled it, so a model no longer healthy, or no
-/// longer in the Model Inventory, is still shown for the turns it distilled.
+/// longer in the Model Library, is still shown for the turns it distilled.
 class DistillationModelPicker extends StatelessWidget {
   const DistillationModelPicker({super.key, this.turn});
 
@@ -1252,11 +1253,11 @@ class DistillationModelPicker extends StatelessWidget {
     );
     return Tooltip(
       message: candidates.isEmpty
-          ? 'No model in the Model Inventory is healthy and has a large enough context window'
+          ? 'No model in the Model Library is healthy and has a large enough context window'
           : turn == null
-          ? 'The model that distills your next prompt\'s answers: any healthy model in the Model Inventory whose '
+          ? 'The model that distills your next prompt\'s answers: any healthy model in the Model Library whose '
                 'context window can hold a Distillation'
-          : 'Any healthy model in the Model Inventory whose context window can hold a Distillation can distill '
+          : 'Any healthy model in the Model Library whose context window can hold a Distillation can distill '
                 'this turn',
       child: DropdownButton<String>(
         key: Key(turn == null ? 'next-distillation-model-picker' : 'distillation-model-picker'),
@@ -2145,7 +2146,7 @@ class _ActiveRosterRow extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 2, 12, 4),
       child: Row(
         children: [
-          // The Model Inventory glyph from the activity bar and its label form one
+          // The Model Library glyph from the activity bar and its label form one
           // click target that does the same as that glyph in Panel 1. The label
           // says Model Roster: the filled chips already show which are active.
           Tooltip(
@@ -2173,7 +2174,7 @@ class _ActiveRosterRow extends StatelessWidget {
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  // Only models checked in the Model Inventory appear here.
+                  // Only models checked in the Model Library appear here.
                   for (final m in state.rosterBar)
                     Padding(
                       padding: const EdgeInsets.only(right: 6),
@@ -2181,7 +2182,7 @@ class _ActiveRosterRow extends StatelessWidget {
                     ),
                   if (state.rosterBar.isEmpty)
                     Text(
-                      'Check models in the Roster column of the Model Inventory to add them here',
+                      'Check models in the Roster column of the Model Library to add them here',
                       style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                     ),
                 ],
@@ -2577,14 +2578,12 @@ class _ComposerState extends State<_Composer> {
                                 builder: (context, _) =>
                                     _VoiceButton(voice: _voice, onPressed: () => _toggleVoice(state)),
                               ),
-                              prefixIcon: Tooltip(
-                                message: state.ragEnabled
+                              prefixIcon: IconButton(
+                                tooltip: state.ragEnabled
                                     ? 'Long-Term Memory retrieval on (Release 27.3)'
                                     : 'Long-Term Memory retrieval off',
-                                child: IconButton(
-                                  icon: Icon(state.ragEnabled ? Icons.psychology : Icons.psychology_outlined, size: 20),
-                                  onPressed: state.toggleRag,
-                                ),
+                                icon: Icon(state.ragEnabled ? Icons.psychology : Icons.psychology_outlined, size: 20),
+                                onPressed: state.toggleRag,
                               ),
                             ),
                           ),

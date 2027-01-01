@@ -175,7 +175,7 @@ void main() {
       state.selectSection(state.section); // rebuild
       await tester.pumpAndSettle();
       expect(state.distillationModel, isNull);
-      const none = 'No healthy models are available to consult or distill. Check the Model Inventory.';
+      const none = 'No healthy models are available to consult or distill. Check the Model Library.';
       expect(composerHint(tester), none);
       expect(consultTooltip(tester), none);
       expect(consultButton(tester).onPressed, isNull);
@@ -245,18 +245,18 @@ void main() {
     });
   });
 
-  testWidgets('the status bar counts unreachable models and opens the Model Inventory', (tester) async {
+  testWidgets('the status bar counts unreachable models and opens the Model Library', (tester) async {
     await pumpApp(tester);
     expect(find.text('1 model unreachable'), findsOneWidget);
     await tester.tap(find.byKey(const Key('unreachable-status')));
     await tester.pumpAndSettle();
-    // The item's details dialog lists the unreachable model, and opens the Model Inventory.
+    // The item's details dialog lists the unreachable model, and opens the Model Library.
     expect(find.byKey(const ValueKey('status-item-unreachable')), findsOneWidget);
     expect(find.byKey(const ValueKey('unreachable-openai-gpt')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('unreachable-open-inventory')));
+    await tester.tap(find.byKey(const Key('unreachable-open-library')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('status-item-unreachable')), findsNothing);
-    expect(find.text('MODEL INVENTORY'), findsOneWidget);
+    expect(find.text('MODEL LIBRARY'), findsOneWidget);
     // Unreachable and offline entries say so instead of naming the provider.
     expect(find.text('Unreachable · just now'), findsNWidgets(2)); // GPT, Acme Shared LLM
     expect(find.text('Offline · just now'), findsOneWidget); // Llama 4 8B
@@ -327,7 +327,7 @@ void main() {
       expect((gpt.inRosterBar, gpt.active), (true, true));
     });
 
-    testWidgets('the bar shows only models checked in the Model Inventory', (tester) async {
+    testWidgets('the bar shows only models checked in the Model Library', (tester) async {
       await pumpApp(tester);
       final state = stateOf(tester);
       Finder chip(String name) => find.ancestor(of: find.text(name), matching: find.byType(FilterChip));
@@ -344,7 +344,7 @@ void main() {
       await pumpApp(tester);
       await tester.tap(find.byKey(const Key('unreachable-status'))); // its details dialog
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('unreachable-open-inventory')));
+      await tester.tap(find.byKey(const Key('unreachable-open-library')));
       await tester.pumpAndSettle();
       Checkbox box(String id) => tester.widget<Checkbox>(find.byKey(ValueKey('roster-check-$id')));
 

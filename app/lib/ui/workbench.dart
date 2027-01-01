@@ -37,7 +37,7 @@ class Workbench extends StatefulWidget {
 
 class _WorkbenchState extends State<Workbench> {
   /// Panel 2's width, until the user drags the splitter: wide enough for the
-  /// Model Inventory's category names (at least [_minDefaultSideWidth]).
+  /// Model Library's category names (at least [_minDefaultSideWidth]).
   double? _sideWidth;
 
   static const _minDefaultSideWidth = 300.0;
@@ -328,7 +328,7 @@ class _WorkbenchState extends State<Workbench> {
                   child: LayoutBuilder(
                     builder: (context, constraints) {
                       final narrow = constraints.maxWidth < narrowBreakpoint;
-                      final defaultWidth = inventoryPanelWidth(
+                      final defaultWidth = libraryPanelWidth(
                         context,
                       ).clamp(_minDefaultSideWidth, _maxSideWidth).toDouble();
                       final sideWidth = _sideWidth ?? defaultWidth;
@@ -518,7 +518,7 @@ class ReauthPrompt extends StatelessWidget {
   }
 }
 
-/// Tells the user, after signing in, that their settings and Model Inventory
+/// Tells the user, after signing in, that their settings and Model Library
 /// are not following them to their other devices, and leads to the Account
 /// view's Firestore section (D75).
 class FirestorePrompt extends StatelessWidget {
@@ -527,8 +527,7 @@ class FirestorePrompt extends StatelessWidget {
   final FirestoreState problem;
 
   static String message(FirestoreState problem) => switch (problem) {
-    FirestoreState.notConfigured =>
-      'Your settings and Model Inventory stay on this device until you connect Firestore.',
+    FirestoreState.notConfigured => 'Your settings and Model Library stay on this device until you connect Firestore.',
     FirestoreState.accessNeeded =>
       'Alembra needs your permission to use Firestore, so your settings follow you to every device.',
     FirestoreState.notSetUp =>

@@ -11,7 +11,7 @@ abstract final class FirestorePaths {
   /// App-wide settings: one document per user.
   static String settings(String uid) => 'users/$uid/settings/app';
 
-  /// The Model Inventory: one document per model, keyed by model id.
+  /// The Model Library: one document per model, keyed by model id.
   static String roster(String uid) => 'users/$uid/roster';
 
   static String rosterModel(String uid, String modelId) => '${roster(uid)}/$modelId';
@@ -51,7 +51,7 @@ abstract final class RosterFields {
   static const order = 'order';
 }
 
-/// A Model Inventory entry as a Firestore document. The id is the document id,
+/// A Model Library entry as a Firestore document. The id is the document id,
 /// not a field. Connection health is runtime state and is not stored.
 Map<String, Object?> rosterModelToDoc(RosterModel m, {required int order}) => {
   RosterFields.name: m.name,
@@ -117,7 +117,9 @@ RosterModel rosterModelFromDoc(String id, Map<String, Object?> d) {
     // Device model then reads as imported from Ollama, kept loaded for Ollama's
     // default time, on an unrecorded device (claimed by the first device whose
     // Ollama has it).
-    source: source != null ? ModelSource.values.byName(source) : (onDevice ? ModelSource.imported : null),
+    // A name this build doesn't know, such as one since renamed, reads as a
+    // missing one: safe defaults, no migration.
+    source: ModelSource.values.asNameMap()[source] ?? (onDevice ? ModelSource.imported : null),
     providerModelId: d[RosterFields.providerModelId] as String?,
     fileSizeBytes: d[RosterFields.fileSizeBytes] as int?,
     license: d[RosterFields.license] as String?,

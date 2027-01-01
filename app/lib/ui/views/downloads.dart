@@ -178,7 +178,7 @@ class InstallOffer extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text('Downloaded and added to the Model Inventory', style: theme.textTheme.titleSmall)),
+              Expanded(child: Text('Downloaded and added to the Model Library', style: theme.textTheme.titleSmall)),
               IconButton(
                 key: const Key('dismiss-install-offer'),
                 tooltip: 'Dismiss',

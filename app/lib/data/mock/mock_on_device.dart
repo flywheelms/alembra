@@ -1,6 +1,6 @@
 /// A mock Local Model Gateway for the UX review build: a Linux workstation with an
 /// RTX 4090, Ollama holding four models (one of them not in the Model
-/// Inventory), and a small Hugging Face catalog.
+/// Library), and a small Hugging Face catalog.
 library;
 
 import 'dart:convert';
@@ -186,7 +186,7 @@ List<InstalledModel> mockInstalledModels() => [
     kvBytesPerToken: 131072,
     maxContextWindow: 131072,
   ),
-  // Installed outside Alembra, so not in the Model Inventory (step A6).
+  // Installed outside Alembra, so not in the Model Library (step A6).
   InstalledModel(
     providerModelId: 'phi4:14b',
     sizeBytes: 9100000000,
@@ -641,7 +641,7 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
   @override
   Stream<PullProgress> pull(String providerModelId) async* {
     _requireRunning();
-    // Every download leaves the machine: Hugging Face and the Ollama library.
+    // Every download leaves the machine: Hugging Face and the Ollama catalog.
     _requireOnline('Downloads');
     final total = _sizeOf(providerModelId);
     yield const PullProgress(phase: PullPhase.starting);

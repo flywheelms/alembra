@@ -223,6 +223,7 @@ class _ShareConsultationDialogState extends State<ShareConsultationDialog> {
           children: [
             PanelHeader(
               title: 'Share a consultation',
+              subtitle: 'Save it as a file to send',
               actions: [
                 IconButton(
                   tooltip: 'Close',
@@ -685,6 +686,7 @@ class _ImportConsultationDialogState extends State<ImportConsultationDialog> {
           children: [
             PanelHeader(
               title: 'Import a consultation',
+              subtitle: 'Open a file someone shared',
               actions: [
                 IconButton(
                   tooltip: 'Close',

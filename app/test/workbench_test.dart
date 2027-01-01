@@ -55,7 +55,7 @@ void main() {
     expect(find.textContaining('Gateway:'), findsOneWidget);
   });
 
-  testWidgets('the glyph and Model Roster label above the composer open the Model Inventory, as in Panel 1', (
+  testWidgets('the glyph and Model Roster label above the composer open the Model Library, as in Panel 1', (
     tester,
   ) async {
     for (final target in [find.byIcon(Icons.hub_outlined), find.text('Model Roster')]) {
@@ -63,14 +63,14 @@ void main() {
       await pumpApp(tester);
       await tester.tap(find.descendant(of: find.byKey(const Key('active-roster-link')), matching: target));
       await tester.pumpAndSettle();
-      expect(find.text('MODEL INVENTORY'), findsOneWidget);
+      expect(find.text('MODEL LIBRARY'), findsOneWidget);
     }
   });
 
   testWidgets('every Panel 1 view renders', (tester) async {
     await pumpApp(tester);
-    await openView(tester, 'Model Inventory');
-    expect(find.text('MODEL INVENTORY'), findsOneWidget);
+    await openView(tester, 'Model Library');
+    expect(find.text('MODEL LIBRARY'), findsOneWidget);
     expect(find.text('BYOM Governance'), findsOneWidget);
     await openView(tester, 'Dataset');
     expect(find.byKey(const Key('dataset-tags')), findsOneWidget);
@@ -89,7 +89,7 @@ void main() {
         tester.widget<Icon>(find.descendant(of: find.byType(ActivityBar), matching: find.byIcon(icon))).color;
     expect(glyphColor(Icons.forum_outlined), AlembraColors.memory);
     expect(glyphColor(Icons.hub_outlined), isNot(AlembraColors.memory));
-    await openView(tester, 'Model Inventory');
+    await openView(tester, 'Model Library');
     expect(glyphColor(Icons.hub_outlined), AlembraColors.memory);
     expect(glyphColor(Icons.forum_outlined), isNot(AlembraColors.memory));
   });
@@ -996,10 +996,10 @@ void main() {
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pumpAndSettle();
     expect(find.text('Type a command'), findsOneWidget);
-    await tester.enterText(find.byKey(const Key('palette-input')), 'Model Inventory');
+    await tester.enterText(find.byKey(const Key('palette-input')), 'Model Library');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
-    expect(find.text('MODEL INVENTORY'), findsOneWidget);
+    expect(find.text('MODEL LIBRARY'), findsOneWidget);
   });
 
   testWidgets('narrow windows show Panel 2 as an overlay', (tester) async {
@@ -1074,7 +1074,7 @@ void main() {
     testWidgets('each Panel 1 view has Ctrl+Shift and its letter', (tester) async {
       await pumpApp(tester);
       await press(tester, LogicalKeyboardKey.keyM, control: true, shift: true);
-      expect(find.text('MODEL INVENTORY'), findsOneWidget);
+      expect(find.text('MODEL LIBRARY'), findsOneWidget);
       await press(tester, LogicalKeyboardKey.keyC, control: true, shift: true);
       expect(find.text('CONSULTATIONS'), findsOneWidget);
       await press(tester, LogicalKeyboardKey.keyD, control: true, shift: true);
@@ -1099,7 +1099,7 @@ void main() {
     testWidgets('VS Code\'s view keys still work', (tester) async {
       await pumpApp(tester);
       await press(tester, LogicalKeyboardKey.keyX, control: true, shift: true);
-      expect(find.text('MODEL INVENTORY'), findsOneWidget);
+      expect(find.text('MODEL LIBRARY'), findsOneWidget);
       await press(tester, LogicalKeyboardKey.keyE, control: true, shift: true);
       expect(find.text('CONSULTATIONS'), findsOneWidget);
     });
@@ -1491,7 +1491,7 @@ void main() {
       await pumpApp(tester);
       // Panel 1 shows the key on a second line.
       expect(find.byTooltip('Settings\nCtrl+Shift+S'), findsOneWidget);
-      expect(find.byTooltip('Model Inventory · Release 27.1\nCtrl+Shift+M'), findsOneWidget);
+      expect(find.byTooltip('Model Library · Release 27.1\nCtrl+Shift+M'), findsOneWidget);
       expect(find.byTooltip('Roster Consultation · Release 27.1\nCtrl+Shift+C'), findsOneWidget);
       expect(find.byTooltip('Dataset · Release 27.1\nCtrl+Shift+D'), findsOneWidget);
       expect(find.byTooltip('Training Pipelines · Release 27.2\nCtrl+Shift+T'), findsOneWidget);
@@ -1508,7 +1508,7 @@ void main() {
       await tester.pump();
       // Elsewhere the key follows the text, as in VS Code: the glyph beside
       // the Model Roster label.
-      expect(find.byTooltip('Model Inventory (Ctrl+Shift+M)'), findsOneWidget);
+      expect(find.byTooltip('Model Library (Ctrl+Shift+M)'), findsOneWidget);
       expect(find.byTooltip('Response 1 (Alt+1)'), findsOneWidget);
       // Consult says its key once there is a prompt to send.
       await tester.enterText(find.byKey(const Key('composer')), 'A question');

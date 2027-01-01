@@ -28,7 +28,7 @@ void main() {
       final state = await pumpManaged(tester);
       expect(state.deviceBlocker, isNull);
       expect(find.byKey(const Key('manage-device-blocker')), findsNothing);
-      expect(find.byKey(const Key('inventory-device-blocker')), findsNothing);
+      expect(find.byKey(const Key('library-device-blocker')), findsNothing);
       expect(tester.widget<FilledButton>(find.byKey(const Key('add-on-device'))).onPressed, isNotNull);
       expect(state.modelById('qwen-coder')!.health, HealthStatus.healthy);
     });
@@ -46,9 +46,9 @@ void main() {
       expect(tester.widget<FilledButton>(find.byKey(const Key('add-on-device'))).onPressed, isNull);
     });
 
-    testWidgets('takes this device\'s models offline, and says why in the Model Inventory', (tester) async {
+    testWidgets('takes this device\'s models offline, and says why in the Model Library', (tester) async {
       final state = await pumpManaged(tester, before: ollamaDown);
-      expect(find.byKey(const Key('inventory-device-blocker')), findsOneWidget);
+      expect(find.byKey(const Key('library-device-blocker')), findsOneWidget);
       for (final m in onDeviceHere(state)) {
         expect(m.health, HealthStatus.offline, reason: m.name);
         expect(m.inRosterBar, isFalse, reason: m.name);
@@ -187,15 +187,15 @@ void main() {
       final state = appStateOf(tester);
       final laptop = state.roster.firstWhere(state.isOnOtherDevice);
       final here = state.roster.where((m) => m.llmType == LlmType.onDevice && !state.isOnOtherDevice(m));
-      expect(state.inventoryVramGb, closeTo(here.fold<double>(0, (t, m) => t + state.estimatedVramOf(m)!), 0.001));
+      expect(state.libraryVramGb, closeTo(here.fold<double>(0, (t, m) => t + state.estimatedVramOf(m)!), 0.001));
       expect(here.map((m) => m.id), isNot(contains(laptop.id)));
       expect(
         find.textContaining(
-          '${state.inventoryVramGb.toStringAsFixed(1)} GB would be used if all On Device Knowledge Cloud models',
+          '${state.libraryVramGb.toStringAsFixed(1)} GB would be used if all On Device Knowledge Cloud models',
         ),
         findsOneWidget,
       );
-      expect(find.text('Not on this device · laptop'), findsNWidgets(2)); // inventory and management list
+      expect(find.text('Not on this device · laptop'), findsNWidgets(2)); // Model Library and management list
     });
   });
 }

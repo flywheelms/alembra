@@ -65,6 +65,23 @@ void main() {
     expect(rosterModelFromDoc('claude', claude).source, isNull);
   });
 
+  test('a source name this build does not know, such as the old ollamaLibrary, reads as a missing one', () {
+    final doc = seededMockFirestore().get(FirestorePaths.rosterModel(mockUid, 'llama-8b'))!
+      ..['source'] = 'ollamaLibrary';
+    expect(rosterModelFromDoc('llama-8b', doc).source, ModelSource.imported);
+    final claude = seededMockFirestore().get(FirestorePaths.rosterModel(mockUid, 'claude'))!
+      ..['source'] = 'somethingNew';
+    expect(rosterModelFromDoc('claude', claude).source, isNull);
+  });
+
+  test('an On Device model from the Ollama catalog is stored as ollamaCatalog', () {
+    final doc = seededMockFirestore().get(FirestorePaths.rosterModel(mockUid, 'llama-8b'))!
+      ..['source'] = 'ollamaCatalog';
+    final m = rosterModelFromDoc('llama-8b', doc);
+    expect(m.source, ModelSource.ollamaCatalog);
+    expect(rosterModelToDoc(m, order: 0)['source'], 'ollamaCatalog');
+  });
+
   test('settings round-trip through their Firestore document', () {
     final config = AppConfig(
       isDataSteward: true,

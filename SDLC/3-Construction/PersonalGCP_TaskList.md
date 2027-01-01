@@ -23,7 +23,7 @@
 ### PG1. The cloud budget and this month's cost in the app *(D61)* — done
 
 - [x] **The cloud budget** in Settings > Personal Knowledge Cloud: dollars a month, empty for none, checked as an amount. Stored with the other settings (`cloudBudget`).
-- [x] **This month's cost so far** in the status bar while the Model Inventory has a Personal Knowledge Cloud model: **Cloud $30.48 / $80.00**, or **Cloud $30.48 this month** without a budget. **Red** once over the budget.
+- [x] **This month's cost so far** in the status bar while the Model Library has a Personal Knowledge Cloud model: **Cloud $30.48 / $80.00**, or **Cloud $30.48 this month** without a budget. **Red** once over the budget.
 - [x] **Its details dialog:** this month so far, the budget, what is left or by how much it is exceeded, when it was updated, **Update now**, and **Set a budget in Settings**. Settings shows the amount under the budget field, in red when over.
 - [x] **Kept up to date:** asked again every 5 minutes while the app is open and when its window comes back to the front; not under Offline Lock, which keeps the last amount.
 - [x] **Sample source** (`MockCloudCostService`): the month so far at $63 a month, until the Gateway reports real cost (PG4).

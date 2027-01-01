@@ -43,11 +43,11 @@ const sampleDataOnly = bool.fromEnvironment('ALEMBRA_SAMPLE_DATA');
 /// Access prompt, so deciding by whether it answered in time would show sample
 /// models to a user who had not clicked Allow yet. On Device models answer for
 /// real (Consultation C2), and the sample On Device models, which name machines
-/// that do not exist, leave the Model Inventory. Other categories still answer
+/// that do not exist, leave the Model Library. Other categories still answer
 /// with sample text (K10).
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Configuration (Model Inventory, settings) lives in one mock Firestore. It
+  // Configuration (Model Library, settings) lives in one mock Firestore. It
   // and the sample Local Model Gateway are kept between launches.
   final sample = ReviewSampleData.open(await PrefsReviewStore.open());
   final firestore = sample.firestore;
@@ -107,7 +107,7 @@ Future<void> main() async {
         sampleData: sample,
         auth: auth,
         clientChecker: sampleDataOnly ? const NoClientCheck() : GoogleClientChecker(),
-        // Settings and the Model Inventory follow the user through Firestore
+        // Settings and the Model Library follow the user through Firestore
         // in their own Google Cloud project (D75).
         configSync: sampleDataOnly
             ? null

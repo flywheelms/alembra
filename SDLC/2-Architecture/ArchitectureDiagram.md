@@ -48,7 +48,7 @@ flowchart TB
     end
 
     Frontier["Frontier Model APIs - OpenAI, Anthropic, Google, Meta, xAI, Mistral, DeepSeek, OpenRouter"]
-    HF["Hugging Face Hub and Ollama Library - Blocked under Offline Lock"]
+    HF["Hugging Face Hub and Ollama Catalog - Blocked under Offline Lock"]
 
     Auth <--> OAuth
     Sync -->|Direct REST v3 and Changes Feed| Drive

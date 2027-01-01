@@ -1,8 +1,8 @@
-# Alembra — Frontier Model Inventory
+# Alembra — Frontier Model Library
 
 *Last updated: 2026-12-18*
 
-This document defines how Alembra fills and maintains the **Frontier Models** (`LLM_type: frontierSaas`) section of a new user's default Model Inventory. It sets the rules: the activation routes, the catalog data model, how models are placed and retired, and the first-run experience. The models themselves are **data in a remote catalog**, not text in this document or code in the app, so the list can keep up with new models without a release. The tables in [Seed Catalog](#seed-catalog-as-of-2026-12-18) are a dated starting point for that catalog.
+This document defines how Alembra fills and maintains the **Frontier Models** (`LLM_type: frontierSaas`) section of a new user's default Model Library. It sets the rules: the activation routes, the catalog data model, how models are placed and retired, and the first-run experience. The models themselves are **data in a remote catalog**, not text in this document or code in the app, so the list can keep up with new models without a release. The tables in [Seed Catalog](#seed-catalog-as-of-2026-12-18) are a dated starting point for that catalog.
 
 Every Frontier Model exposes a programmatic HTTP API (native or OpenAI-compatible) that the Gateway invokes directly or through LiteLLM. Its open design questions are Q25 to Q30.
 
@@ -43,7 +43,7 @@ Each provider in the catalog is tagged with the routes it supports. The first-ru
 | **Free API tier** | Signs in with an existing account and creates a free-tier key, with no credit card (for example, Google AI Studio, Z.AI, OpenRouter `:free` models) | A free-tier API key | Free tiers are rate-limited and may change at any time. Some may use prompts for training (Q28) |
 | **Guided key deep link (BYOK)** | Alembra opens the vendor's exact "Create API key" page. The user pastes the key, and Alembra tests it immediately | A paid API key | Always available |
 
-**Aggregators are a route, not a tier.** One OpenRouter sign-in reaches models from OpenAI, Anthropic, Google, xAI, Mistral, DeepSeek, and others, plus its `:free` models. A model may be reachable both directly and through an aggregator. Which route Alembra prefers, and how the two appear in the Model Inventory, is Q30.
+**Aggregators are a route, not a tier.** One OpenRouter sign-in reaches models from OpenAI, Anthropic, Google, xAI, Mistral, DeepSeek, and others, plus its `:free` models. A model may be reachable both directly and through an aggregator. Which route Alembra prefers, and how the two appear in the Model Library, is Q30.
 
 **Keys never touch Firestore or the client.** Whatever the route, the key is sent to the Gateway and stored only there (decision D7).
 
@@ -101,7 +101,7 @@ Prices are always **indicative**, show their `source`, and are never presented a
 
 ### Retirement
 
-When a provider retires a model, the catalog marks it `deprecated` and names a successor. Users who have it in their Model Inventory see the model as offline once the provider stops serving it (see [UX_Layout.md](UX_Layout.md#connection-health)), and Panel 3 offers the successor.
+When a provider retires a model, the catalog marks it `deprecated` and names a successor. Users who have it in their Model Library see the model as offline once the provider stops serving it (see [UX_Layout.md](UX_Layout.md#connection-health)), and Panel 3 offers the successor.
 
 ---
 
