@@ -211,15 +211,21 @@ class InstallOffer extends StatelessWidget {
                   icon: const Icon(Icons.refresh, size: 16),
                   label: const Text('Test again'),
                 ),
-              OutlinedButton(
-                key: const Key('offer-model-roster'),
-                onPressed: passed ? () => accept(active: false) : null,
-                child: const Text('Add to the Model Roster'),
+              Tooltip(
+                message: 'Show it as a chip above the composer, ready to select',
+                child: OutlinedButton(
+                  key: const Key('offer-model-roster'),
+                  onPressed: passed ? () => accept(active: false) : null,
+                  child: const Text('Add to the Model Roster'),
+                ),
               ),
-              FilledButton(
-                key: const Key('offer-active-roster'),
-                onPressed: passed ? () => accept(active: true) : null,
-                child: const Text('Add to the Active Roster'),
+              Tooltip(
+                message: 'Show it above the composer, selected: it answers your next prompt',
+                child: FilledButton(
+                  key: const Key('offer-active-roster'),
+                  onPressed: passed ? () => accept(active: true) : null,
+                  child: const Text('Add to the Active Roster'),
+                ),
               ),
             ],
           ),

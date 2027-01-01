@@ -367,11 +367,14 @@ class _VersionBlock extends StatelessWidget {
                       label: Text('Save as Custom ${config.nextCustomNumber}'),
                     ),
                   ),
-                  TextButton.icon(
-                    key: const Key('distillation-discard-button'),
-                    onPressed: () => _confirmDiscard(context, unsaved),
-                    icon: const Icon(Icons.undo, size: 16),
-                    label: const Text('Discard changes'),
+                  Tooltip(
+                    message: 'Discard unsaved edits in $unsaved ${unsaved == 1 ? 'section' : 'sections'}; asks first',
+                    child: TextButton.icon(
+                      key: const Key('distillation-discard-button'),
+                      onPressed: () => _confirmDiscard(context, unsaved),
+                      icon: const Icon(Icons.undo, size: 16),
+                      label: const Text('Discard changes'),
+                    ),
                   ),
                 ],
               ),
@@ -944,12 +947,15 @@ class DistillationDetail extends StatelessWidget {
           ),
           subtitle: state.distillationShownVersion.label,
           actions: [
-            TextButton(
-              key: const Key('distillation-reset-section'),
-              onPressed: shown.sameSection(DistillationContent(), s)
-                  ? null
-                  : () => state.editDistillation((c) => c.resetSection(s)),
-              child: const Text('Reset section to default'),
+            Tooltip(
+              message: 'Put back this section\'s default, as an unsaved edit you can still discard',
+              child: TextButton(
+                key: const Key('distillation-reset-section'),
+                onPressed: shown.sameSection(DistillationContent(), s)
+                    ? null
+                    : () => state.editDistillation((c) => c.resetSection(s)),
+                child: const Text('Reset section to default'),
+              ),
             ),
           ],
         ),

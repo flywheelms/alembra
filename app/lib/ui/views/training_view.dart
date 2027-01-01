@@ -443,10 +443,14 @@ class _Checkpoints extends StatelessWidget {
                 InfoRow('Gate result', selected.passedGate ? 'Passed' : 'Failed — not promoted'),
                 const SizedBox(height: 8),
                 if (!selected.active)
-                  OutlinedButton.icon(
-                    onPressed: selected.passedGate ? () => state.rollbackTo(selected) : null,
-                    icon: const Icon(Icons.restore, size: 16),
-                    label: Text('Make ${selected.version} active (rollback)'),
+                  Tooltip(
+                    message:
+                        'Consultations use ${selected.version} of this model from now on; the other checkpoints are kept',
+                    child: OutlinedButton.icon(
+                      onPressed: selected.passedGate ? () => state.rollbackTo(selected) : null,
+                      icon: const Icon(Icons.restore, size: 16),
+                      label: Text('Make ${selected.version} active (rollback)'),
+                    ),
                   ),
               ],
             ),

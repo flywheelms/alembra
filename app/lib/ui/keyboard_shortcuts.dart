@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../keymap/keymap.dart';
 import '../state/app_state.dart';
 import 'widgets/common.dart';
+import 'help/more_help.dart';
 
 export '../keymap/keymap.dart';
 
@@ -92,6 +93,7 @@ class _KeyboardShortcutsDialogState extends State<KeyboardShortcutsDialog> {
                   icon: const Icon(Icons.restart_alt, size: 18),
                   onPressed: keymap.overrides.isEmpty ? null : () => state.setKeymap(Keymap.defaults),
                 ),
+                shortcutsHelp(keymap),
                 IconButton(
                   tooltip: 'Close',
                   icon: const Icon(Icons.close, size: 18),

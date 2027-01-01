@@ -3,6 +3,7 @@ import 'package:alembra/data/firestore_schema.dart';
 import 'package:alembra/data/mock/mock_firestore.dart';
 import 'package:alembra/domain/models.dart';
 import 'package:alembra/keymap/keymap.dart';
+import 'package:alembra/state/app_state.dart';
 import 'package:alembra/ui/help/core_help.dart';
 import 'package:alembra/ui/widgets/common.dart';
 import 'package:flutter/material.dart';
@@ -46,16 +47,21 @@ void main() {
     await openAndClose(tester, 'distillation-configuration-help', 'How the Distillation Configuration works');
   });
 
-  testWidgets('Blind Mode has help in Settings', (tester) async {
+  testWidgets('Blind Mode, Offline Lock and provider API keys have help in Settings', (tester) async {
     await pumpApp(tester, size: const Size(1600, 1000));
     await tester.tap(find.byTooltip('Settings\nCtrl+Shift+S'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.byKey(const Key('blind-mode-help')),
-      200,
-      scrollable: find.descendant(of: find.byType(Dialog), matching: find.byType(Scrollable)).first,
-    );
+    final settings = find.descendant(of: find.byType(Dialog), matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(find.byKey(const Key('blind-mode-help')), 200, scrollable: settings);
+    // Clear of the dialog's Save row at the bottom.
+    await tester.drag(settings, const Offset(0, -200));
+    await tester.pumpAndSettle();
     await openAndClose(tester, 'blind-mode-help', 'How Blind Mode works');
+    await openAndClose(tester, 'offline-lock-help', 'How Offline Lock works');
+    await tester.scrollUntilVisible(find.byKey(const Key('api-keys-help')), -200, scrollable: settings);
+    await tester.drag(settings, const Offset(0, 200));
+    await tester.pumpAndSettle();
+    await openAndClose(tester, 'api-keys-help', 'How provider API keys work');
   });
 
   Future<void> runCommand(WidgetTester tester, String command) async {
@@ -163,5 +169,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('glossary-dialog')), findsNothing);
     expect(find.text('How a consultation works'), findsOneWidget);
+  });
+
+  testWidgets('the composer, model details, Dataset, Account and Memory have help where they are', (tester) async {
+    await pumpApp(tester, size: const Size(1600, 1400));
+    await openAndClose(tester, 'composer-help', 'How the composer works');
+
+    await openView(tester, 'Model Library');
+    await tester.tap(find.text('Gemma 3 12B'));
+    await tester.pumpAndSettle();
+    await openAndClose(tester, 'governance-help', 'How BYOM Governance works');
+    await openAndClose(tester, 'parameters-help', "How a model's settings work");
+
+    await openView(tester, 'Dataset');
+    await openAndClose(tester, 'dataset-help', 'How the Dataset works');
+
+    await openView(tester, 'Account');
+    // Google Drive and Firestore show only with Drive set up; the palette test opens their help.
+    await openAndClose(tester, 'knowledge-clouds-help', 'How Knowledge Clouds work');
+
+    appStateOf(tester).setView(AppView.memory);
+    await tester.pumpAndSettle();
+    await openAndClose(tester, 'memory-help', 'How Long-Term Memory works');
   });
 }

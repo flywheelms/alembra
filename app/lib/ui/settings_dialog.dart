@@ -6,6 +6,7 @@ import 'brand.dart';
 import 'keyboard_shortcuts.dart';
 import 'widgets/common.dart';
 import 'help/core_help.dart';
+import 'help/more_help.dart';
 
 /// Opens the Settings modal for the current Alembra version (docs/UX_Layout.md).
 /// Each version has its own Settings; switch versions from the status bar.
@@ -197,6 +198,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                   ),
                   Section(
                     title: 'Frontier provider API keys',
+                    titleAction: apiKeysHelp(),
                     child: Column(
                       children: [
                         Text(
@@ -259,7 +261,13 @@ class _SettingsDialogState extends State<SettingsDialog> {
                         ),
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: const Text('Offline Lock'),
+                          title: Row(
+                            children: [
+                              const Flexible(child: Text('Offline Lock')),
+                              const SizedBox(width: 4),
+                              offlineLockHelp(),
+                            ],
+                          ),
                           subtitle: const Text(
                             'Block all external network calls: only On Device Knowledge Cloud models can be consulted',
                           ),

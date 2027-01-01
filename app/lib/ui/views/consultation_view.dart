@@ -32,6 +32,7 @@ import '../widgets/refinement_icon.dart';
 import '../widgets/turn_files.dart';
 import 'add_on_device_model.dart' show showAddOnDeviceModel;
 import '../help/core_help.dart';
+import '../help/more_help.dart';
 
 // ── Panel 2: Consultations as a conversation tree ──────────────────
 
@@ -983,11 +984,15 @@ class _SummaryBody extends StatelessWidget {
                   const SizedBox(height: 12),
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: FilledButton.icon(
-                      key: const Key('distill-now'),
-                      onPressed: () => state.distillNow(turn),
-                      icon: const DistillationIcon(size: 16),
-                      label: const Text('Distill now'),
+                    child: Tooltip(
+                      message:
+                          'Distill the responses that arrived, with this turn\'s Distillation Model and configuration',
+                      child: FilledButton.icon(
+                        key: const Key('distill-now'),
+                        onPressed: () => state.distillNow(turn),
+                        icon: const DistillationIcon(size: 16),
+                        label: const Text('Distill now'),
+                      ),
                     ),
                   ),
                 ],
@@ -2504,6 +2509,7 @@ class _ComposerState extends State<_Composer> {
                   ),
                 ],
               ),
+              composerHelp(state.keymap),
               const SizedBox(width: 4),
               Expanded(
                 child: DropTarget(

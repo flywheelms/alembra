@@ -184,29 +184,42 @@ class _AboutAlembraDialogState extends State<AboutAlembraDialog> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        FilledButton.icon(
-                          key: const Key('share-email'),
-                          onPressed: () => _share('email', ShareLinks.email(), fallback: shareMessage('app-email')),
-                          icon: const Icon(Icons.email_outlined, size: 18),
-                          label: const Text('Email'),
+                        Tooltip(
+                          message: 'Share alembra.org by email',
+                          child: FilledButton.icon(
+                            key: const Key('share-email'),
+                            onPressed: () => _share('email', ShareLinks.email(), fallback: shareMessage('app-email')),
+                            icon: const Icon(Icons.email_outlined, size: 18),
+                            label: const Text('Email'),
+                          ),
                         ),
-                        FilledButton.icon(
-                          key: const Key('share-sms'),
-                          onPressed: () => _share('messaging', ShareLinks.sms(), fallback: shareMessage('app-sms')),
-                          icon: const Icon(Icons.sms_outlined, size: 18),
-                          label: const Text('Text message'),
+                        Tooltip(
+                          message: 'Share alembra.org by text message',
+                          child: FilledButton.icon(
+                            key: const Key('share-sms'),
+                            onPressed: () => _share('messaging', ShareLinks.sms(), fallback: shareMessage('app-sms')),
+                            icon: const Icon(Icons.sms_outlined, size: 18),
+                            label: const Text('Text message'),
+                          ),
                         ),
-                        FilledButton.icon(
-                          key: const Key('share-linkedin'),
-                          onPressed: () => _share('browser', ShareLinks.linkedIn(), fallback: shareUrl('app-linkedin')),
-                          icon: const Icon(Icons.work_outline, size: 18),
-                          label: const Text('LinkedIn'),
+                        Tooltip(
+                          message: 'Share alembra.org on LinkedIn',
+                          child: FilledButton.icon(
+                            key: const Key('share-linkedin'),
+                            onPressed: () =>
+                                _share('browser', ShareLinks.linkedIn(), fallback: shareUrl('app-linkedin')),
+                            icon: const Icon(Icons.work_outline, size: 18),
+                            label: const Text('LinkedIn'),
+                          ),
                         ),
-                        OutlinedButton.icon(
-                          key: const Key('copy-link'),
-                          onPressed: _copyLink,
-                          icon: const Icon(Icons.link, size: 18),
-                          label: const Text('Copy link'),
+                        Tooltip(
+                          message: 'Copy the link to alembra.org',
+                          child: OutlinedButton.icon(
+                            key: const Key('copy-link'),
+                            onPressed: _copyLink,
+                            icon: const Icon(Icons.link, size: 18),
+                            label: const Text('Copy link'),
+                          ),
                         ),
                       ],
                     ),

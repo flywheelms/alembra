@@ -9,6 +9,7 @@ import '../../domain/models.dart';
 import '../../state/app_state.dart';
 import '../links.dart';
 import '../widgets/common.dart';
+import '../help/more_help.dart';
 
 // ── Panel 2: account sections ──────────────────────────────────────────────
 
@@ -74,6 +75,7 @@ class AccountDetail extends StatelessWidget {
               ],
               Section(
                 title: 'Personal Knowledge Cloud',
+                titleAction: knowledgeCloudsHelp(),
                 trailing: const OpenQuestionBadge('Q31', tooltip: 'What the Alembra-hosted option is: Q31'),
                 child: Column(
                   children: [
@@ -83,11 +85,14 @@ class AccountDetail extends StatelessWidget {
                     const SizedBox(height: 6),
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: OutlinedButton.icon(
-                        onPressed: () =>
-                            showMockSnack(context, 'Deploying to Google Cloud is planned for 27.2 (mock).'),
-                        icon: const Icon(Icons.cloud_upload_outlined, size: 16),
-                        label: const Text('Deploy to Google Cloud'),
+                      child: Tooltip(
+                        message: 'Set up your Personal Knowledge Cloud in your own Google Cloud account (planned)',
+                        child: OutlinedButton.icon(
+                          onPressed: () =>
+                              showMockSnack(context, 'Deploying to Google Cloud is planned for 27.2 (mock).'),
+                          icon: const Icon(Icons.cloud_upload_outlined, size: 16),
+                          label: const Text('Deploy to Google Cloud'),
+                        ),
                       ),
                     ),
                   ],
@@ -95,6 +100,7 @@ class AccountDetail extends StatelessWidget {
               ),
               Section(
                 title: 'Shared Knowledge Clouds',
+                titleAction: knowledgeCloudsHelp(key: 'shared-knowledge-clouds-help'),
                 trailing: const OpenQuestionBadge('Q35', tooltip: 'Membership and guardrails are open: Q35'),
                 child: Column(
                   children: [
@@ -157,11 +163,14 @@ class _PrivacySection extends StatelessWidget {
                 label: const Text('Terms of service'),
               ),
               if (signedIn)
-                OutlinedButton.icon(
-                  key: const Key('account-google-connections'),
-                  onPressed: () => urlOpener(googleConnectionsUrl),
-                  icon: const Icon(Icons.open_in_new, size: 16),
-                  label: const Text('Manage access in your Google Account'),
+                Tooltip(
+                  message: 'Opens your Google Account in the browser, where you can see or remove Alembra\'s access',
+                  child: OutlinedButton.icon(
+                    key: const Key('account-google-connections'),
+                    onPressed: () => urlOpener(googleConnectionsUrl),
+                    icon: const Icon(Icons.open_in_new, size: 16),
+                    label: const Text('Manage access in your Google Account'),
+                  ),
                 ),
             ],
           ),
@@ -299,6 +308,7 @@ class _FirestoreSectionState extends State<_FirestoreSection> {
         'https://console.cloud.google.com/$page${project.isEmpty ? '' : '?project=$project'}';
     return Section(
       title: 'Firestore',
+      titleAction: firestoreHelp(),
       child: Column(
         key: const Key('firestore'),
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -531,6 +541,7 @@ class _GoogleDriveSection extends StatelessWidget {
     final color = state.driveStatus == DriveStatus.failed ? theme.colorScheme.error : null;
     return Section(
       title: 'Google Drive',
+      titleAction: driveHelp(),
       child: Column(
         key: const Key('google-drive'),
         crossAxisAlignment: CrossAxisAlignment.start,

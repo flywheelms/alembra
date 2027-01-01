@@ -426,10 +426,13 @@ class _ConnectPersonalCloudState extends State<_ConnectPersonalCloud> {
                 icon: const Icon(Icons.link, size: 16),
                 label: const Text('Connect'),
               ),
-              OutlinedButton.icon(
-                onPressed: () => showMockSnack(context, 'Deploying to Google Cloud is planned for 27.2 (mock).'),
-                icon: const Icon(Icons.cloud_upload_outlined, size: 16),
-                label: const Text('Deploy to Google Cloud'),
+              Tooltip(
+                message: 'Set up your Personal Knowledge Cloud in your own Google Cloud account (planned)',
+                child: OutlinedButton.icon(
+                  onPressed: () => showMockSnack(context, 'Deploying to Google Cloud is planned for 27.2 (mock).'),
+                  icon: const Icon(Icons.cloud_upload_outlined, size: 16),
+                  label: const Text('Deploy to Google Cloud'),
+                ),
               ),
             ],
           ),
