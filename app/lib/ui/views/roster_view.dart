@@ -9,6 +9,7 @@ import 'add_on_device_model.dart' show FitBadge;
 import 'category_manager.dart';
 import 'downloads.dart';
 import 'local_device_doctor.dart';
+import '../help/core_help.dart';
 
 // ── Panel 2: list of LLMs ──────────────────────────────────────────────────
 
@@ -23,7 +24,7 @@ class RosterList extends StatelessWidget {
         // No add button here: each category is managed from its own header,
         // because each needs different information (docs/UX_Layout.md). The
         // Distillation Configuration is reached from Panel 1 (D121).
-        const PanelHeader(title: 'Model Library', subtitle: 'Every model you can consult'),
+        PanelHeader(title: 'Model Library', subtitle: 'Every model you can consult', help: modelLibraryHelp()),
         Expanded(
           child: ListView(
             children: [

@@ -411,6 +411,12 @@ From the discoverability review of 31Dec2026. The rest of the review's items (he
   - Training repeat counts: a tooltip giving the range.
   - The Refinement link address; the Dataset view's tag field.
   - The Hugging Face token and the import name already had helper text; Share has no name field.
+- [x] **Help dialogs for the core workflow** (the review's third step), in `ui/help/core_help.dart`; shortcuts in them are read from the keymap, so a rebound key reads right:
+  - *How a consultation works:* the ? in the Consultation header, with or without a consultation selected.
+  - *How the Distillation works:* the ? at the right of the Distillation tab's header row.
+  - *How the Refinement works:* the ? at the right of the Refinement toolbar.
+  - *How Blind Mode works:* beside the Blind Mode default in Settings, and in the status bar's Blind Mode dialog.
+  - *How the Model Library works* and *How the Distillation Configuration works:* the ? in each view's header.
 
 ### C14b. RAG-only responses make no Preference Pairs *(D122)*
 

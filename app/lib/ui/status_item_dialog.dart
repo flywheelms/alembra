@@ -9,6 +9,7 @@ import 'status_bar.dart';
 import 'views/downloads.dart';
 import 'views/roster_view.dart' show TrainingIndicator;
 import 'widgets/common.dart';
+import 'help/core_help.dart';
 
 /// Opens the details dialog of the status bar item [id]: what it shows now,
 /// and any management or configuration it offers (docs/UX_Layout.md, D34).
@@ -307,6 +308,7 @@ class StatusItemDialog extends StatelessWidget {
   }
 
   List<Widget> _blindMode(BuildContext context, AppState state) => [
+    Align(alignment: AlignmentDirectional.centerEnd, child: blindModeHelp()),
     SwitchListTile(
       key: const Key('blind-mode-switch'),
       contentPadding: EdgeInsets.zero,

@@ -7,6 +7,7 @@ import '../../keymap/keymap.dart';
 import '../../state/app_state.dart';
 import '../links.dart';
 import '../widgets/common.dart';
+import '../help/core_help.dart';
 
 /// The Distillation Configuration view (D70; the specification's § 1.0):
 /// Panel 2 shows the configuration's version and a row for each section,
@@ -139,6 +140,7 @@ class _DistillationListState extends State<DistillationList> {
               ),
             ),
           ],
+          help: distillationConfigurationHelp(state.keymap),
         ),
         Expanded(
           child: ListView(

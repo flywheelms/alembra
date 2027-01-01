@@ -5,6 +5,7 @@ import '../state/app_state.dart';
 import 'brand.dart';
 import 'keyboard_shortcuts.dart';
 import 'widgets/common.dart';
+import 'help/core_help.dart';
 
 /// Opens the Settings modal for the current Alembra version (docs/UX_Layout.md).
 /// Each version has its own Settings; switch versions from the status bar.
@@ -243,7 +244,13 @@ class _SettingsDialogState extends State<SettingsDialog> {
                         SwitchListTile(
                           key: const Key('blind-mode-default'),
                           contentPadding: EdgeInsets.zero,
-                          title: const Text('Start new consultations in Blind Mode'),
+                          title: Row(
+                            children: [
+                              const Flexible(child: Text('Start new consultations in Blind Mode')),
+                              const SizedBox(width: 4),
+                              blindModeHelp(),
+                            ],
+                          ),
                           subtitle: const Text(
                             'Model names stay hidden until you reveal them, so you judge answers on their merits.',
                           ),
