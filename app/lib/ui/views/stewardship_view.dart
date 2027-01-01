@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../domain/models.dart';
 import '../../state/app_state.dart';
 import '../widgets/common.dart';
+import '../help/more_help.dart';
 
 // ── Panel 2: review queue ──────────────────────────────────────────────────
 
@@ -56,20 +57,27 @@ class StewardDetail extends StatelessWidget {
         PanelHeader(
           title: 'Data Steward Review',
           subtitle: 'Shared Knowledge Cloud (proposed guardrail, Q35)',
+          help: stewardshipHelp(),
           actions: [
             const ReleaseBadge('27.4'),
             if (s != null) ...[
               const SizedBox(width: 8),
-              FilledButton.tonalIcon(
-                onPressed: () => state.decide(s, StewardDecision.approved),
-                icon: const Icon(Icons.check, size: 16),
-                label: const Text('Approve for shared training'),
+              Tooltip(
+                message: 'The Shared Knowledge Cloud may train on this Refinement',
+                child: FilledButton.tonalIcon(
+                  onPressed: () => state.decide(s, StewardDecision.approved),
+                  icon: const Icon(Icons.check, size: 16),
+                  label: const Text('Approve for shared training'),
+                ),
               ),
               const SizedBox(width: 6),
-              OutlinedButton.icon(
-                onPressed: () => state.decide(s, StewardDecision.rejected),
-                icon: const Icon(Icons.close, size: 16),
-                label: const Text('Reject'),
+              Tooltip(
+                message: 'Keep this Refinement out of shared training',
+                child: OutlinedButton.icon(
+                  onPressed: () => state.decide(s, StewardDecision.rejected),
+                  icon: const Icon(Icons.close, size: 16),
+                  label: const Text('Reject'),
+                ),
               ),
             ],
           ],

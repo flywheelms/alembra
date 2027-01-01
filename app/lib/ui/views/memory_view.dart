@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../domain/models.dart';
 import '../../state/app_state.dart';
 import '../widgets/common.dart';
+import '../help/more_help.dart';
 
 IconData _iconFor(MemorySourceKind k) => switch (k) {
   MemorySourceKind.consultations => Icons.forum_outlined,
@@ -82,10 +83,11 @@ class MemoryDetail extends StatelessWidget {
     final m = state.selectedMemorySource;
     return Column(
       children: [
-        const PanelHeader(
+        PanelHeader(
           title: 'Long-Term Memory',
           subtitle: 'Past answers added to prompts',
-          actions: [ReleaseBadge('27.3')],
+          help: memoryHelp(),
+          actions: const [ReleaseBadge('27.3')],
         ),
         Expanded(
           child: DetailBody(
@@ -112,10 +114,13 @@ class MemoryDetail extends StatelessWidget {
                       const SizedBox(height: 6),
                       Align(
                         alignment: Alignment.centerLeft,
-                        child: OutlinedButton.icon(
-                          onPressed: () => showMockSnack(context, 'Re-indexing ${m.name} (mock).'),
-                          icon: const Icon(Icons.refresh, size: 16),
-                          label: const Text('Re-index'),
+                        child: Tooltip(
+                          message: 'Read this source again and rebuild its part of the index, to pick up what changed',
+                          child: OutlinedButton.icon(
+                            onPressed: () => showMockSnack(context, 'Re-indexing ${m.name} (mock).'),
+                            icon: const Icon(Icons.refresh, size: 16),
+                            label: const Text('Re-index'),
+                          ),
                         ),
                       ),
                     ],
@@ -140,7 +145,14 @@ class MemoryDetail extends StatelessWidget {
                         subtitle: Text('${r.parameters} · ${r.vramGb} GB VRAM · released ${formatAgo(r.released)}'),
                         trailing: state.rehydratingModel == r.name
                             ? const Chip(label: Text('Scheduled tonight'))
-                            : OutlinedButton(onPressed: () => state.rehydrate(r), child: const Text('Re-hydrate')),
+                            : Tooltip(
+                                message:
+                                    'Train this new base model on your approved Refinements, overnight on cloud GPUs',
+                                child: OutlinedButton(
+                                  onPressed: () => state.rehydrate(r),
+                                  child: const Text('Re-hydrate'),
+                                ),
+                              ),
                       ),
                   ],
                 ),

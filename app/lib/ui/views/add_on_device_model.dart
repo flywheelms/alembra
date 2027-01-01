@@ -6,6 +6,7 @@ import '../../domain/models.dart';
 import '../../state/app_state.dart';
 import '../widgets/common.dart';
 import 'local_device_doctor.dart';
+import '../help/more_help.dart';
 
 /// Opens the **Add On Device Knowledge Cloud model** dialog: Recommended,
 /// Search Hugging Face, and Ollama catalog (docs/HuggingFace_Integration.md, §3).
@@ -121,6 +122,7 @@ class _AddOnDeviceModelDialogState extends State<AddOnDeviceModelDialog> {
                     ? 'No GPU · ${gpu.ramGb.round()} GB RAM'
                     : '${gpu.gpuName} · ${usableGpuMemoryGb(gpu).round()} GB',
                 actions: [
+                  addOnDeviceHelp(),
                   IconButton(
                     tooltip: 'Close',
                     icon: const Icon(Icons.close, size: 18),

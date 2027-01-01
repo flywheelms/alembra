@@ -10,6 +10,7 @@ import 'category_manager.dart';
 import 'downloads.dart';
 import 'local_device_doctor.dart';
 import '../help/core_help.dart';
+import '../help/more_help.dart';
 
 // ── Panel 2: list of LLMs ──────────────────────────────────────────────────
 
@@ -530,16 +531,22 @@ class _LoadControls extends StatelessWidget {
         if (busy)
           const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
         else if (loaded == null)
-          OutlinedButton(
-            key: const Key('load-now'),
-            onPressed: canRun ? () => state.setLoaded(model, load: true) : null,
-            child: const Text('Load now'),
+          Tooltip(
+            message: 'Load it into GPU memory now, so its next answer starts without waiting',
+            child: OutlinedButton(
+              key: const Key('load-now'),
+              onPressed: canRun ? () => state.setLoaded(model, load: true) : null,
+              child: const Text('Load now'),
+            ),
           )
         else
-          OutlinedButton(
-            key: const Key('unload-now'),
-            onPressed: canRun ? () => state.setLoaded(model, load: false) : null,
-            child: const Text('Unload now'),
+          Tooltip(
+            message: 'Free its GPU memory now; it loads again the next time it is consulted',
+            child: OutlinedButton(
+              key: const Key('unload-now'),
+              onPressed: canRun ? () => state.setLoaded(model, load: false) : null,
+              child: const Text('Unload now'),
+            ),
           ),
       ],
     );
@@ -928,13 +935,18 @@ class RosterDetail extends StatelessWidget {
           title: m.name,
           subtitle: m.llmType.label,
           actions: [
-            TextButton.icon(
-              key: const Key('test-connection'),
-              onPressed: m.health == HealthStatus.checking || state.smokeTesting.contains(m.id)
-                  ? null
-                  : () => state.testModel(m),
-              icon: const Icon(Icons.monitor_heart_outlined, size: 16),
-              label: const Text('Test connection'),
+            Tooltip(
+              message: m.llmType == LlmType.onDevice
+                  ? 'Check that it is reachable, and run a short test prompt to measure its load time, speed and GPU memory'
+                  : 'Check that Alembra can reach it through the Gateway',
+              child: TextButton.icon(
+                key: const Key('test-connection'),
+                onPressed: m.health == HealthStatus.checking || state.smokeTesting.contains(m.id)
+                    ? null
+                    : () => state.testModel(m),
+                icon: const Icon(Icons.monitor_heart_outlined, size: 16),
+                label: const Text('Test connection'),
+              ),
             ),
           ],
         ),
@@ -1019,6 +1031,7 @@ class _ModelSettingsState extends State<_ModelSettings> {
         ),
         Section(
           title: 'BYOM Governance',
+          titleAction: governanceHelp(),
           trailing: m.llmType == LlmType.frontierSaas ? const OpenQuestionBadge('Q5') : null,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1043,6 +1056,7 @@ class _ModelSettingsState extends State<_ModelSettings> {
         ),
         Section(
           title: 'Parameters',
+          titleAction: parametersHelp(),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1089,10 +1103,13 @@ class _ModelSettingsState extends State<_ModelSettings> {
                       ),
                     ),
                     if (m.contextWindowChosen)
-                      TextButton(
-                        key: const Key('use-largest-context-window'),
-                        onPressed: () => state.useLargestContextWindow(m),
-                        child: const Text('Fit the GPU'),
+                      Tooltip(
+                        message: 'Use the largest context window that fits your GPU memory',
+                        child: TextButton(
+                          key: const Key('use-largest-context-window'),
+                          onPressed: () => state.useLargestContextWindow(m),
+                          child: const Text('Fit the GPU'),
+                        ),
                       ),
                   ],
                 ),

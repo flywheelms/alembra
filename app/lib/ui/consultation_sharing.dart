@@ -15,6 +15,7 @@ import 'links.dart';
 
 import 'widgets/common.dart';
 import 'widgets/consultation_import_icon.dart';
+import 'help/more_help.dart';
 
 /// Opens Share for [c], from its row in the Consultation view's Panel 2
 /// (D99).
@@ -225,6 +226,7 @@ class _ShareConsultationDialogState extends State<ShareConsultationDialog> {
               title: 'Share a consultation',
               subtitle: 'Save it as a file to send',
               actions: [
+                sharingHelp(),
                 IconButton(
                   tooltip: 'Close',
                   icon: const Icon(Icons.close, size: 18),
@@ -688,6 +690,7 @@ class _ImportConsultationDialogState extends State<ImportConsultationDialog> {
               title: 'Import a consultation',
               subtitle: 'Open a file someone shared',
               actions: [
+                sharingHelp(),
                 IconButton(
                   tooltip: 'Close',
                   icon: const Icon(Icons.close, size: 18),

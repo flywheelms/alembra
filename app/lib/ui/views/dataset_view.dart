@@ -8,6 +8,7 @@ import '../links.dart';
 import '../widgets/common.dart';
 import '../widgets/refinement_icon.dart';
 import '../widgets/turn_files.dart';
+import '../help/more_help.dart';
 
 // ── Panel 2: datasets, one per consultation ────────────────────────────────
 
@@ -47,6 +48,7 @@ class _DatasetListState extends State<DatasetList> {
         PanelHeader(
           title: 'Dataset',
           subtitle: 'By consultation',
+          help: datasetHelp(),
           actions: [
             Tooltip(
               message: 'Save the consultations listed here as one JSONL file, to keep or share',
@@ -498,14 +500,17 @@ class _TurnData extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (pairs.isNotEmpty)
-                  TextButton.icon(
-                    key: ValueKey('approve-all-${turn.id}'),
-                    style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-                    onPressed: pairs.every((p) => p.status == PairStatus.approved)
-                        ? null
-                        : () => state.approveAllPairs(turn),
-                    icon: const Icon(Icons.done_all, size: 16),
-                    label: const Text('Approve all'),
+                  Tooltip(
+                    message: 'Approve every pair of this turn, so training can use them',
+                    child: TextButton.icon(
+                      key: ValueKey('approve-all-${turn.id}'),
+                      style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                      onPressed: pairs.every((p) => p.status == PairStatus.approved)
+                          ? null
+                          : () => state.approveAllPairs(turn),
+                      icon: const Icon(Icons.done_all, size: 16),
+                      label: const Text('Approve all'),
+                    ),
                   ),
                 HelpButton(
                   key: ValueKey('pairs-help-${turn.id}'),
@@ -646,15 +651,21 @@ class _PairRowState extends State<_PairRow> {
                 ),
               ),
             ),
-            TextButton(
-              key: ValueKey('approve-${p.id}'),
-              onPressed: p.status == PairStatus.approved ? null : () => state.setPairStatus(p, PairStatus.approved),
-              child: const Text('Approve'),
+            Tooltip(
+              message: 'Approve this pair: training can use it',
+              child: TextButton(
+                key: ValueKey('approve-${p.id}'),
+                onPressed: p.status == PairStatus.approved ? null : () => state.setPairStatus(p, PairStatus.approved),
+                child: const Text('Approve'),
+              ),
             ),
-            TextButton(
-              key: ValueKey('exclude-${p.id}'),
-              onPressed: p.status == PairStatus.excluded ? null : () => state.setPairStatus(p, PairStatus.excluded),
-              child: const Text('Exclude'),
+            Tooltip(
+              message: 'Leave this pair out of training; it stays listed, and Approve brings it back',
+              child: TextButton(
+                key: ValueKey('exclude-${p.id}'),
+                onPressed: p.status == PairStatus.excluded ? null : () => state.setPairStatus(p, PairStatus.excluded),
+                child: const Text('Exclude'),
+              ),
             ),
             IconButton(
               tooltip: 'Delete this pair',

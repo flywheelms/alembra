@@ -11,6 +11,7 @@ import '../../keymap/keymap.dart';
 import '../views/dataset_view.dart';
 import '../views/training_view.dart';
 import '../widgets/common.dart';
+import 'more_help.dart';
 
 String _key(Keymap k, AppShortcut s) => k.first(s)?.toString() ?? 'no key';
 
@@ -450,8 +451,22 @@ List<({String label, Widget Function(Keymap) dialog})> helpEntries() => [
   (label: 'Refinement', dialog: (_) => refinementHelpDialog()),
   (label: 'Model Library', dialog: (_) => modelLibraryHelpDialog()),
   (label: 'Distillation Configuration', dialog: distillationConfigurationHelpDialog),
+  (label: 'Composer', dialog: composerHelpDialog),
+  (label: 'Model Library: BYOM Governance', dialog: (_) => governanceHelpDialog()),
+  (label: "Model Library: A model's settings", dialog: (_) => parametersHelpDialog()),
+  (label: 'Long-Term Memory', dialog: (_) => memoryHelpDialog()),
+  (label: 'Sharing consultations', dialog: (_) => sharingHelpDialog()),
+  (label: 'Adding an On Device model', dialog: (_) => addOnDeviceHelpDialog()),
+  (label: 'Dataset', dialog: (_) => datasetHelpDialog()),
   (label: 'Preference Pairs', dialog: (_) => const PreferencePairsHelpDialog()),
   (label: 'Training data', dialog: (_) => const DataHelpDialog()),
   (label: 'Checkpoints', dialog: (_) => const CheckpointsHelpDialog()),
   (label: 'Eval Gate', dialog: (_) => const EvalGateHelpDialog()),
+  (label: 'Data Steward review', dialog: (_) => stewardshipHelpDialog()),
+  (label: 'Account: Firestore', dialog: (_) => firestoreHelpDialog()),
+  (label: 'Account: Google Drive', dialog: (_) => driveHelpDialog()),
+  (label: 'Account: Knowledge Clouds', dialog: (_) => knowledgeCloudsHelpDialog()),
+  (label: 'Settings: Provider API keys', dialog: (_) => apiKeysHelpDialog()),
+  (label: 'Offline Lock', dialog: (_) => offlineLockHelpDialog()),
+  (label: 'Keyboard shortcuts', dialog: shortcutsHelpDialog),
 ];

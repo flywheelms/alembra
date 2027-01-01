@@ -421,6 +421,22 @@ From the discoverability review of 31Dec2026. The rest of the review's items (he
   - **Help: Glossary:** Alembra's terms, from CoreLexicon.
   - **Help: Getting started:** the workflow in seven steps, offered once after the first sign-in (`AppConfig.gettingStartedOffered`, synced in Firestore), and on each visit to the public preview.
   - **Glossary button** in every help dialog, beside Close; the Glossary opens over the help.
+- [x] **The rest of the help** (the review's fifth step), in `ui/help/more_help.dart`, each also a `Help:` command:
+  - The composer; a model's BYOM Governance and Parameters.
+  - The Account view's Firestore, Google Drive and Knowledge Clouds.
+  - Settings: provider API keys and Offline Lock.
+  - Long-Term Memory and Data Steward review, each saying it is planned.
+  - Sharing (Share and Import), Add On Device model, Keyboard Shortcuts and the Dataset view.
+- [x] **Tooltips on labeled buttons whose effect is not obvious:**
+  - Dataset: Approve, Exclude, Approve all.
+  - Model details: Load now, Unload now, Test connection, Fit the GPU.
+  - Distillation Configuration: Reset section to default; Discard changes, with the number of sections.
+  - Long-Term Memory: Re-index, Re-hydrate.
+  - Training: the rollback. Data Steward: Approve for shared training, Reject.
+  - Consultation: Distill now.
+  - Account: Deploy to Google Cloud, Manage access in your Google Account.
+  - A downloaded model: Add to the Model Roster and Add to the Active Roster.
+  - About: the share buttons.
 
 ### C14b. RAG-only responses make no Preference Pairs *(D122)*
 
