@@ -31,6 +31,7 @@ import '../widgets/distillation_icon.dart';
 import '../widgets/refinement_icon.dart';
 import '../widgets/turn_files.dart';
 import 'add_on_device_model.dart' show showAddOnDeviceModel;
+import '../help/core_help.dart';
 
 // ── Panel 2: Consultations as a conversation tree ──────────────────
 
@@ -682,6 +683,7 @@ class ConsultationDetail extends StatelessWidget {
               onSelectionChanged: (s) => state.setLayout(s.first),
             ),
           ],
+          help: consultationHelp(state.keymap),
         ),
         Expanded(
           child: turn == null
@@ -716,7 +718,7 @@ class _NoConsultation extends StatelessWidget {
     return Column(
       key: const Key('no-consultation'),
       children: [
-        const PanelHeader(title: 'Consultation', subtitle: 'Ask your Model Roster'),
+        PanelHeader(title: 'Consultation', subtitle: 'Ask your Model Roster', help: consultationHelp(state.keymap)),
         Expanded(
           child: Center(
             child: Column(
@@ -958,6 +960,8 @@ class _SummaryBody extends StatelessWidget {
                 ),
               const Spacer(flex: 58),
               const OpenQuestionBadge('Q38', tooltip: 'When the Distillation Model runs: Q38'),
+              const SizedBox(width: 4),
+              distillationTabHelp(),
             ],
           ),
         ),
@@ -1568,6 +1572,8 @@ class _RefinementBodyState extends State<_RefinementBody> {
                 selected: {_mode},
                 onSelectionChanged: (m) => setState(() => _mode = m.single),
               ),
+              const SizedBox(width: 4),
+              refinementHelp(),
             ],
           );
         },
