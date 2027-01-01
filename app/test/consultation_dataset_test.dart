@@ -428,6 +428,34 @@ void main() {
       expect(tester.widget<ButtonStyleButton>(button).onPressed, isNull);
     });
 
+    testWidgets('a RAG-only model is listed under the pairs with a note, and has no pair (D122)', (tester) async {
+      await pumpApp(tester, size: const Size(1600, 1600));
+      final state = appStateOf(tester);
+      bool hasRagOnly(Turn t) =>
+          state.pairsOf(t).isNotEmpty &&
+          t.responses.any((r) => r.provenance?.governance == Governance.ragOnly && r.status == ResponseStatus.done);
+      final c = state.conversations.firstWhere((c) => c.turns.any(hasRagOnly));
+      final t = c.turns.firstWhere(hasRagOnly);
+      final rag = t.responses.firstWhere((r) => r.provenance?.governance == Governance.ragOnly);
+      expect(state.pairsOf(t).map((p) => p.rejectedModelId), isNot(contains(rag.modelId)));
+      state.setView(AppView.consultation);
+      state.openDatasetFor(c.id);
+      await tester.pumpAndSettle();
+      final row = find.byKey(ValueKey('unpaired-${t.id}-${rag.modelId}'));
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      final name = state.modelById(rag.modelId)!.name;
+      expect(
+        find.descendant(
+          of: row,
+          matching: find.text('$name: RAG-only, so no Preference Pair is generated from its response'),
+        ),
+        findsOneWidget,
+      );
+      final tip = tester.widget<Tooltip>(find.ancestor(of: row, matching: find.byType(Tooltip)).first);
+      expect(tip.message, startsWith('Alembra generates no Preference Pairs from RAG-only responses.'));
+    });
+
     testWidgets('a pair reads which answer it prefers, opens side by side, and ? explains pairs', (tester) async {
       await pumpApp(tester, size: const Size(1600, 1600));
       final state = appStateOf(tester);

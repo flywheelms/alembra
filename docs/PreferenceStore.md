@@ -29,7 +29,7 @@ These rules apply to every implementation:
 * **Archived means read-only.** An archived consultation can be read, but not continued, opened or pinned until it is restored. It stays captured, exportable and usable for training.
 * **The store derives Preference Pairs itself** (D47), whenever a Refinement is saved or deleted, a Distillation is recorded or a response is recorded. It uses the same rule as the client, `preferencePairsFor` in [`app/lib/domain/consultation.dart`](../app/lib/domain/consultation.dart):
   * the latest saved Refinement is the chosen side; without one, the Distilled Response of a finished, up-to-date Distillation whose model is training-eligible (D81; the turn records that model's `governance`, so a Frontier Model's Distillation never trains);
-  * every response that finished is a rejected side;
+  * every response that finished from a model that was training-eligible when it answered is a rejected side (D122): the response records that model's `governance`, so a RAG-only model's response, such as a Frontier Model's by default, is never in training data, not even as the rejected side. A response without recorded governance is treated as RAG-only. The Dataset view lists each RAG-only model under the turn's pairs with a note that no pair is generated from its response;
   * pair ids are `<turnId>~<modelId>`, so the client and the store name each pair the same way.
 * **Sample responses are never training material** (Consultation K10). A response from the review build's mock Gateway, which still serves Frontier Models, is captured with `sample: true`. Its pairs are marked `sample`. Exports leave sample responses and pairs out unless asked for.
 

@@ -5,15 +5,22 @@ library;
 import 'models.dart';
 
 /// The responses a turn's chosen side is paired against for DPO: every
-/// response that finished (D47). A failed or unfinished response never takes
-/// part. Empty when the turn has no training material ([trainingChosen]).
+/// response that finished (D47) from a model that was training-eligible when
+/// it answered (D122). A RAG-only model's response is never in training data,
+/// not even as the rejected side; nor is one whose governance was not
+/// recorded. A failed or unfinished response never takes part. Empty when the
+/// turn has no training material ([trainingChosen]).
 List<ModelResponse> refinementRejected(Turn t) {
   if (trainingChosen(t) == null) return const [];
   return [
     for (final r in t.responses)
-      if (r.status == ResponseStatus.done) r,
+      if (r.status == ResponseStatus.done && pairable(r)) r,
   ];
 }
+
+/// Whether [r] may be the rejected side of a Preference Pair: its model was
+/// training-eligible when it answered (D122).
+bool pairable(ModelResponse r) => r.provenance?.governance == Governance.trainingEligible;
 
 /// The id of the Preference Pair of [turnId] whose rejected side is
 /// [rejectedModelId]'s response. Stable, so the client and the Knowledge Cloud

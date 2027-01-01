@@ -401,6 +401,12 @@ From the discoverability review of 31Dec2026. The rest of the review's items (he
 - [x] **Test:** every `IconButton` under `lib/ui` has a tooltip; the header's ? is last and opens its dialog.
 - [ ] **A ? in every Panel 2 and Panel 3 header,** as each view's help is written; then the test requires it.
 
+### C14b. RAG-only responses make no Preference Pairs *(D122)*
+
+- [x] **The rule:** `pairable` in `domain/consultation.dart`; a response is the rejected side only when its recorded governance is training-eligible. Without recorded governance it is treated as RAG-only.
+- [x] **Dataset view:** each RAG-only model is listed under the turn's Preference Pairs with a note, and a tooltip says why; the Preference Pairs ? explains it.
+- [x] **Model Library:** the BYOM Governance helper text says what each setting means for training, and no longer speaks of winning responses.
+
 ### C15. Real-device verification
 
 - [ ] **On Linux desktop and in Chrome, signed in to the same test Google account** (never the user's own Drive), with the user's real Ollama models (read-only use) and a temporary Local Model Gateway data directory:

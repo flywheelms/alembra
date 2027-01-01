@@ -21,6 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'app_state_test.dart' show loadedState, waitForStreams;
 import 'workbench_test.dart' show appStateOf, pumpApp;
+import 'eligible.dart';
 
 (String, List<int>) textFile(String name, String text) => (name, utf8.encode(text));
 
@@ -192,6 +193,7 @@ void main() {
         files: [TurnFile(name: 'dot.png', kind: TurnFileKind.image, image: base64Encode(png), mimeType: 'image/png')],
         responses: [
           ModelResponse(modelId: 'm1', blindLabel: 'A')
+            ..provenance = eligible()
             ..text = 'A square'
             ..status = ResponseStatus.done,
         ],
@@ -283,6 +285,7 @@ void main() {
         files: const [TurnFile(name: 'a.txt', text: 'Alpha')],
         responses: [
           ModelResponse(modelId: 'm1', blindLabel: 'A')
+            ..provenance = eligible()
             ..text = 'Something else'
             ..status = ResponseStatus.done,
         ],

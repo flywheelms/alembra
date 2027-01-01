@@ -6,8 +6,11 @@ import 'package:alembra/state/app_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'test_helpers.dart';
+import 'eligible.dart';
+import 'package:alembra/domain/consultation.dart';
 
-ModelResponse waiting(String modelId, String label) => ModelResponse(modelId: modelId, blindLabel: label);
+ModelResponse waiting(String modelId, String label) =>
+    ModelResponse(modelId: modelId, blindLabel: label)..provenance = eligible(modelId);
 
 Future<List<String>> idsIn(KnowledgeCloudService s, ConsultationTab tab) async => [
   for (final h in (await s.listConsultations(tab: tab)).items) h.id,
@@ -291,7 +294,7 @@ void main() {
       // The store derived the same pairs as the app.
       final storePairs = (await store.listPairs()).where((p) => p.turnId == t.id).map((p) => p.id).toSet();
       expect(storePairs, state.pairs.where((p) => p.turnId == t.id).map((p) => p.id).toSet());
-      expect(storePairs, hasLength(t.responses.length));
+      expect(storePairs, hasLength(t.responses.where(pairable).length));
 
       // A restart reads it back from the Knowledge Cloud.
       final again = AppState(state.services);

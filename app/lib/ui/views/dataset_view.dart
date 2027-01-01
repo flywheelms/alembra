@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../delete_turn.dart';
+import '../../domain/consultation.dart';
 import '../../domain/models.dart';
 import '../../state/app_state.dart';
 import '../links.dart';
@@ -427,6 +428,14 @@ class _TurnData extends StatelessWidget {
     final distilled = turn.summary.trim().isEmpty ? '' : TurnDistillationParts.parse(turn.summary).distilledResponse;
     final refinement = turn.refinement;
     final pairs = state.pairsOf(turn);
+    // Finished responses that are never paired (D122): listed, so the turn
+    // shows every model and why some have no pair.
+    final unpaired = trainingChosen(turn) == null
+        ? const <ModelResponse>[]
+        : [
+            for (final r in turn.responses)
+              if (r.status == ResponseStatus.done && !pairable(r)) r,
+          ];
     Widget block(String title, Widget child, {Widget? icon, Widget? action}) => Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Column(
@@ -503,14 +512,63 @@ class _TurnData extends StatelessWidget {
                 ),
               ],
             ),
-            pairs.isEmpty
+            pairs.isEmpty && unpaired.isEmpty
                 ? Text(
                     'None: pairs come from a saved Refinement, or else a Distillation by a training-eligible model.',
                     style: muted,
                   )
-                : Column(children: [for (final p in pairs) _PairRow(pair: p)]),
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final p in pairs) _PairRow(pair: p),
+                      for (final r in unpaired) _UnpairedRow(turn: turn, response: r),
+                    ],
+                  ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A finished response that has no Preference Pair, because its model was
+/// RAG-only when it answered (D122), or its governance was not recorded.
+class _UnpairedRow extends StatelessWidget {
+  const _UnpairedRow({required this.turn, required this.response});
+
+  final Turn turn;
+  final ModelResponse response;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final r = response;
+    final model = state.modelById(r.modelId)?.name ?? r.provenance?.modelName ?? r.modelId;
+    final recorded = r.provenance != null;
+    return Tooltip(
+      message: recorded
+          ? 'Alembra generates no Preference Pairs from RAG-only responses. '
+                'A model\'s BYOM Governance, in the Model Library, decides it for the responses it gives from then on.'
+          : 'This response\'s governance was not recorded, so it is treated as RAG-only.',
+      child: Padding(
+        key: ValueKey('unpaired-${turn.id}-${r.modelId}'),
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: [
+            Icon(Icons.block, size: 16, color: theme.colorScheme.onSurfaceVariant),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                recorded
+                    ? '$model: RAG-only, so no Preference Pair is generated from its response'
+                    : '$model: governance not recorded, so no Preference Pair is generated from its response',
+                style: muted,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -638,11 +696,15 @@ class PreferencePairsHelpDialog extends StatelessWidget {
     ),
     (
       'Where the pairs come from',
-      'When you save a Refinement, Alembra pairs it against every Roster model\'s response that finished: '
+      'When you save a Refinement, Alembra pairs it against every training-eligible Roster model\'s response that finished: '
           'one pair per response, each with this turn\'s prompt, your Refinement as the preferred answer and that '
           'model\'s response as the rejected one. Three Roster models give three pairs. Each response falls '
           'short of your Refinement in its own way, so each pair teaches something different. Without a saved '
-          'Refinement, the Distillation is the preferred answer instead, if a training-eligible model wrote it.',
+          'Refinement, the Distillation is the preferred answer instead, if a training-eligible model wrote it.\n\n'
+          'Alembra generates no pairs from RAG-only responses: a RAG-only model, such as a Frontier Model by default, '
+          'is listed under the turn\'s pairs with that note, and its response is never in training data, not even '
+          'as the rejected answer. A model\'s BYOM Governance, in the Model Library, decides it for the responses it '
+          'gives from then on.',
     ),
     (
       'Reading a row',

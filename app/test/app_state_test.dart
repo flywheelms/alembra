@@ -3,6 +3,7 @@ import 'package:alembra/state/app_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'test_helpers.dart';
+import 'package:alembra/domain/consultation.dart';
 
 Future<AppState> loadedState() async {
   final state = AppState(fastServices());
@@ -125,13 +126,17 @@ void main() {
     expect(state.activeResponseIndex, n - 1);
   });
 
-  test('only a saved Refinement is training material, paired against every finished response', () async {
+  test('only a saved Refinement is training material, paired against every training-eligible response', () async {
     final state = await loadedState();
     state.newConversation();
     state.sendPrompt('Explain it');
     await waitForStreams(state);
     final turn = state.selectedTurn!;
-    final n = turn.responses.length;
+    // Only training-eligible models' responses are paired (D122); the
+    // default roster has RAG-only Frontier Models too.
+    final paired = turn.responses.where(pairable).map((r) => r.modelId).toSet();
+    final n = paired.length;
+    expect(n, inInclusiveRange(1, turn.responses.length - 1));
     List<PreferencePair> turnPairs() => state.pairs.where((p) => p.turnId == turn.id).toList();
 
     // Nothing is training material until a Refinement is saved.
@@ -147,7 +152,7 @@ void main() {
     // The Refinement is the chosen side against every finished response.
     expect(turnPairs(), hasLength(n));
     expect(turnPairs().every((p) => p.chosen == 'My own answer.'), isTrue);
-    expect(turnPairs().map((p) => p.rejectedModelId).toSet(), turn.responses.map((r) => r.modelId).toSet());
+    expect(turnPairs().map((p) => p.rejectedModelId).toSet(), paired);
 
     // Saving again replaces the pairs; discarding removes them.
     expect(state.saveRefinement('${turn.responses[0].text} Refined.'), isNull);

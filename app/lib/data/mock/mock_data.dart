@@ -257,7 +257,9 @@ final _refinements = <String, String>{
 };
 
 List<Conversation> mockConversations() {
+  final roster = {for (final m in mockRoster()) m.id: m};
   ModelResponse done(String modelId, String label) => ModelResponse(modelId: modelId, blindLabel: label)
+    ..provenance = ResponseProvenance.of(roster[modelId]!)
     ..text = _responses[modelId]!
     ..status = ResponseStatus.done
     ..tokens = _responses[modelId]!.split(' ').length

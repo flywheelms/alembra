@@ -18,6 +18,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'test_helpers.dart';
+import 'package:alembra/domain/consultation.dart';
 
 Future<void> pumpApp(WidgetTester tester, {Size size = const Size(1600, 1000)}) async {
   tester.view.physicalSize = size;
@@ -459,7 +460,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('save-refinement')));
     await tester.pumpAndSettle();
     expect(turn.refinement!.text, 'My own, better answer.');
-    expect(state.pairs.where((p) => p.turnId == turn.id), hasLength(turn.responses.length));
+    expect(state.pairs.where((p) => p.turnId == turn.id), hasLength(turn.responses.where(pairable).length));
     expect(find.textContaining('Saved: training material'), findsOneWidget);
   });
 
