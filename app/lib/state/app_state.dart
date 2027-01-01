@@ -984,6 +984,13 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Getting started is offered once, after the first sign-in; the setting
+  /// follows the user, so no other device offers it again.
+  bool get offerGettingStarted => account != null && !config.gettingStartedOffered;
+
+  /// Records that Getting started was offered.
+  Future<void> gettingStartedOffered() => saveConfig(config.copy()..gettingStartedOffered = true);
+
   Future<void> saveConfig(AppConfig next) async {
     final urlChanged = next.localModelGatewayUrl != config.localModelGatewayUrl;
     config = next;

@@ -1,7 +1,16 @@
+import 'package:alembra/app.dart';
+import 'package:alembra/data/firestore_schema.dart';
+import 'package:alembra/data/mock/mock_firestore.dart';
+import 'package:alembra/domain/models.dart';
+import 'package:alembra/keymap/keymap.dart';
+import 'package:alembra/ui/help/core_help.dart';
+import 'package:alembra/ui/widgets/common.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'workbench_test.dart' show openView, pumpApp;
+import 'test_helpers.dart';
+import 'workbench_test.dart' show appStateOf, openView, pumpApp;
 
 /// The core workflow's help dialogs (Discoverability review, F.3): each ?
 /// opens its dialog, which Close dismisses.
@@ -47,5 +56,79 @@ void main() {
       scrollable: find.descendant(of: find.byType(Dialog), matching: find.byType(Scrollable)).first,
     );
     await openAndClose(tester, 'blind-mode-help', 'How Blind Mode works');
+  });
+
+  Future<void> runCommand(WidgetTester tester, String command) async {
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyP);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('palette-input')), command);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('every help dialog is a Help: command in the command palette', (tester) async {
+    await pumpApp(tester);
+    final keymap = Keymap();
+    for (final h in helpEntries()) {
+      await runCommand(tester, 'Help: ${h.label}');
+      final title = tester.widget<HelpTopicsDialog>(find.byType(HelpTopicsDialog)).title;
+      // The dialog run by the command, not another whose name contains it.
+      final expected = h.dialog(keymap);
+      final want = expected is HelpTopicsDialog ? expected.title : null;
+      if (want != null) expect(title, want, reason: h.label);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      expect(find.byType(HelpTopicsDialog), findsNothing);
+    }
+  });
+
+  testWidgets('the Glossary defines the terms the app uses', (tester) async {
+    await pumpApp(tester);
+    await runCommand(tester, 'Help: Glossary');
+    for (final term in ['Active Roster', 'Distilled Response', 'Model Library', 'Preference Pair', 'Refinement']) {
+      expect(
+        find.descendant(of: find.byType(HelpTopicsDialog), matching: find.text(term)),
+        findsOneWidget,
+        reason: term,
+      );
+    }
+  });
+
+  group('Getting started', () {
+    Future<MockFirestore> firstSignIn(WidgetTester tester, {MockFirestore? db}) async {
+      final firestore =
+          db ??
+          MockFirestore({...sampleFirestoreDocuments(), FirestorePaths.settings(mockUid): appConfigToDoc(AppConfig())});
+      tester.view.physicalSize = const Size(1600, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(AlembraApp(services: fastServices(firestore: firestore)));
+      await tester.pumpAndSettle();
+      return firestore;
+    }
+
+    testWidgets('is offered once after the first sign-in, and not again', (tester) async {
+      final db = await firstSignIn(tester);
+      expect(find.byKey(const Key('getting-started-dialog')), findsOneWidget);
+      expect(appStateOf(tester).config.gettingStartedOffered, isTrue);
+      await tester.tap(find.byKey(const Key('getting-started-close')));
+      await tester.pumpAndSettle();
+
+      // The next time the app opens, with the setting saved.
+      await tester.pumpWidget(const SizedBox());
+      await firstSignIn(tester, db: db);
+      expect(find.byKey(const Key('getting-started-dialog')), findsNothing);
+    });
+
+    testWidgets('is not offered to a user who has seen it', (tester) async {
+      await pumpApp(tester);
+      expect(find.byKey(const Key('getting-started-dialog')), findsNothing);
+      await runCommand(tester, 'Help: Getting started');
+      expect(find.byKey(const Key('getting-started-dialog')), findsOneWidget);
+    });
   });
 }

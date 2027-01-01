@@ -8,6 +8,7 @@ import '../data/firestore/config_sync.dart';
 import '../state/app_state.dart';
 import 'activity_bar.dart';
 import 'command_palette.dart';
+import 'help/core_help.dart';
 import 'keyboard_shortcuts.dart';
 import 'settings_dialog.dart';
 import 'sign_in_screen.dart';
@@ -71,6 +72,10 @@ class _WorkbenchState extends State<Workbench> {
       if (!mounted) return;
       final state = context.getInheritedWidgetOfExactType<AppScope>()?.notifier;
       if (state != null && state.sidePanelVisible) _focusSideScope();
+      if (state != null && state.offerGettingStarted) {
+        unawaited(state.gettingStartedOffered());
+        unawaited(showDialog<void>(context: context, builder: (_) => gettingStartedDialog(state.keymap)));
+      }
     });
   }
 

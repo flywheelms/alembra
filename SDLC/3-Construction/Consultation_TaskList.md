@@ -417,6 +417,9 @@ From the discoverability review of 31Dec2026. The rest of the review's items (he
   - *How the Refinement works:* the ? at the right of the Refinement toolbar.
   - *How Blind Mode works:* beside the Blind Mode default in Settings, and in the status bar's Blind Mode dialog.
   - *How the Model Library works* and *How the Distillation Configuration works:* the ? in each view's header.
+- [x] **Help in the command palette** (the review's fourth step): a `Help: <topic>` command for every help dialog, from `helpEntries()` in `ui/help/core_help.dart`.
+  - **Help: Glossary:** Alembra's terms, from CoreLexicon.
+  - **Help: Getting started:** the workflow in seven steps, offered once after the first sign-in (`AppConfig.gettingStartedOffered`, synced in Firestore).
 
 ### C14b. RAG-only responses make no Preference Pairs *(D122)*
 
