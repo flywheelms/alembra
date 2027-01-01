@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'test_helpers.dart';
 import 'workbench_test.dart' show pumpApp;
+import 'package:alembra/domain/consultation.dart';
 
 /// Loads the app state and waits for the startup connection checks.
 Future<AppState> checkedState() async {
@@ -109,8 +110,8 @@ void main() {
       turn.responses[1].status = ResponseStatus.error;
       expect(state.saveRefinement('${turn.responses[0].text} (edited)'), isNull);
       final pairs = state.pairs.where((p) => p.turnId == turn.id);
-      // Every response but the failed one.
-      expect(pairs, hasLength(turn.responses.length - 1));
+      // Every training-eligible response but the failed one (D122).
+      expect(pairs, hasLength(turn.responses.where((r) => r.status == ResponseStatus.done && pairable(r)).length));
       expect(pairs.map((p) => p.rejectedModelId), isNot(contains(turn.responses[1].modelId)));
     });
   });

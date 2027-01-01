@@ -1,9 +1,11 @@
 import 'package:alembra/domain/consultation.dart';
 import 'package:alembra/domain/models.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'eligible.dart';
 
 ModelResponse answer(String modelId, String text, {ResponseStatus status = ResponseStatus.done}) =>
     ModelResponse(modelId: modelId, blindLabel: modelId.toUpperCase())
+      ..provenance = eligible(modelId)
       ..text = text
       ..status = status;
 
@@ -23,6 +25,24 @@ void main() {
       expect(pairs.map((p) => p.rejected), ['A1', 'C1']);
       // The same turn always gives the same pairs.
       expect(preferencePairsFor(t).map((p) => p.id), pairs.map((p) => p.id));
+    });
+
+    test('a RAG-only response, or one without recorded governance, is never paired (D122)', () {
+      final rag = answer('r', 'R1')
+        ..provenance = const ResponseProvenance(
+          modelName: 'Frontier',
+          provider: 'test',
+          llmType: LlmType.frontierSaas,
+          governance: Governance.ragOnly,
+          temperature: 0.7,
+          contextWindow: 8192,
+        );
+      final unknown = answer('u', 'U1')..provenance = null;
+      final t = turn('t1', 'Q', [answer('a', 'A1'), rag, unknown])
+        ..addRefinementVersion('Mine', savedAt: DateTime(2026, 12, 23));
+      expect(preferencePairsFor(t).map((p) => p.rejectedModelId), ['a']);
+      expect(pairable(rag), isFalse);
+      expect(pairable(unknown), isFalse);
     });
 
     test('a pair on a sample response is marked sample', () {

@@ -1030,8 +1030,10 @@ class _ModelSettingsState extends State<_ModelSettings> {
               const SizedBox(height: 6),
               Text(
                 m.governance == Governance.trainingEligible
-                    ? 'Winning responses from this model may be used to train your models.'
-                    : 'Responses are archived for Long-Term Memory only and never used for weight training.',
+                    ? 'Its responses may be used in Preference Pairs, as the answer your Refinement is preferred over, '
+                          'and a Distillation it writes may train your Knowledge Clouds when you don\'t refine the turn.'
+                    : 'Nothing from this model trains your Knowledge Clouds: no Preference Pairs from its responses, and '
+                          'its Distillations are never training material. Its responses are kept for Long-Term Memory.',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               if (m.llmType == LlmType.onDevice) ...[const SizedBox(height: 10), _LicenseReminder(model: m)],

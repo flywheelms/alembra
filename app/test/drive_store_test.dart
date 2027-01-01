@@ -22,6 +22,7 @@ import 'package:sembast/sembast_memory.dart';
 
 import 'fake_drive.dart';
 import 'google_drive_test.dart' show TokenAuth;
+import 'eligible.dart';
 
 /// The time every device's clock reads, plus its own skew. Each reading
 /// moves it on a millisecond, so records are never stamped alike by accident.
@@ -71,6 +72,7 @@ class Device {
 }
 
 ModelResponse done(String model, String text) => ModelResponse(modelId: model, blindLabel: model.toUpperCase())
+  ..provenance = eligible(model)
   ..text = text
   ..status = ResponseStatus.done;
 
