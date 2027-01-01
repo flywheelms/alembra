@@ -270,6 +270,9 @@ class _InitialSetupScreenState extends State<InitialSetupScreen> {
               obscureText: true,
               decoration: InputDecoration(
                 labelText: 'Client secret',
+                helperText:
+                    'From the client you just created. Alembra keeps it only in this device\'s credential store.',
+                helperMaxLines: 2,
                 errorMaxLines: 3,
                 errorText: _secretError,
                 border: const OutlineInputBorder(),

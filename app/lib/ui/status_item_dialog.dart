@@ -319,6 +319,7 @@ class StatusItemDialog extends StatelessWidget {
       key: const Key('blind-mode-default'),
       contentPadding: EdgeInsets.zero,
       title: const Text('On for every new consultation'),
+      subtitle: const Text('New consultations start with model names hidden. Change it here or in Settings.'),
       value: state.config.blindModeDefault,
       onChanged: (v) => state.saveConfig(state.config.copy()..blindModeDefault = v),
     ),

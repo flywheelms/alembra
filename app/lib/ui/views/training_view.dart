@@ -796,12 +796,15 @@ class _CustomRecurrenceDialogState extends State<CustomRecurrenceDialog> {
                 const SizedBox(width: 12),
                 SizedBox(
                   width: 56,
-                  child: TextField(
-                    key: const Key('custom-interval'),
-                    controller: _interval,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
-                    onChanged: (v) => setState(() => r = r.copyWith(interval: (int.tryParse(v) ?? 1).clamp(1, 999))),
+                  child: Tooltip(
+                    message: 'How many days, weeks, months or years apart: 1 to 999',
+                    child: TextField(
+                      key: const Key('custom-interval'),
+                      controller: _interval,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
+                      onChanged: (v) => setState(() => r = r.copyWith(interval: (int.tryParse(v) ?? 1).clamp(1, 999))),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -914,14 +917,17 @@ class _CustomRecurrenceDialogState extends State<CustomRecurrenceDialog> {
                         const SizedBox(width: 72, child: Text('After')),
                         SizedBox(
                           width: 56,
-                          child: TextField(
-                            key: const Key('custom-count'),
-                            controller: _count,
-                            enabled: r.end == RepeatEnd.afterCount,
-                            keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
-                            onChanged: (v) =>
-                                setState(() => r = r.copyWith(count: (int.tryParse(v) ?? 1).clamp(1, 999))),
+                          child: Tooltip(
+                            message: 'How many training runs, then the schedule stops: 1 to 999',
+                            child: TextField(
+                              key: const Key('custom-count'),
+                              controller: _count,
+                              enabled: r.end == RepeatEnd.afterCount,
+                              keyboardType: TextInputType.number,
+                              decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
+                              onChanged: (v) =>
+                                  setState(() => r = r.copyWith(count: (int.tryParse(v) ?? 1).clamp(1, 999))),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 8),

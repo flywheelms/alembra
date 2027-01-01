@@ -244,6 +244,9 @@ class _SettingsDialogState extends State<SettingsDialog> {
                           key: const Key('blind-mode-default'),
                           contentPadding: EdgeInsets.zero,
                           title: const Text('Start new consultations in Blind Mode'),
+                          subtitle: const Text(
+                            'Model names stay hidden until you reveal them, so you judge answers on their merits.',
+                          ),
                           value: _draft.blindModeDefault,
                           onChanged: (v) => setState(() => _draft.blindModeDefault = v),
                         ),

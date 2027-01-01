@@ -256,6 +256,8 @@ class _AddFrontierModelState extends State<_AddFrontierModel> {
           decoration: const InputDecoration(
             labelText: 'Model name',
             hintText: 'As your provider names it',
+            helperText: "The model ID from your provider's API documentation, such as gpt-5 or claude-opus-5-5.",
+            helperMaxLines: 2,
             border: OutlineInputBorder(),
           ),
           onSubmitted: (_) => _add(),

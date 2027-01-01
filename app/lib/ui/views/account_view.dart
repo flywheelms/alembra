@@ -327,6 +327,8 @@ class _FirestoreSectionState extends State<_FirestoreSection> {
                   decoration: InputDecoration(
                     labelText: 'Google Cloud project ID',
                     hintText: 'alembra-12345',
+                    helperText: "Your project's ID, not its name, as the Google Cloud console shows it.",
+                    helperMaxLines: 2,
                     errorText: _error,
                     errorMaxLines: 3,
                     isDense: true,

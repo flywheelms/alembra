@@ -51,7 +51,16 @@ class MemorySourceList extends StatelessWidget {
                   leading: Icon(_iconFor(m.kind), size: 18),
                   title: Text(m.name),
                   subtitle: Text('${m.items} items · indexed ${formatAgo(m.lastIndexed)}'),
-                  trailing: Switch(value: m.enabled, onChanged: (_) => state.toggleMemorySource(m)),
+                  trailing: Tooltip(
+                    message: m.enabled
+                        ? 'Included in Long-Term Memory retrieval. Turn off to leave it out.'
+                        : 'Left out of Long-Term Memory retrieval. Turn on to include it.',
+                    child: Switch(
+                      key: Key('memory-source-switch-${m.id}'),
+                      value: m.enabled,
+                      onChanged: (_) => state.toggleMemorySource(m),
+                    ),
+                  ),
                   onTap: () => state.selectMemorySource(m.id),
                 ),
             ],
