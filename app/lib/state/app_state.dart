@@ -984,23 +984,24 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Getting started is offered once, after the first sign-in; the setting
-  /// follows the user, so no other device offers it again. The public
-  /// preview, where newcomers arrive without signing in, offers it on each
-  /// visit.
+  /// Getting started is offered each time Alembra opens, until Don't show
+  /// this again is chosen; the choice follows the user to every device. The
+  /// public preview, where newcomers arrive without signing in and nothing is
+  /// saved, offers it on each visit.
   bool get offerGettingStarted =>
-      services.publicPreview ? !_previewOfferedGettingStarted : account != null && !config.gettingStartedOffered;
-  bool _previewOfferedGettingStarted = false;
+      !_gettingStartedOfferedThisSession &&
+      (services.publicPreview || (account != null && !config.gettingStartedDismissed));
+  bool _gettingStartedOfferedThisSession = false;
 
-  /// Records that Getting started was offered: for this visit in the public
-  /// preview, for good otherwise.
-  Future<void> gettingStartedOffered() async {
-    if (services.publicPreview) {
-      _previewOfferedGettingStarted = true;
-      return;
-    }
-    await saveConfig(config.copy()..gettingStartedOffered = true);
-  }
+  /// Don't show this again can be chosen only where it is saved.
+  bool get canDismissGettingStarted => !services.publicPreview && account != null;
+
+  /// Records that Getting started was offered since Alembra opened.
+  void gettingStartedOffered() => _gettingStartedOfferedThisSession = true;
+
+  /// Don't show this again: Getting started is no longer offered when Alembra
+  /// opens, on any device.
+  Future<void> dismissGettingStarted() => saveConfig(config.copy()..gettingStartedDismissed = true);
 
   Future<void> saveConfig(AppConfig next) async {
     final urlChanged = next.localModelGatewayUrl != config.localModelGatewayUrl;

@@ -144,7 +144,7 @@ Map<String, Object?> appConfigToDoc(AppConfig c) => {
   'distillationModelId': c.distillationModelId,
   'skipTrashOnDelete': c.skipTrashOnDelete,
   'wipeLocalCopyOnSignOut': c.wipeLocalCopyOnSignOut,
-  'gettingStartedOffered': c.gettingStartedOffered,
+  'gettingStartedDismissed': c.gettingStartedDismissed,
   'distillation': c.distillation.toJson(),
 };
 
@@ -171,7 +171,7 @@ AppConfig appConfigFromDoc(Map<String, Object?> d) => AppConfig(
   skipTrashOnDelete: d['skipTrashOnDelete'] as bool? ?? false,
   // Missing in documents written before D74.
   wipeLocalCopyOnSignOut: d['wipeLocalCopyOnSignOut'] as bool? ?? false,
-  // Missing until Getting started was first offered.
-  gettingStartedOffered: d['gettingStartedOffered'] as bool? ?? false,
+  // Missing until Don't show this again is chosen in Getting started.
+  gettingStartedDismissed: d['gettingStartedDismissed'] as bool? ?? false,
   distillation: DistillationConfiguration.fromJson(d['distillation'] as Map?),
 );

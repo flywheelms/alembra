@@ -139,11 +139,20 @@ class HelpButton extends StatelessWidget {
 
 /// A thorough explanation, topic by topic, with Close.
 class HelpTopicsDialog extends StatelessWidget {
-  const HelpTopicsDialog({super.key, required this.title, required this.topics, required this.closeKey});
+  const HelpTopicsDialog({
+    super.key,
+    required this.title,
+    required this.topics,
+    required this.closeKey,
+    this.leadingActions = const [],
+  });
 
   final String title;
   final List<(String, String)> topics;
   final Key closeKey;
+
+  /// Actions before the Glossary and Close, such as Don't show this again.
+  final List<Widget> leadingActions;
 
   @override
   Widget build(BuildContext context) {
@@ -168,6 +177,7 @@ class HelpTopicsDialog extends StatelessWidget {
         ),
       ),
       actions: [
+        ...leadingActions,
         // Every help dialog links to the Glossary, which opens over it, so
         // Close goes back to the help.
         if (key != const Key('glossary-dialog'))

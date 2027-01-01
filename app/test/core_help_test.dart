@@ -117,17 +117,32 @@ void main() {
       return firestore;
     }
 
-    testWidgets('is offered once after the first sign-in, and not again', (tester) async {
+    testWidgets("is offered each time Alembra opens, until Don't show this again", (tester) async {
       final db = await firstSignIn(tester);
       expect(find.byKey(const Key('getting-started-dialog')), findsOneWidget);
-      expect(appStateOf(tester).config.gettingStartedOffered, isTrue);
       await tester.tap(find.byKey(const Key('getting-started-close')));
       await tester.pumpAndSettle();
+      expect(appStateOf(tester).config.gettingStartedDismissed, isFalse);
 
-      // The next time the app opens, with the setting saved.
+      // Close is not Don't show this again: the next time Alembra opens, it is offered again.
+      await tester.pumpWidget(const SizedBox());
+      await firstSignIn(tester, db: db);
+      expect(find.byKey(const Key('getting-started-dialog')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('getting-started-dont-show')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('getting-started-dialog')), findsNothing);
+      expect(appStateOf(tester).config.gettingStartedDismissed, isTrue);
+
       await tester.pumpWidget(const SizedBox());
       await firstSignIn(tester, db: db);
       expect(find.byKey(const Key('getting-started-dialog')), findsNothing);
+    });
+
+    testWidgets("opened from the palette, it has no Don't show this again", (tester) async {
+      await pumpApp(tester);
+      await runCommand(tester, 'Help: Getting started');
+      expect(find.byKey(const Key('getting-started-dialog')), findsOneWidget);
+      expect(find.byKey(const Key('getting-started-dont-show')), findsNothing);
     });
 
     testWidgets('is not offered to a user who has seen it', (tester) async {
@@ -147,6 +162,8 @@ void main() {
       await tester.pumpWidget(AlembraApp(services: fastServices(publicPreview: true)));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('getting-started-dialog')), findsOneWidget, reason: 'visit ${visit + 1}');
+      // Nothing is saved in the preview, so there is no Don't show this again.
+      expect(find.byKey(const Key('getting-started-dont-show')), findsNothing);
       await tester.tap(find.byKey(const Key('getting-started-close')));
       await tester.pumpAndSettle();
     }
@@ -191,5 +208,18 @@ void main() {
     appStateOf(tester).setView(AppView.memory);
     await tester.pumpAndSettle();
     await openAndClose(tester, 'memory-help', 'How Long-Term Memory works');
+  });
+
+  testWidgets('About Alembra has a Getting started tab', (tester) async {
+    await pumpApp(tester);
+    await runCommand(tester, 'Help: About Alembra');
+    expect(find.byKey(const Key('about-dialog')), findsOneWidget);
+    expect(find.byKey(const Key('about-category')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('about-tab-getting-started')));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: find.byKey(const Key('about-getting-started')), matching: find.text('1. Choose your models')),
+      findsOneWidget,
+    );
   });
 }

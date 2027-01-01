@@ -73,8 +73,16 @@ class _WorkbenchState extends State<Workbench> {
       final state = context.getInheritedWidgetOfExactType<AppScope>()?.notifier;
       if (state != null && state.sidePanelVisible) _focusSideScope();
       if (state != null && state.offerGettingStarted) {
-        unawaited(state.gettingStartedOffered());
-        unawaited(showDialog<void>(context: context, builder: (_) => gettingStartedDialog(state.keymap)));
+        state.gettingStartedOffered();
+        unawaited(
+          showDialog<void>(
+            context: context,
+            builder: (_) => gettingStartedDialog(
+              state.keymap,
+              onDontShowAgain: state.canDismissGettingStarted ? () => unawaited(state.dismissGettingStarted()) : null,
+            ),
+          ),
+        );
       }
     });
   }

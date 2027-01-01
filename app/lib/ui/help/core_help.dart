@@ -393,57 +393,75 @@ HelpTopicsDialog glossaryDialog() => const HelpTopicsDialog(
 
 /// The workflow in seven steps, offered once after the first sign-in and
 /// always in the command palette's Help: Getting started.
-HelpTopicsDialog gettingStartedDialog(Keymap k) => HelpTopicsDialog(
+List<(String, String)> gettingStartedTopics(Keymap k) => [
+  (
+    '1. Choose your models',
+    'In the Model Library, add Frontier Models with your provider keys, install open-weight models from Hugging '
+        'Face in your Knowledge Cloud, or download On Device models. Check the ones you want at hand in the Roster '
+        'column; they appear as chips above the composer.',
+  ),
+  (
+    '2. Consult',
+    'Select the chips of the models to ask, type a prompt and press ${_key(k, AppShortcut.sendPrompt)}. Every '
+        'selected model answers.',
+  ),
+  (
+    '3. Compare',
+    'Read the responses under Models, in tabs or side by side. Turn on Blind Mode to judge them without their '
+        'names.',
+  ),
+  (
+    '4. Read the Distillation',
+    'The Distillation Model compares the responses and writes a Distilled Response, in the Distillation tab.',
+  ),
+  (
+    '5. Refine',
+    'In the Refinement tab, write your own answer, refined with your own knowledge and judgment; review and '
+        'integrate elements from the model responses or start entirely from scratch. Then Save Refinement.',
+  ),
+  (
+    '6. Review the Dataset',
+    'The Dataset view shows the Preference Pairs your turns made. Approve the ones to train on, and tag '
+        'consultations to group them.',
+  ),
+  (
+    '7. Train',
+    "In a Knowledge Cloud model's details in the Model Library, set its training to Continuous or Periodic; its "
+        'Training Pipeline then trains it on approved pairs. As it learns from your Refinements, its answers start '
+        'closer to what you would write.',
+  ),
+  (
+    'Help is always at hand',
+    'Each ? opens help for what is beside it. The command palette (${_key(k, AppShortcut.commandPalette)}) lists '
+        'every help topic under Help:, this one and the Glossary included.',
+  ),
+];
+
+/// Getting started as a dialog. Offered when Alembra opens, it has Don't
+/// show this again ([onDontShowAgain]).
+HelpTopicsDialog gettingStartedDialog(Keymap k, {VoidCallback? onDontShowAgain}) => HelpTopicsDialog(
   key: const Key('getting-started-dialog'),
   title: 'Getting started with Alembra',
   closeKey: const Key('getting-started-close'),
-  topics: [
-    (
-      '1. Choose your models',
-      'In the Model Library, add Frontier Models with your provider keys, or download On Device models. Check the '
-          'ones you want at hand in the Roster column; they appear as chips above the composer.',
-    ),
-    (
-      '2. Consult',
-      'Select the chips of the models to ask, type a prompt and press ${_key(k, AppShortcut.sendPrompt)}. Every '
-          'selected model answers.',
-    ),
-    (
-      '3. Compare',
-      'Read the responses under Models, in tabs or side by side. Turn on Blind Mode to judge them without their '
-          'names.',
-    ),
-    (
-      '4. Read the Distillation',
-      'The Distillation Model compares the responses and writes a Distilled Response, in the Distillation tab.',
-    ),
-    (
-      '5. Refine',
-      'In the Refinement tab, write your own answer, refined with your own knowledge and judgment; copy in the '
-          'Distillation to start from it if you like. Save Refinement.',
-    ),
-    (
-      '6. Review the Dataset',
-      'The Dataset view shows the Preference Pairs your turns made. Approve the ones to train on, and tag '
-          'consultations to group them.',
-    ),
-    (
-      '7. Train',
-      "In a Knowledge Cloud model's details in the Model Library, set its training to Continuous or Periodic; its "
-          'Training Pipeline then trains it on approved pairs. As it learns from your Refinements, its answers start '
-          'closer to what you would write.',
-    ),
-    (
-      'Help is always at hand',
-      'Each ? opens help for what is beside it. The command palette (${_key(k, AppShortcut.commandPalette)}) lists '
-          'every help topic under Help:, this one and the Glossary included.',
-    ),
+  topics: gettingStartedTopics(k),
+  leadingActions: [
+    if (onDontShowAgain != null)
+      Builder(
+        builder: (context) => TextButton(
+          key: const Key('getting-started-dont-show'),
+          onPressed: () {
+            onDontShowAgain();
+            Navigator.pop(context);
+          },
+          child: const Text("Don't show this again"),
+        ),
+      ),
   ],
 );
 
 /// Every help dialog, for the command palette's Help: commands.
 List<({String label, Widget Function(Keymap) dialog})> helpEntries() => [
-  (label: 'Getting started', dialog: gettingStartedDialog),
+  (label: 'Getting started', dialog: (k) => gettingStartedDialog(k)),
   (label: 'Glossary', dialog: (_) => glossaryDialog()),
   (label: 'Consultation', dialog: consultationHelpDialog),
   (label: 'Blind Mode', dialog: (_) => blindModeHelpDialog()),
