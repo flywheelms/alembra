@@ -87,7 +87,9 @@ void main() {
     });
   });
 
-  testWidgets('a selection in an answer runs across paragraphs, lists and headings, and copies', (tester) async {
+  testWidgets('a selection in an answer runs across paragraphs, lists and headings, and copies as Markdown', (
+    tester,
+  ) async {
     String? copied;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
       if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String?;
@@ -110,9 +112,6 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.control);
     await tester.pump();
-    expect(
-      copied,
-      allOf(contains('Madrid'), contains('First paragraph.'), contains('Two item'), contains('Last paragraph')),
-    );
+    expect(copied, '# Madrid\n\nFirst paragraph.\n\n- One item\n- Two item\n\nLast paragraph.');
   });
 }
