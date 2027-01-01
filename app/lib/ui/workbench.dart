@@ -38,10 +38,12 @@ class Workbench extends StatefulWidget {
 
 class _WorkbenchState extends State<Workbench> {
   /// Panel 2's width, until the user drags the splitter: wide enough for the
-  /// Model Library's category names (at least [_minDefaultSideWidth]).
+  /// Model Library's category names, and [_defaultSideRoom] wider so longer
+  /// titles fit (at least [_minDefaultSideWidth]).
   double? _sideWidth;
 
-  static const _minDefaultSideWidth = 300.0;
+  static const _defaultSideRoom = 1.2;
+  static const _minDefaultSideWidth = 360.0;
   static const _maxSideWidth = 520.0;
 
   static (Widget, Widget) _panelsFor(AppView v) => switch (v) {
@@ -341,9 +343,9 @@ class _WorkbenchState extends State<Workbench> {
                   child: LayoutBuilder(
                     builder: (context, constraints) {
                       final narrow = constraints.maxWidth < narrowBreakpoint;
-                      final defaultWidth = libraryPanelWidth(
-                        context,
-                      ).clamp(_minDefaultSideWidth, _maxSideWidth).toDouble();
+                      final defaultWidth = (libraryPanelWidth(context) * _defaultSideRoom)
+                          .clamp(_minDefaultSideWidth, _maxSideWidth)
+                          .toDouble();
                       final sideWidth = _sideWidth ?? defaultWidth;
                       final sidePanel = SizedBox(
                         width: narrow ? defaultWidth : sideWidth,
