@@ -359,7 +359,7 @@ class _TagsState extends State<_Tags> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (c.tags.isEmpty)
-            Text('No tags yet. Tags find this consultation in search.', style: Theme.of(context).textTheme.bodySmall)
+            Text('No tags yet.', style: Theme.of(context).textTheme.bodySmall)
           else
             Wrap(
               spacing: 6,
@@ -381,6 +381,8 @@ class _TagsState extends State<_Tags> {
             focusNode: _focus,
             decoration: const InputDecoration(
               hintText: 'Add a tag, then press Enter',
+              helperText: 'Tags find this consultation in search and choose which Training Pipelines use it.',
+              helperMaxLines: 2,
               prefixIcon: Icon(Icons.sell_outlined, size: 18),
               isDense: true,
               border: OutlineInputBorder(),

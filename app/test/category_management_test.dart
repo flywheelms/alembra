@@ -5,6 +5,7 @@ import 'package:alembra/state/app_state.dart';
 import 'package:alembra/ui/brand.dart';
 import 'package:alembra/ui/views/category_manager.dart';
 import 'package:alembra/ui/views/roster_view.dart';
+import 'package:alembra/ui/widgets/common.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -111,7 +112,12 @@ void main() {
     await tester.tap(find.text('Gemma 3 12B'));
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.byKey(const Key('remove-model')));
+    // The details page is a lazy list: scroll until the button is built.
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('remove-model')),
+      200,
+      scrollable: find.descendant(of: find.byType(DetailBody), matching: find.byType(Scrollable)).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('remove-model')));
     await tester.pumpAndSettle();

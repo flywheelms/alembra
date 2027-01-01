@@ -1062,6 +1062,7 @@ class _LinkDialogState extends State<_LinkDialog> {
               decoration: InputDecoration(
                 labelText: 'Address',
                 hintText: 'https://example.com/page',
+                helperText: 'A web page or mailto: link. Links open in your browser.',
                 errorText: _url.text.trim().isNotEmpty && url == null ? 'A web address or mailto: link' : null,
               ),
               onSubmitted: (_) => _insert(),

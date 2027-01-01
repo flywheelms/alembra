@@ -400,6 +400,17 @@ From the discoverability review of 31Dec2026. The rest of the review's items (he
 - [x] **Helper text in headers:** a subtitle on Consultations, Consultation (none selected), Model Library, Distillation Configuration, Training Pipelines, Memory Sources, Long-Term Memory, Share and Import; a subtitle's tooltip shows it whole.
 - [x] **Test:** every `IconButton` under `lib/ui` has a tooltip; the header's ? is last and opens its dialog.
 - [ ] **A ? in every Panel 2 and Panel 3 header,** as each view's help is written; then the test requires it.
+- [x] **Helper text on fields and settings** (the review's second step):
+  - Blind Mode default, in Settings and in the status bar dialog.
+  - Model details: Temperature, Context window, System prompt.
+  - Distillation Temperature and Top P: a tooltip on each label.
+  - A Memory Source's switch: a tooltip saying whether it is included.
+  - Google Cloud project ID in the Account view; the Desktop client secret in Initial Setup.
+  - Add On Device model: the name in the Model Library, and an example search.
+  - Frontier model name: the provider's model ID.
+  - Training repeat counts: a tooltip giving the range.
+  - The Refinement link address; the Dataset view's tag field.
+  - The Hugging Face token and the import name already had helper text; Share has no name field.
 
 ### C14b. RAG-only responses make no Preference Pairs *(D122)*
 

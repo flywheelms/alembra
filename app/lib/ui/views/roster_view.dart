@@ -1046,6 +1046,11 @@ class _ModelSettingsState extends State<_ModelSettings> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Temperature: ${m.temperature.toStringAsFixed(2)}'),
+              Text(
+                'Lower is focused and repeatable; higher is more varied.',
+                key: const Key('temperature-helper'),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
               Slider(
                 value: m.temperature,
                 max: 2,
@@ -1056,7 +1061,14 @@ class _ModelSettingsState extends State<_ModelSettings> {
                 // Rebuilt when the window changes elsewhere, such as fitting the GPU.
                 key: ValueKey('context-window-${m.id}-${m.contextWindow}'),
                 initialValue: m.contextWindow,
-                decoration: const InputDecoration(labelText: 'Context window (tokens)', border: OutlineInputBorder()),
+                decoration: const InputDecoration(
+                  labelText: 'Context window (tokens)',
+                  helperText:
+                      'How much text the model reads at once. Larger uses more GPU memory; '
+                      'Fit the GPU picks the largest that fits.',
+                  helperMaxLines: 2,
+                  border: OutlineInputBorder(),
+                ),
                 items: [for (final c in contextOptions) DropdownMenuItem(value: c, child: Text('$c'))],
                 onChanged: (v) {
                   if (v != null) state.setContextWindow(m, v);
@@ -1093,7 +1105,11 @@ class _ModelSettingsState extends State<_ModelSettings> {
                 controller: _systemPrompt,
                 minLines: 2,
                 maxLines: 5,
-                decoration: const InputDecoration(labelText: 'System prompt', border: OutlineInputBorder()),
+                decoration: const InputDecoration(
+                  labelText: 'System prompt',
+                  helperText: 'Instructions sent before every prompt to this model.',
+                  border: OutlineInputBorder(),
+                ),
                 onChanged: (v) => state.updateModel(m, (x) => x.systemPrompt = v),
               ),
             ],

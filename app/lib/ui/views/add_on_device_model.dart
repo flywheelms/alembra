@@ -363,6 +363,7 @@ class _SearchState extends State<_Search> {
             decoration: InputDecoration(
               prefixIcon: const Icon(Icons.search, size: 18),
               hintText: 'Search GGUF models on Hugging Face',
+              helperText: 'For example: llama 8b instruct, or qwen coder',
               border: const OutlineInputBorder(),
               isDense: true,
               suffixIcon: _searching
@@ -634,6 +635,7 @@ class _ModelFilesState extends State<_ModelFiles> {
               controller: _name,
               decoration: InputDecoration(
                 labelText: 'Name in the Model Library',
+                helperText: 'Shown in tabs and the Model Roster; you can rename it later.',
                 border: const OutlineInputBorder(),
                 isDense: true,
                 errorText: nameError,

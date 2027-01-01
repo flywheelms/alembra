@@ -1300,10 +1300,17 @@ class _RuntimeEditor extends StatelessWidget {
       double max,
       int divisions,
       String key,
+      String help,
       void Function(double) set,
     ) => Row(
       children: [
-        SizedBox(width: 150, child: Text(label)),
+        SizedBox(
+          width: 150,
+          child: Tooltip(
+            message: help,
+            child: Text(label, key: Key('$key-label')),
+          ),
+        ),
         Expanded(
           child: Slider(
             key: Key(key),
@@ -1342,12 +1349,30 @@ class _RuntimeEditor extends StatelessWidget {
       children: [
         Text('Applied to every Distillation', style: theme.textTheme.titleSmall),
         const SizedBox(height: 4),
-        slider('Temperature', content.temperature, 0, 1, 20, 'distillation-temperature', (v) {
-          state.editDistillation((c) => c.temperature = v);
-        }),
-        slider('Top P', content.topP, 0.1, 1, 18, 'distillation-top-p', (v) {
-          state.editDistillation((c) => c.topP = v);
-        }),
+        slider(
+          'Temperature',
+          content.temperature,
+          0,
+          1,
+          20,
+          'distillation-temperature',
+          'Lower keeps the Distillation close to the responses; higher lets it vary its wording.',
+          (v) {
+            state.editDistillation((c) => c.temperature = v);
+          },
+        ),
+        slider(
+          'Top P',
+          content.topP,
+          0.1,
+          1,
+          18,
+          'distillation-top-p',
+          'The model picks only among the likeliest next words, whose chances add up to this share. Lower is more predictable.',
+          (v) {
+            state.editDistillation((c) => c.topP = v);
+          },
+        ),
         choice(
           'Output budget',
           _budgets.contains(content.maxOutputTokens) ? content.maxOutputTokens : 6144,
