@@ -8,7 +8,7 @@ import '../widgets/common.dart';
 import 'local_device_doctor.dart';
 
 /// Opens the **Add On Device Knowledge Cloud model** dialog: Recommended,
-/// Search Hugging Face, and Ollama library (docs/HuggingFace_Integration.md, §3).
+/// Search Hugging Face, and Ollama catalog (docs/HuggingFace_Integration.md, §3).
 /// The state is looked up once: the page that opened the dialog may be gone
 /// before the dialog finishes closing.
 ///
@@ -138,7 +138,7 @@ class _AddOnDeviceModelDialogState extends State<AddOnDeviceModelDialog> {
                   tabs: const [
                     Tab(key: Key('tab-recommended'), text: 'Recommended'),
                     Tab(key: Key('tab-search'), text: 'Search Hugging Face'),
-                    Tab(key: Key('tab-ollama'), text: 'Ollama library'),
+                    Tab(key: Key('tab-ollama'), text: 'Ollama catalog'),
                   ],
                 ),
                 Expanded(
@@ -146,7 +146,7 @@ class _AddOnDeviceModelDialogState extends State<AddOnDeviceModelDialog> {
                     children: [
                       _Recommended(hardware: gpu, onChoose: (m) => setState(() => _chosen = m)),
                       _Search(onChoose: (m) => setState(() => _chosen = m)),
-                      const _OllamaLibrary(),
+                      const _OllamaCatalog(),
                     ],
                   ),
                 ),
@@ -195,7 +195,7 @@ class _OfflineLockBanner extends StatelessWidget {
 }
 
 /// Tab 1: curated models from trusted quantizers, those that fit first.
-/// Models too large for the GPU, and those already in the Model Inventory on
+/// Models too large for the GPU, and those already in the Model Library on
 /// this device, are left out and counted below the list.
 class _Recommended extends StatefulWidget {
   const _Recommended({required this.hardware, required this.onChoose});
@@ -251,7 +251,7 @@ class _RecommendedState extends State<_Recommended> {
         if (!have.contains(e.$1.repoId.toLowerCase()) && _fit(e.$2, hw) != FitStatus.tooLarge) e,
     ]..sort((a, b) => (_fit(a.$2, hw)?.index ?? 0).compareTo(_fit(b.$2, hw)?.index ?? 0));
     final hidden = [
-      if (owned > 0) '$owned already in your Model Inventory',
+      if (owned > 0) '$owned already in your Model Library',
       if (tooLarge > 0) '$tooLarge too large for this GPU',
     ];
     return ListView(
@@ -278,7 +278,7 @@ class _RecommendedState extends State<_Recommended> {
             key: const Key('recommended-empty'),
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text(
-              'No more recommendations for this machine. Search Hugging Face or the Ollama library for others.',
+              'No more recommendations for this machine. Search Hugging Face or the Ollama catalog for others.',
             ),
           ),
         if (hidden.isNotEmpty)
@@ -518,7 +518,7 @@ class _ModelFilesState extends State<_ModelFiles> {
     if (_submitted) return null;
     final name = _name.text.trim();
     if (name.isEmpty) return 'Give the model a name.';
-    if (state.roster.any((m) => m.name == name)) return 'A model named $name is already in the Model Inventory.';
+    if (state.roster.any((m) => m.name == name)) return 'A model named $name is already in the Model Library.';
     if (state.pulls.containsKey(name)) return '$name is already downloading.';
     return null;
   }
@@ -633,7 +633,7 @@ class _ModelFilesState extends State<_ModelFiles> {
               key: const Key('install-name'),
               controller: _name,
               decoration: InputDecoration(
-                labelText: 'Name in the Model Inventory',
+                labelText: 'Name in the Model Library',
                 border: const OutlineInputBorder(),
                 isDense: true,
                 errorText: nameError,
@@ -718,15 +718,15 @@ class _PreflightLine extends StatelessWidget {
   );
 }
 
-/// Tab 3: models from the Ollama library, by tag; it has no search API.
-class _OllamaLibrary extends StatefulWidget {
-  const _OllamaLibrary();
+/// Tab 3: models from the Ollama catalog, by tag; it has no search API.
+class _OllamaCatalog extends StatefulWidget {
+  const _OllamaCatalog();
 
   @override
-  State<_OllamaLibrary> createState() => _OllamaLibraryState();
+  State<_OllamaCatalog> createState() => _OllamaCatalogState();
 }
 
-class _OllamaLibraryState extends State<_OllamaLibrary> {
+class _OllamaCatalogState extends State<_OllamaCatalog> {
   static const _suggestions = ['qwen3-coder:30b', 'gemma3:12b', 'llama4:8b'];
   final _tag = TextEditingController();
 

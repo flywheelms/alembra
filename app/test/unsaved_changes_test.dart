@@ -54,7 +54,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(dialog, findsOneWidget);
     expect(find.text('4 unsaved changes'), findsOneWidget);
-    for (final area in ['modelInventory', 'consultations', 'distillationConfiguration']) {
+    for (final area in ['modelLibrary', 'consultations', 'distillationConfiguration']) {
       expect(find.byKey(ValueKey('unsaved-area-$area')), findsOneWidget);
     }
     expect(find.byKey(const ValueKey('unsaved-area-datasets')), findsNothing, reason: 'only areas with changes');

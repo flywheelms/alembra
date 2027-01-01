@@ -81,7 +81,7 @@ Defined in [`app/lib/data/consultation_json.dart`](../app/lib/data/consultation_
 
 | Field | Type | Notes |
 | :--- | :--- | :--- |
-| `modelId`, `blindLabel` | string | The Model Inventory id, and the A, B, C… label used in Blind Mode and by the Distillation |
+| `modelId`, `blindLabel` | string | The Model Library id, and the A, B, C… label used in Blind Mode and by the Distillation |
 | `text`, `status` | string | `status`: `waiting`, `streaming`, `done` or `error` |
 | `tokens` | integer | The model's own count when it reports one, otherwise the number of streamed pieces |
 | `latencyMs` | integer or null | Time to the first token, measured by the client from when the prompt was sent, so it includes loading the model |

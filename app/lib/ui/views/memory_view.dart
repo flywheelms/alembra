@@ -23,6 +23,7 @@ class MemorySourceList extends StatelessWidget {
       children: [
         PanelHeader(
           title: 'Memory Sources',
+          subtitle: 'History to recall',
           actions: [
             PopupMenuButton<MemorySourceKind>(
               tooltip: 'Import history',
@@ -72,7 +73,11 @@ class MemoryDetail extends StatelessWidget {
     final m = state.selectedMemorySource;
     return Column(
       children: [
-        const PanelHeader(title: 'Long-Term Memory', actions: [ReleaseBadge('27.3')]),
+        const PanelHeader(
+          title: 'Long-Term Memory',
+          subtitle: 'Past answers added to prompts',
+          actions: [ReleaseBadge('27.3')],
+        ),
         Expanded(
           child: DetailBody(
             children: [

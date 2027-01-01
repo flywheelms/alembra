@@ -42,7 +42,7 @@ enum AppView { roster, consultation, distillation, dataset, training, memory, st
 
 /// Where an unsaved change is, in the order the closing dialog lists them.
 enum UnsavedArea {
-  modelInventory('Model Inventory'),
+  modelLibrary('Model Library'),
   consultations('Consultations'),
   distillationConfiguration('Distillation Configuration'),
   datasets('Datasets'),
@@ -74,7 +74,7 @@ class UnsavedChange {
 
 extension AppViewInfo on AppView {
   String get label => switch (this) {
-    AppView.roster => 'Model Inventory',
+    AppView.roster => 'Model Library',
     AppView.consultation => 'Roster Consultation',
     AppView.distillation => 'Distillation Configuration',
     AppView.dataset => 'Dataset',
@@ -173,7 +173,7 @@ class Services {
   /// null without Google sign-in.
   final DriveRoot? driveRoot;
 
-  /// Keeps settings and the Model Inventory in step with Firestore in the
+  /// Keeps settings and the Model Library in step with Firestore in the
   /// user's own Google Cloud project (D75); null without Google sign-in.
   final ConfigSync? configSync;
 
@@ -340,7 +340,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ── Firestore: settings and the Model Inventory (D75) ───────────────────
+  // ── Firestore: settings and the Model Library (D75) ───────────────────
 
   /// The Google Cloud project whose Firestore holds the user's configuration.
   String get firestoreProjectId => services.firestoreProject?.read() ?? '';
@@ -394,7 +394,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Starts syncing settings and the Model Inventory with the project's
+  /// Starts syncing settings and the Model Library with the project's
   /// Firestore, once signed in with a project ID.
   void connectFirestore() {
     final sync = services.configSync, user = account;
@@ -477,7 +477,7 @@ class AppState extends ChangeNotifier {
       account != null &&
       (driveStatus == DriveStatus.accessNeeded || firestoreStatus.state == FirestoreState.accessNeeded);
 
-  /// Rereads settings and the Model Inventory after another device changed them.
+  /// Rereads settings and the Model Library after another device changed them.
   Future<void> _reloadConfiguration() async {
     config = await services.config.load();
     _keymap = null;
@@ -620,7 +620,7 @@ class AppState extends ChangeNotifier {
     account = null;
     services.configSync?.disconnect();
     // With the setting on, this device's copy of settings and the Model
-    // Inventory is erased too (D74, D75).
+    // Library is erased too (D74, D75).
     if (signedOut != null && config.wipeLocalCopyOnSignOut && services.configSync != null) {
       await services.configSync!.forget(signedOut.id);
       await _reloadConfiguration();
@@ -653,7 +653,7 @@ class AppState extends ChangeNotifier {
   String? selectedModelId;
 
   /// The model category whose management page Panel 3 shows in the Model
-  /// Inventory view, in place of a model's details. Null shows the selected model.
+  /// Library view, in place of a model's details. Null shows the selected model.
   LlmType? managedCategory;
 
   /// Downloads running now, by the display name each model is added under.
@@ -700,7 +700,7 @@ class AppState extends ChangeNotifier {
 
   // ── Local Device Doctor ──────────────────────────────────────────────────
 
-  /// Panel 3 of the Model Inventory view shows the Local Device Doctor.
+  /// Panel 3 of the Model Library view shows the Local Device Doctor.
   bool doctorOpen = false;
 
   /// The Doctor check to bring into view and highlight, when the Doctor was
@@ -1061,7 +1061,7 @@ class AppState extends ChangeNotifier {
   List<RosterModel> get activeRoster => roster.where((m) => m.active).toList();
 
   /// The Model Roster above the composer: the models checked in the Roster
-  /// column of the Model Inventory.
+  /// column of the Model Library.
   List<RosterModel> get rosterBar => roster.where((m) => m.inRosterBar).toList();
 
   /// Whether Offline Lock blocks [m]: every model but On Device Knowledge Cloud ones reaches
@@ -1105,7 +1105,7 @@ class AppState extends ChangeNotifier {
   }
 
   /// The Hugging Face repositories, lowercased, that On Device models in the
-  /// Model Inventory on this device were pulled from, in any quantization: the
+  /// Model Library on this device were pulled from, in any quantization: the
   /// Recommended tab leaves them out. Ollama names them
   /// `hf.co/{owner}/{repo}:{quant}`.
   Set<String> get onDeviceRepoIds => {
@@ -1423,7 +1423,7 @@ class AppState extends ChangeNotifier {
     unawaited(runDoctor());
   }
 
-  /// The other Model Inventory entries on this device that use [m]'s weights
+  /// The other Model Library entries on this device that use [m]'s weights
   /// (the same `providerModelId`), whose weights must never be deleted with
   /// it (step A8).
   List<RosterModel> sharingWeights(RosterModel m) => [
@@ -1441,12 +1441,12 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
-  /// [m]'s size on disk, from the Model Inventory or Ollama.
+  /// [m]'s size on disk, from the Model Library or Ollama.
   int? sizeOnDisk(RosterModel m) =>
       m.fileSizeBytes ?? installedHere?.where((i) => i.providerModelId == m.providerModelId).firstOrNull?.sizeBytes;
 
   /// Whether removing [m] deletes its weights from Ollama on this device: the
-  /// Model Inventory mirrors Ollama, so an entry whose weights stayed would be
+  /// Model Library mirrors Ollama, so an entry whose weights stayed would be
   /// added again by the next scan. Its weights stay only when they are on
   /// another device, another entry uses them, or they are already gone.
   bool removeDeletesWeights(RosterModel m) =>
@@ -1463,7 +1463,7 @@ class AppState extends ChangeNotifier {
     return 'Its weights must be deleted with it, and Ollama cannot be reached: ${deviceBlocker!.message}';
   }
 
-  /// Removes an On Device model from the Model Inventory, deleting its weights
+  /// Removes an On Device model from the Model Library, deleting its weights
   /// from Ollama first when [removeDeletesWeights]. If they cannot be deleted,
   /// the entry stays. Returns an error message, or null.
   Future<String?> removeOnDeviceModel(String id) async {
@@ -1484,7 +1484,7 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
-  /// Removes a model from the Model Inventory, and so from the Model Roster
+  /// Removes a model from the Model Library, and so from the Model Roster
   /// and the Active Roster. Past turns keep its responses.
   void removeModel(String id) {
     final m = modelById(id);
@@ -1509,7 +1509,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Checks a model in the Model Inventory, putting it in the Model Roster
+  /// Checks a model in the Model Library, putting it in the Model Roster
   /// Bar, after checking its connection. Returns false, leaving it out, if it
   /// is unreachable or offline: only a reachable model can be checked.
   Future<bool> addToBarIfReachable(String id) async {
@@ -1526,7 +1526,7 @@ class AppState extends ChangeNotifier {
     return true;
   }
 
-  /// Unchecks a model in the Model Inventory: it leaves the Model Roster
+  /// Unchecks a model in the Model Library: it leaves the Model Roster
   /// Bar and the Active Roster.
   void removeFromBar(String id) {
     final m = modelById(id);
@@ -1566,7 +1566,7 @@ class AppState extends ChangeNotifier {
   /// Checks the connection of [models] in parallel.
   Future<void> checkHealthOf(Iterable<RosterModel> models) => Future.wait(models.map(checkHealth));
 
-  /// Checks every model in the Model Inventory (on startup).
+  /// Checks every model in the Model Library (on startup).
   Future<void> checkAllHealth() => checkHealthOf(List.of(roster));
 
   /// The models the next prompt goes to: the Active Roster, without the
@@ -1615,7 +1615,7 @@ class AppState extends ChangeNotifier {
     String provider, {
     int? fileSizeBytes,
     String? providerModelId,
-    ModelSource source = ModelSource.ollamaLibrary,
+    ModelSource source = ModelSource.ollamaCatalog,
     String? quantization,
     String? license,
     bool open = true,
@@ -1653,14 +1653,14 @@ class AppState extends ChangeNotifier {
     return m;
   }
 
-  /// Pulls [providerModelId] into Ollama, then adds it to the Model Inventory
+  /// Pulls [providerModelId] into Ollama, then adds it to the Model Library
   /// as [name] (the tag itself when not given) with what Ollama reports about
   /// it, runs the smoke test, and offers to add it to the Model Roster
   /// (step A5).
   void pullModel(
     String providerModelId, {
     String? name,
-    ModelSource source = ModelSource.ollamaLibrary,
+    ModelSource source = ModelSource.ollamaCatalog,
     String? quantization,
     String? license,
   }) {
@@ -1784,7 +1784,7 @@ class AppState extends ChangeNotifier {
   }
 
   /// [m]'s size on disk and the GPU memory it needs at its context window, for
-  /// its line in the Model Inventory, such as `5.4 GB · 7.0 GB GPU memory`.
+  /// its line in the Model Library, such as `5.4 GB · 7.0 GB GPU memory`.
   /// Null for a model that is not On Device or whose size is unknown.
   String? onDeviceSizes(RosterModel m) {
     if (m.llmType != LlmType.onDevice) return null;
@@ -1898,15 +1898,15 @@ class AppState extends ChangeNotifier {
     return gb > 0 ? gb : null;
   }
 
-  /// The GPU memory the On Device models in the Model Inventory on this device
+  /// The GPU memory the On Device models in the Model Library on this device
   /// would need together, from each model's estimate at its context window.
   /// An estimate, not memory in use: see [residentVramGb].
-  double get inventoryVramGb => roster
+  double get libraryVramGb => roster
       .where((m) => m.llmType == LlmType.onDevice && !isOnOtherDevice(m))
       .fold(0, (sum, m) => sum + (estimatedVramOf(m) ?? m.vramGb ?? 0));
 
   /// The **GPU memory** lines on the On Device management page: the GPU's
-  /// memory, then what the On Device models in the Model Inventory would use if
+  /// memory, then what the On Device models in the Model Library would use if
   /// all were loaded at once, so the user can see whether they fit. What is
   /// loaded now is left to the status bar and each model's details, where it
   /// can be acted on.
@@ -1920,7 +1920,7 @@ class AppState extends ChangeNotifier {
             : '${gpu.toStringAsFixed(1)} GB total VRAM'
       else if (hw != null)
         'No GPU: models run in system memory',
-      '${inventoryVramGb.toStringAsFixed(1)} GB would be used if all On Device Knowledge Cloud models were loaded '
+      '${libraryVramGb.toStringAsFixed(1)} GB would be used if all On Device Knowledge Cloud models were loaded '
           'at once',
     ];
   }
@@ -1962,7 +1962,7 @@ class AppState extends ChangeNotifier {
   }
 
   /// Unloads [providerModelId] from GPU memory, whether or not it is in the
-  /// Model Inventory.
+  /// Model Library.
   Future<void> unloadProviderModel(String providerModelId) async {
     try {
       await services.onDevice.unload(providerModelId);
@@ -1973,7 +1973,7 @@ class AppState extends ChangeNotifier {
   }
 
   /// Lists the models in this device's Ollama again, and brings the Model
-  /// Inventory in step with it (see [_syncWithOllama]).
+  /// Library in step with it (see [_syncWithOllama]).
   Future<void> refreshInstalled() async {
     try {
       installedHere = await services.onDevice.listInstalled();
@@ -2011,7 +2011,7 @@ class AppState extends ChangeNotifier {
   /// comes back to the front.
   static const cloudCostRefreshInterval = Duration(minutes: 5);
 
-  /// Whether the Model Inventory has a Personal Knowledge Cloud model, whose
+  /// Whether the Model Library has a Personal Knowledge Cloud model, whose
   /// Google Cloud cost is shown.
   bool get hasPersonalKnowledgeCloud => roster.any((m) => m.llmType == LlmType.personalKnowledgeCloud);
 
@@ -2040,10 +2040,10 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Models in this device's Ollama that are not in the Model Inventory for
+  /// Models in this device's Ollama that are not in the Model Library for
   /// this device and are not downloading now, such as models pulled outside
   /// Alembra; [_syncWithOllama] adds them.
-  List<InstalledModel> get notInInventory {
+  List<InstalledModel> get notInLibrary {
     final installed = installedHere;
     if (installed == null) return const [];
     final known = {
@@ -2056,7 +2056,7 @@ class AppState extends ChangeNotifier {
 
   /// Whether [m] is an On Device model of this device whose weights are no
   /// longer in Ollama, deleted outside Alembra: it stays in the Model
-  /// Inventory with its settings, offline, until downloaded again
+  /// Library with its settings, offline, until downloaded again
   /// ([downloadAgain]). False while Ollama cannot be listed.
   bool isMissingFromOllama(RosterModel m) {
     final installed = installedHere;
@@ -2069,7 +2069,7 @@ class AppState extends ChangeNotifier {
   /// The ids of the models last seen missing from Ollama.
   Set<String> _missing = {};
 
-  /// Brings the Model Inventory in step with this device's Ollama: adds every
+  /// Brings the Model Library in step with this device's Ollama: adds every
   /// model there that it does not have (models pulled outside Alembra
   /// included), and checks the connection again of entries whose weights left
   /// Ollama or came back. Needs the device's id, so that new entries belong to
@@ -2078,7 +2078,7 @@ class AppState extends ChangeNotifier {
     final here = localModelGateway;
     if (installedHere == null || here == null) return;
     _claimUnrecorded(here);
-    for (final i in notInInventory) {
+    for (final i in notInLibrary) {
       _addInstalled(i);
     }
     final missing = {
@@ -2112,7 +2112,7 @@ class AppState extends ChangeNotifier {
   }
 
   /// Adds [installed], in this device's Ollama but not in the Model
-  /// Inventory, with what Ollama reports about it, without opening it.
+  /// Library, with what Ollama reports about it, without opening it.
   RosterModel _addInstalled(InstalledModel installed) {
     final id = installed.providerModelId;
     final hf = RegExp(r'^hf\.co/([^:]+)(?::(.+))?$').firstMatch(id);
@@ -2170,7 +2170,7 @@ class AppState extends ChangeNotifier {
   }
 
   /// Installs [m], whose weights are on another device, on this device too:
-  /// a new Model Inventory entry for this device with the same settings
+  /// a new Model Library entry for this device with the same settings
   /// (D42). The other device keeps its own entry.
   void installHere(RosterModel m) {
     final id = m.providerModelId;
@@ -2404,13 +2404,13 @@ class AppState extends ChangeNotifier {
   /// saves each change as it is made, so only these can be lost.
   List<UnsavedChange> get unsavedChanges {
     final changes = <UnsavedChange>[];
-    // Model Inventory: a name that could not be used.
+    // Model Library: a name that could not be used.
     for (final MapEntry(key: id, value: name) in unsavedModelNames.entries) {
       final m = roster.where((x) => x.id == id).firstOrNull;
       if (m == null) continue;
       changes.add(
         UnsavedChange(
-          area: UnsavedArea.modelInventory,
+          area: UnsavedArea.modelLibrary,
           key: 'model-name-${m.id}',
           title: '${m.name}: name not saved',
           detail: '"$name": ${modelNameError(m, name) ?? 'not saved'}',
@@ -3167,7 +3167,7 @@ class AppState extends ChangeNotifier {
   }
 
   /// Whether [response]'s model can be asked again: it failed, and its model
-  /// is still in the Model Inventory and not blocked by Offline Lock.
+  /// is still in the Model Library and not blocked by Offline Lock.
   bool canRetryResponse(ModelResponse response) {
     final m = modelById(response.modelId);
     return response.status == ResponseStatus.error && m != null && !blockedByOfflineLock(m);
@@ -3288,9 +3288,9 @@ class AppState extends ChangeNotifier {
   // ── Distillation Model (D67, D69) ────────────────────────────────────────
 
   /// The models that can distill a turn now: every model in the Model
-  /// Inventory whose health is a solid circle (healthy), less those Offline
+  /// Library whose health is a solid circle (healthy), less those Offline
   /// Lock blocks and those whose context window cannot reach what a
-  /// Distillation needs (D90), in the Model Inventory's order on screen.
+  /// Distillation needs (D90), in the Model Library's order on screen.
   List<RosterModel> get distillationCandidates {
     final needed = distillationContextNeeded;
     return [
@@ -3384,7 +3384,7 @@ class AppState extends ChangeNotifier {
   /// The model that will distill the next turn (D69): the last model used to
   /// distil a turn in any consultation, while it is healthy; out of the box,
   /// or when that one is not healthy, the first healthy model in the Model
-  /// Inventory. Null when none is healthy.
+  /// Library. Null when none is healthy.
   RosterModel? get distillationModel {
     final candidates = distillationCandidates;
     return candidates.where((m) => m.id == config.distillationModelId).firstOrNull ?? candidates.firstOrNull;
@@ -3582,7 +3582,7 @@ class AppState extends ChangeNotifier {
     if (model == null) {
       if (picked != null) turn.summaryModelId = null;
       return fail(
-        'No model in the Model Inventory is healthy and has a large enough context window, so none can distill '
+        'No model in the Model Library is healthy and has a large enough context window, so none can distill '
         'this turn.',
         DistillationFailure.noModel,
       );
@@ -3963,7 +3963,7 @@ class AppState extends ChangeNotifier {
   /// and the composer's hint say why.
   String? get consultBlocker {
     if (distillationModel == null) {
-      return 'No healthy models are available to consult or distill. Check the Model Inventory.';
+      return 'No healthy models are available to consult or distill. Check the Model Library.';
     }
     if (consultRoster.isEmpty) {
       if (offlineLock && activeRoster.any((m) => m.inRosterBar)) {
@@ -4234,7 +4234,7 @@ class AppState extends ChangeNotifier {
   // ── Training Pipelines (D84) ─────────────────────────────────────────────
 
   /// The Knowledge Cloud categories Training Panel 2 groups pipelines by, in
-  /// the Model Inventory's order; Frontier Models are never trained.
+  /// the Model Library's order; Frontier Models are never trained.
   static final pipelineLocations = [
     for (final t in LlmType.values)
       if (t.isKnowledgeCloud) t,

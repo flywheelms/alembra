@@ -30,14 +30,14 @@ There is **one version of Alembra**. Every feature is available to every user; w
 
 | Category | What it is | Learns from your Consultations? |
 | :--- | :--- | :--- |
-| **Frontier Models** | Third-party hosted models (OpenAI, Anthropic, Google, Meta, and others) through the user's own accounts. See [FrontierModelInventory.md](FrontierModelInventory.md). | No |
+| **Frontier Models** | Third-party hosted models (OpenAI, Anthropic, Google, Meta, and others) through the user's own accounts. See [FrontierModelLibrary.md](FrontierModelLibrary.md). | No |
 | **On Device Knowledge Cloud** | LLMs running on the user's own GPU workstation through Ollama: trained On Device Knowledge Cloud LLMs and plain open-weight models alike. Works offline and under Offline Lock. | **Yes**: on the user's own GPU workstation (where it trains is open, Q42) |
 | **Personal Knowledge Cloud** | A hosted LLM belonging to one user, continually trained with the knowledge acquired during that user's Roster Consultations. | **Yes**: from one user |
 | **Shared Knowledge Cloud** | A hosted LLM shared by a team or organization, continually trained with the knowledge acquired during its members' Roster Consultations. | **Yes**: from every member |
 
-A new user can start with Frontier Models alone and add a Personal Knowledge Cloud, On Device Knowledge Cloud models, or membership of a Shared Knowledge Cloud whenever they choose. All four categories sit side by side in one **Model Inventory**:
-* **Model Inventory:** The full configured pool of models, grouped by category.
-* **Model Roster:** The models checked in the Model Inventory, shown as a row of chips above the prompt composer.
+A new user can start with Frontier Models alone and add a Personal Knowledge Cloud, On Device Knowledge Cloud models, or membership of a Shared Knowledge Cloud whenever they choose. All four categories sit side by side in one **Model Library**:
+* **Model Library:** The full configured pool of models, grouped by category.
+* **Model Roster:** The models checked in the Model Library, shown as a row of chips above the prompt composer.
 * **Active Roster:** The models selected in the Model Roster to receive the next prompt in parallel.
 * **Roster Consultation:** The core workflow: broadcasting one prompt across the Active Roster, reviewing competing responses in a Tabbed or Split-Grid View and the Distillation of their best elements, and refining it into Refined Knowledge, the only training material.
 * **Refinement:** The user's own answer, refined with their own knowledge and judgment. It usually refines the Distillation, and can draw on elements of any answer, or reference neither. It holds **Refined Knowledge**, the user's personal knowledge and the preferred training material; a turn without one trains on its Distillation (D81).
@@ -77,7 +77,7 @@ Your intelligence is your dataset, not your current weights:
 
 ### 3. Continual Training & Safety Gates
 * **Capture Is Decoupled from Training:** Every Consultation's analytics and training data are always captured in the Preference Store. Whether any model is trained on them, and which models, is chosen separately (D36): the data can serve reporting alone, train a model that is configured later, or train several models at once.
-* **Continual Training:** In the Knowledge Cloud, approved Refinements and their Preference Pairs are trained into the Knowledge Cloud LLM with **QLoRA SFT + DPO** (Unsloth) on cloud GPU compute. Each Knowledge Cloud model has a **Training Mode**: not training, **continuous**, or **batch** on a schedule, shown on the model in the Model Inventory. No ML engineering is required.
+* **Continual Training:** In the Knowledge Cloud, approved Refinements and their Preference Pairs are trained into the Knowledge Cloud LLM with **QLoRA SFT + DPO** (Unsloth) on cloud GPU compute. Each Knowledge Cloud model has a **Training Mode**: not training, **continuous**, or **batch** on a schedule, shown on the model in the Model Library. No ML engineering is required.
 * **Pre-Promotion Eval Gate:** Every newly trained checkpoint is tested against a regression benchmark suite before it is promoted to serving. A failed checkpoint is never served, and the previous one can be restored instantly.
 * **Shared Guardrails:** Before shared training, a Shared Knowledge Cloud may apply PII scrubbing and Data Steward review. These guardrails are still to be decided (§ 6).
 
@@ -92,7 +92,7 @@ When a superior open-weight model is released, neither individuals nor teams sta
 
 ## 6. Shared Knowledge Clouds for Teams and Organizations
 A Shared Knowledge Cloud turns Alembra into an organizational intelligence platform:
-* **No Hardware Bottleneck:** A 30-person consultancy does not need 30 GPU workstations. Everyone runs Alembra on their existing machine or in a browser, while the Shared Knowledge Cloud trains and serves the shared model in everyone's Model Inventory.
+* **No Hardware Bottleneck:** A 30-person consultancy does not need 30 GPU workstations. Everyone runs Alembra on their existing machine or in a browser, while the Shared Knowledge Cloud trains and serves the shared model in everyone's Model Library.
 * **Institutional Judgment Stays:** When a senior partner or principal engineer leaves, their prompts, reasoning standards, and formatting preferences normally leave with them. With Alembra, their Refinements stay behind and build up inside the Shared Knowledge Cloud LLM.
 * **Unified Frontier Usage:** If half the team prefers Claude for code and the other half prefers Gemini for strategy, everyone keeps their preferred Frontier Models while their Refinements train one shared model. (See the frontier terms-of-service question, Q5.)
 * **Concurrent Serving:** When 20 members query the shared model at once, it is served by a continuous-batching server such as **vLLM** or **SGLang** behind the same OpenAI-compatible Gateway API, so the client is unchanged.

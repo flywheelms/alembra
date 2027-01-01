@@ -1,5 +1,5 @@
 // Any model can be the Distillation Model (D67): picked for each turn from
-// the healthy models in the Model Inventory, recorded in the turn, with one
+// the healthy models in the Model Library, recorded in the turn, with one
 // Distillation Configuration, every version kept (D69), edited in its own
 // view (D70).
 
@@ -214,7 +214,7 @@ void main() {
     expect(state.config.distillationModelId, isNull);
   });
 
-  test('out of the box, the first healthy model in the Model Inventory distills (D69)', () async {
+  test('out of the box, the first healthy model in the Model Library distills (D69)', () async {
     final state = await healthyState();
     expect(state.config.distillationModelId, isNull);
     expect(state.distillationModel, state.distillationCandidates.first);
@@ -536,9 +536,7 @@ void main() {
 
   testWidgets('the view lists every section, and Panel 3 edits the selected one', (tester) async {
     await pumpApp(tester);
-    await openView(tester, 'Model Inventory');
-    await tester.tap(find.byKey(const Key('inventory-distillation-settings')));
-    await tester.pumpAndSettle();
+    await openView(tester, 'Distillation Configuration');
     final state = AppScope.of(tester.element(find.byType(Scaffold).first));
     expect(state.view, AppView.distillation);
     for (final s in DistillationSection.values) {
@@ -637,9 +635,7 @@ void main() {
 
   testWidgets('labeled Save and Discard buttons sit below the unsaved-changes line', (tester) async {
     await pumpApp(tester);
-    await openView(tester, 'Model Inventory');
-    await tester.tap(find.byKey(const Key('inventory-distillation-settings')));
-    await tester.pumpAndSettle();
+    await openView(tester, 'Distillation Configuration');
     final state = AppScope.of(tester.element(find.byType(Scaffold).first));
     expect(find.byKey(const Key('distillation-save-button')), findsNothing);
     expect(find.byKey(const Key('distillation-discard-button')), findsNothing);
@@ -676,9 +672,7 @@ void main() {
 
   testWidgets('Export is enabled only for a custom version; Import is always enabled (D108)', (tester) async {
     await pumpApp(tester);
-    await openView(tester, 'Model Inventory');
-    await tester.tap(find.byKey(const Key('inventory-distillation-settings')));
-    await tester.pumpAndSettle();
+    await openView(tester, 'Distillation Configuration');
     final state = AppScope.of(tester.element(find.byType(Scaffold).first));
     TextButton button(String key) => tester.widget<TextButton>(find.byKey(Key(key)));
     expect(find.text('Import'), findsOneWidget);

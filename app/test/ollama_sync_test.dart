@@ -12,7 +12,7 @@ MockOnDeviceService _mock(AppState s) => s.services.onDevice as MockOnDeviceServ
 const _qwenId = 'hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q4_K_M';
 
 void main() {
-  group('the Model Inventory follows Ollama', () {
+  group('the Model Library follows Ollama', () {
     Future<AppState> ready() async {
       final state = AppState(fastServices());
       await state.load();
@@ -34,7 +34,7 @@ void main() {
       expect(phi.quantization, 'Q4_K_M');
       expect(phi.fileSizeBytes, 9100000000);
       expect(phi.deviceId, mockDeviceId);
-      expect(state.notInInventory, isEmpty);
+      expect(state.notInLibrary, isEmpty);
       expect(state.selectedModelId, selected);
       expect(state.installOffers, isEmpty);
       expect(state.smokeTests, isEmpty, reason: 'no model is loaded just to be added');
@@ -56,7 +56,7 @@ void main() {
       expect(added.map((m) => m.name), ['Phi 4 (Q6_K)']);
     });
 
-    test('a name already in the Model Inventory gets a number', () async {
+    test('a name already in the Model Library gets a number', () async {
       final state = await ready();
       state.removeModel(entryFor(state, 'phi4:14b')!.id);
       state.addModel('phi4:14b', LlmType.frontierSaas, 'OpenAI');
@@ -64,7 +64,7 @@ void main() {
       expect(entryFor(state, 'phi4:14b')!.name, 'phi4:14b 2');
     });
 
-    test('a model on another device does not count as in the inventory here', () async {
+    test('a model on another device does not count as in the Model Library here', () async {
       final state = await ready();
       final laptop = state.roster.firstWhere(state.isOnOtherDevice);
       _mock(state).installed.add(
@@ -139,7 +139,7 @@ void main() {
       _mock(state).simulateCheck(DoctorCheckIds.ollama, CheckStatus.fail);
       await state.checkDeviceReadiness();
       expect(state.installedHere, isNull);
-      expect(state.notInInventory, isEmpty);
+      expect(state.notInLibrary, isEmpty);
       expect(state.roster.where(state.isMissingFromOllama), isEmpty, reason: 'unknown, not missing');
     });
 
@@ -171,7 +171,9 @@ void main() {
     });
   });
 
-  testWidgets('the management page has no Already in Ollama list: those models are in the inventory', (tester) async {
+  testWidgets('the management page has no Already in Ollama list: those models are in the Model Library', (
+    tester,
+  ) async {
     await pumpApp(tester, size: const Size(1600, 1400));
     final state = appStateOf(tester);
     state.manageCategory(LlmType.onDevice);

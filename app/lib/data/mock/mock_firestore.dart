@@ -74,7 +74,7 @@ class MockFirestore {
 /// The signed-in user of the UX review build.
 const mockUid = 'mock-user';
 
-/// A store holding the sample configuration: the Model Inventory and default settings.
+/// A store holding the sample configuration: the Model Library and default settings.
 MockFirestore seededMockFirestore() => MockFirestore(sampleFirestoreDocuments());
 
 /// The sample configuration's documents, by path.

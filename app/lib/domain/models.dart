@@ -102,7 +102,7 @@ enum HealthStatus {
   offline,
 }
 
-/// An entry in the Model Inventory.
+/// An entry in the Model Library.
 class RosterModel {
   RosterModel({
     required this.id,
@@ -162,7 +162,7 @@ class RosterModel {
   /// window changes (step A7).
   double? vramGb;
 
-  /// Checked in the Model Inventory: shown in the Model Roster above
+  /// Checked in the Model Library: shown in the Model Roster above
   /// the composer. Only a reachable model can be checked.
   bool inRosterBar;
 
@@ -333,7 +333,7 @@ enum ResponseFailure {
 
 /// Why a turn's Distillation failed, for the fixes its tab offers.
 enum DistillationFailure {
-  /// No model in the Model Inventory is healthy.
+  /// No model in the Model Library is healthy.
   noModel,
 
   /// No response arrived, so there is nothing to distill.

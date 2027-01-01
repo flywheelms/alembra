@@ -70,7 +70,7 @@ void main() {
       expect(find.text('LOCAL DEVICE DOCTOR'), findsOneWidget);
     });
 
-    testWidgets('from the empty On Device section of the Model Inventory', (tester) async {
+    testWidgets('from the empty On Device section of the Model Library', (tester) async {
       await pumpApp(tester);
       final state = appStateOf(tester);
       for (final m in state.roster.where((m) => m.llmType == LlmType.onDevice).toList()) {
@@ -92,7 +92,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).last, 'Local Device Doctor');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Model Inventory: Run Local Device Doctor'));
+      await tester.tap(find.text('Model Library: Run Local Device Doctor'));
       await tester.pumpAndSettle();
       expect(find.text('LOCAL DEVICE DOCTOR'), findsOneWidget);
     });

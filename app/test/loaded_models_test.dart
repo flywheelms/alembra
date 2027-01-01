@@ -63,7 +63,7 @@ void main() {
     });
 
     String allAtOnce(AppState s) =>
-        '${s.inventoryVramGb.toStringAsFixed(1)} GB would be used if all On Device Knowledge Cloud models were '
+        '${s.libraryVramGb.toStringAsFixed(1)} GB would be used if all On Device Knowledge Cloud models were '
         'loaded at once';
 
     test('the GPU memory lines give the GPU and what all the models would use, not what is loaded', () async {
@@ -205,7 +205,7 @@ void main() {
     final gemma = state.modelById('gemma-12b')!;
     final sizes = state.onDeviceSizes(gemma)!;
     expect(sizes, startsWith('8.4 GB · '));
-    expect(find.text(sizes), findsOneWidget, reason: 'the Model Inventory');
+    expect(find.text(sizes), findsOneWidget, reason: 'the Model Library');
     state.manageCategory(LlmType.onDevice);
     await tester.pumpAndSettle();
     expect(find.text('Ollama · Q5_K_M · $sizes'), findsOneWidget, reason: 'the management page');

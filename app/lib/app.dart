@@ -58,7 +58,7 @@ class _AlembraAppState extends State<AlembraApp> {
   ///
   /// Ollama is scanned again when the window comes back to the front, and
   /// every [AppState.ollamaRescanInterval] while the app is open, so models
-  /// pulled or deleted outside Alembra show up in the Model Inventory. The
+  /// pulled or deleted outside Alembra show up in the Model Library. The
   /// Personal Knowledge Cloud's cost this month is asked for again then too,
   /// and every [AppState.cloudCostRefreshInterval].
   late final AppLifecycleListener _lifecycle = AppLifecycleListener(

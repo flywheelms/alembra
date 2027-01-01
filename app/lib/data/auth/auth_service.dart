@@ -52,7 +52,7 @@ class GoogleAccount {
 /// The scopes Alembra asks for. `drive.file` reaches only the files Alembra
 /// creates, so Google treats it as a low-risk scope (docs/GoogleDrive.md).
 /// `datastore` reaches Firestore in the user's own Google Cloud project, for
-/// their settings and Model Inventory (D75); signing in works without it.
+/// their settings and Model Library (D75); signing in works without it.
 abstract final class GoogleScopes {
   static const driveFile = 'https://www.googleapis.com/auth/drive.file';
   static const datastore = 'https://www.googleapis.com/auth/datastore';

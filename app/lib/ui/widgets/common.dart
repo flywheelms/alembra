@@ -18,14 +18,28 @@ class PanelSlot extends InheritedWidget {
 
 /// Header row used at the top of Panels 2 and 3.
 class PanelHeader extends StatelessWidget {
-  const PanelHeader({super.key, required this.title, this.titleWidget, this.subtitle, this.actions = const []});
+  const PanelHeader({
+    super.key,
+    required this.title,
+    this.titleWidget,
+    this.subtitle,
+    this.actions = const [],
+    this.help,
+  });
 
   final String title;
 
   /// Shown in place of [title] when given, such as an editable heading.
   final Widget? titleWidget;
+
+  /// One line of helper text beside the title; its tooltip shows it whole
+  /// when the panel is too narrow for it.
   final String? subtitle;
   final List<Widget> actions;
+
+  /// The panel's ? button, a [HelpButton]: always last in the row, so every
+  /// header puts help in the same place (docs/UX_Layout.md).
+  final HelpButton? help;
 
   @override
   Widget build(BuildContext context) {
@@ -36,33 +50,45 @@ class PanelHeader extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Row(
-              children: [
-                Flexible(
-                  flex: 3,
-                  child:
-                      titleWidget ??
-                      Text(
-                        title.toUpperCase(),
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelMedium?.copyWith(letterSpacing: 0.8, fontWeight: FontWeight.w600),
-                      ),
-                ),
-                if (subtitle != null) ...[
-                  const SizedBox(width: 8),
-                  Flexible(
-                    flex: 2,
-                    child: Text(
-                      subtitle!,
+            // The title takes the width it needs (at most 60% when there is
+            // a subtitle) and the subtitle takes the rest, so no gap opens
+            // between a short title's subtitle and the header's buttons.
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final heading =
+                    titleWidget ??
+                    Text(
+                      title.toUpperCase(),
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                      style: theme.textTheme.labelMedium?.copyWith(letterSpacing: 0.8, fontWeight: FontWeight.w600),
+                    );
+                if (subtitle == null) return Row(children: [Flexible(child: heading)]);
+                return Row(
+                  children: [
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.6),
+                      child: heading,
                     ),
-                  ),
-                ],
-              ],
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Tooltip(
+                        message: subtitle!,
+                        waitDuration: const Duration(milliseconds: 400),
+                        child: Text(
+                          subtitle!,
+                          key: const Key('panel-header-subtitle'),
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
           ...actions,
+          ?help,
         ],
       ),
     );
@@ -88,6 +114,59 @@ class PanelHeader extends StatelessWidget {
                 row,
               ],
             ),
+    );
+  }
+}
+
+/// A ? beside a section heading that opens [dialog].
+class HelpButton extends StatelessWidget {
+  const HelpButton({super.key, required this.tooltip, required this.dialog});
+
+  final String tooltip;
+  final Widget dialog;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: tooltip,
+    visualDensity: VisualDensity.compact,
+    padding: EdgeInsets.zero,
+    constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+    icon: const Icon(Icons.help_outline, size: 18),
+    onPressed: () => showDialog<void>(context: context, builder: (_) => dialog),
+  );
+}
+
+/// A thorough explanation, topic by topic, with Close.
+class HelpTopicsDialog extends StatelessWidget {
+  const HelpTopicsDialog({super.key, required this.title, required this.topics, required this.closeKey});
+
+  final String title;
+  final List<(String, String)> topics;
+  final Key closeKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AlertDialog(
+      title: Text(title),
+      content: SizedBox(
+        width: 560,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (heading, body) in topics) ...[
+                Text(heading, style: theme.textTheme.titleSmall),
+                const SizedBox(height: 4),
+                Text(body, style: theme.textTheme.bodyMedium),
+                const SizedBox(height: 14),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [FilledButton(key: closeKey, onPressed: () => Navigator.pop(context), child: const Text('Close'))],
     );
   }
 }

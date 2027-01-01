@@ -25,7 +25,7 @@ class PipelineList extends StatelessWidget {
     final muted = Theme.of(context).textTheme.bodySmall;
     return Column(
       children: [
-        const PanelHeader(title: 'Training Pipelines'),
+        const PanelHeader(title: 'Training Pipelines', subtitle: 'Train your Knowledge Clouds'),
         Expanded(
           child: ListView(
             children: [
@@ -452,59 +452,6 @@ class _Checkpoints extends StatelessWidget {
             ),
           ),
       ],
-    );
-  }
-}
-
-/// A ? beside a section heading that opens [dialog].
-class HelpButton extends StatelessWidget {
-  const HelpButton({super.key, required this.tooltip, required this.dialog});
-
-  final String tooltip;
-  final Widget dialog;
-
-  @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: tooltip,
-    visualDensity: VisualDensity.compact,
-    padding: EdgeInsets.zero,
-    constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-    icon: const Icon(Icons.help_outline, size: 18),
-    onPressed: () => showDialog<void>(context: context, builder: (_) => dialog),
-  );
-}
-
-/// A thorough explanation, topic by topic, with Close.
-class HelpTopicsDialog extends StatelessWidget {
-  const HelpTopicsDialog({super.key, required this.title, required this.topics, required this.closeKey});
-
-  final String title;
-  final List<(String, String)> topics;
-  final Key closeKey;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return AlertDialog(
-      title: Text(title),
-      content: SizedBox(
-        width: 560,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final (heading, body) in topics) ...[
-                Text(heading, style: theme.textTheme.titleSmall),
-                const SizedBox(height: 4),
-                Text(body, style: theme.textTheme.bodyMedium),
-                const SizedBox(height: 14),
-              ],
-            ],
-          ),
-        ),
-      ),
-      actions: [FilledButton(key: closeKey, onPressed: () => Navigator.pop(context), child: const Text('Close'))],
     );
   }
 }

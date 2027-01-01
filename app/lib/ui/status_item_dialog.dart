@@ -275,13 +275,13 @@ class StatusItemDialog extends StatelessWidget {
         ),
       _actions([
         OutlinedButton.icon(
-          key: const Key('unreachable-open-inventory'),
+          key: const Key('unreachable-open-library'),
           onPressed: () {
             _closeDialogs(context);
             if (state.view != AppView.roster) state.setView(AppView.roster);
           },
           icon: const Icon(Icons.hub_outlined, size: 16),
-          label: const Text('Open the Model Inventory'),
+          label: const Text('Open the Model Library'),
         ),
       ]),
     ];

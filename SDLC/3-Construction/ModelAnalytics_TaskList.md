@@ -32,7 +32,7 @@
 | Responses | Model and provenance, tokens, time to first token, tokens per second, latency, failure kind, `sample` | Consultation C2, C4 |
 | Distillations | Distillation Model, template version, time, whether it was out of date or regenerated | Consultation C7 |
 | Refinement versions | Text, starting point (empty, the Distillation's draft, or a response), versions, time spent | Consultation C8 |
-| Model Inventory | `LLM_type`, cost per token, quantization, device | Firestore |
+| Model Library | `LLM_type`, cost per token, quantization, device | Firestore |
 | Status bar | Today's running Consultation cost (mock) | `app/lib/ui/status_bar.dart` |
 
 ---

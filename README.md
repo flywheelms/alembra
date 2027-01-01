@@ -47,8 +47,8 @@ A Personal or Shared **Knowledge Cloud** runs in your own cloud account (Google 
 
 See [docs/CoreLexicon.md](docs/CoreLexicon.md) for the canonical vocabulary used across Alembra. The essential terms:
 
-* **Model Inventory:** Your full configured pool of models, grouped by model category.
-* **Model Roster:** The models you check in the Model Inventory, shown as a row of chips above the prompt.
+* **Model Library:** Your full configured pool of models, grouped by model category.
+* **Model Roster:** The models you check in the Model Library, shown as a row of chips above the prompt.
 * **Active Roster:** The models selected in the Model Roster to receive the next prompt in parallel.
 * **Roster Consultation:** The core workflow: broadcasting one prompt across your **Active Roster**, reviewing competing responses in a Tabbed or Split-Grid View and the Distillation of their best elements, and refining it. Your Refinements are the personal knowledge that trains your Knowledge Cloud LLM.
 * **Refined Knowledge:** What a Refinement holds: knowledge you create from the models' answers with your own experience and wisdom, better than any of them. Discovering and creating it is what Alembra is for.
@@ -63,7 +63,7 @@ All of Alembra is free and source-available under the Business Source License 1.
 *Release tags show when each feature is planned to ship; nothing has shipped yet.*
 
 * **Cross-Platform & Web-Ready UX:** Because Alembra's Flutter client is strictly decoupled from inference, storage, and training, the exact same codebase compiles natively for **Windows, macOS, and Linux** as well as **modern web browsers (WASM / PWA)**. Initially tested on **Chrome** and **Linux desktop**. *(27.1)*
-* **Model Inventory, Model Roster & Active Roster:** Maintain one **Model Inventory** of Frontier Models (e.g., Claude, Gemini, GPT, Muse via **LiteLLM**), On Device Knowledge Cloud open-weight models (via **Ollama**), and Personal and Shared Knowledge Cloud LLMs, color-coded by category; check the ones you use into your **Model Roster**; and toggle on any subset as your **Active Roster** to receive a prompt in parallel. *(27.1)*
+* **Model Library, Model Roster & Active Roster:** Maintain one **Model Library** of Frontier Models (e.g., Claude, Gemini, GPT, Muse via **LiteLLM**), On Device Knowledge Cloud open-weight models (via **Ollama**), and Personal and Shared Knowledge Cloud LLMs, color-coded by category; check the ones you use into your **Model Roster**; and toggle on any subset as your **Active Roster** to receive a prompt in parallel. *(27.1)*
 * **Roster Consultation UX (Tabbed & Split-Grid):** Broadcast one prompt across your **Active Roster**: a **Model tab** for each model's response, a **Distillation tab** where the **Distillation Model**, any healthy model you pick for that turn (your own Knowledge Cloud model is a natural choice), compares and analyzes them and distills the best elements of each, and a **Refinement tab** where you refine the Distillation with your own knowledge and judgment, each behind its own vertical tab on the right: **Models**, **Distillation** and **Refinement**. Review them in a scalable **Tabbed View** (default for 3+ models, `Alt+1..N` to switch) with a one-click toggle to a **Split-Grid View** on wide monitors. *(27.1)*
 * **Keyboard-First, High-Velocity Navigation:** Every view, panel, tab and response is a keystroke away, so professionals and everyday users alike can move through consultations without reaching for the mouse or trackpad. VS Code's shortcuts are used wherever the action is analogous, so developers keep their habits: a **command palette** (`Ctrl+Shift+P`) runs any command by name, **quick open** (`Ctrl+P`) jumps to any consultation, `Ctrl+2` and `Ctrl+3` focus a panel, `Alt+1..9` show a response, and the arrow keys walk through every turn. Every key can be changed, conflicts show at once, and VS Code `keybindings.json` files can be imported. *(In the preview)*
 * **Zero-Friction Preference Capture:** Refine the Distillation, or any response, into your own answer during a **Roster Consultation**. Each saved Refinement becomes an SFT record and DPO Preference Pairs (against every response that finished) in your Preference Store, kept in your own Google Drive. *(27.1)*
@@ -147,7 +147,7 @@ alembra/
 
 **Client:** Any machine running Chrome or the Linux desktop app (other platforms best-effort). No GPU is needed.
 
-**Frontier Models:** An account with each provider you want to use (see [docs/FrontierModelInventory.md](docs/FrontierModelInventory.md)).
+**Frontier Models:** An account with each provider you want to use (see [docs/FrontierModelLibrary.md](docs/FrontierModelLibrary.md)).
 
 **Knowledge Clouds:** A Google Cloud account with access to GPU compute for training and serving, or the Alembra-hosted option. The Google Cloud services used are still being chosen (an open question).
 

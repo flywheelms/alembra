@@ -14,7 +14,7 @@ const mockHealth = {
   'llama-8b': HealthStatus.offline,
 };
 
-/// The sample Model Inventory covers every combination of connection, Model
+/// The sample Model Library covers every combination of connection, Model
 /// Roster (checked in the Roster column), and Active Roster (selected in the
 /// Model Roster):
 ///
@@ -85,7 +85,7 @@ List<RosterModel> mockRoster() => [
     llmType: LlmType.onDevice,
     quantization: 'Q4_K_M',
     vramGb: 5.6,
-    source: ModelSource.ollamaLibrary,
+    source: ModelSource.ollamaCatalog,
     providerModelId: 'llama4:8b',
     fileSizeBytes: 4920000000,
     license: 'llama4',

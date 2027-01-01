@@ -1,4 +1,4 @@
-// Settings and the Model Inventory follow the user to every device through
+// Settings and the Model Library follow the user to every device through
 // Firestore in their own Google Cloud project (D75): two simulated devices,
 // each with its own local copy, over one FakeFirestore.
 
@@ -80,7 +80,7 @@ void main() {
     });
   });
 
-  test('the first device sends its settings and Model Inventory; a new device takes them', () async {
+  test('the first device sends its settings and Model Library; a new device takes them', () async {
     await a.config.save(
       (await a.config.load())
         ..keybindings = {

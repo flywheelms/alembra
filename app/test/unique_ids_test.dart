@@ -35,7 +35,7 @@ void main() {
     final gemma = second.roster.singleWhere((m) => m.providerModelId == 'gemma2:9b');
     expect(before, isNot(contains(gemma.id)));
 
-    // Checking it in the Model Inventory checks it, and no other model.
+    // Checking it in the Model Library checks it, and no other model.
     final inBar = {for (final m in second.roster) m.id: m.inRosterBar};
     expect(await second.addToBarIfReachable(gemma.id), isTrue);
     expect(gemma.inRosterBar, isTrue);

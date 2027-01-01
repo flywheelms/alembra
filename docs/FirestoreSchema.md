@@ -1,6 +1,6 @@
 # Firestore Schema
 
-> **Firestore in the user's own Google Cloud project (D75).** Settings and the Model Inventory are kept in Firestore in the user's project, so they follow the user to every device. This replaces D50's plan to keep them in Drive `config.set` records. Consultations stay in Google Drive.
+> **Firestore in the user's own Google Cloud project (D75).** Settings and the Model Library are kept in Firestore in the user's project, so they follow the user to every device. This replaces D50's plan to keep them in Drive `config.set` records. Consultations stay in Google Drive.
 
 **Where it is kept.** Each device keeps its own copy of these documents (the stand-in in [`app/lib/data/mock/mock_firestore.dart`](../app/lib/data/mock/mock_firestore.dart), saved in shared preferences), so settings work offline and under Offline Lock. [`ConfigSync`](../app/lib/data/firestore/config_sync.dart) keeps that copy in step with Firestore through its REST API ([`firestore_client.dart`](../app/lib/data/firestore/firestore_client.dart)), with the user's Google access token and the `datastore` scope, the same way on web and desktop. On the device the documents sit at the stand-in's `users/mock-user/...`; in Firestore at `users/<Google account id>/...`. The schema is defined in code in [`app/lib/data/firestore_schema.dart`](../app/lib/data/firestore_schema.dart).
 
@@ -17,7 +17,7 @@ Firestore holds **configuration only**. Secrets (provider API keys) stay in the 
 | Path | Contents |
 | :--- | :--- |
 | `users/{uid}/settings/app` | App-wide settings: one document per user |
-| `users/{uid}/roster/{modelId}` | The Model Inventory: one document per model; the document id is the model id. Read with `orderBy('order')` |
+| `users/{uid}/roster/{modelId}` | The Model Library: one document per model; the document id is the model id. Read with `orderBy('order')` |
 
 ## `users/{uid}/roster/{modelId}`
 
@@ -33,7 +33,7 @@ Firestore holds **configuration only**. Secrets (provider API keys) stay in the 
 | `systemPrompt` | string | May be empty |
 | `quantization` | string or null | Knowledge Cloud and On Device models, such as `Q4_K_M`; for On Device, as Ollama reports it |
 | `vramGb` | number or null | Estimated GPU memory in GB. For an On Device model it is recomputed when its context window changes, from its size and context window (see [HuggingFace_Integration.md](HuggingFace_Integration.md#4-hardware-profiling--vram-fit-heuristic)) |
-| `inRosterBar` | boolean | Checked in the Roster column of the Model Inventory: in the Model Roster. Only a reachable model can be checked; an offline one is unchecked |
+| `inRosterBar` | boolean | Checked in the Roster column of the Model Library: in the Model Roster. Only a reachable model can be checked; an offline one is unchecked |
 | `active` | boolean | Selected in the Model Roster: in the Active Roster. Only true when `inRosterBar` is true |
 | `costPer1kTokens` | number | Estimated cost; 0 for self-hosted models |
 | `trainingMode` | string | Whether, and how, the model is trained (D36): `off`, `continuous`, or `periodic`. Always `off` for Frontier Models. Missing or unknown reads as `off`. |
@@ -41,7 +41,7 @@ Firestore holds **configuration only**. Secrets (provider API keys) stay in the 
 | `trainingTags` | array of strings | The tags whose consultations its Training Pipeline trains on, lower case; empty means all data. |
 | `lastTrainingRun` | map or null | Its last training run: `at`, and `oldestTurnAt` and `newestTurnAt`, the oldest and newest data dates of the pairs it trained on (a pair's data date is when its turn was made or its Refinement last saved; ISO 8601; absent when it had none). |
 | `trainedPairs` | array of strings | Every Preference Pair its Training Pipeline has trained on, over all runs, as content keys: the first 32 hex digits of SHA-256 over prompt, chosen and rejected joined by NUL (D86), followed by the pair's image data URIs, each after a NUL, when it has any (D93). A pair is selected only while its key is absent, so changed content is trained again. Missing reads as empty. |
-| `source` | string or null | On Device only: where the model came from: `ollamaLibrary`, `huggingFace`, or `imported` (already in Ollama, added by the scan). Null for other categories. An On Device document without it reads as `imported`. |
+| `source` | string or null | On Device only: where the model came from: `ollamaCatalog`, `huggingFace`, or `imported` (already in Ollama, added by the scan). Null for other categories. An On Device document without it, or with a value the client doesn't know (such as `ollamaLibrary`, its name before D121), reads as `imported`. |
 | `providerModelId` | string or null | On Device only: the exact Ollama name, such as `gemma3:12b` or `hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q4_K_M` |
 | `fileSizeBytes` | integer or null | On Device only: size on disk |
 | `license` | string or null | On Device only: the license as Hugging Face or Ollama reports it; an SPDX id such as `apache-2.0` when there is one, otherwise a name such as `gemma` |

@@ -39,7 +39,7 @@ class ReviewSampleData implements SampleData {
       unawaited(store.write(ReviewStoreKeys.localModelGateway, jsonEncode(onDevice.toJson())));
 
   /// The app uses the real Local Model Gateway: removes the sample On Device
-  /// models from the Model Inventory, now and after [reset]. They name devices
+  /// models from the Model Library, now and after [reset]. They name devices
   /// that do not exist (`workstation`, `laptop`), so on a real machine they
   /// could only ever show *Not on this device*. Models added on this machine
   /// are kept.
@@ -56,7 +56,7 @@ class ReviewSampleData implements SampleData {
     }
   }
 
-  /// Puts settings and the Model Inventory back to a new user's, leaving the
+  /// Puts settings and the Model Library back to a new user's, leaving the
   /// Local Model Gateway's state: for the Firestore sync (D75).
   void resetConfiguration() {
     firestore.replaceAll(sampleFirestoreDocuments());

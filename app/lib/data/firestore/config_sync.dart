@@ -1,4 +1,4 @@
-/// Keeps the device's settings and Model Inventory in step with Firestore in
+/// Keeps the device's settings and Model Library in step with Firestore in
 /// the user's own Google Cloud project, so they follow the user to every
 /// device (D75, docs/FirestoreSchema.md).
 ///
@@ -53,7 +53,7 @@ class FirestoreStatus {
 /// Settings that belong to one device and never leave it.
 const deviceOnlySettings = {'gatewayUrl', 'localModelGatewayUrl', 'zoomLevel', 'wipeLocalCopyOnSignOut'};
 
-/// A Model Inventory entry's fields that belong to one device: whether it is
+/// A Model Library entry's fields that belong to one device: whether it is
 /// in this device's Model Roster, and active there. Only a model this device
 /// can reach can be in it, so another device's roster never replaces it.
 const deviceOnlyRosterFields = {RosterFields.inRosterBar, RosterFields.active};

@@ -22,7 +22,7 @@ String unreachableConsultMessage(List<String> names) => names.length == 1
 /// Shown when Consult finds the whole Active Roster unreachable.
 const noModelsReachableMessage = 'No models are reachable. Consultation is not available.';
 
-/// Shown when an unreachable model is checked in the Model Inventory.
+/// Shown when an unreachable model is checked in the Model Library.
 String unreachableBarMessage(String name, {bool offline = false}) =>
     'The $name model is ${offline ? 'offline' : 'unreachable'} and cannot be added to the Model Roster at this time.';
 
@@ -36,9 +36,9 @@ String offlineTooltip(String name) =>
 
 /// Tooltip of an unreachable model's chip and roster entry.
 String unreachableTooltip(String name) =>
-    '$name is unreachable. Check the provider key on the Gateway, then use Test connection in the Model Inventory.';
+    '$name is unreachable. Check the provider key on the Gateway, then use Test connection in the Model Library.';
 
-/// Checks or unchecks [m] in the Model Inventory. Checking puts it in the
+/// Checks or unchecks [m] in the Model Library. Checking puts it in the
 /// Model Roster after a connection check; an unreachable or offline model
 /// is not added, and a dialog says why. Unchecking also deselects it.
 Future<void> toggleBarChecked(BuildContext context, RosterModel m) async {

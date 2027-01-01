@@ -12,14 +12,14 @@ abstract interface class ReviewStore {
 
 /// What the review build keeps.
 abstract final class ReviewStoreKeys {
-  /// The sample Firestore: settings and the Model Inventory.
+  /// The sample Firestore: settings and the Model Library.
   static const firestore = 'alembra.review.firestore';
 
   /// The sample Local Model Gateway: Ollama's models and version, and each
   /// Doctor check's state.
   static const localModelGateway = 'alembra.review.localModelGateway';
 
-  /// Per Google account, the settings and Model Inventory as last synced
+  /// Per Google account, the settings and Model Library as last synced
   /// with the user's Firestore, to tell this device's changes from another's (D75).
   static const firestoreSynced = 'alembra.firestore.synced';
 

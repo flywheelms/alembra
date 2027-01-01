@@ -7,7 +7,6 @@ import '../links.dart';
 import '../widgets/common.dart';
 import '../widgets/refinement_icon.dart';
 import '../widgets/turn_files.dart';
-import 'training_view.dart' show HelpButton, HelpTopicsDialog;
 
 // ── Panel 2: datasets, one per consultation ────────────────────────────────
 

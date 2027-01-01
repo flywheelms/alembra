@@ -1,7 +1,7 @@
 /// Firestore in the user's own Google Cloud project, through its REST API
 /// with the user's Google access token (D75, docs/FirestoreSchema.md). The
 /// same calls work on web and desktop. Only configuration is kept here:
-/// settings and the Model Inventory. Consultations stay in Google Drive.
+/// settings and the Model Library. Consultations stay in Google Drive.
 library;
 
 import 'dart:math';

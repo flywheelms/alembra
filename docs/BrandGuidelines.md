@@ -65,7 +65,7 @@ The Flutter app's icons (`app/web/favicon.png`, `app/web/icons/`, `app/linux/run
 
 ## 4. Color: the Roster Palette
 
-Every model in the Model Inventory has a model category, stored as its `LLM_type` (see [CoreLexicon.md](CoreLexicon.md#model-categories)). Each category has one color:
+Every model in the Model Library has a model category, stored as its `LLM_type` (see [CoreLexicon.md](CoreLexicon.md#model-categories)). Each category has one color:
 
 | Category | What it is | Color |
 | :--- | :--- | :--- |
@@ -157,7 +157,7 @@ Never let color be the only signal: pair it with an icon, a label, or a shape (a
 | On Device Knowledge Cloud | Fill `#1FCB95` · text and icon `#0F172A` (Ink) | Border `#1FCB95` · icon `#1FCB95` · text `#F8FAFC` |
 | Shared Knowledge Cloud | Fill `#2F62F0` · text and icon `#FFFFFF` | Border `#4B7BF5` · icon `#4B7BF5` · text `#F8FAFC` |
 
-  * Only models checked in the Roster column of the Model Inventory appear in the Model Roster.
+  * Only models checked in the Roster column of the Model Library appear in the Model Roster.
   * **Selected** (in the Active Roster): a solid fill in the category's base color, with high-contrast text and icon. Selected **On Device Knowledge Cloud** chips use Ink (`#0F172A`), because white on Local Emerald fails WCAG contrast.
   * **Unselected**: a transparent background, a `1.5px` border and icon in the category's outline color, and an off-white `#F8FAFC` label so model names stay legible on dark surfaces.
   * **Blocked by Offline Lock:** a lock icon replaces the category icon and the chip is disabled.
@@ -173,7 +173,7 @@ Never let color be the only signal: pair it with an icon, a label, or a shape (a
 
   * The selected Frontier Model label is white on Frontier Coral (4.3:1), slightly below the 4.5:1 that WCAG asks for normal-size text. It passes for icons and large text.
 * **The Refinement drop.** The Refinement's glyph is the logo's drop, drawn by `RefinementIcon` (`app/lib/ui/widgets/refinement_icon.dart`) on Material's 24-unit grid with 2-unit strokes, like the outlined icons beside it. It is always Memory Amber, the color of retained memory, because the Refinement is the value the app exists to create. Its state is also shown by shape, so color is never the only signal: an **outline divided down the middle** (where the logo's two facets meet) until a Refinement is saved, then **filled** with the two facets, Memory Amber (Refinements, the SFT signal) and Memory Amber Deep (Preference Pairs, the DPO signal). It appears on the Refinement vertical tab, on refined turns in Panel 2, at the head of the Refinement tab, and on the chosen side of a Preference Pair in the Dataset view.
-* **The Distillation rings.** The Distillation's glyph is two overlapping rings with the lens where they meet filled: several responses, and the knowledge they share distilled from them. `DistillationIcon` (`app/lib/ui/widgets/distillation_icon.dart`) draws it on the 24-unit grid with 2-unit strokes. Unlike the Refinement drop it is monochrome and takes the color of the icons beside it, because a Distillation is model output, never training material (D47). It appears on the Distillation Configuration glyph in Panel 1, directly below Consultation; on the Distillation vertical tab and at the head of the Distillation tab; and on the Model Inventory header button that opens the configuration.
+* **The Distillation rings.** The Distillation's glyph is two overlapping rings with the lens where they meet filled: several responses, and the knowledge they share distilled from them. `DistillationIcon` (`app/lib/ui/widgets/distillation_icon.dart`) draws it on the 24-unit grid with 2-unit strokes. Unlike the Refinement drop it is monochrome and takes the color of the icons beside it, because a Distillation is model output, never training material (D47). It appears on the Distillation Configuration glyph in Panel 1, directly below Consultation; and on the Distillation vertical tab and at the head of the Distillation tab.
 * The mark is drawn natively by `AlembraMark` in `app/lib/ui/brand.dart` (same geometry as the SVG, no SVG package needed) and appears on the loading screen.
 * Palette constants live in `AlembraColors` in the same file; keep the mark's colors in step with `build.py`. The `LlmTypeBrand` extension on `LlmType` gives each category's `fillColor`, `selectedForegroundColor`, `outlineColor`, and `icon`.
 

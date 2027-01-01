@@ -29,7 +29,7 @@ void main() {
       expect(sample.onDevice.checkStatus[DoctorCheckIds.hfToken], CheckStatus.skipped);
     });
 
-    test('settings and the Model Inventory', () async {
+    test('settings and the Model Library', () async {
       final store = MemoryReviewStore();
       final first = _launch(store);
       final settings = FirestorePaths.settings(mockUid);
@@ -162,7 +162,7 @@ void main() {
       deviceName: 'Stealth',
     );
 
-    test('the sample On Device models are removed; the rest of the inventory and models added here stay', () {
+    test('the sample On Device models are removed; the rest of the Model Library and models added here stay', () {
       final store = MemoryReviewStore();
       final sample = _launch(store);
       expect(onDeviceModels(sample), hasLength(samples));

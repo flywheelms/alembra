@@ -4,9 +4,7 @@ import '../../domain/models.dart';
 import '../../state/app_state.dart';
 import '../brand.dart';
 import '../connection_health.dart';
-import '../../keymap/keymap.dart';
 import '../widgets/common.dart';
-import '../widgets/distillation_icon.dart';
 import 'add_on_device_model.dart' show FitBadge;
 import 'category_manager.dart';
 import 'downloads.dart';
@@ -24,19 +22,8 @@ class RosterList extends StatelessWidget {
       children: [
         // No add button here: each category is managed from its own header,
         // because each needs different information (docs/UX_Layout.md). The
-        // one action opens the Distillation Configuration view (D70).
-        PanelHeader(
-          title: 'Model Inventory',
-          actions: [
-            IconButton(
-              key: const Key('inventory-distillation-settings'),
-              tooltip: state.keymap.hintBelow('Distillation Configuration', AppShortcut.showDistillation),
-              visualDensity: VisualDensity.compact,
-              icon: const DistillationIcon(size: 18),
-              onPressed: () => state.openDistillationConfiguration(),
-            ),
-          ],
-        ),
+        // Distillation Configuration is reached from Panel 1 (D121).
+        const PanelHeader(title: 'Model Library', subtitle: 'Every model you can consult'),
         Expanded(
           child: ListView(
             children: [
@@ -48,7 +35,7 @@ class RosterList extends StatelessWidget {
                 if (type == LlmType.onDevice && state.deviceBlocker != null)
                   Padding(
                     padding: const EdgeInsetsDirectional.only(start: 36, end: 12, bottom: 4),
-                    child: DeviceBlockerLine(key: const Key('inventory-device-blocker'), check: state.deviceBlocker!),
+                    child: DeviceBlockerLine(key: const Key('library-device-blocker'), check: state.deviceBlocker!),
                   ),
                 for (final m in state.roster.where((m) => m.llmType == type)) _RosterTile(model: m),
                 if (type == LlmType.onDevice)
@@ -126,7 +113,7 @@ TextStyle? _headerLabelStyle(BuildContext context) =>
 
 /// The narrowest Panel 2 that shows every category name in full beside its
 /// Manage button and the Roster column, measured in the app's own font.
-double inventoryPanelWidth(BuildContext context) {
+double libraryPanelWidth(BuildContext context) {
   final style = _headerLabelStyle(context);
   final scaler = MediaQuery.textScalerOf(context);
   final label = LlmType.values
@@ -153,7 +140,7 @@ const _manageButtonWidth = 40.0;
 /// Width of the Roster column: the checkboxes, and its label above them.
 const _rosterColumnWidth = 64.0;
 
-/// A Model Inventory section header: the `LLM_type`'s icon and a bold label
+/// A Model Library section header: the `LLM_type`'s icon and a bold label
 /// over a rule, both in the type's outline color, so each section stands out.
 /// The icon stays: with the color, it is how a category is recognized, here and
 /// on the Model Roster chips. The Manage button sits at the end of the label.
@@ -1125,7 +1112,7 @@ class _ModelSettingsState extends State<_ModelSettings> {
                 key: const Key('remove-model'),
                 onPressed: () => confirmRemoveModel(context, m),
                 icon: const Icon(Icons.delete_outline, size: 16),
-                label: const Text('Remove from Model Inventory'),
+                label: const Text('Remove from Model Library'),
               ),
             ],
           ),

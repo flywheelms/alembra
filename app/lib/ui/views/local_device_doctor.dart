@@ -11,7 +11,7 @@ import '../links.dart';
 import '../settings_dialog.dart';
 import '../widgets/common.dart';
 
-/// Panel 3 in the Model Inventory view: the Local Device Doctor, which checks
+/// Panel 3 in the Model Library view: the Local Device Doctor, which checks
 /// that this machine can run On Device Knowledge Cloud models and offers a fix
 /// for each problem (SDLC/3-Construction/OnDeviceModel_TaskList.md, A2).
 /// The Local Model Gateway is checked first, by the client, because every other

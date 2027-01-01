@@ -47,12 +47,12 @@ void main() {
 
   chipStyleTests();
 
-  testWidgets('Model Inventory section headers are drawn in their LLM_type color', (tester) async {
+  testWidgets('Model Library section headers are drawn in their LLM_type color', (tester) async {
     await pumpApp(tester);
     await tester.tap(
       find.descendant(
         of: find.byType(ActivityBar),
-        matching: find.byWidgetPredicate((w) => w is Tooltip && (w.message ?? '').startsWith('Model Inventory')),
+        matching: find.byWidgetPredicate((w) => w is Tooltip && (w.message ?? '').startsWith('Model Library')),
       ),
     );
     await tester.pumpAndSettle();

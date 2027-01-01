@@ -134,20 +134,20 @@ void main() {
       return state;
     }
 
-    testWidgets('has three tabs, and Recommended skips models already in the Model Inventory', (tester) async {
+    testWidgets('has three tabs, and Recommended skips models already in the Model Library', (tester) async {
       await openDialog(tester);
       for (final k in ['tab-recommended', 'tab-search', 'tab-ollama']) {
         expect(find.byKey(Key(k)), findsOneWidget);
       }
       expect(find.byKey(const Key('hf-unsloth/phi-4-GGUF')), findsOneWidget);
       expect(find.byKey(const Key('hf-bartowski/Meta-Llama-3.1-8B-Instruct-GGUF')), findsOneWidget);
-      // Qwen3 Coder and Gemma 3 (at Q5_K_M) are in the sample inventory on this device.
+      // Qwen3 Coder and Gemma 3 (at Q5_K_M) are in the sample Model Library on this device.
       for (final repo in ['unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF', 'bartowski/google_gemma-3-12b-it-GGUF']) {
         expect(find.byKey(Key('hf-$repo')), findsNothing, reason: repo);
       }
       // Mistral Small is on the sample laptop, so it is still offered here.
       expect(find.byKey(const Key('hf-unsloth/Mistral-Small-3.2-24B-Instruct-2506-GGUF')), findsOneWidget);
-      expect(find.text('Not shown: 2 already in your Model Inventory.'), findsOneWidget);
+      expect(find.text('Not shown: 2 already in your Model Library.'), findsOneWidget);
     });
 
     testWidgets('Recommended hides models too large for the GPU', (tester) async {
@@ -162,7 +162,7 @@ void main() {
       expect(find.byKey(const Key('hf-bartowski/Meta-Llama-3.1-8B-Instruct-GGUF')), findsOneWidget);
       expect(find.byKey(const Key('hf-unsloth/phi-4-GGUF')), findsNothing);
       expect(find.byKey(const ValueKey('fit-tooLarge')), findsNothing);
-      expect(find.text('Not shown: 2 already in your Model Inventory, 2 too large for this GPU.'), findsOneWidget);
+      expect(find.text('Not shown: 2 already in your Model Library, 2 too large for this GPU.'), findsOneWidget);
     });
 
     testWidgets('Recommended says so when nothing is left', (tester) async {
@@ -229,7 +229,7 @@ void main() {
       expect(find.byKey(const Key('hf-search')), findsOneWidget);
     });
 
-    testWidgets('Download and add pulls the file into the Model Inventory', (tester) async {
+    testWidgets('Download and add pulls the file into the Model Library', (tester) async {
       final state = await openDialog(tester);
       await tester.tap(find.byKey(const Key('hf-unsloth/phi-4-GGUF')));
       await tester.pumpAndSettle();
@@ -258,7 +258,7 @@ void main() {
       expect(find.byKey(const Key('pull-on-device')), findsNothing);
     });
 
-    testWidgets('Offline Lock refuses Ollama library pulls too', (tester) async {
+    testWidgets('Offline Lock refuses Ollama catalog pulls too', (tester) async {
       final state = await openDialog(tester);
       state.toggleOfflineLock();
       await tester.pumpAndSettle();
