@@ -714,7 +714,7 @@ class PreferencePairsHelpDialog extends StatelessWidget {
           'model\'s response as the rejected one. Three Roster models give three pairs. Each response falls '
           'short of your Refinement in its own way, so each pair teaches something different. Without a saved '
           'Refinement, the Distillation is the preferred answer instead, if a training-eligible model wrote it.\n\n'
-          'Alembra generates no pairs from RAG-only responses: a RAG-only model, such as a Frontier Model by default, '
+          'Alembra generates no pairs from RAG-only responses: a RAG-only model, such as an OpenRouter Model by default, '
           'is listed under the turn\'s pairs with that note, and its response is never in training data, not even '
           'as the rejected answer. A model\'s BYOM Governance, in the Model Library, decides it for the responses it '
           'gives from then on.',

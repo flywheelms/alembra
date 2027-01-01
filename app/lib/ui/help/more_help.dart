@@ -73,7 +73,7 @@ HelpTopicsDialog governanceHelpDialog() => const HelpTopicsDialog(
       'Nothing it writes trains your Knowledge Clouds: it makes no Preference Pairs, and its Distillations are never '
           'training material. Its responses are kept for Long-Term Memory, to be recalled in later prompts.',
     ),
-    ('Defaults', 'Frontier Models start RAG-only; every other model starts Training-eligible.'),
+    ('Defaults', 'OpenRouter Models start RAG-only; every other model starts Training-eligible.'),
     (
       'When a change applies',
       'Each response records the setting its model had when it answered. Changing the setting applies to the '
@@ -216,7 +216,7 @@ HelpTopicsDialog apiKeysHelpDialog() => const HelpTopicsDialog(
   topics: [
     (
       'Your own accounts',
-      "Frontier Models are reached with your own provider accounts: each provider's API key lets Alembra consult "
+      "OpenRouter Models are reached with your own provider accounts: each provider's API key lets Alembra consult "
           'its models for you, billed to you by the provider.',
     ),
     (
@@ -240,7 +240,7 @@ HelpTopicsDialog offlineLockHelpDialog() => const HelpTopicsDialog(
   topics: [
     (
       'What it blocks',
-      'Every external network call: Frontier Models and hosted Knowledge Clouds, Google Drive and Firestore sync, '
+      'Every external network call: OpenRouter Models and hosted Knowledge Clouds, Google Drive and Firestore sync, '
           'Hugging Face downloads and searches, and voice input, since the browser may send audio to its speech '
           'service.',
     ),

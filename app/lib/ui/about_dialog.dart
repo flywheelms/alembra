@@ -99,223 +99,230 @@ class _AboutAlembraDialogState extends State<AboutAlembraDialog> {
     return DefaultTabController(
       length: 2,
       initialIndex: widget.initialTab,
-      child: Dialog(
-        key: const Key('about-dialog'),
-        // A smaller margin above and below than Material's 24 px, so the share
-        // buttons show in full in the default 800 px tall window.
-        insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 12),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600, maxHeight: 800),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              PanelHeader(
-                title: 'About Alembra',
-                actions: [
-                  if (AppScope.of(context).account case final account?)
-                    Tooltip(
-                      message: 'Signed in as ${account.email}. Sign out of Google on this device',
-                      child: TextButton.icon(
-                        key: const Key('about-sign-out'),
-                        onPressed: () => confirmSignOut(context, beforeSignOut: () => Navigator.of(context).pop()),
-                        icon: const Icon(Icons.logout, size: 16),
-                        label: const Text('Sign out'),
+      child: TabShortcuts(
+        autofocus: true,
+        child: Dialog(
+          key: const Key('about-dialog'),
+          // A smaller margin above and below than Material's 24 px, so the share
+          // buttons show in full in the default 800 px tall window.
+          insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 12),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600, maxHeight: 800),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                PanelHeader(
+                  title: 'About Alembra',
+                  actions: [
+                    if (AppScope.of(context).account case final account?)
+                      Tooltip(
+                        message: 'Signed in as ${account.email}. Sign out of Google on this device',
+                        child: TextButton.icon(
+                          key: const Key('about-sign-out'),
+                          onPressed: () => confirmSignOut(context, beforeSignOut: () => Navigator.of(context).pop()),
+                          icon: const Icon(Icons.logout, size: 16),
+                          label: const Text('Sign out'),
+                        ),
                       ),
+                    IconButton(
+                      tooltip: 'Close',
+                      icon: const Icon(Icons.close, size: 18),
+                      onPressed: () => Navigator.pop(context),
                     ),
-                  IconButton(
-                    tooltip: 'Close',
-                    icon: const Icon(Icons.close, size: 18),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                ],
-              ),
-              const TabBar(
-                key: Key('about-tabs'),
-                tabs: [
-                  Tab(key: Key('about-tab-about'), text: 'About'),
-                  Tab(key: Key('about-tab-getting-started'), text: 'Getting started'),
-                ],
-              ),
-              Flexible(
-                child: TabBarView(
-                  children: [
-                    SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                  ],
+                ),
+                const HorizontalTabBar(
+                  key: Key('about-tabs'),
+                  tabs: [
+                    Tab(key: Key('about-tab-about'), text: 'About'),
+                    Tab(key: Key('about-tab-getting-started'), text: 'Getting started'),
+                  ],
+                ),
+                Flexible(
+                  child: TabBarView(
+                    children: [
+                      SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const AlembraMark(size: 72),
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Alembra',
+                                        style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        _category,
+                                        key: const Key('about-category'),
+                                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        _tagline,
+                                        key: const Key('about-tagline'),
+                                        style: theme.textTheme.bodyMedium,
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        'Version $alembraVersion · UX preview with sample data',
+                                        key: const Key('about-version'),
+                                        style: muted,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            const _Feature(
+                              icon: Icons.forum_outlined,
+                              title: 'Consult multiple models at once',
+                              body:
+                                  'Ask OpenRouter Models, On Device Knowledge Cloud, and Knowledge Cloud models the same question, and let the '
+                                  'Distillation Model compare their answers.',
+                            ),
+                            const _Feature(
+                              icon: Icons.star_outline,
+                              title: 'Your Refinements become training data',
+                              body:
+                                  'Build on the Distillation and the answers, or start from scratch, and refine them with your own '
+                                  'knowledge and judgment. Only your Refinements are training material.',
+                            ),
+                            const _Feature(
+                              icon: Icons.model_training,
+                              title: 'Your own model keeps learning',
+                              body:
+                                  'Your Knowledge Cloud continually trains your own hosted model on your Refinements, '
+                                  'so it answers more like you.',
+                            ),
+                            const _Feature(
+                              icon: Icons.lock_outline,
+                              title: 'Your accounts, your training data, zero lock-in',
+                              body:
+                                  'Runs in your own cloud account and is source-available (BSL 1.1). '
+                                  'Your data moves with you to each new base model.',
+                            ),
+                            const Divider(height: 24),
+                            Text(
+                              'Know someone who would like this?',
+                              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                            ),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                Tooltip(
+                                  message: 'Share alembra.org by email',
+                                  child: FilledButton.icon(
+                                    key: const Key('share-email'),
+                                    onPressed: () =>
+                                        _share('email', ShareLinks.email(), fallback: shareMessage('app-email')),
+                                    icon: const Icon(Icons.email_outlined, size: 18),
+                                    label: const Text('Email'),
+                                  ),
+                                ),
+                                Tooltip(
+                                  message: 'Share alembra.org by text message',
+                                  child: FilledButton.icon(
+                                    key: const Key('share-sms'),
+                                    onPressed: () =>
+                                        _share('messaging', ShareLinks.sms(), fallback: shareMessage('app-sms')),
+                                    icon: const Icon(Icons.sms_outlined, size: 18),
+                                    label: const Text('Text message'),
+                                  ),
+                                ),
+                                Tooltip(
+                                  message: 'Share alembra.org on LinkedIn',
+                                  child: FilledButton.icon(
+                                    key: const Key('share-linkedin'),
+                                    onPressed: () =>
+                                        _share('browser', ShareLinks.linkedIn(), fallback: shareUrl('app-linkedin')),
+                                    icon: const Icon(Icons.work_outline, size: 18),
+                                    label: const Text('LinkedIn'),
+                                  ),
+                                ),
+                                Tooltip(
+                                  message: 'Copy the link to alembra.org',
+                                  child: OutlinedButton.icon(
+                                    key: const Key('copy-link'),
+                                    onPressed: _copyLink,
+                                    icon: const Icon(Icons.link, size: 18),
+                                    label: const Text('Copy link'),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (_notice != null) ...[
+                              const SizedBox(height: 8),
+                              Text(_notice!, key: const Key('about-notice'), style: muted),
+                            ],
+                          ],
+                        ),
+                      ),
+                      ListView(
+                        key: const Key('about-getting-started'),
+                        padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
                         children: [
-                          Row(
-                            children: [
-                              const AlembraMark(size: 72),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Alembra',
-                                      style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      _category,
-                                      key: const Key('about-category'),
-                                      style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(_tagline, key: const Key('about-tagline'), style: theme.textTheme.bodyMedium),
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      'Version $alembraVersion · UX preview with sample data',
-                                      key: const Key('about-version'),
-                                      style: muted,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          const _Feature(
-                            icon: Icons.forum_outlined,
-                            title: 'Consult multiple models at once',
-                            body:
-                                'Ask Frontier Models, On Device Knowledge Cloud, and Knowledge Cloud models the same question, and let the '
-                                'Distillation Model compare their answers.',
-                          ),
-                          const _Feature(
-                            icon: Icons.star_outline,
-                            title: 'Your Refinements become training data',
-                            body:
-                                'Build on the Distillation and the answers, or start from scratch, and refine them with your own '
-                                'knowledge and judgment. Only your Refinements are training material.',
-                          ),
-                          const _Feature(
-                            icon: Icons.model_training,
-                            title: 'Your own model keeps learning',
-                            body:
-                                'Your Knowledge Cloud continually trains your own hosted model on your Refinements, '
-                                'so it answers more like you.',
-                          ),
-                          const _Feature(
-                            icon: Icons.lock_outline,
-                            title: 'Your accounts, your training data, zero lock-in',
-                            body:
-                                'Runs in your own cloud account and is source-available (BSL 1.1). '
-                                'Your data moves with you to each new base model.',
-                          ),
-                          const Divider(height: 24),
-                          Text(
-                            'Know someone who would like this?',
-                            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-                          ),
-                          const SizedBox(height: 10),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              Tooltip(
-                                message: 'Share alembra.org by email',
-                                child: FilledButton.icon(
-                                  key: const Key('share-email'),
-                                  onPressed: () =>
-                                      _share('email', ShareLinks.email(), fallback: shareMessage('app-email')),
-                                  icon: const Icon(Icons.email_outlined, size: 18),
-                                  label: const Text('Email'),
-                                ),
-                              ),
-                              Tooltip(
-                                message: 'Share alembra.org by text message',
-                                child: FilledButton.icon(
-                                  key: const Key('share-sms'),
-                                  onPressed: () =>
-                                      _share('messaging', ShareLinks.sms(), fallback: shareMessage('app-sms')),
-                                  icon: const Icon(Icons.sms_outlined, size: 18),
-                                  label: const Text('Text message'),
-                                ),
-                              ),
-                              Tooltip(
-                                message: 'Share alembra.org on LinkedIn',
-                                child: FilledButton.icon(
-                                  key: const Key('share-linkedin'),
-                                  onPressed: () =>
-                                      _share('browser', ShareLinks.linkedIn(), fallback: shareUrl('app-linkedin')),
-                                  icon: const Icon(Icons.work_outline, size: 18),
-                                  label: const Text('LinkedIn'),
-                                ),
-                              ),
-                              Tooltip(
-                                message: 'Copy the link to alembra.org',
-                                child: OutlinedButton.icon(
-                                  key: const Key('copy-link'),
-                                  onPressed: _copyLink,
-                                  icon: const Icon(Icons.link, size: 18),
-                                  label: const Text('Copy link'),
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (_notice != null) ...[
-                            const SizedBox(height: 8),
-                            Text(_notice!, key: const Key('about-notice'), style: muted),
+                          for (final (heading, body) in gettingStartedTopics(AppScope.of(context).keymap)) ...[
+                            Text(heading, style: theme.textTheme.titleSmall),
+                            const SizedBox(height: 4),
+                            Text(body, style: theme.textTheme.bodyMedium),
+                            const SizedBox(height: 14),
                           ],
                         ],
                       ),
-                    ),
-                    ListView(
-                      key: const Key('about-getting-started'),
-                      padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
-                      children: [
-                        for (final (heading, body) in gettingStartedTopics(AppScope.of(context).keymap)) ...[
-                          Text(heading, style: theme.textTheme.titleSmall),
-                          const SizedBox(height: 4),
-                          Text(body, style: theme.textTheme.bodyMedium),
-                          const SizedBox(height: 14),
-                        ],
-                      ],
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const Divider(height: 1),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                child: Row(
-                  children: [
-                    TextButton.icon(
-                      key: const Key('star-on-github'),
-                      onPressed: () => _share('browser', repoUrl, fallback: repoUrl),
-                      icon: const Icon(Icons.star_border, size: 18),
-                      label: const Text('Star on GitHub'),
-                    ),
-                    const Spacer(),
-                    TextButton(
-                      key: const Key('about-privacy'),
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        minimumSize: const Size(0, 36),
+                const Divider(height: 1),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  child: Row(
+                    children: [
+                      TextButton.icon(
+                        key: const Key('star-on-github'),
+                        onPressed: () => _share('browser', repoUrl, fallback: repoUrl),
+                        icon: const Icon(Icons.star_border, size: 18),
+                        label: const Text('Star on GitHub'),
                       ),
-                      onPressed: () => urlOpener(privacyUrl),
-                      child: const Text('Privacy'),
-                    ),
-                    TextButton(
-                      key: const Key('about-terms'),
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        minimumSize: const Size(0, 36),
+                      const Spacer(),
+                      TextButton(
+                        key: const Key('about-privacy'),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          minimumSize: const Size(0, 36),
+                        ),
+                        onPressed: () => urlOpener(privacyUrl),
+                        child: const Text('Privacy'),
                       ),
-                      onPressed: () => urlOpener(termsUrl),
-                      child: const Text('Terms'),
-                    ),
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: Text('BSL 1.1 · Source-available', overflow: TextOverflow.ellipsis, style: muted),
-                    ),
-                    const SizedBox(width: 12),
-                  ],
+                      TextButton(
+                        key: const Key('about-terms'),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          minimumSize: const Size(0, 36),
+                        ),
+                        onPressed: () => urlOpener(termsUrl),
+                        child: const Text('Terms'),
+                      ),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text('BSL 1.1 · Source-available', overflow: TextOverflow.ellipsis, style: muted),
+                      ),
+                      const SizedBox(width: 12),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

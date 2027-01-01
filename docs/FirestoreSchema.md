@@ -36,7 +36,7 @@ Firestore holds **configuration only**. Secrets (provider API keys) stay in the 
 | `inRosterBar` | boolean | Checked in the Roster column of the Model Library: in the Model Roster. Only a reachable model can be checked; an offline one is unchecked |
 | `active` | boolean | Selected in the Model Roster: in the Active Roster. Only true when `inRosterBar` is true |
 | `costPer1kTokens` | number | Estimated cost; 0 for self-hosted models |
-| `trainingMode` | string | Whether, and how, the model is trained (D36): `off`, `continuous`, or `periodic`. Always `off` for Frontier Models. Missing or unknown reads as `off`. |
+| `trainingMode` | string | Whether, and how, the model is trained (D36): `off`, `continuous`, or `periodic`. Always `off` for OpenRouter Models. Missing or unknown reads as `off`. |
 | `trainingSchedule` | map | Its Training Pipeline's schedule when `periodic` (D84), as a Google Calendar recurring event: `start` (ISO 8601 date and time of the first run, and every run's time of day), `interval` (1 or more), `unit` (`day`, `week`, `month` or `year`), `weekdays` (1 = Monday to 7 = Sunday, for weeks), `monthlyBy` (`dayOfMonth` or `weekdayOfMonth`), `end` (`never`, `onDate` or `afterCount`), `until` (ISO 8601, when `onDate`), `count` (when `afterCount`). Missing reads as daily at 2:00 AM from tomorrow. |
 | `trainingTags` | array of strings | The tags whose consultations its Training Pipeline trains on, lower case; empty means all data. |
 | `lastTrainingRun` | map or null | Its last training run: `at`, and `oldestTurnAt` and `newestTurnAt`, the oldest and newest data dates of the pairs it trained on (a pair's data date is when its turn was made or its Refinement last saved; ISO 8601; absent when it had none). |
@@ -48,6 +48,7 @@ Firestore holds **configuration only**. Secrets (provider API keys) stay in the 
 | `keepAlive` | string or null | On Device only: Ollama `keep_alive`, how long the model stays loaded when idle: `5m` (Ollama's default), `30m`, `-1` (keep loaded), or `0` (unload after each answer). Missing reads as `5m` |
 | `deviceId` | string or null | On Device only: the machine whose Ollama holds the weights (D42). Missing in older documents: such a model counts as each device's own until the first device whose Ollama has it records itself here; a device without it leaves it unrecorded |
 | `deviceName` | string or null | On Device only: that machine's name, such as `workstation` |
+| `openWeight` | bool | OpenRouter Models only: an open-weight model (the Open-weight Models tab) rather than a frontier model. Missing reads as false |
 | `order` | integer | Position in the roster |
 
 Connection health is runtime state from the Gateway and is not stored.

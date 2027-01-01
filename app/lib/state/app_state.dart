@@ -14,6 +14,7 @@ import '../data/consultation_share.dart';
 import '../data/drive/drive_client.dart';
 import '../data/drive/drive_root.dart';
 import '../data/knowledge_queries.dart';
+import '../data/openrouter_catalog.dart';
 import '../data/repositories.dart';
 import '../data/sync/drive_knowledge_cloud.dart';
 import '../domain/consultation.dart';
@@ -138,6 +139,7 @@ class Services {
     this.publicPreview = false,
     this.appVersion = knownAlembraVersion,
     this.cloudCost = const NoCloudCostService(),
+    this.openRouter = const UnavailableOpenRouterCatalog(),
   });
 
   final GatewayClient gateway;
@@ -159,6 +161,9 @@ class Services {
 
   /// What the Personal Knowledge Cloud costs in Google Cloud.
   final CloudCostService cloudCost;
+
+  /// OpenRouter's public model catalog, which suggests the models to add.
+  final OpenRouterCatalog openRouter;
 
   /// The review build's saved sample data; null with real services.
   final SampleData? sampleData;
@@ -1064,7 +1069,7 @@ class AppState extends ChangeNotifier {
   /// Capture never depends on this (D36).
   List<RosterModel> get trainingModels => roster.where((m) => m.isTraining).toList();
 
-  /// Sets whether, and how, [m] is trained. A Frontier Model cannot be trained.
+  /// Sets whether, and how, [m] is trained. An OpenRouter Model cannot be trained.
   void setTrainingMode(RosterModel m, TrainingMode mode, {RecurrenceRule? schedule}) {
     if (!m.llmType.isKnowledgeCloud && mode != TrainingMode.off) return;
     updateModel(m, (x) {
@@ -1637,15 +1642,19 @@ class AppState extends ChangeNotifier {
     ModelSource source = ModelSource.ollamaCatalog,
     String? quantization,
     String? license,
+    bool openWeight = false,
+    Governance? governance,
     bool open = true,
   }) {
     final onDevice = llmType == LlmType.onDevice;
+    final hosted = llmType == LlmType.frontierSaas;
     final m = RosterModel(
       id: 'm${_ids++}',
       name: name,
       provider: provider,
       llmType: llmType,
-      governance: llmType == LlmType.frontierSaas ? Governance.ragOnly : Governance.trainingEligible,
+      // Hosted models start RAG-only unless the user allows training (Q5).
+      governance: governance ?? (hosted ? Governance.ragOnly : Governance.trainingEligible),
       quantization: onDevice ? quantization ?? 'Q4_K_M' : null,
       vramGb: onDevice
           ? (fileSizeBytes == null ? 8.0 : double.parse(estimatedVramGb(fileSizeBytes).toStringAsFixed(1)))
@@ -1653,11 +1662,13 @@ class AppState extends ChangeNotifier {
       health: HealthStatus.unknown,
       // Pulled onto this device (G2).
       source: onDevice ? source : null,
-      providerModelId: onDevice ? providerModelId ?? name : null,
+      // The Ollama tag, or the ID of a hosted model in its provider's API.
+      providerModelId: onDevice ? providerModelId ?? name : (hosted ? providerModelId : null),
       fileSizeBytes: fileSizeBytes,
       license: onDevice ? license : null,
       deviceId: onDevice ? localModelGateway?.deviceId : null,
       deviceName: onDevice ? localModelGateway?.deviceName : null,
+      openWeight: llmType == LlmType.frontierSaas && openWeight,
     );
     roster.add(m);
     services.roster.saveModel(m);
@@ -3032,7 +3043,7 @@ class AppState extends ChangeNotifier {
   }
 
   /// Whether [m] can see images (D92): an On Device model whose Ollama
-  /// reports vision, or a Frontier Model.
+  /// reports vision, or an OpenRouter Model.
   bool seesImages(RosterModel m) => switch (m.llmType) {
     LlmType.onDevice =>
       (smokeTests[m.id]?.capabilities.contains('vision') ?? false) ||
@@ -4253,7 +4264,7 @@ class AppState extends ChangeNotifier {
   // ── Training Pipelines (D84) ─────────────────────────────────────────────
 
   /// The Knowledge Cloud categories Training Panel 2 groups pipelines by, in
-  /// the Model Library's order; Frontier Models are never trained.
+  /// the Model Library's order; OpenRouter Models are never trained.
   static final pipelineLocations = [
     for (final t in LlmType.values)
       if (t.isKnowledgeCloud) t,

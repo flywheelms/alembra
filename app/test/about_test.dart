@@ -55,6 +55,22 @@ void main() {
     expect(find.byKey(const Key('about-dialog')), findsNothing);
   });
 
+  testWidgets("About's tabs sit side by side and Alt+1 and Alt+2 show them", (tester) async {
+    await openAbout(tester);
+    expect(find.byTooltip('About (Alt+1)'), findsOneWidget);
+    expect(find.byTooltip('Getting started (Alt+2)'), findsOneWidget);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.alt);
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit2);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.alt);
+    await tester.pumpAndSettle();
+    expect(DefaultTabController.of(tester.element(find.byKey(const Key('about-tabs')))).index, 1);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.alt);
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit1);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.alt);
+    await tester.pumpAndSettle();
+    expect(DefaultTabController.of(tester.element(find.byKey(const Key('about-tabs')))).index, 0);
+  });
+
   testWidgets('About signs out, after asking, and closes itself', (tester) async {
     await openAbout(tester);
     final state = AppScope.of(tester.element(find.byKey(const Key('about-dialog'))));

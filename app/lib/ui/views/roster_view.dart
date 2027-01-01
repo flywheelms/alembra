@@ -5,6 +5,7 @@ import '../../state/app_state.dart';
 import '../brand.dart';
 import '../connection_health.dart';
 import '../widgets/common.dart';
+import '../widgets/training_data_toggle.dart';
 import 'add_on_device_model.dart' show FitBadge;
 import 'category_manager.dart';
 import 'downloads.dart';
@@ -68,10 +69,20 @@ class RosterList extends StatelessWidget {
 
 /// What an empty category invites the user to do; it opens the category's management page.
 String emptyCategoryAction(LlmType type) => switch (type) {
-  LlmType.frontierSaas => 'Add a Frontier Model',
+  LlmType.frontierSaas => 'Add an OpenRouter Model',
   LlmType.personalKnowledgeCloud => 'Connect a Personal Knowledge Cloud',
   LlmType.onDevice => 'Pull an On Device Knowledge Cloud model',
   LlmType.sharedKnowledgeCloud => 'Join a Shared Knowledge Cloud',
+};
+
+/// What an empty category is for, under its invitation, when that is not
+/// plain from the name.
+String? emptyCategoryHelp(LlmType type) => switch (type) {
+  LlmType.frontierSaas =>
+    'No OpenRouter Models in your Library yet. They include frontier models such as Claude, Gemini, GPT and '
+        'Muse, and hundreds of open-weight models that are powerful, cost-effective alternatives. A frontier model '
+        'from a provider you already have an account with is reached with your own API key for that provider.',
+  _ => null,
 };
 
 class _EmptyCategoryTile extends StatelessWidget {
@@ -88,6 +99,10 @@ class _EmptyCategoryTile extends StatelessWidget {
       emptyCategoryAction(type),
       style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontStyle: FontStyle.italic),
     ),
+    subtitle: switch (emptyCategoryHelp(type)) {
+      final help? => Text(help, key: ValueKey('empty-category-help-${type.name}')),
+      null => null,
+    },
     onTap: () => AppScope.of(context).manageCategory(type),
   );
 }
@@ -863,7 +878,7 @@ class _TrainingSettings extends StatelessWidget {
     final muted = Theme.of(context).textTheme.bodySmall;
     if (!m.llmType.isKnowledgeCloud) {
       return Text(
-        'Frontier Models are not trained. Their responses are still captured with every Consultation, '
+        'OpenRouter Models are not trained. Their responses are still captured with every Consultation, '
         'for analytics and as training data for your Knowledge Clouds.',
         style: muted,
       );
@@ -999,6 +1014,8 @@ class _ModelSettingsState extends State<_ModelSettings> {
           child: Column(
             children: [
               InfoRow('Provider / route', m.provider),
+              if (m.llmType == LlmType.frontierSaas && m.providerModelId != null)
+                InfoRow('Model ID', m.providerModelId!),
               InfoRow(
                 'Connection',
                 state.isOnOtherDevice(m)
@@ -1036,19 +1053,10 @@ class _ModelSettingsState extends State<_ModelSettings> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SegmentedButton<Governance>(
-                segments: [for (final g in Governance.values) ButtonSegment(value: g, label: Text(g.label))],
-                selected: {m.governance},
-                onSelectionChanged: (s) => state.updateModel(m, (x) => x.governance = s.first),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                m.governance == Governance.trainingEligible
-                    ? 'Its responses may be used in Preference Pairs, as the answer your Refinement is preferred over, '
-                          'and a Distillation it writes may train your Knowledge Clouds when you don\'t refine the turn.'
-                    : 'Nothing from this model trains your Knowledge Clouds: no Preference Pairs from its responses, and '
-                          'its Distillations are never training material. Its responses are kept for Long-Term Memory.',
-                style: Theme.of(context).textTheme.bodySmall,
+              TrainingDataToggle(
+                governance: m.governance,
+                hosted: m.llmType == LlmType.frontierSaas,
+                onChanged: (g) => state.updateModel(m, (x) => x.governance = g),
               ),
               if (m.llmType == LlmType.onDevice) ...[const SizedBox(height: 10), _LicenseReminder(model: m)],
             ],

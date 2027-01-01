@@ -251,7 +251,7 @@ What it cannot reach, which a data-handling policy should cover:
 
 * **A device that never syncs again** keeps its copy until it does: one that is signed out, switched off or lost. Signing out leaves the local copy on the device, unless **Erase this device's copy when signing out** is on (D74), which closes this gap for devices that are signed out.
 * **Files already exported** (Dataset or consultation exports) are outside Alembra.
-* **Frontier Model providers** keep prompts and responses under their own terms. The Local Model Gateway logs no prompts or responses; Ollama keeps none unless its debug logging (`OLLAMA_DEBUG`) is on.
+* **OpenRouter Model providers** keep prompts and responses under their own terms. The Local Model Gateway logs no prompts or responses; Ollama keeps none unless its debug logging (`OLLAMA_DEBUG`) is on.
 * **The browser's own storage:** on the web, IndexedDB deletes the records, but the browser decides when the space on disk is reused.
 * **Drive's Trash**, while **Skip the Trash when deleting** is off: anyone with access to the Google account can recover the folder for 30 days.
 

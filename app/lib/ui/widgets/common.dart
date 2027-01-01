@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../keyboard_shortcuts.dart';
 import '../help/core_help.dart' show glossaryDialog;
+import '../../state/app_state.dart';
 
 /// Which workbench panel a subtree is in, by the shortcut that focuses it:
 /// set by the workbench around Panels 2 and 3, so their headers can show it.
@@ -443,3 +444,99 @@ class _TrianglePainter extends CustomPainter {
 /// Shown when the Active Roster's On Device models need more GPU memory
 /// together than the GPU has (step A10).
 const onDeviceTakeTurnsMessage = 'These models will take turns on the GPU, so answers will be slower.';
+
+/// Horizontal tabs, as Alembra shows them everywhere (docs/UX_Layout.md):
+/// left-aligned and side by side, like the response tabs, each reached with
+/// Alt and its number (the keymap's **Show response or tab 1–9**), which its
+/// tooltip names. Put it, with the tabs' views, under a [DefaultTabController]
+/// and a [TabShortcuts].
+class HorizontalTabBar extends StatelessWidget implements PreferredSizeWidget {
+  const HorizontalTabBar({super.key, required this.tabs, this.labelColor});
+
+  final List<Tab> tabs;
+  final Color? labelColor;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kTextTabBarHeight);
+
+  @override
+  Widget build(BuildContext context) {
+    final keys = AppScope.of(context).keymap.of(AppShortcut.responseAtIndex);
+    return TabBar(
+      isScrollable: true,
+      tabAlignment: TabAlignment.start,
+      labelColor: labelColor,
+      tabs: [
+        for (final (i, tab) in tabs.indexed)
+          Tooltip(
+            message: switch (keys.elementAtOrNull(i)) {
+              final key? => '${tab.text} ($key)',
+              null => tab.text ?? '',
+            },
+            child: tab,
+          ),
+      ],
+    );
+  }
+}
+
+/// Alt and a number shows that tab of the [DefaultTabController] above:
+/// while the focus is within [child] (a dialog's tabs), and, for tabs in
+/// Panel 3, from anywhere in the workbench, which asks [TabShortcuts.shown]
+/// when the Consultation view's response tabs are not showing.
+class TabShortcuts extends StatefulWidget {
+  const TabShortcuts({super.key, this.autofocus = false, required this.child});
+
+  /// Puts the focus within [child] when nothing there has it yet: for a
+  /// dialog, whose focus otherwise rests above its tabs.
+  final bool autofocus;
+
+  final Widget child;
+
+  /// The tabs most recently shown that are still on screen, or null.
+  static TabController? get shown => _shown.lastOrNull;
+  static final _shown = <TabController>[];
+
+  /// Shows tab [index] of [shown]; false when there is no such tab.
+  static bool show(int index) {
+    final c = shown;
+    if (c == null || index >= c.length) return false;
+    c.animateTo(index);
+    return true;
+  }
+
+  @override
+  State<TabShortcuts> createState() => _TabShortcutsState();
+}
+
+class _TabShortcutsState extends State<TabShortcuts> {
+  TabController? _controller;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final c = DefaultTabController.of(context);
+    if (c == _controller) return;
+    if (_controller case final old?) TabShortcuts._shown.remove(old);
+    TabShortcuts._shown.add(_controller = c);
+  }
+
+  @override
+  void dispose() {
+    if (_controller case final c?) TabShortcuts._shown.remove(c);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = DefaultTabController.of(context);
+    final keys = AppScope.of(context).keymap.of(AppShortcut.responseAtIndex);
+    return CallbackShortcuts(
+      bindings: {
+        for (final (i, key) in keys.indexed)
+          if (key != null && !key.isChord && i < c.length) key.strokes.first.activator: () => c.animateTo(i),
+      },
+      child: widget.autofocus ? Focus(autofocus: true, child: widget.child) : widget.child,
+    );
+  }
+}

@@ -19,6 +19,7 @@ import 'data/mock/mock_knowledge_cloud.dart';
 import 'data/mock/mock_repositories.dart';
 import 'data/mock/review_sample_data.dart';
 import 'data/mock/review_store.dart';
+import 'data/openrouter_catalog.dart';
 import 'data/repositories.dart';
 import 'state/app_state.dart';
 import 'version.dart';
@@ -43,8 +44,8 @@ const sampleDataOnly = bool.fromEnvironment('ALEMBRA_SAMPLE_DATA');
 /// Access prompt, so deciding by whether it answered in time would show sample
 /// models to a user who had not clicked Allow yet. On Device models answer for
 /// real (Consultation C2), and the sample On Device models, which name machines
-/// that do not exist, leave the Model Library. Other categories still answer
-/// with sample text (K10).
+/// that do not exist, leave the Model Library, as do the sample OpenRouter
+/// Models. Other categories still answer with sample text (K10).
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Configuration (Model Library, settings) lives in one mock Firestore. It
@@ -63,7 +64,7 @@ Future<void> main() async {
     onDevice = http;
     gateway = HttpGatewayClient(localModelGateway: http, fallback: MockGatewayClient());
     launcher = bundledLocalModelGatewayLauncher() ?? const UnbundledLocalModelGatewayLauncher();
-    sample.useRealDevice();
+    sample.useRealData();
   } else {
     onDevice = mock;
     gateway = MockGatewayClient(onDeviceFailure: () => mock.onDeviceFailure);
@@ -101,6 +102,9 @@ Future<void> main() async {
         training: MockTrainingService(),
         // Sample Google Cloud cost until Personal Knowledge Clouds exist (27.2).
         cloudCost: const MockCloudCostService(),
+        // OpenRouter's public catalog suggests the models to add; the
+        // preview keeps a fixed sample.
+        openRouter: sampleDataOnly ? MockOpenRouterCatalog() : HttpOpenRouterCatalog(),
         memory: MockMemoryService(),
         stewardship: MockStewardshipRepository(),
         config: config,

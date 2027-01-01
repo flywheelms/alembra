@@ -8,6 +8,7 @@ import 'package:alembra/data/mock/mock_knowledge_cloud.dart';
 import 'package:alembra/data/mock/mock_repositories.dart';
 import 'package:alembra/data/mock/review_sample_data.dart';
 import 'package:alembra/data/mock/review_store.dart';
+import 'package:alembra/data/openrouter_catalog.dart';
 import 'package:alembra/data/repositories.dart';
 import 'package:alembra/state/app_state.dart';
 import 'package:dio/dio.dart';
@@ -29,6 +30,7 @@ Services fastServices({
   ConfigSync? Function(MockFirestore local, ReviewStore store)? configSync,
   FirestoreProjectStore? firestoreProject,
   Dio? firestoreHttp,
+  OpenRouterCatalog? openRouter,
 }) {
   var onDevice = MockOnDeviceService(stepInterval: const Duration(milliseconds: 1));
   var db = firestore ?? seededMockFirestore();
@@ -60,6 +62,7 @@ Services fastServices({
     firestoreHttp: firestoreHttp,
     publicPreview: publicPreview,
     cloudCost: cloudCost,
+    openRouter: openRouter ?? MockOpenRouterCatalog(),
   );
 }
 

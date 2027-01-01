@@ -8,7 +8,7 @@ import 'test_helpers.dart';
 import 'workbench_test.dart' show appStateOf, openView, pumpApp;
 
 void main() {
-  testWidgets('Panel 2 lists the trained models by location, without Frontier Models, with their training glyph', (
+  testWidgets('Panel 2 lists the trained models by location, without OpenRouter Models, with their training glyph', (
     tester,
   ) async {
     await pumpApp(tester);

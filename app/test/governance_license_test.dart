@@ -72,7 +72,7 @@ void main() {
       final state = await open(tester, 'llama-8b');
       expect(find.byKey(const Key('license-warning')), findsOneWidget);
       expect(find.textContaining('Built with Llama'), findsOneWidget);
-      await tester.tap(find.text('RAG-only'));
+      await tester.tap(find.byKey(const Key('training-data-toggle')));
       await tester.pumpAndSettle();
       expect(state.modelById('llama-8b')!.governance, Governance.ragOnly);
       expect(find.byKey(const Key('license-warning')), findsNothing);

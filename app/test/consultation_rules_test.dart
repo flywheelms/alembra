@@ -71,7 +71,7 @@ void main() {
       expect(pairs.every((p) => p.chosen == 'Mine' && p.source == PairSource.refinement), isTrue);
     });
 
-    test('a Distillation by a RAG-only model, such as a Frontier Model, never trains', () {
+    test('a Distillation by a RAG-only model, such as an OpenRouter Model, never trains', () {
       expect(preferencePairsFor(distilled(governance: Governance.ragOnly)), isEmpty);
     });
 

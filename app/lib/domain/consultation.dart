@@ -31,7 +31,7 @@ String preferencePairId(String turnId, String rejectedModelId) => '$turnId~$reje
 /// A turn's training material and where it came from (D81): its latest
 /// saved Refinement or, without one, the Distilled Response of a finished,
 /// up-to-date Distillation by a training-eligible model. A Distillation by a
-/// RAG-only model, such as a Frontier Model, is never training material.
+/// RAG-only model, such as an OpenRouter Model, is never training material.
 /// Null when the turn has neither.
 (String, PairSource)? trainingChosen(Turn t) {
   if (t.refinement case final r?) return (r.text, PairSource.refinement);

@@ -132,7 +132,10 @@ class _WorkbenchState extends State<Workbench> {
       AppShortcut.stopResponses => (_) => inConsultation(() {
         state.stopConsultation();
       }),
-      AppShortcut.responseAtIndex => (i) => inConsultation(() => state.selectResponse(i)),
+      // The response tabs in the Consultation view; elsewhere, the horizontal
+      // tabs Panel 3 shows, such as Manage OpenRouter Models'.
+      AppShortcut.responseAtIndex =>
+        (i) => state.view == AppView.consultation ? state.selectResponse(i) : TabShortcuts.show(i),
       AppShortcut.nextTab => (_) => inConsultation(() => _cycleTab(state, 1)),
       AppShortcut.previousTab => (_) => inConsultation(() => _cycleTab(state, -1)),
       AppShortcut.tabAtIndex => (i) => inConsultation(() => _showTab(state, i)),

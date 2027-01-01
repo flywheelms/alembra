@@ -183,7 +183,7 @@ HelpTopicsDialog distillationTabHelpDialog() => const HelpTopicsDialog(
     (
       'What it is for',
       'It is a starting point for your Refinement, which may use it or not. Without a saved Refinement, the '
-          "Distilled Response is the turn's training material, unless a RAG-only model, such as a Frontier Model, "
+          "Distilled Response is the turn's training material, unless a RAG-only model, such as an OpenRouter Model, "
           'wrote it.',
     ),
   ],
@@ -202,7 +202,7 @@ HelpTopicsDialog modelLibraryHelpDialog() => const HelpTopicsDialog(
   topics: [
     (
       'Every model you can consult',
-      'The Model Library lists every model you have added, grouped by category: Frontier Models, reached through '
+      'The Model Library lists every model you have added, grouped by category: OpenRouter Models, reached through '
           'their providers\' APIs; On Device Knowledge Cloud models, run on this computer by Ollama; and your '
           'Personal and Shared Knowledge Clouds, the models you train.',
     ),
@@ -214,7 +214,7 @@ HelpTopicsDialog modelLibraryHelpDialog() => const HelpTopicsDialog(
     ),
     (
       'Adding models',
-      "Each category's Manage button opens its page: add a Frontier Model by its provider's model ID, download an "
+      "Each category's Manage button opens its page: add an OpenRouter Model by its provider's model ID, download an "
           'On Device model from Hugging Face or the Ollama catalog, or connect a Knowledge Cloud.',
     ),
     (
@@ -227,7 +227,7 @@ HelpTopicsDialog modelLibraryHelpDialog() => const HelpTopicsDialog(
       'BYOM Governance',
       'Training-eligible models\' responses may be used in Preference Pairs, and their Distillations may train '
           'your Knowledge Clouds. Nothing from a RAG-only model trains them; its responses are kept for Long-Term '
-          'Memory. Frontier Models start RAG-only; every other model starts training-eligible.',
+          'Memory. OpenRouter Models start RAG-only; every other model starts training-eligible.',
     ),
     (
       'The Local Device Doctor',
@@ -331,7 +331,7 @@ HelpTopicsDialog glossaryDialog() => const HelpTopicsDialog(
     ('Distilled Response', 'The standalone answer that ends a Turn Distillation, shown first in the Distillation tab.'),
     ('Eval Gate', 'The check a newly trained checkpoint must pass before it is put to daily use.'),
     (
-      'Frontier Models',
+      'OpenRouter Models',
       "Models a provider hosts, such as Claude, Gemini or GPT, reached through the Gateway with your own account's "
           'API key.',
     ),
@@ -396,7 +396,7 @@ HelpTopicsDialog glossaryDialog() => const HelpTopicsDialog(
 List<(String, String)> gettingStartedTopics(Keymap k) => [
   (
     '1. Choose your models',
-    'In the Model Library, add Frontier Models with your provider keys, install open-weight models from Hugging '
+    'In the Model Library, add OpenRouter Models with your provider keys, install open-weight models from Hugging '
         'Face in your Knowledge Cloud, or download On Device models. Check the ones you want at hand in the Roster '
         'column; they appear as chips above the composer.',
   ),
