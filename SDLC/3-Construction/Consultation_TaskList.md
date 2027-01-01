@@ -272,6 +272,11 @@ Proposed 2026-12-23. **K** numbers are local to this list; each becomes a D-numb
 ### C8. Editing the Refinement *(K2, K3)*
 
 - [x] **Starting points** *(D96)*: it starts empty. A button inserts a Distilled Response at the cursor, in place of any selection, and Ctrl+Z takes it back (on the web through the browser's `insertText` editing command, whose undo history the browser keeps; on the desktop through the controller, `platform/insert_text*.dart`): **Copy the current Distillation** while only this turn's can be copied (greyed out until it is complete), else **Copy Refinement** beside an outlined drop-down of turns, latest first: *Current Turn - <prompt>* (its Distillation, picked once complete) and *Turn n - <prompt>* (its saved Refinement) or, without a saved Refinement, *Turn n Distillation - <prompt>* (`AppState.distillationsFor`, `AppState.refinementsFor`; earlier Refinements added by D98). Responses are no longer copied in. Writing from scratch is just as valid. Tests: `workbench_test.dart`.
+- [x] **Copy and paste keep the Markdown:**
+  - Copying a selection in a response, the Distillation or the Refinement preview (Ctrl+C, Cmd+C or the context menu) puts the Markdown source of what was selected on the clipboard, not the rendered text. Marks, link targets and list numbers the selection only partly covers are taken in whole; when nothing matches, the selected text is copied as it is (`markdownOfSelection` in `ui/widgets/markdown_clipboard.dart`, used by `MarkdownView`).
+  - Pasting into the Refinement fits the Markdown to where it lands (`adaptPastedMarkdown`): lines pasted at an empty list item, or on the line after one, carry on its bullets or its numbers, nested lines keep their indent, and a list pasted after a paragraph starts on a line of its own. Rendered bullets (•) become `- `. The copy button goes through the same adaptation. Ctrl+Z takes a paste back in one step.
+  - On the desktop the editor's paste action and its context menu's Paste are overridden; on the web the browser's `paste` event is caught, which needs no clipboard permission (`platform/paste_text*.dart`).
+  - Tests: `markdown_clipboard_test.dart`, `markdown_test.dart`, `workbench_test.dart`.
 - [ ] **Saving:**
   - a draft is autosaved locally while typing;
   - **Save** creates a new version in the Preference Store;

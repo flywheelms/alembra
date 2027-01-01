@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import '../../domain/models.dart';
 import '../../platform/insert_text.dart';
 import '../../platform/paste_image.dart';
+import '../../platform/paste_text.dart';
 import '../../platform/pick_files.dart';
 import '../../platform/speech_input.dart';
 import '../../state/app_state.dart';
@@ -22,6 +23,7 @@ import '../voice_input.dart';
 import '../workbench.dart';
 import '../consultation_sharing.dart';
 import '../delete_turn.dart';
+import '../widgets/markdown_clipboard.dart';
 import '../widgets/markdown_editing.dart';
 import '../widgets/markdown_highlight.dart';
 import '../widgets/markdown_view.dart';
@@ -1421,20 +1423,44 @@ class _RefinementBodyState extends State<_RefinementBody> {
     setState(() {});
   }
 
+  /// Stops the web's paste listener ([listenForPastedText]).
+  void Function()? _stopPasteListening;
+
+  @override
+  void initState() {
+    super.initState();
+    // The web pastes through the browser's paste event; the desktop through
+    // the paste action the editor is wrapped in.
+    _stopPasteListening = listenForPastedText(() => mounted && _editorFocus.hasFocus, _paste);
+  }
+
   @override
   void dispose() {
+    _stopPasteListening?.call();
     _controller.dispose();
     _editorFocus.dispose();
     super.dispose();
   }
 
-  /// Inserts [text] at the cursor, in place of any selection; at the end when
-  /// the editor has had no cursor yet (D96). Ctrl+Z takes it back like any
-  /// edit, through the turn's own undo history ([EditHistory]).
-  Future<void> _insert(String text) => _apply(
-    (_, s) =>
-        (start: s.start, end: s.end, text: text, selection: TextSelection.collapsed(offset: s.start + text.length)),
-  );
+  /// Pastes [text] at the cursor, in place of any selection, as Markdown that
+  /// fits where it lands ([adaptPastedMarkdown]): lines pasted into a list
+  /// carry on its bullets or numbers, and a list pasted after a paragraph
+  /// starts on a line of its own. Ctrl+Z takes it back in one step.
+  Future<void> _paste(String text) => _apply((all, s) {
+    final adapted = adaptPastedMarkdown(text, before: all.substring(0, s.start), after: all.substring(s.end));
+    return (
+      start: s.start,
+      end: s.end,
+      text: adapted,
+      selection: TextSelection.collapsed(offset: s.start + adapted.length),
+    );
+  });
+
+  /// Pastes what the clipboard holds as text ([_paste]).
+  Future<void> _pasteClipboard() async {
+    final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+    if (text != null && text.isNotEmpty && mounted) await _paste(text);
+  }
 
   /// Applies [edit], worked out from the text and the selection, as one
   /// replacement, then selects what it says. Ctrl+Z takes it back like any
@@ -1643,7 +1669,7 @@ class _RefinementBodyState extends State<_RefinementBody> {
                     : 'Insert it at the cursor, to refine it',
                 child: TextButton(
                   key: const ValueKey('copy-into-refinement'),
-                  onPressed: from == null ? null : () => _insert(from.text),
+                  onPressed: from == null ? null : () => _paste(from.text),
                   child: Text(choose ? 'Copy Refinement' : 'Copy the current Distillation'),
                 ),
               ),
@@ -1706,17 +1732,39 @@ class _RefinementBodyState extends State<_RefinementBody> {
                         },
                         const SingleActivator(LogicalKeyboardKey.keyY, control: true): () => _step(back: false),
                       },
-                      child: TextField(
-                        key: const ValueKey('refinement-editor'),
-                        controller: _controller,
-                        focusNode: _editorFocus,
-                        expands: true,
-                        maxLines: null,
-                        textAlignVertical: TextAlignVertical.top,
-                        style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
-                        decoration: const InputDecoration(
-                          hintText: 'Refined with your own knowledge and judgment.',
-                          border: OutlineInputBorder(),
+                      // The desktop's Ctrl+V; the web pastes through the
+                      // browser's paste event instead ([listenForPastedText]).
+                      child: Actions(
+                        actions: {
+                          if (!kIsWeb)
+                            PasteTextIntent: CallbackAction<PasteTextIntent>(onInvoke: (_) => _pasteClipboard()),
+                        },
+                        child: TextField(
+                          key: const ValueKey('refinement-editor'),
+                          controller: _controller,
+                          focusNode: _editorFocus,
+                          contextMenuBuilder: (context, editable) => AdaptiveTextSelectionToolbar.buttonItems(
+                            anchors: editable.contextMenuAnchors,
+                            buttonItems: [
+                              for (final item in editable.contextMenuButtonItems)
+                                item.type == ContextMenuButtonType.paste
+                                    ? item.copyWith(
+                                        onPressed: () {
+                                          editable.hideToolbar();
+                                          _pasteClipboard();
+                                        },
+                                      )
+                                    : item,
+                            ],
+                          ),
+                          expands: true,
+                          maxLines: null,
+                          textAlignVertical: TextAlignVertical.top,
+                          style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
+                          decoration: const InputDecoration(
+                            hintText: 'Refined with your own knowledge and judgment.',
+                            border: OutlineInputBorder(),
+                          ),
                         ),
                       ),
                     ),

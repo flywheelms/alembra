@@ -697,6 +697,50 @@ void main() {
     expect(controller().text, 'Top\nRefined answer one.\nBottom');
   });
 
+  testWidgets('pasting into the Refinement carries on a list, by Ctrl+V or the context menu, and undoes in one step', (
+    tester,
+  ) async {
+    var clipboard = 'Alpha\nBeta';
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.getData') return {'text': clipboard};
+      if (call.method == 'Clipboard.hasStrings') return {'value': true};
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await pumpApp(tester);
+    final editor = find.byKey(const ValueKey('refinement-editor'));
+    TextEditingController controller() => tester.widget<TextField>(editor).controller!;
+    await tester.tap(find.byKey(const ValueKey('section-refinement')));
+    await tester.pumpAndSettle();
+    await tester.enterText(editor, 'Steps:\n\n1. First\n2. ');
+    controller().selection = TextSelection.collapsed(offset: controller().text.length);
+    await tester.pump();
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.control);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyV);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.control);
+    await tester.pumpAndSettle();
+    expect(controller().text, 'Steps:\n\n1. First\n2. Alpha\n3. Beta');
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.control);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.control);
+    await tester.pumpAndSettle();
+    expect(controller().text, 'Steps:\n\n1. First\n2. ', reason: 'one step to take back');
+
+    // A list pasted after a paragraph starts on a line of its own, from the
+    // context menu's Paste too.
+    clipboard = '- One\n- Two';
+    await tester.enterText(editor, 'Intro');
+    controller().selection = const TextSelection.collapsed(offset: 5);
+    await tester.pump();
+    await tester.tapAt(tester.getCenter(editor), buttons: kSecondaryButton, kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Paste').last);
+    await tester.pumpAndSettle();
+    expect(controller().text, 'Intro\n\n- One\n- Two');
+  });
+
   testWidgets('hovering the empty space in Panel 2 or 3\'s header shows the shortcut that focuses it', (tester) async {
     await pumpApp(tester);
     for (final (n, keys) in [(2, 'Ctrl+2'), (3, 'Ctrl+3')]) {
