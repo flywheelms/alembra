@@ -6,6 +6,7 @@ import '../version.dart';
 import 'brand.dart';
 import 'help/core_help.dart' show gettingStartedTopics;
 import 'links.dart';
+import 'views/account_view.dart' show confirmSignOut;
 import 'widgets/common.dart';
 
 // Tests set urlOpener through this library.
@@ -111,6 +112,16 @@ class _AboutAlembraDialogState extends State<AboutAlembraDialog> {
               PanelHeader(
                 title: 'About Alembra',
                 actions: [
+                  if (AppScope.of(context).account case final account?)
+                    Tooltip(
+                      message: 'Signed in as ${account.email}. Sign out of Google on this device',
+                      child: TextButton.icon(
+                        key: const Key('about-sign-out'),
+                        onPressed: () => confirmSignOut(context, beforeSignOut: () => Navigator.of(context).pop()),
+                        icon: const Icon(Icons.logout, size: 16),
+                        label: const Text('Sign out'),
+                      ),
+                    ),
                   IconButton(
                     tooltip: 'Close',
                     icon: const Icon(Icons.close, size: 18),
