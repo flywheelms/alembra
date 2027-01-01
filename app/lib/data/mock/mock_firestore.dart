@@ -81,8 +81,8 @@ MockFirestore seededMockFirestore() => MockFirestore(sampleFirestoreDocuments())
 Map<String, Map<String, Object?>> sampleFirestoreDocuments() {
   final roster = mockRoster();
   return {
-    // A user who has used Alembra before: Getting started was offered.
-    FirestorePaths.settings(mockUid): appConfigToDoc(AppConfig(gettingStartedOffered: true)),
+    // A user who has used Alembra before: Getting started is not shown.
+    FirestorePaths.settings(mockUid): appConfigToDoc(AppConfig(gettingStartedDismissed: true)),
     for (final (i, m) in roster.indexed) FirestorePaths.rosterModel(mockUid, m.id): rosterModelToDoc(m, order: i),
   };
 }

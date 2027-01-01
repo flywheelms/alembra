@@ -928,7 +928,7 @@ class AppConfig {
     this.distillationModelId,
     this.skipTrashOnDelete = false,
     this.wipeLocalCopyOnSignOut = false,
-    this.gettingStartedOffered = false,
+    this.gettingStartedDismissed = false,
     DistillationConfiguration? distillation,
   }) : distillation = distillation ?? DistillationConfiguration();
 
@@ -978,9 +978,10 @@ class AppConfig {
   /// (D74). Off by default: it stays, so signing back in opens it at once.
   bool wipeLocalCopyOnSignOut;
 
-  /// Getting started has been offered, once after the first sign-in; the
-  /// command palette's Help: Getting started always opens it.
-  bool gettingStartedOffered;
+  /// Don't show this again was chosen in Getting started, which is offered
+  /// each time Alembra opens until then; Help: Getting started and About
+  /// Alembra always open it.
+  bool gettingStartedDismissed;
 
   /// The Distillation Configuration: every saved version, and the unsaved
   /// draft (D69, D70).
@@ -998,7 +999,7 @@ class AppConfig {
     distillationModelId: distillationModelId,
     skipTrashOnDelete: skipTrashOnDelete,
     wipeLocalCopyOnSignOut: wipeLocalCopyOnSignOut,
-    gettingStartedOffered: gettingStartedOffered,
+    gettingStartedDismissed: gettingStartedDismissed,
     distillation: distillation.copy(),
   );
 }
