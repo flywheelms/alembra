@@ -359,7 +359,7 @@ class _VersionBlock extends StatelessWidget {
                 runSpacing: 4,
                 children: [
                   Tooltip(
-                    message: state.keymap.hint('Save as a new custom version', AppShortcut.saveDistillation),
+                    message: state.keymap.hint('Save as a new custom version', AppShortcut.save),
                     child: FilledButton.icon(
                       key: const Key('distillation-save-button'),
                       onPressed: problem == null ? () => saveDistillation(context) : null,

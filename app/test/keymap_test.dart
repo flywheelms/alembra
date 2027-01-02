@@ -39,6 +39,14 @@ void main() {
     expect(k.label(AppShortcut.previousTab), 'Unassigned');
   });
 
+  test('keys saved for Save Distillation Configuration carry over to Save', () {
+    final k = Keymap({
+      'saveDistillation': ['ctrl+alt+s'],
+    });
+    expect(k.label(AppShortcut.save), 'Ctrl+Alt+S');
+    expect(Keymap.defaults.label(AppShortcut.save), 'Ctrl+S');
+  });
+
   test('labels and hints', () {
     final k = Keymap.defaults;
     expect(k.label(AppShortcut.commandPalette), 'Ctrl+Shift+P or F1');

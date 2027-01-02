@@ -105,7 +105,7 @@ HelpButton blindModeHelp() =>
     HelpButton(key: Key('blind-mode-help'), tooltip: 'How Blind Mode works', dialog: blindModeHelpDialog());
 
 /// The Refinement tab: writing, copying in, saving.
-HelpTopicsDialog refinementHelpDialog() => const HelpTopicsDialog(
+HelpTopicsDialog refinementHelpDialog(Keymap k) => HelpTopicsDialog(
   title: 'How the Refinement works',
   closeKey: Key('refinement-help-close'),
   topics: [
@@ -137,16 +137,23 @@ HelpTopicsDialog refinementHelpDialog() => const HelpTopicsDialog(
     ),
     (
       'Save and Discard',
-      'Save Refinement makes it the turn\'s training material, in place of the Distillation. It is paired against '
+      'Save Refinement (${_key(k, AppShortcut.save)}) makes it the turn\'s training material, in place of the '
+          'Distillation. It is paired against '
           'each finished response from a training-eligible model, and the Dataset view lists those Preference '
           'Pairs. Discard removes the saved Refinement and its Preference Pairs. A Refinement identical to a '
           'response or to the Distillation is not training material.',
     ),
+    (
+      'Download',
+      'Saves a copy of what is in the editor, saved or not, as a Markdown or PDF file, in the folder you choose. '
+          'Markdown keeps the text exactly as written; PDF is for reading and printing. A file already in the folder '
+          'is never replaced. Downloading does not save the Refinement in Alembra.',
+    ),
   ],
 );
 
-HelpButton refinementHelp() =>
-    HelpButton(key: Key('refinement-help'), tooltip: 'How the Refinement works', dialog: refinementHelpDialog());
+HelpButton refinementHelp(Keymap k) =>
+    HelpButton(key: Key('refinement-help'), tooltip: 'How the Refinement works', dialog: refinementHelpDialog(k));
 
 /// The Distillation tab: the Turn Distillation and what it is for.
 HelpTopicsDialog distillationTabHelpDialog() => const HelpTopicsDialog(
@@ -272,7 +279,7 @@ HelpTopicsDialog distillationConfigurationHelpDialog(Keymap k) => HelpTopicsDial
     (
       'Saving',
       'Edits to any number of sections form one draft, kept on this device. Save as Custom N '
-          '(${_key(k, AppShortcut.saveDistillation)}) saves them all as one new version; Discard changes drops '
+          '(${_key(k, AppShortcut.save)}) saves them all as one new version; Discard changes drops '
           'them after asking.',
     ),
     (
@@ -466,7 +473,7 @@ List<({String label, Widget Function(Keymap) dialog})> helpEntries() => [
   (label: 'Consultation', dialog: consultationHelpDialog),
   (label: 'Blind Mode', dialog: (_) => blindModeHelpDialog()),
   (label: 'Distillation', dialog: (_) => distillationTabHelpDialog()),
-  (label: 'Refinement', dialog: (_) => refinementHelpDialog()),
+  (label: 'Refinement', dialog: refinementHelpDialog),
   (label: 'Model Library', dialog: (_) => modelLibraryHelpDialog()),
   (label: 'Distillation Configuration', dialog: distillationConfigurationHelpDialog),
   (label: 'Composer', dialog: composerHelpDialog),

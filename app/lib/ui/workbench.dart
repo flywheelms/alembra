@@ -118,8 +118,11 @@ class _WorkbenchState extends State<Workbench> {
       AppShortcut.focusDetail => (_) => _focusDetail(state),
       AppShortcut.showConsultation => (_) => _show(state, AppView.consultation),
       AppShortcut.showDistillation => (_) => _show(state, AppView.distillation),
-      AppShortcut.saveDistillation => (_) {
+      AppShortcut.save => (_) {
         if (state.view == AppView.distillation) saveDistillation(context);
+        inConsultation(() {
+          if (state.section == ConsultationSection.refinement) saveRefinement(context);
+        });
       },
       AppShortcut.showRoster => (_) => _show(state, AppView.roster),
       AppShortcut.showDataset => (_) => _show(state, AppView.dataset),
