@@ -14,6 +14,8 @@
 
 **Alembra** is the **consumer-grade Knowledge Distillation & Refinement Environment**: any person, team or organization can create and train a **special-purpose model of their own** that captures and refines their **intellectual property**, with no ML team, no labeling project and no GPU cluster. Your everyday work is the training data.
 
+**Useful from the first question.** Many individuals will benefit immediately from Alembra's accelerated research and document generation features, long before implementing a personal or team **Knowledge Cloud**. Ask several models at once, read one Distillation of their best elements instead of every answer in turn, then refine it into a finished document you can download as Markdown or PDF.
+
 What an IDE is to code, Alembra is to knowledge. It is a Flutter app, for desktop and the web, that runs **Roster Consultations** across your **Active Roster** of OpenRouter Models, On Device Knowledge Cloud, and Knowledge Cloud LLMs, distills the best elements of their answers, and lets you, the Human in the Loop, refine that Distillation into **Refined Knowledge**, which continually trains the models you choose to train in your own **Knowledge Cloud**: your **Distillation Model**, which writes the Distillations, and any other models you configure there.
 
 ---
