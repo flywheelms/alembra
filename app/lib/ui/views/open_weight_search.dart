@@ -151,6 +151,7 @@ class _OpenWeightSearchState extends State<OpenWeightSearch> {
       openWeight: true,
       promptPrice: listed?.promptPrice,
       completionPrice: listed?.completionPrice,
+      contextLength: listed?.contextLength,
     );
   }
 

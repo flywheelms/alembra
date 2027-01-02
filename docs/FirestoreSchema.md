@@ -28,7 +28,7 @@ Firestore holds **configuration only**. Secrets (provider API keys) stay in the 
 | `LLM_type` | string | The model category: `frontierSaas`, `onDevice`, `personalKnowledgeCloud`, or `sharedKnowledgeCloud` (see [CoreLexicon.md](CoreLexicon.md#model-categories)) |
 | `governance` | string | BYOM Governance: `trainingEligible` or `ragOnly` |
 | `temperature` | number | |
-| `contextWindow` | integer | Tokens |
+| `contextWindow` | integer | Tokens. An OpenRouter Model has the context length in OpenRouter's catalog when it was added, or 8192 when it isn't listed |
 | `contextWindowChosen` | boolean | The user picked `contextWindow`, so it is not sized to the GPU when the model is put to work (D90). Missing reads as false |
 | `systemPrompt` | string | May be empty |
 | `quantization` | string or null | Knowledge Cloud and On Device models, such as `Q4_K_M`; for On Device, as Ollama reports it |

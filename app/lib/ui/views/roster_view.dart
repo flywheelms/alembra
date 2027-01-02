@@ -1135,23 +1135,32 @@ class _ModelSettingsState extends State<_ModelSettings> {
                 divisions: 40,
                 onChanged: (v) => state.updateModel(m, (x) => x.temperature = v),
               ),
-              DropdownButtonFormField<int>(
-                // Rebuilt when the window changes elsewhere, such as fitting the GPU.
-                key: ValueKey('context-window-${m.id}-${m.contextWindow}'),
-                initialValue: m.contextWindow,
-                decoration: const InputDecoration(
-                  labelText: 'Context window (tokens)',
-                  helperText:
-                      'How much text the model reads at once. Larger uses more GPU memory; '
-                      'Fit the GPU picks the largest that fits.',
-                  helperMaxLines: 2,
-                  border: OutlineInputBorder(),
+              // A hosted model's window is the model's own: it cannot be changed from here.
+              if (m.llmType == LlmType.frontierSaas) ...[
+                InfoRow('Context window', '${m.contextWindow} tokens', key: const Key('context-window-fixed')),
+                Text(
+                  "How much text the model reads at once. Set by the model, from OpenRouter's catalog when it was "
+                  'added; 8192 is assumed for a model the catalog did not list.',
+                  style: Theme.of(context).textTheme.bodySmall,
                 ),
-                items: [for (final c in contextOptions) DropdownMenuItem(value: c, child: Text('$c'))],
-                onChanged: (v) {
-                  if (v != null) state.setContextWindow(m, v);
-                },
-              ),
+              ] else
+                DropdownButtonFormField<int>(
+                  // Rebuilt when the window changes elsewhere, such as fitting the GPU.
+                  key: ValueKey('context-window-${m.id}-${m.contextWindow}'),
+                  initialValue: m.contextWindow,
+                  decoration: InputDecoration(
+                    labelText: 'Context window (tokens)',
+                    helperText:
+                        'How much text the model reads at once. Larger uses more GPU memory; '
+                        'Fit the GPU picks the largest that fits.',
+                    helperMaxLines: 2,
+                    border: const OutlineInputBorder(),
+                  ),
+                  items: [for (final c in contextOptions) DropdownMenuItem(value: c, child: Text('$c'))],
+                  onChanged: (v) {
+                    if (v != null) state.setContextWindow(m, v);
+                  },
+                ),
               if (largest != null) ...[
                 const SizedBox(height: 6),
                 Row(

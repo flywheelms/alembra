@@ -68,8 +68,8 @@ void main() {
       openWeight: true,
       promptPrice: priced ? 0.001 : null,
       completionPrice: priced ? 0.01 : null,
+      contextLength: 200000, // room to distill
     );
-    model.contextWindow = 200000; // room to distill
     await state.checkAllHealth();
     for (final m in state.roster) {
       m

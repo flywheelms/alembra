@@ -180,6 +180,7 @@ class _AddFrontierModelDialogState extends State<AddFrontierModelDialog> {
       providerModelId: id,
       promptPrice: listed?.promptPrice,
       completionPrice: listed?.completionPrice,
+      contextLength: listed?.contextLength,
       governance: _governance,
     );
     Navigator.of(context).pop();

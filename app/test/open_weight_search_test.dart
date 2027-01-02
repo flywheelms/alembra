@@ -135,6 +135,18 @@ void main() {
     expect(added.providerModelId, 'qwen/qwen4-coder');
     expect(added.openWeight, isTrue);
     expect(added.governance, Governance.ragOnly);
+    // All the catalog says it can read, so it has room to distill.
+    expect(added.contextWindow, 262144);
+    // It is the model's own, so its details show it without a way to change it.
+    expect(
+      find.descendant(of: find.byKey(const Key('context-window-fixed')), matching: find.text('262144 tokens')),
+      findsOneWidget,
+    );
+    expect(find.text('Context window (tokens)'), findsNothing);
+    state.selectModel('qwen-coder');
+    await tester.pumpAndSettle();
+    expect(find.text('Context window (tokens)'), findsOneWidget);
+    expect(state.reachableContextWindow(added), greaterThan(state.distillationContextNeeded));
 
     state.manageCategory(LlmType.frontierSaas);
     await tester.pumpAndSettle();
@@ -151,6 +163,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(state.roster.last.providerModelId, 'nousresearch/hermes-5');
     expect(state.roster.last.provider, 'nousresearch');
+    // Not in the catalog: the default.
+    expect(state.roster.last.contextWindow, 8192);
   });
 
   testWidgets('without OpenRouter, a model is added by its ID, and Try again searches again', (tester) async {

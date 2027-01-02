@@ -1730,6 +1730,7 @@ class AppState extends ChangeNotifier {
     bool openWeight = false,
     double? promptPrice,
     double? completionPrice,
+    int? contextLength,
     Governance? governance,
     bool open = true,
   }) {
@@ -1758,6 +1759,9 @@ class AppState extends ChangeNotifier {
       openWeight: llmType == LlmType.frontierSaas && openWeight,
       promptPrice: hosted ? promptPrice : null,
       completionPrice: hosted ? completionPrice : null,
+      // All a hosted model can read, since it uses no GPU memory here; a
+      // model the catalog doesn't list keeps the default.
+      contextWindow: hosted && contextLength != null && contextLength > 0 ? contextLength : 8192,
     );
     roster.add(m);
     services.roster.saveModel(m);

@@ -11,3 +11,5 @@
    - [ ] Token usage shown for that answer.
 7. [x] **Session cost of OpenRouter Models:** it stayed at $0.000 for a model added from the search. It now counts what OpenRouter says it charged for each answer and Distillation (`usage.cost`), or, for a model reached directly, its catalog price (kept when it is added) for the tokens its provider counted. Amounts under a cent show five decimals. Tests: `session_cost_test.dart`, `gateway/tests/test_hosted.py`.
    - [ ] Checked against a real charge.
+8. [x] **Context window of OpenRouter Models:** a new one takes the context length in OpenRouter's catalog instead of 8,192 tokens, which was too little for a Distillation, so none could be the Distillation Model. It is read-only in the model's details, since the model sets it and Alembra never sends it; a model added before must be added again. Tests: `open_weight_search_test.dart`, `session_cost_test.dart`.
+   - [ ] A Distillation written by an OpenRouter Model.
