@@ -289,8 +289,9 @@ class _AddFrontierModel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Claude, Gemini, GPT, Muse, Mistral or another model through your LiteLLM proxy, with your own API key '
-          'for its provider. Pick one, and Alembra fills in the rest.',
+          "Claude, Gemini, GPT, Muse, Mistral or another maker's model. Pick one, and Alembra fills in the rest. "
+          "It is reached directly with its provider's key when you have one, so your credits pay for it, and "
+          'through OpenRouter otherwise.',
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 12),

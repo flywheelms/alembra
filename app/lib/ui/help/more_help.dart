@@ -211,28 +211,43 @@ HelpButton knowledgeCloudsHelp({String key = 'knowledge-clouds-help'}) =>
 // B13, B14 ───────────────────────────────────────────────────────────────────
 
 HelpTopicsDialog apiKeysHelpDialog() => const HelpTopicsDialog(
-  title: 'How provider API keys work',
+  title: 'How hosted model keys work',
   closeKey: Key('api-keys-help-close'),
   topics: [
     (
-      'Your own accounts',
-      "OpenRouter Models are reached with your own provider accounts: each provider's API key lets Alembra consult "
-          'its models for you, billed to you by the provider.',
+      'Each model reached its best way',
+      'A frontier model, such as Claude, Gemini, GPT or Mistral, is reached directly with your own key for its '
+          'provider when you have one, so your credits and promotions with that provider pay for its answers. Every '
+          "other hosted model, open-weight models and Meta's included, and a frontier model without its "
+          "provider's key, goes through OpenRouter with one OpenRouter key.",
+    ),
+    (
+      'Connecting OpenRouter',
+      'Connect OpenRouter opens OpenRouter in your browser: sign in or sign up, approve Alembra, and OpenRouter '
+          'makes a key named Alembra that goes straight to your Local Model Gateway, with nothing to copy or paste. '
+          "You can limit or revoke it on OpenRouter's keys page. Pasting a key still works, for example when your "
+          'Local Model Gateway runs on another computer.',
+    ),
+    (
+      'Seeing the route',
+      "A model's details show how it is reached now: directly with a provider's key, through OpenRouter, or not yet. "
+          "Adding or removing a key changes it at once. A model the provider's account doesn't list goes through "
+          'OpenRouter, and its details say why.',
     ),
     (
       'Where a key is kept',
-      'A key is sent to the Gateway and stored only there. It is never kept in Firestore or in this app, so no '
-          'other part of Alembra can read it.',
+      "A key is checked with its provider, then kept only in your Local Model Gateway, in the operating system's "
+          'credential store. It is never kept in Firestore or in this app, and never sent back.',
     ),
     (
       'Changing a key',
-      'Enter the new key and save; the Gateway replaces the old one. Revoke the old key with the provider if it may '
-          'have leaked.',
+      'Enter the new key and choose Check and save; a key the provider refuses does not replace one that works. '
+          'Revoke an old key with the provider if it may have leaked.',
     ),
   ],
 );
 
-HelpButton apiKeysHelp() => _button('api-keys-help', 'How provider API keys work', apiKeysHelpDialog());
+HelpButton apiKeysHelp() => _button('api-keys-help', 'How hosted model keys work', apiKeysHelpDialog());
 
 HelpTopicsDialog offlineLockHelpDialog() => const HelpTopicsDialog(
   title: 'How Offline Lock works',

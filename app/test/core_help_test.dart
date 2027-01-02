@@ -61,7 +61,7 @@ void main() {
     await tester.scrollUntilVisible(find.byKey(const Key('api-keys-help')), -200, scrollable: settings);
     await tester.drag(settings, const Offset(0, 200));
     await tester.pumpAndSettle();
-    await openAndClose(tester, 'api-keys-help', 'How provider API keys work');
+    await openAndClose(tester, 'api-keys-help', 'How hosted model keys work');
   });
 
   Future<void> runCommand(WidgetTester tester, String command) async {

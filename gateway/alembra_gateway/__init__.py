@@ -18,4 +18,6 @@ except ImportError:  # a source checkout
 #: 1: chat (`POST /api/v1/device/models/{name}/chat`, step C2).
 #: 2: images in chat messages, PDF text (`POST /api/v1/device/documents/text`)
 #:    and each model's capabilities (D92).
-API = 2
+#: 3: hosted models reached per model: provider keys, routes and chat
+#:    (`/api/v1/device/providers`, `/api/v1/device/hosted/…`, D124).
+API = 3

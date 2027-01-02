@@ -1185,3 +1185,87 @@ abstract final class PinOrder {
     return key;
   }
 }
+
+/// A hosted-model provider's key, as the Local Model Gateway reports it
+/// (D124): whether it is set and accepted, never the key itself.
+class ProviderKey {
+  const ProviderKey({required this.id, required this.label, required this.keyUrl, this.status, this.checkedAt});
+
+  /// `openrouter`, `anthropic`, `openai`, `google` or `mistral`.
+  final String id;
+  final String label;
+
+  /// Where the provider's keys are made.
+  final String keyUrl;
+
+  /// `set` or `rejected`; null when no key is set.
+  final String? status;
+  final DateTime? checkedAt;
+
+  bool get isSet => status == 'set';
+
+  static const openRouter = 'openrouter';
+}
+
+/// Connecting OpenRouter with OAuth PKCE (D124), as the Local Model Gateway
+/// reports it: `waiting`, `connected`, `failed`, `expired` or `unknown`.
+class OpenRouterConnectProgress {
+  const OpenRouterConnectProgress(this.status, [this.message]);
+
+  final String status;
+
+  /// What to tell the user when it ended without a key.
+  final String? message;
+
+  bool get waiting => status == 'waiting';
+  bool get connected => status == 'connected';
+}
+
+/// How a hosted model is reached now (D124).
+enum HostedRouteKind {
+  /// With the user's own key for its provider, so the provider's credits pay.
+  direct,
+
+  /// With the OpenRouter key.
+  openrouter,
+
+  /// No key reaches it yet.
+  none,
+}
+
+class HostedRoute {
+  const HostedRoute({required this.kind, this.provider, this.model, this.note, this.reason});
+
+  final HostedRouteKind kind;
+
+  /// The provider whose own key could reach it, such as `anthropic`, if any.
+  final String? provider;
+
+  /// The ID it is asked by: the provider's own for [HostedRouteKind.direct],
+  /// the OpenRouter ID otherwise.
+  final String? model;
+
+  /// Why a model with a provider key still goes through OpenRouter.
+  final String? note;
+
+  /// What to add when no key reaches it.
+  final String? reason;
+}
+
+extension HostedModel on RosterModel {
+  /// The OpenRouter ID of a hosted model the Local Model Gateway reaches
+  /// (D124), such as `anthropic/claude-opus-5.6`; null for any other model.
+  String? get openRouterId =>
+      llmType == LlmType.frontierSaas && (providerModelId?.contains('/') ?? false) ? providerModelId : null;
+}
+
+/// How [route] reaches a model, in a few words, with [providers] naming the
+/// provider whose key is used.
+String hostedRouteLabel(HostedRoute route, List<ProviderKey> providers) {
+  String label(String? id) => providers.where((p) => p.id == id).firstOrNull?.label ?? id ?? '';
+  return switch (route.kind) {
+    HostedRouteKind.direct => 'Directly, with your ${label(route.provider)} key',
+    HostedRouteKind.openrouter => 'Through OpenRouter',
+    HostedRouteKind.none => 'No key reaches it yet',
+  };
+}

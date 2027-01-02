@@ -81,7 +81,8 @@ String? emptyCategoryHelp(LlmType type) => switch (type) {
   LlmType.frontierSaas =>
     'No OpenRouter Models in your Library yet. They include frontier models such as Claude, Gemini, GPT and '
         'Muse, and hundreds of open-weight models that are powerful, cost-effective alternatives. A frontier model '
-        'from a provider you already have an account with is reached with your own API key for that provider.',
+        'is reached with your own key for its provider when you have one, so your credits pay for it; the rest go '
+        'through OpenRouter with one key.',
   _ => null,
 };
 
@@ -973,6 +974,60 @@ class RosterDetail extends StatelessWidget {
   }
 }
 
+/// How a hosted model is reached now (D124), asked of the Local Model Gateway
+/// when the details open.
+class _HostedRouteRow extends StatefulWidget {
+  const _HostedRouteRow({required this.openRouterId});
+
+  final String openRouterId;
+
+  @override
+  State<_HostedRouteRow> createState() => _HostedRouteRowState();
+}
+
+class _HostedRouteRowState extends State<_HostedRouteRow> {
+  /// Asked once: the state notifies again when the answer comes.
+  bool _asked = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_asked) return;
+    _asked = true;
+    final state = AppScope.of(context);
+    if (state.providerKeys.isEmpty) state.refreshProviderKeys();
+    state.hostedRouteFor(widget.openRouterId);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final route = state.hostedRoutes[widget.openRouterId];
+    final detail = switch (route) {
+      HostedRoute(kind: HostedRouteKind.openrouter, :final note?) => note,
+      HostedRoute(kind: HostedRouteKind.none, :final reason?) => reason,
+      _ => null,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        InfoRow(
+          'Reached',
+          route == null
+              ? 'Not known: the Local Model Gateway has not said'
+              : hostedRouteLabel(route, state.providerKeys),
+          key: const Key('hosted-route'),
+        ),
+        if (detail != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(detail, key: const Key('hosted-route-detail'), style: Theme.of(context).textTheme.bodySmall),
+          ),
+      ],
+    );
+  }
+}
+
 class _ModelSettings extends StatefulWidget {
   const _ModelSettings({super.key, required this.model});
 
@@ -1013,9 +1068,10 @@ class _ModelSettingsState extends State<_ModelSettings> {
           title: 'Overview',
           child: Column(
             children: [
-              InfoRow('Provider / route', m.provider),
+              InfoRow(m.openRouterId == null ? 'Provider / route' : 'Maker', m.provider),
               if (m.llmType == LlmType.frontierSaas && m.providerModelId != null)
                 InfoRow('Model ID', m.providerModelId!),
+              if (m.openRouterId case final id?) _HostedRouteRow(openRouterId: id),
               InfoRow(
                 'Connection',
                 state.isOnOtherDevice(m)

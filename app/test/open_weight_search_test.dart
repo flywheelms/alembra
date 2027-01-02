@@ -122,7 +122,7 @@ void main() {
     await tester.pumpAndSettle();
     final added = state.roster.last;
     expect(added.name, 'Qwen4 Coder');
-    expect(added.provider, 'Qwen via OpenRouter');
+    expect(added.provider, 'Qwen');
     expect(added.providerModelId, 'qwen/qwen4-coder');
     expect(added.openWeight, isTrue);
     expect(added.governance, Governance.ragOnly);
@@ -137,7 +137,7 @@ void main() {
     await tester.tap(find.byKey(const Key('add-open-weight')));
     await tester.pumpAndSettle();
     expect(state.roster.last.providerModelId, 'nousresearch/hermes-5');
-    expect(state.roster.last.provider, 'nousresearch via OpenRouter');
+    expect(state.roster.last.provider, 'nousresearch');
   });
 
   testWidgets('without OpenRouter, a model is added by its ID, and Try again searches again', (tester) async {

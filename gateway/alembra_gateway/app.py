@@ -7,13 +7,14 @@ import json
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import aclosing, asynccontextmanager
 from dataclasses import dataclass, field
+from html import escape
 from pathlib import Path
 
 import httpx
 from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from fastapi.responses import JSONResponse, Response, StreamingResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
 from . import API, __version__
@@ -25,9 +26,12 @@ from .hardware import hardware_profile
 from .hf import HfNotFound, HfUnavailable, HuggingFace
 from .hf_registry import HfPullCompleter, pull_with_completion
 from .hf_token import HfToken, TokenCheckFailed
+from .hosted import KeyCheckFailed, ProviderKeys, UnknownProvider
+from .hosted import chat_events as hosted_chat_events
 from .offline import OfflineLocked, OfflineLockTransport
 from .ollama import OllamaClient, OllamaError, OllamaUnavailable
 from .ollama_control import OllamaControlError, OllamaUpdater, start_ollama
+from .openrouter_connect import OpenRouterConnect
 from .recommended import RecommendedList
 from .releases import Releases
 from .secrets import SecretStore, default_store
@@ -59,6 +63,10 @@ class Device:
     hf: HuggingFace
     hf_token: HfToken
     sleep: Callable[[float], Awaitable[None]]
+    #: Keys for hosted models, and how each model is reached (D124).
+    provider_keys: ProviderKeys
+    #: Connecting OpenRouter with OAuth PKCE, which keeps its key in [provider_keys].
+    openrouter_connect: OpenRouterConnect
 
 
 def create_app(
@@ -171,13 +179,49 @@ def _device(
     )  # fmt: skip
     recommended = RecommendedList(http, folder / "recommended.json")
     hf = HuggingFace(http, auth=hf_token.authorization, picks=recommended.current)
-    return Device(folder, ollama, settings.ollama_url, system, http, state, doctor, updater, hf, hf_token, sleep)
+    provider_keys = ProviderKeys(secret_store, folder / "provider-keys-status.json", http)
+    return Device(
+        folder,
+        ollama,
+        settings.ollama_url,
+        system,
+        http,
+        state,
+        doctor,
+        updater,
+        hf,
+        hf_token,
+        sleep,
+        provider_keys,
+        OpenRouterConnect(provider_keys, http),
+    )
+
+
+def _connect_page(ok: bool, message: str) -> str:
+    """The browser tab OpenRouter's callback leaves open."""
+    title = "OpenRouter is connected" if ok else "OpenRouter was not connected"
+    after = "You can close this tab and return to Alembra." if ok else "Return to Alembra and try again from Settings."
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>{title} · Alembra</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{{font-family:system-ui,sans-serif;max-width:36rem;margin:15vh auto;padding:0 1.5rem;
+color:#1c1b1f;line-height:1.5}}h1{{font-size:1.4rem}}@media(prefers-color-scheme:dark)
+{{body{{background:#1c1b1f;color:#e6e1e5}}}}</style></head>
+<body><h1>{title}</h1><p>{escape(message)}</p><p>{after}</p></body></html>"""
 
 
 def _handle_errors(app: FastAPI, ollama_url: str) -> None:
     @app.exception_handler(OfflineLocked)
     async def locked(_: Request, e: OfflineLocked) -> JSONResponse:
         return JSONResponse({"detail": "Offline Lock is on, so nothing leaves this computer."}, status_code=403)
+
+    @app.exception_handler(KeyCheckFailed)
+    async def key_check_failed(_: Request, e: KeyCheckFailed) -> JSONResponse:
+        return JSONResponse({"detail": str(e)}, status_code=502)
+
+    @app.exception_handler(UnknownProvider)
+    async def unknown_provider(_: Request, e: UnknownProvider) -> JSONResponse:
+        return JSONResponse({"detail": f"No provider {e}."}, status_code=404)
 
     @app.exception_handler(TokenCheckFailed)
     async def token_check_failed(_: Request, e: TokenCheckFailed) -> JSONResponse:
@@ -216,6 +260,22 @@ class OfflineLockRequest(BaseModel):
 class HfTokenRequest(BaseModel):
     #: Empty removes the stored token.
     token: str
+
+
+class ProviderKeyRequest(BaseModel):
+    #: Empty removes the stored key.
+    key: str
+
+
+class HostedChatRequest(BaseModel):
+    """A hosted model's conversation (D124): the model by its OpenRouter ID."""
+
+    model: str
+    messages: list[ChatMessage]
+    systemPrompt: str | None = None
+    temperature: float | None = None
+    topP: float | None = None
+    maxTokens: int | None = None
 
 
 class LoadRequest(BaseModel):
@@ -332,6 +392,86 @@ def _device_router(device: Device) -> APIRouter:
         if body.token.strip() and device.state.offline_lock:
             raise OfflineLocked("Offline Lock is on.")
         return {"accepted": await device.hf_token.set(body.token)}
+
+    @router.get("/providers")
+    def providers() -> dict:
+        """Each hosted-model provider, OpenRouter first, with whether its key
+        is set and accepted (D124). No key is ever returned."""
+        return {"providers": device.provider_keys.statuses()}
+
+    @router.put("/providers/{provider}/key")
+    async def set_provider_key(provider: str, body: ProviderKeyRequest) -> dict:
+        """Validates the key with its provider and keeps it in the secret
+        store; an empty one removes it. The answer says only whether it was
+        accepted."""
+        if body.key.strip() and device.state.offline_lock:
+            raise OfflineLocked("Offline Lock is on.")
+        return {"accepted": await device.provider_keys.set(provider, body.key)}
+
+    @router.post("/providers/openrouter/connect")
+    def connect_openrouter(request: Request) -> dict:
+        """Starts connecting OpenRouter with OAuth PKCE: the URL to open in the
+        browser, and the `state` to ask about. OpenRouter sends the browser
+        back to this Gateway, on the port the client reached, which finishes
+        the connection; the key never reaches the client."""
+        if device.state.offline_lock:
+            raise OfflineLocked("Offline Lock is on.")
+        port = request.url.port or (443 if request.url.scheme == "https" else 80)
+        callback = f"http://localhost:{port}/api/v1/device/providers/openrouter/callback"
+        return device.openrouter_connect.start(callback)
+
+    @router.get("/providers/openrouter/connect")
+    def openrouter_connect_progress(state: str) -> dict:
+        """`waiting`, `connected`, `failed`, `expired` or `unknown`, with a
+        message for the user when it ended without a key."""
+        return device.openrouter_connect.progress(state)
+
+    @router.get("/providers/openrouter/callback", response_class=HTMLResponse)
+    async def openrouter_callback(state: str | None = None, code: str | None = None) -> HTMLResponse:
+        """Where OpenRouter sends the browser after the user approves (or
+        does not): a page that says whether OpenRouter is connected."""
+        if device.state.offline_lock:
+            ok, message = False, "Offline Lock is on, so OpenRouter was not connected."
+        else:
+            ok, message = await device.openrouter_connect.finish(state, code)
+        return HTMLResponse(_connect_page(ok, message), status_code=200 if ok else 400)
+
+    @router.get("/hosted/route")
+    async def hosted_route(model: str) -> dict:
+        """How the hosted model with this OpenRouter ID is reached now:
+        `direct` with its provider's key, `openrouter`, or `none`."""
+        if device.state.offline_lock:
+            raise OfflineLocked("Offline Lock is on.")
+        return await device.provider_keys.route(model)
+
+    @router.post("/hosted/chat")
+    async def hosted_chat(body: HostedChatRequest) -> StreamingResponse:
+        """`GatewayClient.streamCompletion` for hosted models (D124): a
+        `route` event, then the answer as for On Device models. Every failure
+        is an `error` event."""
+
+        async def events() -> AsyncIterator[bytes]:
+            if device.state.offline_lock:
+                yield _sse(
+                    "error", {"failure": "other", "message": "Offline Lock is on, so hosted models are not reached."}
+                )
+                return
+            async with aclosing(
+                hosted_chat_events(
+                    device.provider_keys,
+                    device.http,
+                    body.model,
+                    [m.model_dump(exclude_none=True) for m in body.messages],
+                    system_prompt=body.systemPrompt,
+                    temperature=body.temperature,
+                    top_p=body.topP,
+                    max_tokens=body.maxTokens,
+                )
+            ) as answer:
+                async for e in answer:
+                    yield _sse(e.pop("event"), e)
+
+        return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
 
     @router.get("/ollama/public-key")
     async def public_key() -> dict:

@@ -819,6 +819,130 @@ class MockOnDeviceService implements OnDeviceService, DoctorSimulator {
     yield const OllamaUpdateProgress(phase: OllamaUpdatePhase.done);
   }
 
+  // ── Hosted models (D124) ──────────────────────────────────────────────────
+
+  static const _providers = [
+    ('openrouter', 'OpenRouter', 'https://openrouter.ai/settings/keys', null),
+    ('anthropic', 'Anthropic', 'https://console.anthropic.com/settings/keys', 'anthropic'),
+    ('openai', 'OpenAI', 'https://platform.openai.com/api-keys', 'openai'),
+    ('google', 'Google', 'https://aistudio.google.com/apikey', 'google'),
+    ('mistral', 'Mistral', 'https://console.mistral.ai/api-keys', 'mistralai'),
+  ];
+
+  /// Whether each provider's key is `set` or `rejected`; the keys themselves
+  /// are not kept, as the Local Model Gateway never returns them.
+  final providerKeyStatus = <String, String>{};
+
+  @override
+  Future<List<ProviderKey>> providerKeys() async {
+    _requireRunning();
+    return [
+      for (final (id, label, url, _) in _providers)
+        ProviderKey(id: id, label: label, keyUrl: url, status: providerKeyStatus[id]),
+    ];
+  }
+
+  @override
+  Future<bool> setProviderKey(String provider, String key) async {
+    _requireRunning();
+    final label = _providers.firstWhere((p) => p.$1 == provider).$2;
+    if (key.trim().isEmpty) {
+      providerKeyStatus.remove(provider);
+      return false;
+    }
+    _requireOnline('Checking the key with $label');
+    await _tick(2);
+    // The sample provider accepts any key long enough without "bad" in it.
+    final accepted = key.trim().length >= 8 && !key.contains('bad');
+    if (accepted) {
+      providerKeyStatus[provider] = 'set';
+    } else if (providerKeyStatus[provider] != 'set') {
+      providerKeyStatus[provider] = 'rejected';
+    }
+    return accepted;
+  }
+
+  /// How the sample OpenRouter connection ends after [openRouterPollsToEnd]
+  /// asks: `connected` (the default), `failed`, or `waiting` to never end.
+  String openRouterConnectOutcome = 'connected';
+  int openRouterPollsToEnd = 2;
+  final _connectPolls = <String, int>{};
+
+  @override
+  Future<({String url, String state})> connectOpenRouter() async {
+    _requireRunning();
+    _requireOnline('Connecting OpenRouter');
+    final state = 'sample-${_connectPolls.length + 1}';
+    _connectPolls[state] = 0;
+    // The sample has no OpenRouter account to approve, so it opens the page
+    // that describes the flow.
+    return (url: 'https://openrouter.ai/docs/guides/overview/auth/oauth', state: state);
+  }
+
+  @override
+  Future<OpenRouterConnectProgress> openRouterConnectProgress(String state) async {
+    _requireRunning();
+    final polls = _connectPolls[state];
+    if (polls == null) return const OpenRouterConnectProgress('unknown', 'This connection was not started here.');
+    _connectPolls[state] = polls + 1;
+    if (polls + 1 < openRouterPollsToEnd || openRouterConnectOutcome == 'waiting') {
+      return const OpenRouterConnectProgress('waiting');
+    }
+    if (openRouterConnectOutcome == 'failed') {
+      return const OpenRouterConnectProgress('failed', 'OpenRouter was not approved, so no key was made.');
+    }
+    providerKeyStatus['openrouter'] = 'set';
+    return const OpenRouterConnectProgress('connected');
+  }
+
+  @override
+  Future<HostedRoute> hostedRoute(String openRouterId) async {
+    _requireRunning();
+    _requireOnline('Finding how to reach $openRouterId');
+    final prefix = openRouterId.split('/').first;
+    final provider = _providers.where((p) => p.$4 == prefix).firstOrNull;
+    if (provider != null && providerKeyStatus[provider.$1] == 'set') {
+      final name = openRouterId.split('/').last;
+      return HostedRoute(
+        kind: HostedRouteKind.direct,
+        provider: provider.$1,
+        model: provider.$1 == 'anthropic' ? name.replaceAll('.', '-') : name,
+      );
+    }
+    if (providerKeyStatus['openrouter'] == 'set') {
+      return HostedRoute(kind: HostedRouteKind.openrouter, provider: provider?.$1, model: openRouterId);
+    }
+    return HostedRoute(
+      kind: HostedRouteKind.none,
+      provider: provider?.$1,
+      reason: provider == null
+          ? 'Connect OpenRouter to reach this model.'
+          : 'Add your ${provider.$2} key to use your ${provider.$2} credits, or connect OpenRouter.',
+    );
+  }
+
+  @override
+  Stream<CompletionEvent> hostedChat(
+    String openRouterId,
+    List<ChatMessage> messages, {
+    String? systemPrompt,
+    double? temperature,
+    double? topP,
+    int? maxTokens,
+  }) async* {
+    if (offlineLock) {
+      throw const CompletionException(ResponseFailure.other, 'Offline Lock is on, so hosted models are not reached.');
+    }
+    final route = await hostedRoute(openRouterId);
+    if (route.kind == HostedRouteKind.none) throw CompletionException(ResponseFailure.other, route.reason!);
+    final via = route.kind == HostedRouteKind.direct ? 'directly as ${route.model}' : 'through OpenRouter';
+    for (final word in 'A sample answer from $openRouterId, reached $via.'.split(' ')) {
+      await _tick();
+      yield CompletionText('$word ');
+    }
+    yield const CompletionUsage(promptTokens: 12, tokens: 10, tokensPerSecond: 80, duration: Duration(seconds: 1));
+  }
+
   @override
   Future<bool> setHfToken(String token) async {
     _requireRunning();

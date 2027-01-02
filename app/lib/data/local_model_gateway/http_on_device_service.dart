@@ -229,28 +229,34 @@ class HttpOnDeviceService implements OnDeviceService, LocalModelGatewayEndpoint 
     String? keepAlive,
     double? topP,
     int? maxTokens,
-  }) {
+  }) => _chat('/api/v1/device/models/${_model(providerModelId)}/chat', {
+    'messages': _messages(messages),
+    'systemPrompt': ?systemPrompt,
+    'temperature': ?temperature,
+    'contextWindow': ?contextWindow,
+    'keepAlive': ?keepAlive,
+    // Older Local Model Gateways ignore these (D70).
+    'topP': ?topP,
+    'maxTokens': ?maxTokens,
+  });
+
+  static List<Map<String, Object>> _messages(List<ChatMessage> messages) => [
+    for (final m in messages)
+      {
+        'role': m.role.name,
+        'content': m.content,
+        // Older Local Model Gateways ignore images (D92).
+        if (m.images.isNotEmpty) 'images': m.images,
+      },
+  ];
+
+  /// An answer streamed from [path]: `token`, `usage` and `error` events; a
+  /// hosted model's first `route` event is not part of the answer.
+  Stream<CompletionEvent> _chat(String path, Map<String, Object?> data) {
     var finished = false;
     return _sse<CompletionEvent>(
-      '/api/v1/device/models/${_model(providerModelId)}/chat',
-      data: {
-        'messages': [
-          for (final m in messages)
-            {
-              'role': m.role.name,
-              'content': m.content,
-              // Older Local Model Gateways ignore images (D92).
-              if (m.images.isNotEmpty) 'images': m.images,
-            },
-        ],
-        'systemPrompt': ?systemPrompt,
-        'temperature': ?temperature,
-        'contextWindow': ?contextWindow,
-        'keepAlive': ?keepAlive,
-        // Older Local Model Gateways ignore these (D70).
-        'topP': ?topP,
-        'maxTokens': ?maxTokens,
-      },
+      path,
+      data: data,
       onEvent: (event, body, out) {
         switch (event) {
           case 'token':
@@ -406,6 +412,76 @@ class HttpOnDeviceService implements OnDeviceService, LocalModelGatewayEndpoint 
   }
 
   @override
+  Future<List<ProviderKey>> providerKeys() async {
+    final j = await _object('GET', '/api/v1/device/providers');
+    return [
+      for (final p in (j['providers'] as List? ?? const []).cast<Map<String, dynamic>>())
+        ProviderKey(
+          id: p['id'] as String,
+          label: p['label'] as String? ?? p['id'] as String,
+          keyUrl: p['keyUrl'] as String? ?? '',
+          status: p['status'] as String?,
+          checkedAt: switch (p['checkedAt']) {
+            final num t => DateTime.fromMillisecondsSinceEpoch((t * 1000).round()),
+            _ => null,
+          },
+        ),
+    ];
+  }
+
+  @override
+  Future<bool> setProviderKey(String provider, String key) async {
+    final j = await _object(
+      'PUT',
+      '/api/v1/device/providers/${Uri.encodeComponent(provider)}/key',
+      data: {'key': key},
+      what: 'Checking the key with its provider',
+    );
+    return j['accepted'] == true;
+  }
+
+  @override
+  Future<({String url, String state})> connectOpenRouter() async {
+    final j = await _object('POST', '/api/v1/device/providers/openrouter/connect', what: 'Connecting OpenRouter');
+    return (url: j['url'] as String, state: j['state'] as String);
+  }
+
+  @override
+  Future<OpenRouterConnectProgress> openRouterConnectProgress(String state) async {
+    final j =
+        await _request<Map<String, dynamic>>(
+          'GET',
+          '/api/v1/device/providers/openrouter/connect',
+          query: {'state': state},
+        ) ??
+        const {};
+    return OpenRouterConnectProgress(j['status'] as String? ?? 'unknown', j['message'] as String?);
+  }
+
+  @override
+  Future<HostedRoute> hostedRoute(String openRouterId) async => hostedRouteFromJson(
+    await _request<Map<String, dynamic>>('GET', '/api/v1/device/hosted/route', query: {'model': openRouterId}) ??
+        const {},
+  );
+
+  @override
+  Stream<CompletionEvent> hostedChat(
+    String openRouterId,
+    List<ChatMessage> messages, {
+    String? systemPrompt,
+    double? temperature,
+    double? topP,
+    int? maxTokens,
+  }) => _chat('/api/v1/device/hosted/chat', {
+    'model': openRouterId,
+    'messages': _messages(messages),
+    'systemPrompt': ?systemPrompt,
+    'temperature': ?temperature,
+    'topP': ?topP,
+    'maxTokens': ?maxTokens,
+  });
+
+  @override
   Future<String?> ollamaPublicKey() async {
     try {
       return (await _object('GET', '/api/v1/device/ollama/public-key'))['publicKey'] as String?;
@@ -511,4 +587,13 @@ LoadedModel loadedFromJson(Map<String, dynamic> j) => LoadedModel(
   providerModelId: j['providerModelId'] as String,
   vramGb: _double(j['vramGb']) ?? 0,
   expiresAt: _time(j['expiresAt']),
+);
+
+/// A `GET /api/v1/device/hosted/route` answer.
+HostedRoute hostedRouteFromJson(Map<String, dynamic> j) => HostedRoute(
+  kind: HostedRouteKind.values.asNameMap()[j['route']] ?? HostedRouteKind.none,
+  provider: j['provider'] as String?,
+  model: j['model'] as String?,
+  note: j['note'] as String?,
+  reason: j['reason'] as String?,
 );

@@ -8,46 +8,34 @@ import '../settings_dialog.dart';
 import '../widgets/common.dart';
 import '../widgets/training_data_toggle.dart';
 
-/// A provider the Add a Frontier Model dialog onboards from: its chip, its
-/// prefix in OpenRouter's catalog, and where its API keys are made.
+/// A maker the Add a Frontier Model dialog onboards from: its chip, its
+/// prefix in OpenRouter's catalog, and the provider whose own key reaches its
+/// models directly (D124).
 class FrontierPreset {
-  const FrontierPreset({required this.family, required this.provider, this.slug, this.keyUrl});
+  const FrontierPreset({required this.family, this.maker, this.slug, this.keyProvider});
 
   /// The chip's label, such as Claude.
   final String family;
 
-  /// The provider whose API key reaches it, or null for another model through
-  /// your LiteLLM proxy.
-  final String? provider;
+  /// The maker, such as Anthropic; null for another maker on OpenRouter.
+  final String? maker;
 
   /// Its models' ID prefix in OpenRouter's catalog, such as `anthropic`.
   final String? slug;
 
-  /// Where the provider's API keys are made, if known.
-  final String? keyUrl;
-
-  /// The route shown as the model's Provider / route.
-  String get route => provider == null ? 'LiteLLM' : '$provider via LiteLLM';
+  /// The provider whose key reaches its models directly, such as
+  /// `anthropic`; null when they are reached only through OpenRouter.
+  final String? keyProvider;
 }
 
-/// The providers offered, in the order of their chips.
+/// The makers offered, in the order of their chips.
 const frontierPresets = [
-  FrontierPreset(
-    family: 'Claude',
-    provider: 'Anthropic',
-    slug: 'anthropic',
-    keyUrl: 'https://console.anthropic.com/settings/keys',
-  ),
-  FrontierPreset(family: 'Gemini', provider: 'Google', slug: 'google', keyUrl: 'https://aistudio.google.com/apikey'),
-  FrontierPreset(family: 'GPT', provider: 'OpenAI', slug: 'openai', keyUrl: 'https://platform.openai.com/api-keys'),
-  FrontierPreset(family: 'Muse', provider: 'Meta', slug: 'meta'),
-  FrontierPreset(
-    family: 'Mistral',
-    provider: 'Mistral',
-    slug: 'mistralai',
-    keyUrl: 'https://console.mistral.ai/api-keys',
-  ),
-  FrontierPreset(family: 'Other', provider: null),
+  FrontierPreset(family: 'Claude', maker: 'Anthropic', slug: 'anthropic', keyProvider: 'anthropic'),
+  FrontierPreset(family: 'Gemini', maker: 'Google', slug: 'google', keyProvider: 'google'),
+  FrontierPreset(family: 'GPT', maker: 'OpenAI', slug: 'openai', keyProvider: 'openai'),
+  FrontierPreset(family: 'Muse', maker: 'Meta', slug: 'meta'),
+  FrontierPreset(family: 'Mistral', maker: 'Mistral', slug: 'mistralai', keyProvider: 'mistral'),
+  FrontierPreset(family: 'Other'),
 ];
 
 /// Opens the **Add a Frontier Model** dialog. The state is looked up once:
@@ -105,7 +93,14 @@ class _AddFrontierModelDialogState extends State<AddFrontierModelDialog> {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
+    AppScope.of(context).refreshProviderKeys();
     _load();
+  }
+
+  /// Asks how the model named now would be reached.
+  void _askRoute() {
+    final id = _modelId.text.trim();
+    if (id.contains('/')) AppScope.of(context).hostedRouteFor(id);
   }
 
   Future<void> _load() async {
@@ -153,10 +148,21 @@ class _AddFrontierModelDialogState extends State<AddFrontierModelDialog> {
     if (mounted) node.requestFocus();
   });
 
-  void _pick(OpenRouterModel? m) => setState(() {
-    _modelId.text = m?.id ?? '';
-    _name.text = m?.shortName ?? '';
-  });
+  void _pick(OpenRouterModel? m) {
+    setState(() {
+      _modelId.text = m?.id ?? '';
+      _name.text = m?.shortName ?? '';
+    });
+    _askRoute();
+  }
+
+  /// The maker of the model named now, as the Library shows it.
+  String get _maker {
+    final id = _modelId.text.trim();
+    return _preset.maker ??
+        _catalog?.where((m) => m.id == id).firstOrNull?.maker ??
+        (id.contains('/') ? id.split('/').first : 'OpenRouter');
+  }
 
   String get _displayName => _name.text.trim().isEmpty ? _modelId.text.trim() : _name.text.trim();
 
@@ -164,13 +170,7 @@ class _AddFrontierModelDialogState extends State<AddFrontierModelDialog> {
   RosterModel? _existing(AppState state) {
     final id = _modelId.text.trim();
     return state.roster
-        .where(
-          (m) =>
-              m.llmType == LlmType.frontierSaas &&
-              !m.openWeight &&
-              m.provider == _preset.route &&
-              (m.providerModelId ?? m.name) == id,
-        )
+        .where((m) => m.llmType == LlmType.frontierSaas && !m.openWeight && (m.providerModelId ?? m.name) == id)
         .firstOrNull;
   }
 
@@ -179,7 +179,7 @@ class _AddFrontierModelDialogState extends State<AddFrontierModelDialog> {
     state.addModel(
       _displayName,
       LlmType.frontierSaas,
-      _preset.route,
+      _maker,
       providerModelId: _modelId.text.trim(),
       governance: _governance,
     );
@@ -217,7 +217,7 @@ class _AddFrontierModelDialogState extends State<AddFrontierModelDialog> {
     final listed = _listed;
     if (listed.isEmpty) {
       return Text(
-        'OpenRouter lists no ${_preset.provider} frontier models now. Enter the Model ID yourself.',
+        'OpenRouter lists no ${_preset.maker} frontier models now. Enter the Model ID yourself.',
         key: const Key('frontier-catalog-empty'),
         style: small,
       );
@@ -234,7 +234,7 @@ class _AddFrontierModelDialogState extends State<AddFrontierModelDialog> {
             initialValue: selected?.id,
             isExpanded: true,
             decoration: InputDecoration(
-              labelText: '${_preset.provider} models on OpenRouter',
+              labelText: '${_preset.maker} models on OpenRouter',
               helperText: 'Newest first. Another model? Enter its Model ID below.',
               border: const OutlineInputBorder(),
             ),
@@ -266,7 +266,6 @@ class _AddFrontierModelDialogState extends State<AddFrontierModelDialog> {
     final small = theme.textTheme.bodySmall;
     final existing = _existing(state);
     final ready = _modelId.text.trim().isNotEmpty && existing == null;
-    final provider = _preset.provider;
     return Dialog(
       key: const Key('add-frontier-dialog'),
       child: ConstrainedBox(
@@ -311,9 +310,9 @@ class _AddFrontierModelDialogState extends State<AddFrontierModelDialog> {
                             children: [
                               for (final p in frontierPresets)
                                 Tooltip(
-                                  message: p.provider == null
-                                      ? 'Another model, through your LiteLLM proxy'
-                                      : '${p.family}, from ${p.provider}',
+                                  message: p.maker == null
+                                      ? "Another maker's model, through OpenRouter"
+                                      : '${p.family}, from ${p.maker}',
                                   child: ChoiceChip(
                                     key: ValueKey('frontier-preset-${p.family}'),
                                     label: Text(p.family),
@@ -333,12 +332,15 @@ class _AddFrontierModelDialogState extends State<AddFrontierModelDialog> {
                             decoration: InputDecoration(
                               labelText: 'Model ID',
                               hintText: 'provider/model',
-                              helperText: provider == null
-                                  ? 'As your LiteLLM proxy names it, such as provider/model.'
+                              helperText: _preset.slug == null
+                                  ? "Another maker's model, by its ID on OpenRouter, such as x-ai/grok-5."
                                   : 'Its ID on OpenRouter, such as ${_preset.slug}/<model>.',
                               border: const OutlineInputBorder(),
                             ),
-                            onChanged: (_) => setState(() {}),
+                            onChanged: (_) {
+                              setState(() {});
+                              _askRoute();
+                            },
                             onSubmitted: (_) => _add(state),
                           ),
                           const SizedBox(height: 12),
@@ -365,41 +367,8 @@ class _AddFrontierModelDialogState extends State<AddFrontierModelDialog> {
                       ),
                     ),
                     Section(
-                      title: 'API key',
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            provider == null
-                                ? 'Set up its provider and key in your LiteLLM proxy; Alembra reaches it through '
-                                      'your Gateway.'
-                                : '$provider bills you for its answers through your own $provider API key. The key '
-                                      'is stored only on your Gateway, never in Alembra or Firestore.',
-                            style: small,
-                          ),
-                          if (provider != null) ...[
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 8,
-                              children: [
-                                if (_preset.keyUrl case final url?)
-                                  TextButton.icon(
-                                    key: const Key('frontier-get-key'),
-                                    onPressed: () => urlOpener(url),
-                                    icon: const Icon(Icons.open_in_new, size: 16),
-                                    label: Text('Get your $provider API key'),
-                                  ),
-                                TextButton.icon(
-                                  key: const Key('frontier-enter-key'),
-                                  onPressed: () => showSettingsDialog(context),
-                                  icon: const Icon(Icons.key, size: 16),
-                                  label: const Text('Enter it in Settings'),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ],
-                      ),
+                      title: "How it's reached",
+                      child: _HowReached(preset: _preset, openRouterId: _modelId.text.trim(), onKeysChanged: _askRoute),
                     ),
                     Section(
                       title: 'Training',
@@ -441,6 +410,70 @@ class _AddFrontierModelDialogState extends State<AddFrontierModelDialog> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// How the model named in the dialog would be reached, and the keys that
+/// change it (D124).
+class _HowReached extends StatelessWidget {
+  const _HowReached({required this.preset, required this.openRouterId, required this.onKeysChanged});
+
+  final FrontierPreset preset;
+  final String openRouterId;
+
+  /// Asks again once Settings closes, where keys may have changed.
+  final VoidCallback onKeysChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final small = Theme.of(context).textTheme.bodySmall;
+    final key = preset.keyProvider == null ? null : state.providerKey(preset.keyProvider!);
+    final label = key?.label ?? preset.maker ?? 'its maker';
+    final route = state.hostedRoutes[openRouterId];
+    final text = switch (route) {
+      _ when !openRouterId.contains('/') => 'Choose a model to see how it will be reached.',
+      null when state.providerKeys.isEmpty =>
+        'Start your Local Model Gateway to set keys: it reaches hosted models for you.',
+      null => 'Finding how it will be reached…',
+      HostedRoute(kind: HostedRouteKind.direct) =>
+        'Directly, with your $label key, so your $label credits pay for its answers.',
+      HostedRoute(kind: HostedRouteKind.openrouter, :final note?) => 'Through OpenRouter: $note.',
+      HostedRoute(kind: HostedRouteKind.openrouter) when preset.keyProvider != null =>
+        'Through OpenRouter. Add your $label key to reach it directly, so your $label credits pay for it.',
+      HostedRoute(kind: HostedRouteKind.openrouter) => 'Through OpenRouter, with your OpenRouter key.',
+      HostedRoute(:final reason) => reason ?? 'No key reaches it yet.',
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(text, key: const Key('frontier-route'), style: small),
+        const SizedBox(height: 4),
+        Text('Keys are kept only on your Local Model Gateway, never in Alembra or Firestore.', style: small),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          children: [
+            if (key != null && !key.isSet && key.keyUrl.isNotEmpty)
+              TextButton.icon(
+                key: const Key('frontier-get-key'),
+                onPressed: () => urlOpener(key.keyUrl),
+                icon: const Icon(Icons.open_in_new, size: 16),
+                label: Text('Get your ${key.label} key'),
+              ),
+            TextButton.icon(
+              key: const Key('frontier-enter-key'),
+              onPressed: () async {
+                await showSettingsDialog(context);
+                onKeysChanged();
+              },
+              icon: const Icon(Icons.key, size: 16),
+              label: const Text('Set keys in Settings'),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

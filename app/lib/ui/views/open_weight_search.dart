@@ -132,7 +132,7 @@ class _OpenWeightSearchState extends State<OpenWeightSearch> {
 
   void _add(AppState state, {required String id, required String name, required String maker}) {
     if (id.isEmpty || _inLibrary(state, id) != null) return;
-    state.addModel(name, LlmType.frontierSaas, '$maker via OpenRouter', providerModelId: id, openWeight: true);
+    state.addModel(name, LlmType.frontierSaas, maker, providerModelId: id, openWeight: true);
   }
 
   void _addManual(AppState state) {
@@ -347,9 +347,34 @@ class _OpenWeightSearchState extends State<OpenWeightSearch> {
               ),
             ],
           ),
-          _chips('Reads', _inputs, _filter.inputs, (s) => _set(_filter.copyWith(inputs: s))),
-          _chips('Supports', _parameters, _filter.parameters, (s) => _set(_filter.copyWith(parameters: s))),
-          _chips('Tiers', _variants, _filter.variants, (s) => _set(_filter.copyWith(variants: s))),
+          // Clear filters sits beside the chips, where the filters are, once
+          // any is set.
+          Row(
+            children: [
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _chips('Reads', _inputs, _filter.inputs, (s) => _set(_filter.copyWith(inputs: s))),
+                    _chips('Supports', _parameters, _filter.parameters, (s) => _set(_filter.copyWith(parameters: s))),
+                    _chips('Tiers', _variants, _filter.variants, (s) => _set(_filter.copyWith(variants: s))),
+                  ],
+                ),
+              ),
+              if (_filtered) ...[
+                const SizedBox(width: 56),
+                Tooltip(
+                  message: 'Clears the search text, use case, order and every filter',
+                  child: OutlinedButton.icon(
+                    key: const Key('ow-clear'),
+                    onPressed: _clear,
+                    icon: const Icon(Icons.filter_alt_off_outlined, size: 18),
+                    label: const Text('Clear filters'),
+                  ),
+                ),
+              ],
+            ],
+          ),
           const SizedBox(height: 10),
           if (_failed)
             Row(
@@ -375,22 +400,14 @@ class _OpenWeightSearchState extends State<OpenWeightSearch> {
               ],
             )
           else ...[
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    [
-                      '${matches.length} of ${open.length} open-weight models',
-                      if (_category != null)
-                        "from OpenRouter's top 20 for ${openRouterCategories[_category]} by the past week's usage",
-                    ].join(' '),
-                    key: const Key('ow-count'),
-                    style: small,
-                  ),
-                ),
-                if (_filtered)
-                  TextButton(key: const Key('ow-clear'), onPressed: _clear, child: const Text('Clear filters')),
-              ],
+            Text(
+              [
+                '${matches.length} of ${open.length} open-weight models',
+                if (_category != null)
+                  "from OpenRouter's top 20 for ${openRouterCategories[_category]} by the past week's usage",
+              ].join(' '),
+              key: const Key('ow-count'),
+              style: small,
             ),
             if (matches.isEmpty)
               Padding(
@@ -437,7 +454,7 @@ class _OpenWeightSearchState extends State<OpenWeightSearch> {
           ),
           const SizedBox(height: 8),
           Text(
-            "The provider's API key stays on your Gateway, never in the app. "
+            'Open-weight models are reached through OpenRouter, with the key you set in Settings. '
             "Answers from new OpenRouter Models are not used for training until you allow it in the model's BYOM "
             'Governance.',
             style: small,
