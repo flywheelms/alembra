@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from alembra_gateway.app import create_app
-from alembra_gateway.hosted import match_native, openai_messages, secret_key
+from alembra_gateway.hosted import match_native, openai_messages, reasoning_room, secret_key
 from alembra_gateway.openrouter_connect import CONNECT_SECONDS, OpenRouterConnect, challenge
 from alembra_gateway.secrets import MemoryStore
 from alembra_gateway.settings import Settings
@@ -42,6 +42,10 @@ class Providers:
         self.requests: list[httpx.Request] = []
         self.up = True
         self.chat_status = 200
+        #: OpenRouter's public catalog; empty when it cannot be read.
+        self.catalog: list[dict] = []
+        #: Why an answer ends.
+        self.finish = "stop"
         #: OpenRouter's stream ends with an error part way.
         self.breaks = False
         #: OAuth codes OpenRouter has issued, with the challenge each was issued for.
@@ -61,6 +65,10 @@ class Providers:
             if issued is None or challenge(body.get("code_verifier", "")) != issued:
                 return httpx.Response(403, json={"error": {"message": "Invalid code or code_verifier"}})
             return httpx.Response(200, json={"key": self.made_key, "user_id": "u1"})
+        if request.url.host == "openrouter.ai" and request.url.path == "/api/v1/models":
+            # Public: no key is asked for, and none is sent.
+            assert not _key(request)
+            return httpx.Response(200 if self.catalog else 503, json={"data": self.catalog})
         if _key(request) not in KEYS.values():
             return httpx.Response(401, json={"error": {"message": "invalid key"}})
         host, path = request.url.host, request.url.path
@@ -75,13 +83,13 @@ class Providers:
             chunks = [
                 {"choices": [{"delta": {"reasoning": "hm"}}]},
                 {"choices": [{"delta": {"content": f"Hello from {host} as {body['model']}"}}]},
-                {"choices": [{"delta": {}, "finish_reason": "stop"}]},
+                {"choices": [{"delta": {}, "finish_reason": self.finish}]},
                 {"choices": [], "usage": {"prompt_tokens": 7, "completion_tokens": 5}},
             ]
             if host == "openrouter.ai":
                 # As OpenRouter documents it: the usage chunk repeats the
                 # finish_reason instead of having no choices.
-                chunks[-1]["choices"] = [{"delta": {"content": ""}, "finish_reason": "stop"}]
+                chunks[-1]["choices"] = [{"delta": {"content": ""}, "finish_reason": self.finish}]
                 chunks[-1]["usage"]["cost"] = 0.00012
                 if self.breaks:
                     error = {"code": 502, "message": "Provider disconnected unexpectedly"}
@@ -267,6 +275,40 @@ def test_openrouter_stream_as_documented(gateway, providers):
     assert answer[-1][1]["message"] == "OpenRouter: Provider disconnected unexpectedly"
     providers.chat_status = 403
     assert events(gateway, "qwen/qwen4-coder")[-1][1]["message"] == "OpenRouter refused the request: no."
+
+
+def test_reasoning_does_not_use_up_the_answers_limit(gateway, providers):
+    def sent(model: str, **body) -> int:
+        events(gateway, model, **body)
+        return json.loads(providers.requests[-1].content)["max_tokens"]
+
+    put_key(gateway, "openrouter", KEYS["openrouter"])
+    # The catalog cannot be read: the answer is asked for all the same.
+    assert sent("deepseek/flash", maxTokens=6144) == 6144
+    thinks = {"default_enabled": True, "mandatory": False}
+    providers.catalog = [
+        {"id": "deepseek/flash", "context_length": 1048576, "reasoning": thinks},
+        {"id": "plain/model", "context_length": 1048576},
+    ]
+    assert sent("deepseek/flash", maxTokens=6144) == 6144 + 16384
+    assert sent("deepseek/flash") == 8192 + 16384
+    assert sent("plain/model", maxTokens=6144) == 6144
+    # Read once, then kept.
+    assert sum(r.url.path == "/api/v1/models" for r in providers.requests) == 2
+    providers.finish = "length"
+    message = events(gateway, "deepseek/flash", maxTokens=6144)[-1][1]["message"]
+    assert message == "The answer reached its limit of 22528 tokens, its reasoning included, before it finished."
+
+
+def test_reasoning_room_keeps_to_what_the_model_can_do():
+    thinks = {"reasoning": {"mandatory": True}}
+    hi = [{"content": "x" * 3000}]
+    assert reasoning_room({}, 6144, hi) == 0
+    assert reasoning_room({"reasoning": {"default_enabled": False}}, 6144, hi) == 0
+    assert reasoning_room(thinks, 6144, hi) == 16384
+    assert reasoning_room({**thinks, "top_provider": {"max_completion_tokens": 8192}}, 6144, hi) == 2048
+    assert reasoning_room({**thinks, "top_provider": {"max_completion_tokens": 4096}}, 6144, hi) == 0
+    assert reasoning_room({**thinks, "context_length": 16384}, 6144, hi) == 16384 - 1000 - 6144
 
 
 # Connect OpenRouter with OAuth PKCE -------------------------------------------------
