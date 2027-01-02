@@ -646,7 +646,6 @@ class AppState extends ChangeNotifier {
   // ── Workbench ────────────────────────────────────────────────────────────
   AppView view = AppView.consultation;
   bool sidePanelVisible = true;
-  bool gatewayConnected = true;
   bool offlineLock = false;
 
   /// Blind Mode in the selected consultation; the user's default when none
@@ -677,6 +676,10 @@ class AppState extends ChangeNotifier {
   /// The Local Model Gateway and the machine it runs on, or null when it cannot be
   /// reached. Its machine is "this device" for On Device models (G2).
   LocalModelGatewayInfo? localModelGateway;
+
+  /// The last check of the Local Model Gateway, which the status bar shows;
+  /// null until it has been checked.
+  DoctorCheck? localModelGatewayCheck;
 
   /// The Local Model Gateway offers another interface than this client needs.
   /// The workbench explains it in a modal, once for each mismatch
@@ -958,11 +961,6 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void toggleGateway() {
-    gatewayConnected = !gatewayConnected;
-    notifyListeners();
-  }
-
   void toggleOfflineLock() {
     offlineLock = !offlineLock;
     // The Local Model Gateway enforces the lock on Hugging Face requests (B3).
@@ -1183,7 +1181,12 @@ class AppState extends ChangeNotifier {
 
   /// The client's own check of the Local Model Gateway, which every other check
   /// runs through.
-  Future<DoctorCheck> _checkLocalModelGateway() async {
+  Future<DoctorCheck> _checkLocalModelGateway() async => localModelGatewayCheck = await _askLocalModelGateway();
+
+  /// Checks the Local Model Gateway and asks it for the hosted model keys.
+  Future<void> refreshLocalModelGateway() => Future.wait([checkDeviceReadiness(), refreshProviderKeys()]);
+
+  Future<DoctorCheck> _askLocalModelGateway() async {
     const id = DoctorCheckIds.localModelGateway;
     final label = DoctorCheckIds.label(id);
     final url = localModelGatewayUrl;
@@ -4080,7 +4083,6 @@ class AppState extends ChangeNotifier {
     if (length == 0) return 'Type a prompt first.';
     if (length < minPromptLength) return 'Type at least $minPromptLength characters.';
     if (selectedConversation?.isArchived ?? false) return 'This consultation is archived. Restore it to continue.';
-    if (!gatewayConnected) return 'The Gateway is not connected.';
     return consultBlocker;
   }
 

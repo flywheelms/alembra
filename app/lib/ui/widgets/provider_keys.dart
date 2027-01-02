@@ -28,10 +28,6 @@ class _ProviderKeysEditorState extends State<ProviderKeysEditor> {
   final _messages = <String, String>{};
   bool _loaded = false;
 
-  /// The OpenRouter connection under way: its `state` and the URL to open.
-  ({String url, String state})? _connecting;
-  Timer? _poll;
-
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -42,7 +38,6 @@ class _ProviderKeysEditorState extends State<ProviderKeysEditor> {
 
   @override
   void dispose() {
-    _poll?.cancel();
     for (final c in _fields.values) {
       c.dispose();
     }
@@ -76,110 +71,6 @@ class _ProviderKeysEditorState extends State<ProviderKeysEditor> {
     } finally {
       if (mounted) setState(() => _busy.remove(p.id));
     }
-  }
-
-  static const _or = ProviderKey.openRouter;
-
-  /// Starts connecting OpenRouter: the Local Model Gateway returns
-  /// OpenRouter's authorization URL, which opens in the browser; this row
-  /// then asks how it is going until it ends.
-  Future<void> _connect() async {
-    final state = AppScope.of(context);
-    _stopConnecting();
-    setState(() {
-      _busy.add(_or);
-      _messages.remove(_or);
-    });
-    try {
-      final connection = await state.connectOpenRouter();
-      if (!mounted) return;
-      setState(() => _connecting = connection);
-      await urlOpener(connection.url);
-      _poll = Timer.periodic(widget.pollInterval, (_) => _ask());
-    } on OfflineLockedException {
-      _messages[_or] = 'Offline Lock is on, so OpenRouter cannot be connected.';
-    } on LocalModelGatewayException catch (e) {
-      _messages[_or] = e.message;
-    } catch (e) {
-      _messages[_or] = '$e';
-    } finally {
-      if (mounted) setState(() => _busy.remove(_or));
-    }
-  }
-
-  bool _asking = false;
-
-  Future<void> _ask() async {
-    final connection = _connecting;
-    if (connection == null || _asking) return;
-    _asking = true;
-    try {
-      final progress = await AppScope.of(context).openRouterConnectProgress(connection.state);
-      if (!mounted || _connecting != connection || progress.waiting) return;
-      _stopConnecting();
-      setState(
-        () => _messages[_or] = progress.connected
-            ? 'Connected. OpenRouter made a key named Alembra, kept on your Local Model Gateway.'
-            : progress.message ?? 'OpenRouter was not connected. Try again.',
-      );
-    } catch (_) {
-      // The Local Model Gateway may be restarting; ask again next time.
-    } finally {
-      _asking = false;
-    }
-  }
-
-  void _stopConnecting() {
-    _poll?.cancel();
-    _poll = null;
-    if (_connecting != null && mounted) setState(() => _connecting = null);
-  }
-
-  Widget _connectOpenRouter(ProviderKey p) {
-    final small = Theme.of(context).textTheme.bodySmall;
-    final connecting = _connecting;
-    if (connecting != null) {
-      return Row(
-        key: const Key('openrouter-connecting'),
-        children: [
-          const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              'Waiting for you to approve Alembra at OpenRouter, in your browser. This page updates by itself.',
-              style: small,
-            ),
-          ),
-          TextButton(
-            key: const Key('openrouter-connect-reopen'),
-            onPressed: () => urlOpener(connecting.url),
-            child: const Text('Open OpenRouter again'),
-          ),
-          TextButton(
-            key: const Key('openrouter-connect-cancel'),
-            onPressed: _stopConnecting,
-            child: const Text('Cancel'),
-          ),
-        ],
-      );
-    }
-    return Row(
-      children: [
-        Tooltip(
-          message:
-              'Opens OpenRouter in your browser: sign in or sign up, approve Alembra, and OpenRouter makes a key '
-              'that goes straight to your Local Model Gateway. Nothing to copy or paste.',
-          child: FilledButton.icon(
-            key: const Key('openrouter-connect'),
-            onPressed: _busy.contains(_or) ? null : _connect,
-            icon: const Icon(Icons.link, size: 18),
-            label: Text(p.isSet ? 'Connect OpenRouter again' : 'Connect OpenRouter'),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(child: Text('or paste a key below.', style: small)),
-      ],
-    );
   }
 
   String _status(ProviderKey p) => switch (p.status) {
@@ -225,7 +116,17 @@ class _ProviderKeysEditorState extends State<ProviderKeysEditor> {
                 : "Reaches ${p.label}'s models directly, so your ${p.label} credits pay for them.",
             style: small,
           ),
-          if (openRouter) ...[const SizedBox(height: 8), _connectOpenRouter(p)],
+          if (openRouter) ...[
+            const SizedBox(height: 8),
+            ConnectOpenRouter(
+              pollInterval: widget.pollInterval,
+              note: 'or paste a key below.',
+              onMessage: (m, {required connected}) {
+                if (!mounted) return;
+                setState(() => m == null ? _messages.remove(p.id) : _messages[p.id] = m);
+              },
+            ),
+          ],
           const SizedBox(height: 6),
           Row(
             children: [
@@ -295,6 +196,141 @@ class _ProviderKeysEditorState extends State<ProviderKeysEditor> {
           )
         else
           for (final p in keys) _row(p),
+      ],
+    );
+  }
+}
+
+/// Connects OpenRouter with OAuth (D124), from Settings and from the
+/// open-weight search: **Connect OpenRouter** opens OpenRouter in the browser,
+/// then this asks the Local Model Gateway how it is going until it ends, with
+/// **Open OpenRouter again** and **Cancel** meanwhile.
+class ConnectOpenRouter extends StatefulWidget {
+  const ConnectOpenRouter({
+    super.key,
+    required this.onMessage,
+    this.note,
+    this.pollInterval = const Duration(seconds: 2),
+  });
+
+  /// Told how connecting ended, or null when it starts again. It can come
+  /// after this widget is gone, since a page may hide it once the key is set.
+  final void Function(String? message, {required bool connected}) onMessage;
+
+  /// Shown beside the button.
+  final String? note;
+
+  /// How often a connection is asked about while it waits.
+  final Duration pollInterval;
+
+  @override
+  State<ConnectOpenRouter> createState() => _ConnectOpenRouterState();
+}
+
+class _ConnectOpenRouterState extends State<ConnectOpenRouter> {
+  /// The connection under way: its `state` and the URL to open.
+  ({String url, String state})? _connecting;
+  Timer? _poll;
+  bool _starting = false;
+  bool _asking = false;
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _connect() async {
+    final state = AppScope.of(context);
+    final onMessage = widget.onMessage;
+    _stop();
+    setState(() => _starting = true);
+    onMessage(null, connected: false);
+    try {
+      final connection = await state.connectOpenRouter();
+      if (!mounted) return;
+      setState(() => _connecting = connection);
+      _poll = Timer.periodic(widget.pollInterval, (_) => _ask());
+      await urlOpener(connection.url);
+    } on OfflineLockedException {
+      onMessage('Offline Lock is on, so OpenRouter cannot be connected.', connected: false);
+    } on LocalModelGatewayException catch (e) {
+      onMessage(e.message, connected: false);
+    } catch (e) {
+      onMessage('$e', connected: false);
+    } finally {
+      if (mounted) setState(() => _starting = false);
+    }
+  }
+
+  Future<void> _ask() async {
+    final connection = _connecting;
+    if (connection == null || _asking) return;
+    _asking = true;
+    final onMessage = widget.onMessage;
+    try {
+      final progress = await AppScope.of(context).openRouterConnectProgress(connection.state);
+      if (_connecting != connection || progress.waiting) return;
+      _stop();
+      onMessage(
+        progress.connected
+            ? 'Connected. OpenRouter made a key named Alembra, kept on your Local Model Gateway.'
+            : progress.message ?? 'OpenRouter was not connected. Try again.',
+        connected: progress.connected,
+      );
+    } catch (_) {
+      // The Local Model Gateway may be restarting; ask again next time.
+    } finally {
+      _asking = false;
+    }
+  }
+
+  void _stop() {
+    _poll?.cancel();
+    _poll = null;
+    if (_connecting != null && mounted) setState(() => _connecting = null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final small = Theme.of(context).textTheme.bodySmall;
+    final connecting = _connecting;
+    if (connecting != null) {
+      return Row(
+        key: const Key('openrouter-connecting'),
+        children: [
+          const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Waiting for you to approve Alembra at OpenRouter, in your browser. This page updates by itself.',
+              style: small,
+            ),
+          ),
+          TextButton(
+            key: const Key('openrouter-connect-reopen'),
+            onPressed: () => urlOpener(connecting.url),
+            child: const Text('Open OpenRouter again'),
+          ),
+          TextButton(key: const Key('openrouter-connect-cancel'), onPressed: _stop, child: const Text('Cancel')),
+        ],
+      );
+    }
+    final isSet = AppScope.of(context).providerKey(ProviderKey.openRouter)?.isSet ?? false;
+    return Row(
+      children: [
+        Tooltip(
+          message:
+              'Opens OpenRouter in your browser: sign in or sign up, approve Alembra, and OpenRouter makes a key '
+              'that goes straight to your Local Model Gateway. Nothing to copy or paste.',
+          child: FilledButton.icon(
+            key: const Key('openrouter-connect'),
+            onPressed: _starting ? null : _connect,
+            icon: const Icon(Icons.link, size: 18),
+            label: Text(isSet ? 'Connect OpenRouter again' : 'Connect OpenRouter'),
+          ),
+        ),
+        if (widget.note case final note?) ...[const SizedBox(width: 10), Expanded(child: Text(note, style: small))],
       ],
     );
   }

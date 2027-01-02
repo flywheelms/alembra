@@ -4,6 +4,7 @@ import '../../data/openrouter_catalog.dart';
 import '../../domain/models.dart';
 import '../../state/app_state.dart';
 import '../widgets/common.dart';
+import '../widgets/connect_openrouter_prompt.dart';
 import 'add_frontier_model.dart' show openRouterFacts;
 
 /// Finds an open-weight model in OpenRouter's catalog and adds it: a search
@@ -252,6 +253,7 @@ class _OpenWeightSearchState extends State<OpenWeightSearch> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const ConnectOpenRouterPrompt(),
           TextField(
             key: const Key('ow-search'),
             controller: _text,
@@ -454,7 +456,7 @@ class _OpenWeightSearchState extends State<OpenWeightSearch> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Open-weight models are reached through OpenRouter, with the key you set in Settings. '
+            'Open-weight models are reached through OpenRouter, with the key kept by your Local Model Gateway. '
             "Answers from new OpenRouter Models are not used for training until you allow it in the model's BYOM "
             'Governance.',
             style: small,

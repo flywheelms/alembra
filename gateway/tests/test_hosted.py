@@ -42,6 +42,8 @@ class Providers:
         self.requests: list[httpx.Request] = []
         self.up = True
         self.chat_status = 200
+        #: OpenRouter's stream ends with an error part way.
+        self.breaks = False
         #: OAuth codes OpenRouter has issued, with the challenge each was issued for.
         self.codes: dict[str, str] = {}
         #: The key OpenRouter makes when a code is exchanged.
@@ -76,7 +78,15 @@ class Providers:
                 {"choices": [{"delta": {}, "finish_reason": "stop"}]},
                 {"choices": [], "usage": {"prompt_tokens": 7, "completion_tokens": 5}},
             ]
-            text = "".join(f"data: {json.dumps(c)}\n\n" for c in chunks) + "data: [DONE]\n\n"
+            if host == "openrouter.ai":
+                # As OpenRouter documents it: the usage chunk repeats the
+                # finish_reason instead of having no choices.
+                chunks[-1]["choices"] = [{"delta": {"content": ""}, "finish_reason": "stop"}]
+                if self.breaks:
+                    error = {"code": 502, "message": "Provider disconnected unexpectedly"}
+                    chunks[2:] = [{"error": error, "choices": [{"delta": {"content": ""}, "finish_reason": "error"}]}]
+            keep_alive = ": OPENROUTER PROCESSING\n\n" if host == "openrouter.ai" else ""
+            text = keep_alive + "".join(f"data: {json.dumps(c)}\n\n" for c in chunks) + "data: [DONE]\n\n"
             return httpx.Response(200, text=text, headers={"Content-Type": "text/event-stream"})
         return httpx.Response(404)
 
@@ -243,6 +253,19 @@ def test_images_become_openai_parts():
             ],
         }
     ]
+
+
+def test_openrouter_stream_as_documented(gateway, providers):
+    put_key(gateway, "openrouter", KEYS["openrouter"])
+    answer = events(gateway, "qwen/qwen4-coder")
+    assert [name for name, _ in answer] == ["route", "thinking", "token", "usage"]
+    assert (answer[-1][1]["tokens"], answer[-1][1]["doneReason"]) == (5, "stop")
+    providers.breaks = True
+    answer = events(gateway, "qwen/qwen4-coder")
+    assert [name for name, _ in answer] == ["route", "thinking", "token", "error"]
+    assert answer[-1][1]["message"] == "OpenRouter: Provider disconnected unexpectedly"
+    providers.chat_status = 403
+    assert events(gateway, "qwen/qwen4-coder")[-1][1]["message"] == "OpenRouter refused the request: no."
 
 
 # Connect OpenRouter with OAuth PKCE -------------------------------------------------

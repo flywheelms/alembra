@@ -247,7 +247,8 @@ HelpTopicsDialog apiKeysHelpDialog() => const HelpTopicsDialog(
   ],
 );
 
-HelpButton apiKeysHelp() => _button('api-keys-help', 'How hosted model keys work', apiKeysHelpDialog());
+HelpButton apiKeysHelp({String key = 'api-keys-help'}) =>
+    _button(key, 'How hosted model keys work', apiKeysHelpDialog());
 
 HelpTopicsDialog offlineLockHelpDialog() => const HelpTopicsDialog(
   title: 'How Offline Lock works',

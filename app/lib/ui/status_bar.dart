@@ -73,7 +73,7 @@ class StatusEntry {
   final String id;
   final IconData icon;
 
-  /// What the item is, such as "Gateway".
+  /// What the item is, such as "Offline Lock".
   final String name;
 
   /// The item's current text in the status bar.
@@ -101,6 +101,7 @@ List<StatusEntry> statusEntries(AppState state) {
   final onDevice = state.consultRoster.where((m) => m.llmType == LlmType.onDevice).toList();
   final vram = onDevice.fold<double>(0, (sum, m) => sum + (m.vramGb ?? 0));
   final down = state.unreachableInConsultRoster;
+  final gateway = state.localModelGatewayCheck;
   final pulls = state.pulls.values;
   final pullTotal = pulls.fold<int>(0, (sum, j) => sum + j.totalBytes);
   final pullDone = pulls.fold<int>(0, (sum, j) => sum + j.completedBytes);
@@ -108,11 +109,20 @@ List<StatusEntry> statusEntries(AppState state) {
   return [
     StatusEntry(
       id: 'gateway',
-      icon: state.gatewayConnected ? Icons.link : Icons.link_off,
-      name: 'Gateway',
-      text: state.gatewayConnected ? 'Gateway: ${state.config.gatewayUrl}' : 'Gateway: disconnected',
-      description: 'The connection to the Gateway, which sends every model request to its provider and keeps API keys.',
-      tooltip: state.gatewayConnected ? 'Connected to the Gateway' : 'Not connected to the Gateway',
+      barKey: const Key('gateway-status'),
+      icon: gateway?.status == CheckStatus.fail ? Icons.link_off : Icons.link,
+      name: 'Local Model Gateway',
+      text:
+          'Local Model Gateway: ${switch (gateway) {
+            null => 'checking…',
+            DoctorCheck(status: CheckStatus.fail) when state.localModelGateway != null => 'out of date',
+            DoctorCheck(status: CheckStatus.fail) => 'not reachable',
+            _ => state.localModelGatewayUrl,
+          }}',
+      description:
+          'The Local Model Gateway on your computer. It runs On Device models, sends each request for an OpenRouter '
+          'Model to OpenRouter or directly to its provider, and keeps your hosted model keys.',
+      tooltip: gateway?.message ?? 'Checking the Local Model Gateway',
     ),
     StatusEntry(
       id: 'sync',
