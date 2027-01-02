@@ -23,6 +23,7 @@ import '../voice_input.dart';
 import '../workbench.dart';
 import '../consultation_sharing.dart';
 import '../delete_turn.dart';
+import '../download_refinement.dart';
 import '../widgets/markdown_clipboard.dart';
 import '../widgets/markdown_editing.dart';
 import '../widgets/markdown_highlight.dart';
@@ -1295,6 +1296,21 @@ class DistillationModelPicker extends StatelessWidget {
   }
 }
 
+/// Saves what is in the selected turn's Refinement editor, for the Save
+/// Refinement button and its shortcut. Says why when there is nothing to save
+/// or it cannot be training material.
+void saveRefinement(BuildContext context) {
+  final state = AppScope.of(context);
+  final t = state.selectedTurn;
+  if (t == null) return;
+  final saved = t.refinement?.text;
+  final text = state.refinementDrafts[t.id] ?? saved ?? '';
+  final problem = saved != null && text.trim() == saved
+      ? 'The Refinement is already saved.'
+      : state.saveRefinement(text);
+  if (problem != null) showMockSnack(context, problem);
+}
+
 /// The Refinement tab: the user's own answer, refined with their own knowledge
 /// and judgment. **Copy the current Distillation** inserts this turn's
 /// Distillation at the cursor (D96), greyed out until there is one. Once an
@@ -1604,7 +1620,7 @@ class _RefinementBodyState extends State<_RefinementBody> {
                 onSelectionChanged: (m) => setState(() => _mode = m.single),
               ),
               const SizedBox(width: 4),
-              refinementHelp(),
+              refinementHelp(AppScope.of(context).keymap),
             ],
           );
         },
@@ -1800,16 +1816,31 @@ class _RefinementBodyState extends State<_RefinementBody> {
                   child: const Text('Discard'),
                 ),
               const SizedBox(width: 6),
-              FilledButton.icon(
-                key: const ValueKey('save-refinement'),
-                onPressed: error != null || isSaved
-                    ? null
-                    : () {
-                        final e = state.saveRefinement(_controller.text);
-                        if (e != null) showMockSnack(context, e);
-                      },
-                icon: const Icon(Icons.check, size: 16),
-                label: const Text('Save Refinement'),
+              Tooltip(
+                message: _controller.text.trim().isEmpty
+                    ? 'Available once the Refinement has text'
+                    : 'Save a copy of what is in the editor as a Markdown or PDF file',
+                child: OutlinedButton.icon(
+                  key: const ValueKey('download-refinement'),
+                  onPressed: _controller.text.trim().isEmpty
+                      ? null
+                      : () => showDownloadRefinement(context, t, _controller.text),
+                  icon: const Icon(Icons.download, size: 16),
+                  label: const Text('Download'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Tooltip(
+                message: state.keymap.hint(
+                  isSaved ? 'The Refinement is saved' : error ?? 'Save it as training material',
+                  AppShortcut.save,
+                ),
+                child: FilledButton.icon(
+                  key: const ValueKey('save-refinement'),
+                  onPressed: error != null || isSaved ? null : () => saveRefinement(context),
+                  icon: const Icon(Icons.check, size: 16),
+                  label: const Text('Save Refinement'),
+                ),
               ),
             ],
           ),

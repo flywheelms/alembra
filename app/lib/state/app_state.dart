@@ -20,6 +20,7 @@ import '../data/sync/drive_knowledge_cloud.dart';
 import '../domain/consultation.dart';
 import '../domain/models.dart';
 import '../keymap/keymap.dart';
+import '../platform/save_folder.dart';
 import '../version.dart';
 import 'edit_history.dart';
 
@@ -2499,6 +2500,11 @@ class AppState extends ChangeNotifier {
   /// The Refinement editor's mode, for the session: Split until the user
   /// picks another (D107).
   RefinementEditorMode refinementEditorMode = RefinementEditorMode.split;
+
+  /// The folder and format the last Refinement was downloaded in, offered
+  /// again for the next while Alembra runs. A null folder is the default one.
+  SaveFolder? refinementDownloadFolder;
+  bool refinementDownloadsPdf = false;
 
   /// Unsaved Refinement text by turn id, kept while the app runs so that
   /// moving to a response or the Distillation tab and back, to copy from

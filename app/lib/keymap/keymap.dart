@@ -79,10 +79,11 @@ enum AppShortcut {
     command: 'workbench.action.openGlobalKeybindings',
     vsCodeAction: 'Keyboard Shortcuts',
   ),
-  saveDistillation(
+  save(
     category: ShortcutCategory.general,
-    action: 'Save Distillation Configuration',
-    description: 'In the Distillation Configuration, save your changes as a new version.',
+    action: 'Save',
+    description:
+        'On the Refinement tab, save the Refinement; in the Distillation Configuration, save your changes as a new version.',
     defaultKeys: ['ctrl+s'],
     command: 'workbench.action.files.save',
     vsCodeAction: 'Save',
@@ -376,7 +377,7 @@ class Keymap {
   static final defaults = Keymap();
 
   /// Shortcuts saved under an earlier name, so a user's keys for them carry over.
-  static const _renamed = {'nextResponse': 'nextTab', 'previousResponse': 'previousTab'};
+  static const _renamed = {'nextResponse': 'nextTab', 'previousResponse': 'previousTab', 'saveDistillation': 'save'};
 
   final Map<String, List<String>> overrides;
 

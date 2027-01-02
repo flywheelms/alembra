@@ -48,6 +48,8 @@ dependencies:
   desktop_drop: ^0.8.4
   pasteboard: ^0.6.2
   flutter_markdown_plus: ^1.2.0
+  pdf: ^3.14.0
+  markdown: ^7.4.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -77,6 +79,8 @@ flutter:
     # Google's own "Sign in with Google" button (dark theme, pill), from its
     # branding guidelines: developers.google.com/identity/branding-guidelines
     - assets/google/
+    # The fonts PDFs are set in (lib/ui/markdown_pdf.dart), with their licenses.
+    - assets/fonts/
 
   # To add assets to your application, add an assets section, like this:
   # assets:
