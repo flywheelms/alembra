@@ -403,6 +403,8 @@ async def chat_events(
         "promptMs": round((first - started) * 1000) if first else None,
         "totalMs": round(total * 1000),
         "tokensPerSecond": round(tokens / writing, 1) if tokens and writing else None,
+        # What OpenRouter charged, in US dollars; no provider reports it itself.
+        "cost": usage.get("cost") if provider is OPENROUTER else None,
     }
     if done_reason == "length":
         yield _error("other", f"The answer reached its limit of {limit} tokens before it finished.")

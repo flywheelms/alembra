@@ -226,12 +226,13 @@ List<StatusEntry> statusEntries(AppState state) {
       id: 'cost',
       icon: Icons.payments_outlined,
       name: 'Session cost',
-      text: 'Session cost \$${state.consultationCost.toStringAsFixed(3)}',
+      text: 'Session cost ${formatSessionCost(state.consultationCost)}',
       description:
-          'The estimated cost of the consultations in this session: OpenRouter Models and the Distillation Model. '
+          'The cost of the consultations in this session: OpenRouter Models and the Distillation Model. Through '
+          'OpenRouter it is what OpenRouter charged; reached directly, it is estimated from the price and the tokens used. '
           'On Device Knowledge Cloud models cost nothing; Personal and Shared Knowledge Cloud compute is billed by your cloud '
           'account (see Cloud cost).',
-      tooltip: 'Estimated cost of consultations in this session',
+      tooltip: 'Cost of consultations in this session',
     ),
     _cloudCostEntry(state),
     StatusEntry(

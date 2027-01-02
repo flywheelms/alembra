@@ -49,6 +49,8 @@ abstract final class RosterFields {
 
   // OpenRouter Models only; false for other categories.
   static const openWeight = 'openWeight';
+  static const promptPrice = 'promptPrice';
+  static const completionPrice = 'completionPrice';
 
   /// Sort key: the roster is read with `orderBy('order')`.
   static const order = 'order';
@@ -83,6 +85,8 @@ Map<String, Object?> rosterModelToDoc(RosterModel m, {required int order}) => {
   RosterFields.deviceId: m.deviceId,
   RosterFields.deviceName: m.deviceName,
   RosterFields.openWeight: m.openWeight,
+  RosterFields.promptPrice: m.promptPrice,
+  RosterFields.completionPrice: m.completionPrice,
   RosterFields.order: order,
 };
 
@@ -132,6 +136,8 @@ RosterModel rosterModelFromDoc(String id, Map<String, Object?> d) {
     deviceName: d[RosterFields.deviceName] as String?,
     // Missing in documents written before it was recorded: a frontier model.
     openWeight: llmType == LlmType.frontierSaas && d[RosterFields.openWeight] == true,
+    promptPrice: (d[RosterFields.promptPrice] as num?)?.toDouble(),
+    completionPrice: (d[RosterFields.completionPrice] as num?)?.toDouble(),
   );
 }
 

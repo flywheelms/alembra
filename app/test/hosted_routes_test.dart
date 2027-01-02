@@ -84,7 +84,7 @@ void main() {
         '/api/v1/device/hosted/chat': (_) =>
             _sse('route', {'route': 'direct', 'provider': 'anthropic', 'model': 'claude-opus-5-6'}) +
             _sse('token', {'text': 'Paris'}) +
-            _sse('usage', {'promptTokens': 9, 'tokens': 1, 'totalMs': 800}),
+            _sse('usage', {'promptTokens': 9, 'tokens': 1, 'totalMs': 800, 'cost': 0.00012}),
       });
       service = HttpOnDeviceService(
         baseUrl: 'http://127.0.0.1:4001/',
@@ -121,6 +121,7 @@ void main() {
       ]).toList();
       expect(events.first, const CompletionText('Paris'));
       expect((events.last as CompletionUsage).promptTokens, 9);
+      expect((events.last as CompletionUsage).cost, 0.00012);
       expect(adapter.requests.last.uri.path, '/api/v1/device/hosted/chat');
       expect(adapter.bodies.last['model'], 'anthropic/claude-opus-5.6');
       expect(adapter.bodies.last['temperature'], 0.3);

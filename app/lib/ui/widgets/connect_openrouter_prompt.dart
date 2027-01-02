@@ -118,7 +118,9 @@ class _ConnectOpenRouterPromptState extends State<ConnectOpenRouterPrompt> {
         children: [
           Row(
             children: [
-              Expanded(child: Text(why, key: const Key('ow-connect-why'))),
+              // The ? follows the text, not the far edge of the box.
+              Flexible(child: Text(why, key: const Key('ow-connect-why'))),
+              const SizedBox(width: 4),
               apiKeysHelp(key: 'ow-connect-help'),
             ],
           ),

@@ -98,7 +98,8 @@ HelpTopicsDialog parametersHelpDialog() => const HelpTopicsDialog(
     (
       'Context window',
       'How much text the model reads at once: the prompt, earlier turns, files, and its answer. A larger window '
-          'needs more GPU memory for an On Device model.',
+          "needs more GPU memory for an On Device model. An OpenRouter Model's window is fixed by the model, so it is "
+          'shown but cannot be changed.',
     ),
     (
       'Fit the GPU',

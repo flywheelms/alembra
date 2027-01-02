@@ -28,7 +28,7 @@ Firestore holds **configuration only**. Secrets (provider API keys) stay in the 
 | `LLM_type` | string | The model category: `frontierSaas`, `onDevice`, `personalKnowledgeCloud`, or `sharedKnowledgeCloud` (see [CoreLexicon.md](CoreLexicon.md#model-categories)) |
 | `governance` | string | BYOM Governance: `trainingEligible` or `ragOnly` |
 | `temperature` | number | |
-| `contextWindow` | integer | Tokens |
+| `contextWindow` | integer | Tokens. An OpenRouter Model has the context length in OpenRouter's catalog when it was added, or 8192 when it isn't listed |
 | `contextWindowChosen` | boolean | The user picked `contextWindow`, so it is not sized to the GPU when the model is put to work (D90). Missing reads as false |
 | `systemPrompt` | string | May be empty |
 | `quantization` | string or null | Knowledge Cloud and On Device models, such as `Q4_K_M`; for On Device, as Ollama reports it |
@@ -49,6 +49,7 @@ Firestore holds **configuration only**. Secrets (provider API keys) stay in the 
 | `deviceId` | string or null | On Device only: the machine whose Ollama holds the weights (D42). Missing in older documents: such a model counts as each device's own until the first device whose Ollama has it records itself here; a device without it leaves it unrecorded |
 | `deviceName` | string or null | On Device only: that machine's name, such as `workstation` |
 | `openWeight` | bool | OpenRouter Models only: an open-weight model (the Open-weight Models tab) rather than a frontier model. Missing reads as false |
+| `promptPrice`, `completionPrice` | number or null | OpenRouter Models only: US dollars per token, in and out, from OpenRouter's catalog when the model was added. Estimates an answer's cost when OpenRouter doesn't report the charge. Null or missing when not known |
 | `order` | integer | Position in the roster |
 
 Connection health is runtime state from the Gateway and is not stored.

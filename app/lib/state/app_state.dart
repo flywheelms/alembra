@@ -757,6 +757,23 @@ class AppState extends ChangeNotifier {
   ResponseLayout layout = ResponseLayout.tabbed;
   double consultationCost = 0;
 
+  /// Counts one answer's cost in [consultationCost]: an estimate that grows as
+  /// it streams, replaced once its usage arrives by what OpenRouter charged or,
+  /// reached directly, by its price for the tokens the provider counted.
+  void Function(CompletionEvent) _costMeter(RosterModel model) {
+    var counted = 0.0;
+    var pieces = 0;
+    return (event) {
+      final cost = switch (event) {
+        CompletionText() => model.estimatedCost(tokens: ++pieces),
+        CompletionUsage(:final cost, :final promptTokens, :final tokens) =>
+          cost ?? model.estimatedCost(promptTokens: promptTokens ?? 0, tokens: tokens ?? pieces),
+      };
+      consultationCost += cost - counted;
+      counted = cost;
+    };
+  }
+
   /// Each turn's response streams, by turn id.
   final Map<String, List<StreamSubscription<Object>>> _streams = {};
 
@@ -1711,6 +1728,9 @@ class AppState extends ChangeNotifier {
     String? quantization,
     String? license,
     bool openWeight = false,
+    double? promptPrice,
+    double? completionPrice,
+    int? contextLength,
     Governance? governance,
     bool open = true,
   }) {
@@ -1737,6 +1757,11 @@ class AppState extends ChangeNotifier {
       deviceId: onDevice ? localModelGateway?.deviceId : null,
       deviceName: onDevice ? localModelGateway?.deviceName : null,
       openWeight: llmType == LlmType.frontierSaas && openWeight,
+      promptPrice: hosted ? promptPrice : null,
+      completionPrice: hosted ? completionPrice : null,
+      // All a hosted model can read, since it uses no GPU memory here; a
+      // model the catalog doesn't list keeps the default.
+      contextWindow: hosted && contextLength != null && contextLength > 0 ? contextLength : 8192,
     );
     roster.add(m);
     services.roster.saveModel(m);
@@ -3211,18 +3236,19 @@ class AppState extends ChangeNotifier {
     List<ChatMessage> history,
   ) {
     final started = DateTime.now();
+    final countCost = _costMeter(model);
     _liveResponses.add(response);
     final sub = services.gateway
         .streamCompletion(model, history)
         .listen(
           (event) {
+            countCost(event);
             switch (event) {
               case CompletionText(:final text):
                 response.status = ResponseStatus.streaming;
                 response.latency ??= DateTime.now().difference(started);
                 response.text += text;
                 response.tokens++;
-                consultationCost += model.costPer1kTokens / 1000 * 1.3;
               case CompletionUsage(:final promptTokens, :final tokens, :final tokensPerSecond, :final duration):
                 // The model's own count replaces the count of streamed pieces.
                 response
@@ -3735,15 +3761,16 @@ class AppState extends ChangeNotifier {
       }
     }
 
+    final countCost = _costMeter(model);
     sub = services.gateway
         .streamDistillation(model, request)
         .listen(
           (event) {
+            countCost(event);
             switch (event) {
               case CompletionText(:final text):
                 turn.summary += text;
                 turn.summaryTokens = (turn.summaryTokens ?? 0) + 1;
-                consultationCost += model.costPer1kTokens / 1000;
               case CompletionUsage(:final promptTokens, :final tokens):
                 // The model's own count replaces the count of streamed pieces.
                 turn
