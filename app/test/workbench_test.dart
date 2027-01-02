@@ -17,7 +17,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:alembra/data/mock/mock_on_device.dart';
 import 'package:alembra/data/openrouter_catalog.dart';
+import 'package:alembra/data/repositories.dart';
 
 import 'test_helpers.dart';
 import 'package:alembra/domain/consultation.dart';
@@ -1012,10 +1014,13 @@ void main() {
 
     await tester.tap(find.textContaining('Gateway: '));
     await tester.pumpAndSettle();
-    expect(state.gatewayConnected, isTrue);
-    await tester.tap(find.byKey(const Key('gateway-toggle')));
+    expect(find.byKey(const ValueKey('status-item-gateway')), findsOneWidget);
+    expect(find.text('Local Model Gateway: ${state.localModelGatewayUrl}'), findsWidgets);
+    expect(find.textContaining('Planned, not used yet'), findsOneWidget);
+    (state.services.onDevice as MockOnDeviceService).localModelGatewayState = LocalModelGatewayState.stopped;
+    await tester.tap(find.byKey(const Key('gateway-check')));
     await tester.pumpAndSettle();
-    expect(state.gatewayConnected, isFalse);
+    expect(find.text('Local Model Gateway: not reachable'), findsWidgets);
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
 

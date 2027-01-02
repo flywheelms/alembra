@@ -1,6 +1,11 @@
+import 'dart:async';
+
+import 'package:alembra/data/mock/mock_on_device.dart';
 import 'package:alembra/data/mock/mock_repositories.dart';
 import 'package:alembra/data/openrouter_catalog.dart';
+import 'package:alembra/data/repositories.dart';
 import 'package:alembra/domain/models.dart';
+import 'package:alembra/ui/links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -148,5 +153,91 @@ void main() {
     await tester.tap(find.byKey(const Key('ow-retry')));
     await tester.pumpAndSettle();
     expect(count(tester), '4 of 6 open-weight models');
+  });
+
+  group('Connect OpenRouter', () {
+    final prompt = find.byKey(const Key('ow-connect-prompt'));
+    final connect = find.byKey(const Key('openrouter-connect'));
+    MockOnDeviceService mock(WidgetTester tester) => appStateOf(tester).services.onDevice as MockOnDeviceService;
+    String why(WidgetTester tester) => tester.widget<Text>(find.byKey(const Key('ow-connect-why'))).data!;
+
+    testWidgets('is offered until the key is set, with the same waiting state as Settings', (tester) async {
+      final opened = <String>[];
+      final previous = urlOpener;
+      urlOpener = (url) async {
+        opened.add(url);
+        return true;
+      };
+      addTearDown(() => urlOpener = previous);
+      await open(tester, MockOpenRouterCatalog());
+      expect(prompt, findsOneWidget);
+
+      mock(tester).openRouterConnectOutcome = 'waiting';
+      await tester.tap(connect);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 5));
+      expect(find.byKey(const Key('openrouter-connecting')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('openrouter-connect-reopen')));
+      expect(opened, hasLength(2));
+      await tester.tap(find.byKey(const Key('openrouter-connect-cancel')));
+      await tester.pumpAndSettle();
+      expect(connect, findsOneWidget);
+
+      mock(tester).openRouterConnectOutcome = 'failed';
+      await tester.tap(connect);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(find.text('OpenRouter was not approved, so no key was made.'), findsOneWidget);
+
+      mock(tester).openRouterConnectOutcome = 'connected';
+      await tester.tap(connect);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump();
+      await tester.pump();
+      expect(prompt, findsNothing);
+      expect(find.textContaining('Connected. OpenRouter made a key named Alembra'), findsOneWidget);
+      await tester.pumpAndSettle();
+
+      // Removed in Settings: offered again.
+      unawaited(appStateOf(tester).setProviderKey('openrouter', ''));
+      await tester.pumpAndSettle();
+      expect(prompt, findsOneWidget);
+    });
+
+    testWidgets('says why not under Offline Lock, which can be turned off from there', (tester) async {
+      await open(tester, MockOpenRouterCatalog());
+      appStateOf(tester).toggleOfflineLock();
+      await tester.pumpAndSettle();
+      expect(connect, findsNothing);
+      expect(why(tester), contains('Offline Lock is on'));
+      await tester.tap(find.byKey(const Key('ow-connect-offline-lock')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('offline-lock-switch')));
+      await tester.pumpAndSettle();
+      expect(connect, findsOneWidget);
+    });
+
+    testWidgets('says why not while the Local Model Gateway is not running, and checks again', (tester) async {
+      await open(tester, MockOpenRouterCatalog());
+      final state = appStateOf(tester);
+      mock(tester).localModelGatewayState = LocalModelGatewayState.stopped;
+      unawaited(state.refreshLocalModelGateway());
+      await tester.pumpAndSettle();
+      expect(connect, findsNothing);
+      expect(why(tester), contains('Local Model Gateway is not running'));
+      expect(find.byKey(const Key('ow-connect-doctor')), findsOneWidget);
+      mock(tester).localModelGatewayState = LocalModelGatewayState.running;
+      await tester.tap(find.byKey(const Key('ow-connect-retry')));
+      await tester.pumpAndSettle();
+      expect(connect, findsOneWidget);
+      mock(tester).localModelGatewayState = LocalModelGatewayState.stopped;
+      unawaited(state.refreshLocalModelGateway());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('ow-connect-doctor')));
+      await tester.pumpAndSettle();
+      expect(state.doctorOpen, isTrue);
+    });
   });
 }

@@ -18,6 +18,7 @@ import 'help/core_help.dart';
 Future<void> showStatusItem(BuildContext context, String id) {
   // What is loaded changes as Ollama unloads idle models: list it again.
   if (id == 'gpu') AppScope.of(context).refreshLoaded();
+  if (id == 'gateway') AppScope.of(context).refreshLocalModelGateway();
   return showDialog<void>(
     context: context,
     builder: (_) => StatusItemDialog(id: id),
@@ -112,30 +113,52 @@ class StatusItemDialog extends StatelessWidget {
     child: Wrap(spacing: 8, runSpacing: 8, children: buttons),
   );
 
-  List<Widget> _gateway(BuildContext context, AppState state) => [
-    InfoRow('Status', state.gatewayConnected ? 'Connected' : 'Disconnected'),
-    InfoRow('URL', state.config.gatewayUrl),
-    const InfoRow('API keys', 'Stored only on the Gateway, never in the app'),
-    _actions([
-      OutlinedButton.icon(
-        key: const Key('gateway-settings'),
-        onPressed: () {
-          // Opened from the navigator's context: this dialog's own context goes away.
-          final host = Navigator.of(context).context;
-          _closeDialogs(context);
-          showSettingsDialog(host);
-        },
-        icon: const Icon(Icons.settings_outlined, size: 16),
-        label: const Text('Change in Settings'),
-      ),
-      OutlinedButton.icon(
-        key: const Key('gateway-toggle'),
-        onPressed: state.toggleGateway,
-        icon: Icon(state.gatewayConnected ? Icons.link_off : Icons.link, size: 16),
-        label: Text(state.gatewayConnected ? 'Simulate a disconnect' : 'Reconnect'),
-      ),
-    ]),
-  ];
+  List<Widget> _gateway(BuildContext context, AppState state) {
+    final check = state.localModelGatewayCheck;
+    final keys = [
+      for (final k in state.providerKeys)
+        if (k.isSet) k.label,
+    ];
+    return [
+      InfoRow('Status', check?.message ?? 'Checking…'),
+      InfoRow('URL', state.localModelGatewayUrl.isEmpty ? 'Not set' : state.localModelGatewayUrl),
+      if (state.localModelGateway case final info?) ...[
+        InfoRow('Computer', info.deviceName),
+        InfoRow('Version', info.version),
+        InfoRow('Hosted model keys', keys.isEmpty ? 'None set' : keys.join(', ')),
+      ],
+      const InfoRow('Keys are kept', 'Only by the Local Model Gateway, never in the app'),
+      InfoRow('Knowledge Cloud Gateway', 'Planned, not used yet (${state.config.gatewayUrl})'),
+      _actions([
+        OutlinedButton.icon(
+          key: const Key('gateway-check'),
+          onPressed: state.refreshLocalModelGateway,
+          icon: const Icon(Icons.refresh, size: 16),
+          label: const Text('Check again'),
+        ),
+        OutlinedButton.icon(
+          key: const Key('gateway-doctor'),
+          onPressed: () {
+            _closeDialogs(context);
+            state.openDoctor(focus: DoctorCheckIds.localModelGateway);
+          },
+          icon: const Icon(Icons.health_and_safety_outlined, size: 16),
+          label: const Text('Open Local Device Doctor'),
+        ),
+        OutlinedButton.icon(
+          key: const Key('gateway-settings'),
+          onPressed: () {
+            // Opened from the navigator's context: this dialog's own context goes away.
+            final host = Navigator.of(context).context;
+            _closeDialogs(context);
+            showSettingsDialog(host);
+          },
+          icon: const Icon(Icons.settings_outlined, size: 16),
+          label: const Text('Change in Settings'),
+        ),
+      ]),
+    ];
+  }
 
   List<Widget> _gpu(BuildContext context, AppState state) {
     final loaded = state.loadedHere;

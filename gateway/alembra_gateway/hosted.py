@@ -290,8 +290,11 @@ def _failure(provider: str, status: int, text: str) -> dict[str, Any]:
     except (ValueError, AttributeError):
         detail = None
     detail = f": {detail}" if detail else ""
-    if status in (401, 403):
+    if status == 401:
         return _error("other", f"{provider} refused the key{detail}. Check it in Settings.")
+    if status == 403:
+        # A key's spending limit or a content rule, as well as a key without access.
+        return _error("other", f"{provider} refused the request{detail}.")
     if status == 402:
         return _error("other", f"{provider} says the account has no credit left{detail}.")
     if status == 404:
