@@ -54,6 +54,10 @@ const _variants = {
   'tee': ':tee, in a trusted execution environment',
 };
 
+/// The column of Add buttons at the left of the results, and its gap to them.
+const _addWidth = 112.0;
+const _addGap = 16.0;
+
 /// How many results are shown at first, and added by Show more.
 const _page = 25;
 
@@ -131,16 +135,30 @@ class _OpenWeightSearchState extends State<OpenWeightSearch> {
       .where((m) => m.llmType == LlmType.frontierSaas && m.openWeight && (m.providerModelId ?? m.name) == id)
       .firstOrNull;
 
-  void _add(AppState state, {required String id, required String name, required String maker}) {
+  void _add(
+    AppState state, {
+    required String id,
+    required String name,
+    required String maker,
+    OpenRouterModel? listed,
+  }) {
     if (id.isEmpty || _inLibrary(state, id) != null) return;
-    state.addModel(name, LlmType.frontierSaas, maker, providerModelId: id, openWeight: true);
+    state.addModel(
+      name,
+      LlmType.frontierSaas,
+      maker,
+      providerModelId: id,
+      openWeight: true,
+      promptPrice: listed?.promptPrice,
+      completionPrice: listed?.completionPrice,
+    );
   }
 
   void _addManual(AppState state) {
     final id = _manualId.text.trim();
     if (!id.contains('/')) return;
     final known = _results?.where((m) => m.id == id).firstOrNull;
-    _add(state, id: id, name: known?.shortName ?? id, maker: known?.maker ?? id.split('/').first);
+    _add(state, id: id, name: known?.shortName ?? id, maker: known?.maker ?? id.split('/').first, listed: known);
   }
 
   Widget _dropdown<T>({
@@ -209,6 +227,32 @@ class _OpenWeightSearchState extends State<OpenWeightSearch> {
     return ListTile(
       key: ValueKey('ow-result-${m.id}'),
       contentPadding: EdgeInsets.zero,
+      // One width for Add and Added, so every model's text lines up.
+      horizontalTitleGap: _addGap,
+      // A compact theme would narrow the gap, and the count above would not line up.
+      visualDensity: VisualDensity(vertical: theme.visualDensity.vertical),
+      titleAlignment: ListTileTitleAlignment.center,
+      leading: SizedBox(
+        width: _addWidth,
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Tooltip(
+            message: existing != null
+                ? 'Already in your Library as ${existing.name}'
+                : !m.chat
+                ? 'Alembra consults chat models that answer in text'
+                : 'Add ${m.shortName} to your Library',
+            child: OutlinedButton.icon(
+              key: ValueKey('ow-add-${m.id}'),
+              onPressed: existing == null && m.chat
+                  ? () => _add(state, id: m.id, name: m.shortName, maker: m.maker, listed: m)
+                  : null,
+              icon: Icon(existing == null ? Icons.add : Icons.check, size: 16),
+              label: Text(existing == null ? 'Add' : 'Added'),
+            ),
+          ),
+        ),
+      ),
       title: Text(m.shortName),
       subtitle: Text(
         [
@@ -219,19 +263,6 @@ class _OpenWeightSearchState extends State<OpenWeightSearch> {
         style: small,
       ),
       isThreeLine: true,
-      trailing: Tooltip(
-        message: existing != null
-            ? 'Already in your Library as ${existing.name}'
-            : !m.chat
-            ? 'Alembra consults chat models that answer in text'
-            : 'Add ${m.shortName} to your Library',
-        child: OutlinedButton.icon(
-          key: ValueKey('ow-add-${m.id}'),
-          onPressed: existing == null && m.chat ? () => _add(state, id: m.id, name: m.shortName, maker: m.maker) : null,
-          icon: Icon(existing == null ? Icons.add : Icons.check, size: 16),
-          label: Text(existing == null ? 'Add' : 'Added'),
-        ),
-      ),
     );
   }
 
@@ -402,14 +433,18 @@ class _OpenWeightSearchState extends State<OpenWeightSearch> {
               ],
             )
           else ...[
-            Text(
-              [
-                '${matches.length} of ${open.length} open-weight models',
-                if (_category != null)
-                  "from OpenRouter's top 20 for ${openRouterCategories[_category]} by the past week's usage",
-              ].join(' '),
-              key: const Key('ow-count'),
-              style: small,
+            Padding(
+              // Above the models' text, past the Add buttons.
+              padding: EdgeInsetsDirectional.only(start: matches.isEmpty ? 0 : _addWidth + _addGap),
+              child: Text(
+                [
+                  '${matches.length} of ${open.length} open-weight models',
+                  if (_category != null)
+                    "from OpenRouter's top 20 for ${openRouterCategories[_category]} by the past week's usage",
+                ].join(' '),
+                key: const Key('ow-count'),
+                style: small,
+              ),
             ),
             if (matches.isEmpty)
               Padding(

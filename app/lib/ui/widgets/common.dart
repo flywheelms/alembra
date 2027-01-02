@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../keyboard_shortcuts.dart';
 import '../help/core_help.dart' show glossaryDialog;
+import '../../domain/models.dart';
 import '../../state/app_state.dart';
 
 /// Which workbench panel a subtree is in, by the shortcut that focuses it:
@@ -540,3 +541,20 @@ class _TabShortcutsState extends State<TabShortcuts> {
     );
   }
 }
+
+/// A price per token as dollars per million tokens, such as `$0.05`.
+String perMillionTokens(double perToken) {
+  final d = perToken * 1000000;
+  return '\$${d >= 1 && d == d.roundToDouble() ? d.round() : d.toStringAsFixed(2)}';
+}
+
+/// What [m] costs per token, or null when it has no known price.
+String? modelRate(RosterModel m) => switch ((m.promptPrice, m.completionPrice)) {
+  (0, 0) => 'Free',
+  (final i?, final o?) => '${perMillionTokens(i)} in, ${perMillionTokens(o)} out per 1M tokens',
+  _ => m.costPer1kTokens > 0 ? '\$${m.costPer1kTokens.toStringAsFixed(3)} / 1k tokens' : null,
+};
+
+/// A session's cost: one open-weight answer can cost a hundredth of a cent,
+/// so an amount under a cent shows more digits.
+String formatSessionCost(double cost) => '\$${cost.toStringAsFixed(cost > 0 && cost < 0.01 ? 5 : 3)}';

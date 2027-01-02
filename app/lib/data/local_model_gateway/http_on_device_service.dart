@@ -270,6 +270,7 @@ class HttpOnDeviceService implements OnDeviceService, LocalModelGatewayEndpoint 
                 tokens: body['tokens'] as int?,
                 tokensPerSecond: (body['tokensPerSecond'] as num?)?.toDouble(),
                 duration: ms == null ? null : Duration(milliseconds: ms),
+                cost: (body['cost'] as num?)?.toDouble(),
               ),
             );
           case 'error':

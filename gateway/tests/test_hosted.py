@@ -82,6 +82,7 @@ class Providers:
                 # As OpenRouter documents it: the usage chunk repeats the
                 # finish_reason instead of having no choices.
                 chunks[-1]["choices"] = [{"delta": {"content": ""}, "finish_reason": "stop"}]
+                chunks[-1]["usage"]["cost"] = 0.00012
                 if self.breaks:
                     error = {"code": 502, "message": "Provider disconnected unexpectedly"}
                     chunks[2:] = [{"error": error, "choices": [{"delta": {"content": ""}, "finish_reason": "error"}]}]
@@ -206,7 +207,7 @@ def test_chat_streams_through_the_route_it_takes(gateway, providers):
     assert ("thinking", {"text": "hm"}) in direct
     assert ("token", {"text": "Hello from generativelanguage.googleapis.com as gemini-helium"}) in direct
     usage = dict(direct)["usage"]
-    assert (usage["promptTokens"], usage["tokens"], usage["doneReason"]) == (7, 5, "stop")
+    assert (usage["promptTokens"], usage["tokens"], usage["doneReason"], usage["cost"]) == (7, 5, "stop", None)
     sent = json.loads(providers.requests[-1].content)
     assert providers.requests[-1].url.path == "/v1beta/openai/chat/completions"
     assert providers.requests[-1].headers["Authorization"] == f"Bearer {KEYS['google']}"
@@ -259,7 +260,7 @@ def test_openrouter_stream_as_documented(gateway, providers):
     put_key(gateway, "openrouter", KEYS["openrouter"])
     answer = events(gateway, "qwen/qwen4-coder")
     assert [name for name, _ in answer] == ["route", "thinking", "token", "usage"]
-    assert (answer[-1][1]["tokens"], answer[-1][1]["doneReason"]) == (5, "stop")
+    assert (answer[-1][1]["tokens"], answer[-1][1]["doneReason"], answer[-1][1]["cost"]) == (5, "stop", 0.00012)
     providers.breaks = True
     answer = events(gateway, "qwen/qwen4-coder")
     assert [name for name, _ in answer] == ["route", "thinking", "token", "error"]

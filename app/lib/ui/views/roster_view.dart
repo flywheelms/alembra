@@ -1080,8 +1080,7 @@ class _ModelSettingsState extends State<_ModelSettings> {
                     ? 'Not in Ollama on this device'
                     : healthText,
               ),
-              if (m.costPer1kTokens > 0)
-                InfoRow('Estimated cost', '\$${m.costPer1kTokens.toStringAsFixed(3)} / 1k tokens'),
+              if (modelRate(m) case final rate?) InfoRow('Price', rate),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('In the Model Roster'),

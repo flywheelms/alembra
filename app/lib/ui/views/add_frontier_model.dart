@@ -53,16 +53,11 @@ String _tokens(int n) =>
     n >= 1000000 ? '${(n / 1000000).toStringAsFixed(n % 1000000 == 0 ? 0 : 1)}M' : '${(n / 1000).round()}K';
 
 /// `$4`, `$0.07`: a price per million tokens.
-String _perMillion(double perToken) {
-  final d = perToken * 1000000;
-  return '\$${d >= 1 && d == d.roundToDouble() ? d.round() : d.toStringAsFixed(2)}';
-}
-
 /// What the catalog says about [m], in one line.
 String openRouterFacts(OpenRouterModel m) => [
   if (m.contextLength case final c?) '${_tokens(c)} tokens of context',
   if ((m.promptPrice, m.completionPrice) case (final i?, final o?))
-    '${_perMillion(i)} in, ${_perMillion(o)} out per 1M tokens',
+    '${perMillionTokens(i)} in, ${perMillionTokens(o)} out per 1M tokens',
 ].join(' · ');
 
 /// Onboards one frontier model: pick its provider and Alembra lists that
@@ -175,12 +170,16 @@ class _AddFrontierModelDialogState extends State<AddFrontierModelDialog> {
   }
 
   void _add(AppState state) {
-    if (_modelId.text.trim().isEmpty || _existing(state) != null) return;
+    final id = _modelId.text.trim();
+    if (id.isEmpty || _existing(state) != null) return;
+    final listed = _catalog?.where((m) => m.id == id).firstOrNull;
     state.addModel(
       _displayName,
       LlmType.frontierSaas,
       _maker,
-      providerModelId: _modelId.text.trim(),
+      providerModelId: id,
+      promptPrice: listed?.promptPrice,
+      completionPrice: listed?.completionPrice,
       governance: _governance,
     );
     Navigator.of(context).pop();

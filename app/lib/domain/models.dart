@@ -133,6 +133,8 @@ class RosterModel {
     this.deviceId,
     this.deviceName,
     this.openWeight = false,
+    this.promptPrice,
+    this.completionPrice,
   }) : keepAlive = keepAlive ?? (llmType == LlmType.onDevice ? defaultKeepAlive : null),
        trainingSchedule = trainingSchedule ?? RecurrenceRule.nightly(DateTime.now()),
        trainingTags = trainingTags ?? [],
@@ -236,6 +238,17 @@ class RosterModel {
   /// of Manage OpenRouter Models. False for other categories, and in
   /// documents written before it was recorded.
   final bool openWeight;
+
+  /// US dollars per token, in and out, from OpenRouter's catalog when the
+  /// model was added; null when not known.
+  final double? promptPrice;
+  final double? completionPrice;
+
+  /// The estimated cost of [promptTokens] in and [tokens] out, in US dollars,
+  /// for an answer whose charge is not reported.
+  double estimatedCost({int promptTokens = 0, int tokens = 0}) => promptPrice == null && completionPrice == null
+      ? costPer1kTokens / 1000 * (promptTokens + tokens)
+      : (promptPrice ?? 0) * promptTokens + (completionPrice ?? 0) * tokens;
 }
 
 enum ResponseStatus { waiting, streaming, done, error }
@@ -392,15 +405,19 @@ final class CompletionText extends CompletionEvent {
 /// The model's own counts and timings, sent once when it finishes. Models
 /// that report none send no [CompletionUsage].
 final class CompletionUsage extends CompletionEvent {
-  const CompletionUsage({this.promptTokens, this.tokens, this.tokensPerSecond, this.duration});
+  const CompletionUsage({this.promptTokens, this.tokens, this.tokensPerSecond, this.duration, this.cost});
 
   final int? promptTokens;
   final int? tokens;
   final double? tokensPerSecond;
   final Duration? duration;
 
+  /// What the answer was charged, in US dollars, when OpenRouter says so.
+  final double? cost;
+
   @override
-  String toString() => 'CompletionUsage(prompt: $promptTokens, tokens: $tokens, $tokensPerSecond tok/s, $duration)';
+  String toString() =>
+      'CompletionUsage(prompt: $promptTokens, tokens: $tokens, $tokensPerSecond tok/s, $duration, cost: $cost)';
 }
 
 /// A response that failed, as the Gateway or the Local Model Gateway reports it.

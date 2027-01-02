@@ -351,15 +351,13 @@ class StatusItemDialog extends StatelessWidget {
   ];
 
   List<Widget> _cost(BuildContext context, AppState state) {
-    final paid = state.activeRoster.where((m) => m.costPer1kTokens > 0).toList();
+    String rate(RosterModel m) =>
+        modelRate(m) ?? (m.llmType == LlmType.frontierSaas ? 'Price not known' : 'No per-token cost');
+    final paid = state.activeRoster.where((m) => m.llmType == LlmType.frontierSaas || modelRate(m) != null);
     return [
-      InfoRow('This session', '\$${state.consultationCost.toStringAsFixed(3)}'),
-      for (final m in paid) InfoRow(m.name, '\$${m.costPer1kTokens.toStringAsFixed(3)} / 1k tokens'),
-      if (state.distillationModel case final d?)
-        InfoRow(
-          'Distillation Model: ${d.name}',
-          d.costPer1kTokens > 0 ? '\$${d.costPer1kTokens.toStringAsFixed(3)} / 1k tokens' : 'No per-token cost',
-        ),
+      InfoRow('This session', formatSessionCost(state.consultationCost)),
+      for (final m in paid) InfoRow(m.name, rate(m)),
+      if (state.distillationModel case final d?) InfoRow('Distillation Model: ${d.name}', rate(d)),
       const InfoRow('On Device Knowledge Cloud', 'Free'),
       const InfoRow('Personal and Shared Knowledge Clouds', 'Billed by your cloud account; see Cloud cost'),
     ];

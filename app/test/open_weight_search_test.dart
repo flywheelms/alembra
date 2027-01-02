@@ -123,7 +123,11 @@ void main() {
   testWidgets('adds a result, or another model by its ID, once', (tester) async {
     await open(tester, MockOpenRouterCatalog());
     final state = appStateOf(tester);
-    await tester.tap(find.byKey(const ValueKey('ow-add-qwen/qwen4-coder')));
+    final add = find.byKey(const ValueKey('ow-add-qwen/qwen4-coder'));
+    final name = find.descendant(of: result('qwen/qwen4-coder'), matching: find.text('Qwen4 Coder'));
+    expect(tester.getTopRight(add).dx, lessThan(tester.getTopLeft(name).dx));
+    expect(tester.getTopLeft(find.byKey(const Key('ow-count'))).dx, tester.getTopLeft(name).dx);
+    await tester.tap(add);
     await tester.pumpAndSettle();
     final added = state.roster.last;
     expect(added.name, 'Qwen4 Coder');
@@ -137,6 +141,10 @@ void main() {
     await tester.tap(find.byKey(const Key('openrouter-tab-open-weight')));
     await tester.pumpAndSettle();
     expect(find.text('Added'), findsOneWidget);
+    // Add and Added leave every model's text on one edge.
+    double textLeft(String id, String name) =>
+        tester.getTopLeft(find.descendant(of: result(id), matching: find.text(name))).dx;
+    expect(textLeft('qwen/qwen4-coder', 'Qwen4 Coder'), tester.getTopLeft(find.byKey(const Key('ow-count'))).dx);
     await tester.enterText(find.byKey(const Key('ow-manual-id')), 'nousresearch/hermes-5');
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('add-open-weight')));
@@ -171,6 +179,9 @@ void main() {
       addTearDown(() => urlOpener = previous);
       await open(tester, MockOpenRouterCatalog());
       expect(prompt, findsOneWidget);
+      // The ? sits right after the text.
+      final textEnd = tester.getTopRight(find.byKey(const Key('ow-connect-why'))).dx;
+      expect(tester.getTopLeft(find.byKey(const Key('ow-connect-help'))).dx - textEnd, inInclusiveRange(0, 8));
 
       mock(tester).openRouterConnectOutcome = 'waiting';
       await tester.tap(connect);
