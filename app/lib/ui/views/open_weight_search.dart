@@ -132,7 +132,7 @@ class _OpenWeightSearchState extends State<OpenWeightSearch> {
 
   void _add(AppState state, {required String id, required String name, required String maker}) {
     if (id.isEmpty || _inLibrary(state, id) != null) return;
-    state.addModel(name, LlmType.frontierSaas, '$maker via OpenRouter', providerModelId: id, openWeight: true);
+    state.addModel(name, LlmType.frontierSaas, maker, providerModelId: id, openWeight: true);
   }
 
   void _addManual(AppState state) {
@@ -437,7 +437,7 @@ class _OpenWeightSearchState extends State<OpenWeightSearch> {
           ),
           const SizedBox(height: 8),
           Text(
-            "The provider's API key stays on your Gateway, never in the app. "
+            'Open-weight models are reached through OpenRouter, with the key you set in Settings. '
             "Answers from new OpenRouter Models are not used for training until you allow it in the model's BYOM "
             'Governance.',
             style: small,

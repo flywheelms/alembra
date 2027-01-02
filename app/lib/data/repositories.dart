@@ -139,6 +139,43 @@ abstract interface class OnDeviceService {
   /// `PUT /api/v1/device/hf-token`
   Future<bool> setHfToken(String token);
 
+  /// Each hosted-model provider, OpenRouter first, with whether its key is
+  /// set and accepted (D124). `GET /api/v1/device/providers`
+  Future<List<ProviderKey>> providerKeys();
+
+  /// Stores a provider's key in the Local Model Gateway's secret store once
+  /// the provider accepts it; an empty key removes it. Returns whether it was
+  /// accepted. The key is never sent back.
+  /// `PUT /api/v1/device/providers/{provider}/key`
+  Future<bool> setProviderKey(String provider, String key);
+
+  /// Starts connecting OpenRouter with OAuth PKCE: the authorization URL to
+  /// open in the browser, and the `state` to ask [openRouterConnectProgress]
+  /// about. The Local Model Gateway receives OpenRouter's callback and keeps
+  /// the key; it never reaches the client.
+  /// `POST /api/v1/device/providers/openrouter/connect`
+  Future<({String url, String state})> connectOpenRouter();
+
+  /// How the connection [connectOpenRouter] started is going.
+  /// `GET /api/v1/device/providers/openrouter/connect?state=`
+  Future<OpenRouterConnectProgress> openRouterConnectProgress(String state);
+
+  /// How the hosted model with [openRouterId] is reached now: directly with
+  /// its provider's key, through OpenRouter, or not at all.
+  /// `GET /api/v1/device/hosted/route?model=`
+  Future<HostedRoute> hostedRoute(String openRouterId);
+
+  /// A hosted model's answer, reached as [hostedRoute] says.
+  /// `POST /api/v1/device/hosted/chat` (SSE)
+  Stream<CompletionEvent> hostedChat(
+    String openRouterId,
+    List<ChatMessage> messages, {
+    String? systemPrompt,
+    double? temperature,
+    double? topP,
+    int? maxTokens,
+  });
+
   /// The public key Ollama signs private-repository pulls with
   /// (`~/.ollama/id_ed25519.pub`), or null when there is none.
   /// `GET /api/v1/device/ollama/public-key`

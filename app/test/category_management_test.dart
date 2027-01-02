@@ -103,7 +103,7 @@ void main() {
     expect(field(tester, 'frontier-display-name').controller!.text, 'Claude Opus 5.6');
     expect(find.text(r'1M tokens of context · $4 in, $20 out per 1M tokens'), findsOneWidget);
     expect(tester.widget<FilledButton>(confirm()).focusNode!.hasFocus, isTrue);
-    expect(find.text('Get your Anthropic API key'), findsOneWidget);
+    expect(find.text('Get your Anthropic key'), findsOneWidget);
     expect(tester.widget<SwitchListTile>(find.byKey(const Key('training-data-toggle'))).value, isFalse);
 
     // The list has Anthropic's models, newest first, without variants.
@@ -127,7 +127,7 @@ void main() {
     expect(added.name, 'Pixtral Large 2502');
     expect(added.providerModelId, 'mistralai/pixtral-large-2502');
     expect(added.llmType, LlmType.frontierSaas);
-    expect(added.provider, 'Mistral via LiteLLM');
+    expect(added.provider, 'Mistral');
     expect(added.openWeight, isFalse);
     expect(added.governance, Governance.ragOnly);
     // Panel 3 moves on to the new model's details, with the same toggle.
@@ -178,7 +178,7 @@ void main() {
     final added = state.roster.last;
     expect(added.name, 'GPT-6.3 Astra');
     expect(added.providerModelId, 'openai/gpt-6.3-astra');
-    expect(added.provider, 'OpenAI via LiteLLM');
+    expect(added.provider, 'OpenAI');
     expect(added.governance, Governance.trainingEligible);
 
     // The same model again is refused.
@@ -196,13 +196,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('frontier-openrouter-model')), findsNothing);
     expect(find.byKey(const Key('frontier-get-key')), findsNothing);
-    expect(find.byKey(const Key('frontier-enter-key')), findsNothing);
+    expect(find.byKey(const Key('frontier-enter-key')), findsOneWidget);
     await tester.enterText(find.byKey(const Key('frontier-model-id')), 'xai/grok');
     await tester.pumpAndSettle();
     await tester.ensureVisible(confirm());
     await tester.tap(confirm());
     await tester.pumpAndSettle();
-    expect(state.roster.last.provider, 'LiteLLM');
+    expect(state.roster.last.provider, 'xai');
     expect(state.roster.last.name, 'xai/grok');
   });
 
@@ -230,8 +230,15 @@ void main() {
     await openAddFrontier(tester);
     await tester.tap(find.byKey(const Key('frontier-get-key')));
     expect(opened, ['https://console.anthropic.com/settings/keys']);
+    await tester.ensureVisible(find.byKey(const Key('frontier-enter-key')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('frontier-enter-key')));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('provider-key-row-mistral')),
+      200,
+      scrollable: find.descendant(of: find.byType(Dialog).last, matching: find.byType(Scrollable)).first,
+    );
     expect(find.text('Anthropic API key'), findsOneWidget);
     expect(find.text('Mistral API key'), findsOneWidget);
   });
@@ -269,7 +276,7 @@ void main() {
     expect(added.name, 'DeepSeek V4.1 Flash 1214');
     expect(added.providerModelId, id);
     expect(added.llmType, LlmType.frontierSaas);
-    expect(added.provider, 'DeepSeek via OpenRouter');
+    expect(added.provider, 'DeepSeek');
     expect(added.openWeight, isTrue);
     expect(added.governance, Governance.ragOnly);
     // Kept in Firestore, so the next launch lists it under Open-weight Models too.

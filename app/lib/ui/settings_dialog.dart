@@ -5,6 +5,7 @@ import '../state/app_state.dart';
 import 'brand.dart';
 import 'keyboard_shortcuts.dart';
 import 'widgets/common.dart';
+import 'widgets/provider_keys.dart';
 import 'help/core_help.dart';
 import 'help/more_help.dart';
 
@@ -34,13 +35,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
   late final TextEditingController _gateway;
   late final TextEditingController _localModelGateway;
   late final TextEditingController _cloudBudget;
-  final _keys = <String, TextEditingController>{
-    'Anthropic': TextEditingController(),
-    'Google': TextEditingController(),
-    'Meta': TextEditingController(),
-    'Mistral': TextEditingController(),
-    'OpenAI': TextEditingController(),
-  };
+
   bool _initialized = false;
 
   @override
@@ -77,9 +72,6 @@ class _SettingsDialogState extends State<SettingsDialog> {
     _gateway.dispose();
     _localModelGateway.dispose();
     _cloudBudget.dispose();
-    for (final c in _keys.values) {
-      c.dispose();
-    }
     super.dispose();
   }
 
@@ -198,33 +190,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                       ],
                     ),
                   ),
-                  Section(
-                    title: 'Frontier provider API keys',
-                    titleAction: apiKeysHelp(),
-                    child: Column(
-                      children: [
-                        Text(
-                          'Keys are sent to the Gateway and stored only there, never in Firestore or this client.',
-                          style: theme.textTheme.bodySmall,
-                        ),
-                        const SizedBox(height: 8),
-                        for (final e in _keys.entries)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: TextField(
-                              controller: e.value,
-                              obscureText: true,
-                              decoration: InputDecoration(
-                                labelText: '${e.key} API key',
-                                hintText: 'Stored on the Gateway',
-                                border: const OutlineInputBorder(),
-                                isDense: true,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
+                  Section(title: 'Hosted model keys', titleAction: apiKeysHelp(), child: const ProviderKeysEditor()),
                   Section(
                     title: 'Keyboard shortcuts',
                     child: ListTile(

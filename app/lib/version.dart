@@ -13,7 +13,7 @@ const String? knownAlembraVersion = bool.hasEnvironment('ALEMBRA_VERSION') ? ale
 /// gateway/alembra_gateway/__init__.py. Unlike the version, it is known in
 /// every build, so it also tells a build from source that the Local Model
 /// Gateway it bundles is out of date.
-const localModelGatewayApi = 2;
+const localModelGatewayApi = 3;
 
 /// The release a version belongs to: `0.2.0` for `v0.2.0`, `0.2.0-5-g1a2b3c4`
 /// (a build after that tag) or `0.2.0+3`.

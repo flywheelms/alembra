@@ -1415,6 +1415,71 @@ class AppState extends ChangeNotifier {
     return valid;
   }
 
+  // ── Hosted model keys and routes (D124) ──────────────────────────────────
+
+  /// Each hosted-model provider's key status, OpenRouter first; empty until
+  /// the Local Model Gateway has been asked, or when it cannot be.
+  List<ProviderKey> providerKeys = const [];
+
+  /// How each hosted model is reached, by OpenRouter ID, as last asked.
+  final hostedRoutes = <String, HostedRoute>{};
+
+  /// The key status for [provider], if known.
+  ProviderKey? providerKey(String provider) => providerKeys.where((k) => k.id == provider).firstOrNull;
+
+  /// Asks the Local Model Gateway for every provider's key status.
+  Future<void> refreshProviderKeys() async {
+    try {
+      providerKeys = await services.onDevice.providerKeys();
+    } catch (_) {
+      providerKeys = const [];
+    }
+    notifyListeners();
+  }
+
+  /// Sends a provider's key to the Local Model Gateway, which checks it with
+  /// the provider and keeps it; an empty key removes it. Returns whether it
+  /// was accepted. Routes and the hosted models' health are checked again,
+  /// since a key can change how each is reached.
+  Future<bool> setProviderKey(String provider, String key) async {
+    final accepted = await services.onDevice.setProviderKey(provider, key);
+    await _providerKeysChanged();
+    return accepted;
+  }
+
+  Future<void> _providerKeysChanged() async {
+    hostedRoutes.clear();
+    await refreshProviderKeys();
+    unawaited(checkHealthOf(roster.where((m) => m.llmType == LlmType.frontierSaas).toList()));
+  }
+
+  /// Starts connecting OpenRouter with OAuth PKCE (D124): the URL to open in
+  /// the browser and the `state` to follow with [openRouterConnectProgress].
+  Future<({String url, String state})> connectOpenRouter() => services.onDevice.connectOpenRouter();
+
+  /// How a connection is going; once it is `connected`, the keys, routes and
+  /// hosted models' health are checked again, as after [setProviderKey].
+  Future<OpenRouterConnectProgress> openRouterConnectProgress(String state) async {
+    final progress = await services.onDevice.openRouterConnectProgress(state);
+    if (progress.connected) await _providerKeysChanged();
+    return progress;
+  }
+
+  /// How the hosted model with [openRouterId] is reached, asked once until a
+  /// key changes, or with [refresh]; null when it cannot be asked.
+  Future<HostedRoute?> hostedRouteFor(String openRouterId, {bool refresh = false}) async {
+    final known = hostedRoutes[openRouterId];
+    if (!refresh && known != null) return known;
+    try {
+      final route = await services.onDevice.hostedRoute(openRouterId);
+      hostedRoutes[openRouterId] = route;
+      notifyListeners();
+      return route;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// The UX review build's Doctor simulator, or null with real services.
   DoctorSimulator? get doctorSimulator => switch (services.onDevice) {
     final DoctorSimulator s => s,
