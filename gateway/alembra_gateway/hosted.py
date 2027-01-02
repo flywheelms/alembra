@@ -67,6 +67,13 @@ MODELS_SECONDS = 10 * 60
 #: Longer answers than this are stopped, as for On Device models.
 MAX_TOKENS = 8192
 
+#: OpenRouter counts a model's reasoning toward `max_tokens`, so a model that
+#: reasons gets this many more: its answer keeps the whole of its own limit.
+REASONING_TOKENS = 16384
+
+#: How long OpenRouter's public catalog is kept before being asked again.
+CATALOG_SECONDS = 6 * 60 * 60
+
 
 def secret_key(provider: str) -> str:
     return f"provider-key-{provider}"
@@ -125,6 +132,7 @@ class ProviderKeys:
         self._http = http
         self._clock = clock
         self._models: dict[str, tuple[float, list[str]]] = {}
+        self._catalog: tuple[float, dict[str, dict[str, Any]]] | None = None
 
     # Status -----------------------------------------------------------------------
 
@@ -230,6 +238,22 @@ class ProviderKeys:
         self._models[provider_id] = (self._clock(), listed)
         return listed
 
+    async def listing(self, openrouter_id: str) -> dict[str, Any]:
+        """What OpenRouter's public catalog says of [openrouter_id]; empty when
+        it is not listed or the catalog cannot be read, which never stops an
+        answer."""
+        if self._catalog is None or self._clock() - self._catalog[0] >= CATALOG_SECONDS:
+            try:
+                r = await self._http.get(f"{OPENROUTER.base}/models", timeout=10)
+                r.raise_for_status()
+                listed = {m["id"]: m for m in r.json()["data"]}
+            except OfflineLocked:
+                raise
+            except (httpx.HTTPError, ValueError, KeyError, TypeError):
+                return self._catalog[1].get(openrouter_id, {}) if self._catalog else {}
+            self._catalog = (self._clock(), listed)
+        return self._catalog[1].get(openrouter_id, {})
+
     async def route(self, openrouter_id: str) -> dict[str, Any]:
         """How [openrouter_id] is reached now:
         * `direct`: with the user's key for its provider, as the provider names it;
@@ -277,6 +301,23 @@ def openai_messages(messages: list[dict[str, Any]], system_prompt: str | None) -
             content = m.get("content") or ""
         sent.append({"role": m.get("role", "user"), "content": content})
     return sent
+
+
+def reasoning_room(listing: dict[str, Any], limit: int, messages: list[dict[str, Any]]) -> int:
+    """How many tokens past [limit] a model may use to reason: none unless its
+    [listing] says it reasons by default, and never more than it can write, or
+    than its context window holds beside [messages]."""
+    reasoning = listing.get("reasoning") or {}
+    if not (reasoning.get("mandatory") or reasoning.get("default_enabled")):
+        return 0
+    most = limit + REASONING_TOKENS
+    if longest := (listing.get("top_provider") or {}).get("max_completion_tokens"):
+        most = min(most, longest)
+    if window := listing.get("context_length"):
+        # Three characters a token errs high, and an image is reckoned at 1024.
+        read = sum(len(m.get("content") or "") // 3 + 1024 * len(m.get("images") or []) for m in messages)
+        most = min(most, window - read)
+    return max(0, most - limit)
 
 
 def _error(failure: str, message: str) -> dict[str, Any]:
@@ -333,11 +374,19 @@ async def chat_events(
         yield _error("other", f"The {provider.label} key was removed.")
         return
     limit = min(max_tokens, MAX_TOKENS) if max_tokens and max_tokens > 0 else MAX_TOKENS
+    room = 0
+    if provider is OPENROUTER:
+        try:
+            read = [*messages, {"content": system_prompt or ""}]
+            room = reasoning_room(await keys.listing(openrouter_id), limit, read)
+        except OfflineLocked:
+            yield _error("other", "Offline Lock is on, so hosted models are not reached.")
+            return
     body: dict[str, Any] = {
         "model": route["model"],
         "messages": openai_messages(messages, system_prompt),
         "stream": True,
-        "max_tokens": limit,
+        "max_tokens": limit + room,
     }
     if temperature is not None:
         body["temperature"] = temperature
@@ -407,4 +456,5 @@ async def chat_events(
         "cost": usage.get("cost") if provider is OPENROUTER else None,
     }
     if done_reason == "length":
-        yield _error("other", f"The answer reached its limit of {limit} tokens before it finished.")
+        counted = ", its reasoning included," if room else ""
+        yield _error("other", f"The answer reached its limit of {limit + room} tokens{counted} before it finished.")
